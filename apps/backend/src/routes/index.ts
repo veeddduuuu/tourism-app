@@ -9,7 +9,6 @@ import searchRouter from './search';
 import aiRouter from './ai';
 import translateRouter from './translate';
 import translationRouter from './translation';
-import authRouter from './auth';
 
 const router = Router();
 
