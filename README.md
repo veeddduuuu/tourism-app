@@ -11,7 +11,7 @@ India cultural tourism app — Expo frontend + Express backend in a Turborepo mo
 - A **Postgres** database (e.g. [Neon](https://neon.tech)) — set `DATABASE_URL`
 - **Groq** API key for trip planning and stories
 
-Optional: Bhashini (translation/ASR), Clerk (auth / trip history), NewsAPI (safety headlines), OpenTripMap.
+Optional: Bhashini (translation/ASR), NewsAPI (safety headlines), OpenTripMap.
 
 ## What’s where
 
@@ -26,7 +26,7 @@ aaroh/
 │   │       ├── services/        # Groq stories, Bhashini, translation
 │   │       ├── db/              # Drizzle schema, Redis, demo seed
 │   │       ├── ingest/          # Idempotent catalog ingest CLI
-│   │       └── middleware/      # Auth, rate limit, errors
+│   │       └── middleware/      # Custom JWT Auth, rate limit, errors
 │   └── frontend/                # Expo Router app (React Native)
 │       ├── app/                 # Screens (file-based routes)
 │       ├── services/            # API client + endpoint modules
@@ -49,14 +49,14 @@ aaroh/
 | Prefix | Role |
 |--------|------|
 | `GET /health` | Liveness |
-| `/api/auth/me`, `/api/auth/session` | Clerk session / current user |
+| `/api/auth` | User registration, login, profile (`/register`, `/login`, `/me`) |
 | `/api/places` | Places catalog |
 | `/api/foods` | Foods |
 | `/api/festivals` | Festivals |
 | `/api/history` | History entries |
 | `/api/search` | Full-text search |
 | `/api/ai/trip/plan` | Multi-agent trip planner |
-| `/api/ai/trip/history` | Saved trips (Clerk user) |
+| `/api/ai/trip/history` | Saved trips (authenticated user) |
 | `/api/ai/story` | State storytelling |
 | `/api/translate`, `/api/translation` | Bhashini translation / ASR |
 
@@ -66,7 +66,7 @@ Trip planner pipeline (in `apps/backend/src/tripPlanner/`): weather ∥ travel �
 
 | Path | Screen |
 |------|--------|
-| `app/(auth)/login.tsx`, `register.tsx` | Clerk sign-in / sign-up |
+| `app/(auth)/login.tsx`, `register.tsx` | JWT sign-in / sign-up |
 | `app/welcome.tsx`, `app/state-selector.tsx` | Onboarding / destination |
 | `app/trip-preferences.tsx` | Trip prefs → planner |
 | `app/itinerary.tsx` | Rendered multi-agent plan |
@@ -94,19 +94,8 @@ DATABASE_URL="postgresql://…"
 GROQ_API_KEY=…
 REDIS_URL=redis://localhost:6379   # local Redis; use redis://redis:6379 inside Compose
 EXPO_PUBLIC_API_URL=http://localhost:3000/api
-EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_…
-CLERK_SECRET_KEY=sk_test_…
+JWT_SECRET=your-secure-jwt-secret-key
 ```
-
-Clerk (auth):
-
-1. Create an application at [dashboard.clerk.com](https://dashboard.clerk.com/).
-2. Enable **Native API** (Clerk Dashboard → Native applications).
-3. Enable Email + password (and Google if you want that button).
-4. Put `CLERK_SECRET_KEY` in the **repo-root** `.env` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY` in **both** the root `.env` and `apps/frontend/.env` (Expo does not always load the monorepo root file).
-5. Restart the backend and Expo after changing keys.
-
-Without Clerk keys the catalog still works; trip history stays empty and Profile shows a setup hint.
 
 Signed-in trip plans are saved on `POST /api/ai/trip/plan` and listed from Profile → My trips.
 

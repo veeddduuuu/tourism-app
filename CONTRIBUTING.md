@@ -86,7 +86,7 @@ EOF
 
 ## Code guidelines
 
-- **Backend:** validate inputs (Zod), keep route handlers thin, put agent/LLM logic in `tripPlanner/` or `services/`. Respect rate limits and degrade gracefully when optional keys (`NEWS_API_KEY`, Clerk) are missing.
+- **Backend:** validate inputs (Zod), keep route handlers thin, put agent/LLM logic in `tripPlanner/` or `services/`. Respect rate limits and degrade gracefully when optional keys (`NEWS_API_KEY`) are missing.
 - **Frontend:** talk to the backend through `services/http.ts` and `services/endpoints/*`; keep types aligned with `contracts.ts` / `@aaroh/shared`.
 - **Shared:** only put types/constants that both apps need; avoid dragging UI or Node-only code into `packages/shared`.
 - Match existing style in the file you touch; don’t drive-by reformat unrelated code.
