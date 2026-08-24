@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { apiLimiter } from '../middleware/rateLimit';
+import authRouter from './auth';
 import placesRouter from './places';
 import foodsRouter from './foods';
 import festivalsRouter from './festivals';

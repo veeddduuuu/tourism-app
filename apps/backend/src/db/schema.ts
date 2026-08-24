@@ -130,9 +130,17 @@ export const hotels = pgTable('hotels', {
   source: text('source'), // 'osm' | 'opentripmap' | 'manual'
 });
 
+export const users = pgTable('users', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  email: text('email').notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  name: text('name'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+});
+
 export const aiTrips = pgTable('ai_trips', {
   id: uuid('id').defaultRandom().primaryKey(),
-  userId: text('user_id'), // clerk user IDs are string-based
+  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
   budget: integer('budget'),
   duration: integer('duration'),
   preferences: jsonb('preferences'),
