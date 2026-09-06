@@ -23,6 +23,14 @@
 10. [Screen integration map](#10-screen-integration-map)
 11. [Copy & messaging](#11-copy--messaging)
 12. [Implementation phases](#12-implementation-phases)
+    - [12.1 Phase overview & timeline](#121-phase-overview--timeline)
+    - [12.2 Phase 1: Core Foundation & State Engine](#122-phase-1-core-foundation--state-engine-zero-asset-ready)
+    - [12.3 Phase 2: High-Impact Plan Generation & Loading Experience](#123-phase-2-high-impact-plan-generation--loading-experience)
+    - [12.4 Phase 3: Priority 1 Core Mascot Assets & Motion Verification](#124-phase-3-priority-1-core-mascot-assets--motion-verification)
+    - [12.5 Phase 4: Onboarding Flow & Single-Mascot Identity Consolidation](#125-phase-4-onboarding-flow--single-mascot-identity-consolidation)
+    - [12.6 Phase 5: Ambient In-App Companion & Tab Integration](#126-phase-5-ambient-in-app-companion--tab-integration)
+    - [12.7 Phase 6: Expression Library Expansion](#127-phase-6-expression-library-expansion-enrichment--delight-states)
+    - [12.8 Phase 7: Performance, Accessibility & Production Hardening](#128-phase-7-performance-accessibility--production-hardening)
 13. [Developer task checklist](#13-developer-task-checklist)
 14. [Testing plan](#14-testing-plan)
 15. [Performance & accessibility](#15-performance--accessibility)
@@ -816,90 +824,317 @@ Cycle each segment highlight every 2.5s for a "working" feel without new assets.
 
 ## 12. Implementation phases
 
-| Phase | Scope | Estimate |
-|-------|--------|----------|
-| **P0 — Core** | `avatarExpressions.ts`, `mascotArt.ts`, `avatarStore`, `useAvatar`, create `MascotAvatar` with `expression` + `expo-image`, `getMascotExpression()` | 1 day |
-| **P1 — Loading** | `AvatarLoadingScreen`, `SpeechBubble`, wire `itinerary.tsx` | 1 day |
-| **P2 — Onboarding** | Wire `welcome.tsx`, `state-selector`, `trip-preferences`; remove/simplify guide-selector | 0.5 day |
-| **P3 — Companion** | Update `GuideCompanion` with idle GIF + store integration + `MascotAvatar` | 0.5 day |
-| **P4 — Assets (Priority 1)** | Create/source 7 core expressions: `idle`, `thinking`, `waving`, `happy`, `confused`, `pointing`, `encouraging` | 1–2 days (design) |
-| **P5 — Assets (Priority 2)** | Create/source 7 enrichment expressions: `celebrating`, `proud`, `curious`, `sad`, `determined`, `love`, `surprised` | 1–2 days (design) |
-| **P6 — Assets (Priority 3)** | Create/source 8 delight expressions: `talking`, `searching`, `dancing`, `typing`, `sleepy`, `cool`, `mindblown`, `grateful`, `nervous` | 1–2 days (design) |
-| **P7 — Polish** | Fade transitions, error states, rotate status lines, time-based expressions (sleepy), QA | 1 day |
+The implementation is structured into **7 sequential phases**. Each phase produces a self-contained, testable milestone that delivers user-facing progress while keeping engineering decoupled from asset delivery:
 
-**Total engineering:** ~4 days (excluding art creation)  
-**Total with Priority 1 assets:** ~5–6 days  
-**Total with all 22 expressions:** ~8–10 days
+- **Zero-asset decoupling:** Engineering begins in Phase 1 without waiting for new graphics (using multi-tiered fallback to existing art).
+- **Early high-impact delivery:** The primary user friction point (static loading spinner in trip generation) is resolved in Phase 2.
+- **Progressive asset onboarding:** The 7 must-have core assets are introduced in Phase 3 before broadening out to all 22 states in Phase 6.
 
-### Recommended order
+### 12.1 Phase overview & timeline
 
-1. P0 — core expression system with **no new assets** (falls back to JPG; verify plumbing)
-2. P1 — itinerary loading screen (biggest user-visible win)
-3. P4 — drop in Priority 1 GIFs/PNGs; verify GIF playback
-4. P2 — onboarding screens
-5. P3 — GuideCompanion idle loop
-6. P5 — Priority 2 enrichment expressions
-7. P7 — polish + time-based triggers
-8. P6 — Priority 3 delight expressions (ongoing)
+| Phase | Title | Objective & Key Deliverables | Dependencies | Dev Estimate |
+|-------|-------|------------------------------|--------------|--------------|
+| **Phase 1** | **Core Foundation & State Engine** | `avatarExpressions.ts`, `mascotArt.ts`, `avatarStore.ts`, `useAvatar.ts`, `MascotAvatar.tsx`, asset folder scaffolding (100% functional with fallback art) | None | 1 day |
+| **Phase 2** | **High-Impact Loading Experience** | `SpeechBubble.tsx`, `AvatarLoadingScreen.tsx`, wire `itinerary.tsx` loading/success/error reactions | Phase 1 | 1 day |
+| **Phase 3** | **Priority 1 Core Mascot Assets** | Integrate 7 core GIFs/PNGs (`idle`, `thinking`, `waving`, `happy`, `confused`, `pointing`, `encouraging`), verify GIF autoplay and cross-fade | Phase 1 & 2 | 1–2 days (design) + 0.5 day (eng) |
+| **Phase 4** | **Onboarding & Identity Consolidation** | `AvatarGuideOverlay.tsx`, wire `welcome.tsx`, `state-selector.tsx`, `trip-preferences.tsx`, retire guide picker in `_layout.tsx` | Phase 3 | 1 day |
+| **Phase 5** | **Ambient In-App Companion** | Refactor `GuideCompanion.tsx` with `MascotAvatar` + `avatarStore`, idle loop in FAB, deprecate `GuideAvatar.tsx` | Phase 3 | 0.5 day |
+| **Phase 6** | **Expression Library Expansion** | Add Priority 2 & 3 assets (15 remaining expressions), wire semantic reactions (wishlist, late night, errors, retry) | Phase 4 & 5 | 1–2 days (design) + 1 day (eng) |
+| **Phase 7** | **Performance, Accessibility & Polish** | OS `reducedMotion` support, `accessibilityLabel`, GIF compression, timer cleanup audit, cross-platform QA | Phase 6 | 1 day |
+
+**Total Engineering Effort:** ~5–6 developer days  
+**Total Art/Asset Sourcing:** ~2–4 design days (can run concurrently with engineering)
+
+---
+
+### 12.2 Phase 1: Core Foundation & State Engine (Zero-Asset Ready)
+
+**Objective:**  
+Build the underlying type system, multi-tiered fallback art registry, client-side store, custom hook, and avatar renderer. The entire engine must function seamlessly using the existing `aarohi.jpg` fallback so frontend developers can begin work without waiting for new GIF/PNG assets.
+
+- **Prerequisites:** None.
+- **Files Created:**
+  - `apps/frontend/constants/avatarExpressions.ts`
+  - `apps/frontend/constants/mascotArt.ts`
+  - `apps/frontend/stores/avatarStore.ts`
+  - `apps/frontend/hooks/useAvatar.ts`
+  - `apps/frontend/components/guide/MascotAvatar.tsx`
+  - `apps/frontend/assets/mascot/README.md`
+- **Files Modified / Relocated:**
+  - Copy/symlink existing `apps/frontend/assets/guides/aarohi.jpg` → `apps/frontend/assets/mascot/aarohi.jpg`
+
+**Key implementation details:**
+1. Define `AvatarExpression` union type (22 states) and semantic event types in `avatarExpressions.ts`.
+2. Implement `getMascotExpression(expr)` in `mascotArt.ts` with a resilient fallback chain: `MASCOT_EXPRESSIONS[expr] ?? MASCOT_EXPRESSIONS["idle"] ?? MASCOT_FALLBACK`.
+3. Create `avatarStore.ts` using the project's lightweight store pattern:
+   - State: `expression`, `message`, `visible`, `messageTimer`.
+   - Actions: `setExpression()`, `speak(text, durationMs?)`, `dismiss()`, `react(event, ctx?)`.
+   - Built-in timer clearing to prevent race conditions or zombie messages.
+4. Build `MascotAvatar.tsx` using `expo-image` for high-performance rendering and autoplaying loops, wrapped in Reanimated fade transitions (150ms) and optional accent rings.
+
+**Exit Criteria & Verification:**
+- [ ] Calling `avatar.setExpression("thinking")` updates state without crashing.
+- [ ] `MascotAvatar` successfully falls back to `aarohi.jpg` when GIF/PNG files are not yet present.
+- [ ] `speak("Test")` sets message and automatically clears after the specified timeout.
+
+---
+
+### 12.3 Phase 2: High-Impact Plan Generation & Loading Experience
+
+**Objective:**  
+Transform the app's primary waiting state — trip plan generation in `itinerary.tsx` — from a generic `ActivityIndicator` spinner into an engaging, personality-driven mascot experience.
+
+- **Prerequisites:** Phase 1 completed.
+- **Files Created:**
+  - `apps/frontend/components/guide/SpeechBubble.tsx`
+  - `apps/frontend/components/guide/AvatarLoadingScreen.tsx`
+- **Files Modified:**
+  - `apps/frontend/app/itinerary.tsx`
+  - `apps/frontend/constants/avatarExpressions.ts` (add `PLANNER_STATUS_LINES`)
+
+**Key implementation details:**
+1. Extract and standardize `SpeechBubble.tsx`:
+   - Dark glassmorphic background, theme-matched accent border (`#FF6B35`), optional pointer tip, entrance animation (`FadeInDown`).
+2. Implement `AvatarLoadingScreen.tsx`:
+   - Centers `MascotAvatar` with expression (defaults to `"thinking"`).
+   - Displays dynamic speech bubble with destination-specific copy ("Crafting your perfect trip to {destination}…").
+   - Rotates through multi-agent status lines every 2.5s (weather → travel → hotels → itinerary → budget → critic).
+3. Update `app/itinerary.tsx`:
+   - Replace the loading conditional with `<AvatarLoadingScreen />`.
+   - Wire `useEffect` triggers to call `avatar.react("planStart")`, `avatar.react("planSuccess")`, and `avatar.react("planError")`.
+   - On success: flash `"celebrating"` GIF → transition to `"proud"` → reveal itinerary.
+   - On failure: transition to `"confused"` PNG with retry CTA.
+
+**Exit Criteria & Verification:**
+- [ ] Navigating to `/itinerary` shows Aarohi thinking with animated rotating status lines instead of an `ActivityIndicator`.
+- [ ] Successful API response triggers celebration sequence and transitions cleanly into the itinerary view.
+- [ ] Network failure or rate limit renders error state with retry button without UI freezing.
+
+---
+
+### 12.4 Phase 3: Priority 1 Core Mascot Assets & Motion Verification
+
+**Objective:**  
+Integrate the 7 essential Priority 1 assets into the app, replacing static fallbacks for all primary paths, and validate GIF motion performance and cross-platform playback.
+
+- **Prerequisites:** Phase 1 & Phase 2 completed; Priority 1 art assets delivered.
+- **Target Assets (Priority 1):**
+  - `apps/frontend/assets/mascot/idle.gif` (subtle breathing/blinking loop)
+  - `apps/frontend/assets/mascot/thinking.gif` (chin resting, pondering loop)
+  - `apps/frontend/assets/mascot/waving.gif` (friendly greeting loop)
+  - `apps/frontend/assets/mascot/happy.png` (warm, celebratory smile)
+  - `apps/frontend/assets/mascot/confused.png` (eyebrow raised, head tilt)
+  - `apps/frontend/assets/mascot/pointing.png` (directing attention)
+  - `apps/frontend/assets/mascot/encouraging.png` (thumbs up, enthusiastic)
+- **Files Modified:**
+  - `apps/frontend/constants/mascotArt.ts` (uncomment/register Priority 1 requires)
+
+**Key implementation details:**
+1. Place assets in `apps/frontend/assets/mascot/` matching the strict file naming convention.
+2. Register required imports in `MASCOT_EXPRESSIONS`.
+3. Validate asset specifications:
+   - GIFs: transparent background, ≤500 KB, 256–512px square, seamless loop.
+   - PNGs: transparent background, 512×512px, centered character framing.
+4. Verify smooth cross-fading (150ms) between GIF and PNG without white flashes, aspect-ratio jumps, or layout shifts.
+
+**Exit Criteria & Verification:**
+- [ ] `thinking.gif` autoplays smoothly during itinerary loading on iOS, Android, and Web.
+- [ ] Expression transitions (e.g. `thinking.gif` → `happy.png`) execute without flicker or layout jump.
+- [ ] Missing expressions still degrade gracefully to `idle.gif` or `aarohi.jpg`.
+
+---
+
+### 12.5 Phase 4: Onboarding Flow & Single-Mascot Identity Consolidation
+
+**Objective:**  
+Unify the onboarding experience around Aarohi as the sole travel companion, retiring the legacy 6-guide selection screen and embedding contextual mascot guidance across all onboarding stages.
+
+- **Prerequisites:** Phase 3 completed.
+- **Files Created:**
+  - `apps/frontend/components/guide/AvatarGuideOverlay.tsx` (inline corner guide widget)
+- **Files Modified:**
+  - `apps/frontend/app/welcome.tsx`
+  - `apps/frontend/app/state-selector.tsx`
+  - `apps/frontend/app/trip-preferences.tsx`
+  - `apps/frontend/app/_layout.tsx`
+  - `apps/frontend/stores/appStore.ts`
+  - `apps/frontend/constants/guides.ts`
+- **Files Deprecated / Repurposed:**
+  - `apps/frontend/app/guide-selector.tsx` (bypass or convert to "Meet Aarohi" intro)
+
+**Key implementation details:**
+1. **Welcome Screen (`welcome.tsx`):**
+   - Aarohi greets the user with `waving.gif` and an introductory speech bubble ("Namaste! I'm Aarohi, your travel guide.").
+   - Primary action routes directly to `state-selector`, bypassing `guide-selector`.
+2. **State Selector (`state-selector.tsx`):**
+   - Aarohi mounts with `curious.png`.
+   - Selecting an Indian state shifts Aarohi to `pointing.png` and speaks state-specific greetings (e.g., "Namaskaram! Welcome to Kerala").
+3. **Trip Preferences (`trip-preferences.tsx`):**
+   - Header features Aarohi with `encouraging.png`.
+   - Initial speech bubble encourages user input ("Tell me about your dream trip — I'll handle the rest.").
+4. **App Routing & Store Cleanup:**
+   - Update `_layout.tsx` to streamline the onboarding stack.
+   - Ensure `appStore` defaults to Aarohi's identity permanently, avoiding legacy guide selection lookups.
+
+**Exit Criteria & Verification:**
+- [ ] End-to-end onboarding runs: `welcome` → `state-selector` → `trip-preferences` → `itinerary` without visiting `guide-selector`.
+- [ ] Aarohi actively responds to user interactions on each screen with appropriate expressions and messages.
+- [ ] Legacy guide state references do not cause errors or missing avatar graphics.
+
+---
+
+### 12.6 Phase 5: Ambient In-App Companion & Tab Integration
+
+**Objective:**  
+Integrate the animated mascot into the primary tab navigation via the persistent `GuideCompanion` floating action button (FAB), providing an ambient, reactive presence throughout everyday app usage.
+
+- **Prerequisites:** Phase 3 completed.
+- **Files Modified:**
+  - `apps/frontend/components/guide/GuideCompanion.tsx`
+  - `apps/frontend/components/guide/GuideAvatar.tsx` (convert to thin backward-compatible wrapper)
+  - `apps/frontend/constants/guideArt.ts` (deprecate with forwarders)
+
+**Key implementation details:**
+1. Refactor `GuideCompanion.tsx`:
+   - Replace static `GuideAvatar` with `MascotAvatar`.
+   - Subscribe to `useAvatar()`: display current `expression` (defaults to `idle.gif`) in the FAB.
+   - Replace inline bubble markup with shared `SpeechBubble.tsx`.
+   - Hardcode Aarohi's profile (name, accent color `#FF6B35`, and cultural tips).
+   - Tapping the FAB cycles Aarohi's travel tips and triggers brief speech bubbles.
+2. Backward Compatibility:
+   - Retain `GuideAvatar.tsx` as a deprecated facade that forwards props to `MascotAvatar` to prevent breaking external screens.
+
+**Exit Criteria & Verification:**
+- [ ] `GuideCompanion` FAB displays looping `idle.gif` across all home tabs (`app/(tabs)/_layout.tsx`).
+- [ ] Tapping the FAB opens `SpeechBubble` with tips and auto-dismisses after 4 seconds or on tap.
+- [ ] Global avatar triggers (e.g., `speak()`) smoothly activate the companion bubble.
+
+---
+
+### 12.7 Phase 6: Expression Library Expansion (Enrichment & Delight States)
+
+**Objective:**  
+Expand Aarohi's emotional repertoire from the initial 7 core states to the full 22-expression spectrum, connecting micro-interactions and ambient app events to express delight, empathy, and responsiveness.
+
+- **Prerequisites:** Phases 4 & 5 completed; Priority 2 & 3 art assets delivered.
+- **Target Assets:**
+  - **Priority 2 (Enrichment):** `celebrating.gif`, `proud.png`, `curious.png`, `sad.png`, `determined.png`, `love.png`, `surprised.png`.
+  - **Priority 3 (Delight):** `talking.gif`, `searching.gif`, `dancing.gif`, `typing.gif`, `sleepy.png`, `cool.png`, `mindblown.png`, `grateful.png`, `nervous.png`.
+- **Files Modified:**
+  - `apps/frontend/constants/mascotArt.ts` (register full 22-expression catalog)
+  - Screen/feature files for event triggers:
+    - Favourites / wishlist actions → `avatar.react("favourite")` (`love.png`)
+    - Empty search results → `avatar.react("emptyResults")` (`sad.png`)
+    - Error retry actions → `avatar.react("retry")` (`determined.png`)
+    - Long itinerary generation (>10s) → `avatar.setExpression("nervous")`
+    - Late night app usage (>11:00 PM) → `avatar.react("lateNight")` (`sleepy.png`)
+    - Festival and cultural discovery cards → `avatar.react("festivalContent")` (`dancing.gif`)
+
+**Key implementation details:**
+1. Import and wire all remaining assets in `MASCOT_EXPRESSIONS`.
+2. Connect semantic event handlers in relevant hooks and components with automatic revert timeouts (e.g., revert to `idle` after 1.5s–3s).
+3. Add ambient time-check in `useAvatar` / `GuideCompanion` to conditionally trigger `sleepy` during late-night sessions.
+
+**Exit Criteria & Verification:**
+- [ ] All 22 expressions registered and renderable.
+- [ ] Tapping favorite triggers `love.png` flash for 1.5s, then gracefully reverts to `idle.gif`.
+- [ ] Long wait times during generation switch from `thinking.gif` to `nervous.png`.
+- [ ] Empty search states display `sad.png` with encouragement.
+
+---
+
+### 12.8 Phase 7: Performance, Accessibility & Production Hardening
+
+**Objective:**  
+Polish motion physics, audit resource utilization, enforce accessibility compliance, and conduct end-to-end stress tests across iOS, Android, and Web platforms.
+
+- **Prerequisites:** Phase 6 completed.
+- **Files Modified:**
+  - `apps/frontend/components/guide/MascotAvatar.tsx`
+  - `apps/frontend/components/guide/SpeechBubble.tsx`
+  - `apps/frontend/stores/avatarStore.ts`
+
+**Key implementation details:**
+1. **Accessibility & Reduced Motion:**
+   - Integrate `useReducedMotion()` from `react-native-reanimated`.
+   - When motion reduction is enabled by the OS, automatically map GIF loop requests to static PNG equivalents (e.g., `idle.gif` → `happy.png`, `thinking.gif` → `curious.png`).
+   - Add dynamic `accessibilityLabel` attributes (e.g., `"Aarohi, thinking about your itinerary"`).
+2. **Timer Hygiene & Memory Audit:**
+   - Audit all `setTimeout` in `avatarStore` and rotating intervals in `AvatarLoadingScreen` to ensure unmount cleanup.
+   - Wrap `MascotAvatar` in `React.memo` to eliminate unnecessary re-renders when parent views update.
+3. **Asset Optimization:**
+   - Ensure all GIFs are compressed under 500 KB each.
+   - Verify total asset bundle increase does not exceed 5 MB for all 22 expressions.
+4. **Full Multi-Platform QA Pass:**
+   - Validate on iOS Simulator/Device, Android Emulator/Device, and Web browser.
+
+**Exit Criteria & Verification:**
+- [ ] Enabling "Reduce Motion" in device settings replaces all GIF animations with static PNG alternatives.
+- [ ] Screen readers announce avatar states and speech bubble contents accurately.
+- [ ] Zero memory leaks or runaway timers detected after repeated navigation cycles.
+- [ ] Stable 60fps animations across all tested screen transitions.
 
 ---
 
 ## 13. Developer task checklist
 
-### Constants & store
+### Phase 1: Core Foundation & State Engine
+- [x] Create `apps/frontend/constants/avatarExpressions.ts` (types, event mapping, default copy, helper functions)
+- [x] Copy/move `assets/guides/aarohi.jpg` to `assets/mascot/aarohi.jpg`
+- [x] Create `apps/frontend/assets/mascot/README.md` documenting format and naming conventions
+- [x] Create `apps/frontend/constants/mascotArt.ts` with `MASCOT_FALLBACK` and `getMascotExpression()`
+- [x] Create `apps/frontend/stores/avatarStore.ts` with timer cleanup, `speak`, `setExpression`, `react`, and `dismiss`
+- [x] Create `apps/frontend/hooks/useAvatar.ts`
+- [x] Create `apps/frontend/components/guide/MascotAvatar.tsx` with `expo-image`, Reanimated fade, and accent ring
+- [x] Unit test fallback chain (unregistered expression → idle → `aarohi.jpg`)
 
-- [ ] Create `constants/avatarExpressions.ts` — types, event map, default copy, planner status lines
-- [ ] Create `constants/mascotArt.ts` — `MASCOT_EXPRESSIONS`, `getMascotExpression()`
-- [ ] Create `stores/avatarStore.ts` — expression, message, `speak`, `setExpression`, `react`, `dismiss`
-- [ ] Create `hooks/useAvatar.ts`
+### Phase 2: High-Impact Loading Experience
+- [ ] Extract `apps/frontend/components/guide/SpeechBubble.tsx` with glassmorphic styling and entrance animation
+- [ ] Create `apps/frontend/components/guide/AvatarLoadingScreen.tsx` with rotating planner status lines
+- [ ] Refactor `apps/frontend/app/itinerary.tsx` to replace `ActivityIndicator` with `AvatarLoadingScreen`
+- [ ] Wire `avatar.react("planStart")`, `planSuccess`, and `planError` in `itinerary.tsx`
+- [ ] Verify celebration transition (`celebrating` → `proud` → itinerary content)
 
-### Art registry
+### Phase 3: Priority 1 Core Mascot Assets
+- [ ] Add 7 Priority 1 assets to `assets/mascot/` (`idle.gif`, `thinking.gif`, `waving.gif`, `happy.png`, `confused.png`, `pointing.png`, `encouraging.png`)
+- [ ] Register Priority 1 static `require()` statements in `constants/mascotArt.ts`
+- [ ] Test GIF autoplay and looping behavior on iOS, Android, and Web
+- [ ] Verify 150ms cross-fade transition between GIF and PNG without layout flicker
 
-- [ ] Create `assets/mascot/` directory
-- [ ] Move/copy Aarohi static JPG to `assets/mascot/aarohi.jpg`
-- [ ] Create `assets/mascot/README.md` with expression naming docs
-- [ ] Register all available expressions in `MASCOT_EXPRESSIONS`
+### Phase 4: Onboarding & Identity Consolidation
+- [ ] Create `apps/frontend/components/guide/AvatarGuideOverlay.tsx`
+- [ ] Update `app/welcome.tsx` to introduce Aarohi with `waving.gif` and bypass guide selector
+- [ ] Update `app/state-selector.tsx` with `curious.png`, `pointing.png` on select, and spoken tips
+- [ ] Update `app/trip-preferences.tsx` with `encouraging.png` in header and prompt guidance
+- [ ] Update `app/_layout.tsx` navigation stack to remove/bypass `guide-selector`
+- [ ] Update `stores/appStore.ts` and `constants/guides.ts` to lock default guide to Aarohi
+- [ ] Deprecate or convert `app/guide-selector.tsx` into a "Meet Aarohi" screen
 
-### Components
+### Phase 5: Ambient In-App Companion
+- [ ] Update `apps/frontend/components/guide/GuideCompanion.tsx` to use `MascotAvatar` and `avatarStore`
+- [ ] Wire looping `idle.gif` into the floating companion button
+- [ ] Wire `SpeechBubble.tsx` into companion for cycling travel tips on tap
+- [ ] Wrap `apps/frontend/components/guide/GuideAvatar.tsx` as a deprecated facade forwarding to `MascotAvatar`
+- [ ] Verify companion behavior and layout across all tab screens
 
-- [ ] Create `MascotAvatar.tsx` — `expression` prop, `expo-image`, fade transition
-- [ ] Create `SpeechBubble.tsx` — extract from GuideCompanion
-- [ ] Create `AvatarLoadingScreen.tsx`
-- [ ] Create `AvatarGuideOverlay.tsx` (optional; can defer to P2)
-- [ ] Modify `GuideCompanion.tsx` — store integration, idle GIF, `MascotAvatar`
-- [ ] Deprecate `GuideAvatar.tsx` — thin wrapper or redirect to `MascotAvatar`
+### Phase 6: Expression Library Expansion
+- [ ] Add 7 Priority 2 assets (`celebrating.gif`, `proud.png`, `curious.png`, `sad.png`, `determined.png`, `love.png`, `surprised.png`)
+- [ ] Add 8 Priority 3 assets (`talking.gif`, `searching.gif`, `dancing.gif`, `typing.gif`, `sleepy.png`, `cool.png`, `mindblown.png`, `grateful.png`, `nervous.png`)
+- [ ] Register all remaining expressions in `constants/mascotArt.ts`
+- [ ] Wire `love.png` to destination wishlist/favorite button
+- [ ] Wire `sad.png` to zero search results state
+- [ ] Wire `determined.png` to error retry actions
+- [ ] Wire `nervous.png` to long generation timeouts (>10s)
+- [ ] Wire `sleepy.png` to late-night time check (>11:00 PM)
+- [ ] Wire `dancing.gif` to festival content cards
 
-### Screen wiring
-
-- [ ] `app/itinerary.tsx` — AvatarLoadingScreen + `react()` on load/success/error
-- [ ] `app/welcome.tsx` — Aarohi introduction with `waving`
-- [ ] `app/state-selector.tsx` — pointing on state select, speak tips
-- [ ] `app/trip-preferences.tsx` — encouraging header + welcome speak
-- [ ] `app/_layout.tsx` — remove or simplify guide-selector route
-
-### Onboarding simplification
-
-- [ ] Remove or convert `app/guide-selector.tsx` to "Meet Aarohi" intro (optional)
-- [ ] Update `app/_layout.tsx` routing (skip guide-selector)
-- [ ] Update `stores/appStore.ts` — default guide is always Aarohi
-
-### Assets (design)
-
-- [ ] Priority 1: `idle.gif`, `thinking.gif`, `waving.gif`, `happy.png`, `confused.png`, `pointing.png`, `encouraging.png`
-- [ ] Priority 2: `celebrating.gif`, `proud.png`, `curious.png`, `sad.png`, `determined.png`, `love.png`, `surprised.png`
-- [ ] Priority 3: `talking.gif`, `searching.gif`, `dancing.gif`, `typing.gif`, `sleepy.png`, `cool.png`, `mindblown.png`, `grateful.png`, `nervous.png`
-- [ ] Register all in `MASCOT_EXPRESSIONS` as they become available
-
-### QA
-
-- [ ] GIF loops smoothly on iOS, Android, web
-- [ ] Fallback to JPG when expression file missing
-- [ ] `speak()` auto-clears message; no timer leaks on unmount
-- [ ] Expression reverts correctly after success celebration
-- [ ] GuideCompanion FAB still works on all tabs
-- [ ] No layout shift when swapping GIF ↔ PNG
-- [ ] Time-based expressions trigger correctly (sleepy after 11pm)
-- [ ] All 22 expressions render correctly when assets are available
+### Phase 7: Performance, Accessibility & Polish
+- [ ] Implement `useReducedMotion()` in `MascotAvatar.tsx` to swap GIFs with static PNGs
+- [ ] Add dynamic, descriptive `accessibilityLabel` attributes to avatar components
+- [ ] Optimize GIF compression (all files <500 KB, total asset footprint <5 MB)
+- [ ] Audit timer lifecycles to prevent memory leaks on component unmount
+- [ ] Wrap `MascotAvatar` with `React.memo`
+- [ ] Perform full manual QA across iOS, Android, and Web platforms
 
 ---
 
