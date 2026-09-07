@@ -330,10 +330,12 @@ export interface HotelsPlan {
 export interface ItineraryDay {
   date: string;
   theme: string;
+  city?: string;
   morning: string;
   afternoon: string;
   evening: string;
   meals: string[];
+  places?: string[];
   estimated_cost: number;
   weather_note: string;
 }
@@ -429,4 +431,87 @@ export interface Story {
   narration: string;
   /** Hosted audio narration, or null when none is available. */
   audioUrl: string | null;
+}
+
+export interface PlaceHubFood {
+  id: string;
+  name: string;
+  category: string | null;
+  description: string | null;
+  imageUrl: string | null;
+  stateName: string | null;
+}
+
+export interface PlaceHubPlace {
+  id: string;
+  name: string;
+  category: string | null;
+  rating: string | null;
+  historyBrief: string | null;
+  images: string[] | null;
+  cityName: string | null;
+  stateName: string | null;
+}
+
+export interface PlaceHubHistory {
+  id: string;
+  era: string | null;
+  year: number | null;
+  eventTitle: string;
+  description: string | null;
+  placeName: string | null;
+}
+
+export interface PlaceHubFestival {
+  id: string;
+  name: string;
+  month: number | null;
+  description: string | null;
+  traditions: string | null;
+  isNational: boolean | null;
+  stateName: string | null;
+}
+
+export interface ClothingOutfit {
+  id: string;
+  name: string;
+  region: string;
+  description: string;
+  tags: string[];
+  gender: "anyone" | "women" | "men";
+}
+
+export interface PlaceHub {
+  city: string;
+  place: string | null;
+  destination: string | null;
+  date: string | null;
+  resolved: {
+    cityId: string | null;
+    cityName: string | null;
+    stateId: string | null;
+    stateName: string | null;
+    placeId: string | null;
+    placeName: string | null;
+  };
+  story: (Pick<Story, "title" | "monument" | "narration" | "audioUrl"> & {
+    cached: boolean;
+  }) | null;
+  foods: PlaceHubFood[];
+  relatedPlaces: PlaceHubPlace[];
+  history: PlaceHubHistory[];
+  festivals: PlaceHubFestival[];
+  outfits: ClothingOutfit[];
+}
+
+export interface PlaceChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface TryOnResult {
+  outfit: ClothingOutfit;
+  gender: string;
+  city: string;
+  imageUrl: string;
 }

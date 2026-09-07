@@ -12,6 +12,7 @@ export * from "./history";
 export * from "./search";
 export * from "./trip";
 export * from "./story";
+export * from "./placeHub";
 export * from "./auth";
 export * from "./trips";
 
