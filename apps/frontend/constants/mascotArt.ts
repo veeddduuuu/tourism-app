@@ -12,25 +12,21 @@ import type { AvatarExpression } from "./avatarExpressions";
  * Target Expression → Idle Expression → MASCOT_FALLBACK (aarohi.jpg)
  */
 export const MASCOT_EXPRESSIONS: Partial<Record<AvatarExpression, ImageSource>> = {
-  // === GIF loops (register as files are placed in assets/mascot/) ===
-  // idle: require("../assets/mascot/idle.gif"),
-  // thinking: require("../assets/mascot/thinking.gif"),
-  // waving: require("../assets/mascot/waving.gif"),
+  // === GIF loops (Priority 1 registered) ===
+  idle: require("../assets/mascot/idle.gif"),
+  thinking: require("../assets/mascot/thinking.gif"),
+  waving: require("../assets/mascot/waving.gif"),
   // talking: require("../assets/mascot/talking.gif"),
   // celebrating: require("../assets/mascot/celebrating.gif"),
   // searching: require("../assets/mascot/searching.gif"),
   // dancing: require("../assets/mascot/dancing.gif"),
   // typing: require("../assets/mascot/typing.gif"),
 
-  // === PNG snapshots (register as files are placed in assets/mascot/) ===
-  // happy: require("../assets/mascot/happy.png"),
-  // confused: require("../assets/mascot/confused.png"),
-  // pointing: require("../assets/mascot/pointing.png"),
-  // proud: require("../assets/mascot/proud.png"),
-  // sleepy: require("../assets/mascot/sleepy.png"),
-  // surprised: require("../assets/mascot/surprised.png"),
-  // curious: require("../assets/mascot/curious.png"),
-  // encouraging: require("../assets/mascot/encouraging.png"),
+  // === PNG snapshots (Priority 1 registered) ===
+  happy: require("../assets/mascot/happy.png"),
+  confused: require("../assets/mascot/confused.png"),
+  pointing: require("../assets/mascot/pointing.png"),
+  encouraging: require("../assets/mascot/encouraging.png"),
   // sad: require("../assets/mascot/sad.png"),
   // love: require("../assets/mascot/love.png"),
   // cool: require("../assets/mascot/cool.png"),

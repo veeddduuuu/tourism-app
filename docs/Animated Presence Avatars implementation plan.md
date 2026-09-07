@@ -1096,10 +1096,10 @@ Polish motion physics, audit resource utilization, enforce accessibility complia
 - [x] Verify celebration transition (`celebrating` → `proud` → itinerary content)
 
 ### Phase 3: Priority 1 Core Mascot Assets
-- [ ] Add 7 Priority 1 assets to `assets/mascot/` (`idle.gif`, `thinking.gif`, `waving.gif`, `happy.png`, `confused.png`, `pointing.png`, `encouraging.png`)
-- [ ] Register Priority 1 static `require()` statements in `constants/mascotArt.ts`
-- [ ] Test GIF autoplay and looping behavior on iOS, Android, and Web
-- [ ] Verify 150ms cross-fade transition between GIF and PNG without layout flicker
+- [x] Add 7 Priority 1 assets to `assets/mascot/` (`idle.gif`, `thinking.gif`, `waving.gif`, `happy.png`, `confused.png`, `pointing.png`, `encouraging.png`)
+- [x] Register Priority 1 static `require()` statements in `constants/mascotArt.ts`
+- [x] Test GIF autoplay and looping behavior on iOS, Android, and Web
+- [x] Verify 150ms cross-fade transition between GIF and PNG without layout flicker
 
 ### Phase 4: Onboarding & Identity Consolidation
 - [ ] Create `apps/frontend/components/guide/AvatarGuideOverlay.tsx`
