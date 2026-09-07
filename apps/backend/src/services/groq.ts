@@ -8,34 +8,69 @@ export class StoryGenerationError extends Error {
   }
 }
 
+export class PlaceChatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PlaceChatError';
+  }
+}
+
 export interface StoryContent {
   title: string;
   monument: string;
   narration: string;
 }
 
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 export const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-const STORY_SYSTEM_PROMPT = `You are a master storyteller who narrates the history, culture and spirit of Indian states as an immersive audio experience.
-Given an Indian state, respond ONLY with a JSON object in this exact format:
+const STORY_MODEL = process.env.GROQ_STORY_MODEL || 'gpt-oss-20b';
+const CHAT_MODEL = process.env.GROQ_MODEL || 'gpt-oss-20b';
+
+const STORY_SYSTEM_PROMPT = `You are a master storyteller who narrates the history, culture and spirit of Indian places as an immersive audio experience.
+Given a state, city, or landmark, respond ONLY with a JSON object in this exact format:
 {
   "title": "string — an evocative title for the story",
-  "monument": "string — one iconic monument or landmark of that state",
-  "narration": "string — a vivid second-person narration of 150-250 words that opens by inviting the listener to close their eyes and imagine the scene, then tells the state's most compelling historical or cultural story in short, flowing sentences"
+  "monument": "string — one iconic monument or landmark of that place",
+  "narration": "string — a vivid second-person narration of 150-250 words that opens by inviting the listener to close their eyes and imagine the scene, then tells the most compelling historical or cultural story in short, flowing sentences"
 }
 No preamble, no markdown — only valid JSON.`;
 
+function storyUserPrompt(target: { state?: string; city?: string; place?: string }): string {
+  if (target.place && target.city) {
+    return `Tell the story of ${target.place} in ${target.city}${target.state ? `, ${target.state}` : ''}, India.`;
+  }
+  if (target.place) {
+    return `Tell the story of ${target.place}${target.state ? ` in ${target.state}` : ''}, India.`;
+  }
+  if (target.city) {
+    return `Tell the story of the city of ${target.city}${target.state ? ` in ${target.state}` : ''}, India.`;
+  }
+  return `Tell the story of the Indian state of ${target.state ?? 'India'}.`;
+}
+
 /**
- * Generates an AI narration for an Indian state via Groq's Llama 3.3 70B model.
+ * Generates an AI narration for an Indian state, city, or place.
  * Throws StoryGenerationError on an empty response or invalid JSON.
  */
-export async function generateStory(state: string): Promise<StoryContent> {
-  const userPrompt = `Tell the story of the Indian state of ${state}.`;
+export async function generateStory(
+  state: string,
+  extras: { city?: string; place?: string } = {}
+): Promise<StoryContent> {
+  const userPrompt = storyUserPrompt({
+    state: state || undefined,
+    city: extras.city,
+    place: extras.place,
+  });
 
   let content: string | null;
   try {
     const completion = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
+      model: STORY_MODEL,
       messages: [
         { role: 'system', content: STORY_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -58,5 +93,57 @@ export async function generateStory(state: string): Promise<StoryContent> {
     return JSON.parse(content) as StoryContent;
   } catch {
     throw new StoryGenerationError('Groq returned invalid JSON');
+  }
+}
+
+const PLACE_CHAT_SYSTEM = `You are Sthanik Gyaan, a warm, knowledgeable local guide for a specific Indian city or place.
+Answer in 2–5 short paragraphs or bullet-worthy sentences. Be concrete: food, history, etiquette, nearby walks, what to wear.
+Use the FACTS block when it is relevant. If facts are missing, say so briefly and still give careful cultural guidance.
+Never invent opening hours, ticket prices, or live events as if they were confirmed.
+If the user asks about something unrelated to this place, gently steer back.`;
+
+export async function generatePlaceChatReply(opts: {
+  city: string;
+  place?: string;
+  destination?: string;
+  facts: string;
+  messages: ChatTurn[];
+}): Promise<string> {
+  const focus = opts.place
+    ? `${opts.place} in ${opts.city}`
+    : opts.city;
+  const where = opts.destination ? `${focus} (${opts.destination})` : focus;
+
+  const history = opts.messages.slice(-10).map((m) => ({
+    role: m.role as 'user' | 'assistant',
+    content: m.content,
+  }));
+
+  const last = history[history.length - 1];
+  if (!last || last.role !== 'user') {
+    throw new PlaceChatError('Last message must be from the user');
+  }
+
+  try {
+    const completion = await groq.chat.completions.create({
+      model: CHAT_MODEL,
+      messages: [
+        {
+          role: 'system',
+          content:
+            `${PLACE_CHAT_SYSTEM}\n\nYou are currently guiding: ${where}.\n\nFACTS:\n${opts.facts || '(none in catalog)'}`,
+        },
+        ...history,
+      ],
+      max_tokens: 700,
+      temperature: 0.6,
+    });
+    const text = completion.choices[0]?.message?.content?.trim();
+    if (!text) throw new PlaceChatError('Groq returned an empty reply');
+    return text;
+  } catch (err) {
+    if (err instanceof PlaceChatError) throw err;
+    const message = err instanceof Error ? err.message : 'unknown error';
+    throw new PlaceChatError(`Groq request failed: ${message}`);
   }
 }

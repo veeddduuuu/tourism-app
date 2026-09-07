@@ -15,7 +15,7 @@ export async function translateText(text: string, sourceLang: string, targetLang
     const prompt = `Translate the following text from ${sourceLang} to ${targetLang}. Return ONLY the translated text, with no markdown, no quotes, and no preamble:\n\n${text}`;
     
     const completion = await groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
+      model: process.env.GROQ_MODEL || 'gpt-oss-20b',
       messages: [{ role: 'user', content: prompt }],
       max_tokens: 1024,
       temperature: 0.1,

@@ -16,8 +16,10 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
     '(golf, spa packages, private guides) unless they fit the remaining money. ' +
     'Respect safety concerns (avoid flooded zones, protest areas, landslide roads). ' +
     'estimated_cost = food + activities for that day for the whole group. ' +
-    'JSON keys: summary, days[{date,theme,morning,afternoon,evening,meals[],' +
-    'estimated_cost,weather_note}].';
+    'JSON keys: summary, days[{date,theme,city,morning,afternoon,evening,meals[],' +
+    'places[],estimated_cost,weather_note}]. ' +
+    'city is the city or town for that day. places is 2–5 named sights or ' +
+    'neighborhoods visited that day (proper nouns only, no full sentences).';
 
   buildUserPrompt(memory: TripMemory): string {
     const r = memory.request;

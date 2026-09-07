@@ -278,10 +278,12 @@ export type HotelsPlan = z.infer<typeof hotelsPlanSchema>;
 export const itineraryDaySchema = z.object({
   date: z.string(),
   theme: z.preprocess(asStr, z.string()).default(''),
+  city: z.preprocess(asStr, z.string()).default(''),
   morning: z.preprocess(asStr, z.string()).default(''),
   afternoon: z.preprocess(asStr, z.string()).default(''),
   evening: z.preprocess(asStr, z.string()).default(''),
   meals: z.preprocess(coerceStrList, z.array(z.string())).default([]),
+  places: z.preprocess(coerceStrList, z.array(z.string())).default([]),
   estimated_cost: z.coerce.number().default(0),
   weather_note: z.preprocess(asStr, z.string()).default(''),
 });

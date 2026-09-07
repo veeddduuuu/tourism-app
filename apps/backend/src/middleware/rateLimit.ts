@@ -24,8 +24,42 @@ export const aiLimiter = rateLimit({
   }
 });
 
-// Translation/ASR limiter — more generous than trip planning since calls are
-// cheap and often chained (e.g., translating many short UI strings).
+// Place hub (story + catalog) — cached story, but first open per place hits Groq.
+export const placeHubLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    status: 429,
+    message: 'Too many place hub requests. Please try again later.',
+  },
+});
+
+// Place hub chat — conversational, so more generous than trip planning.
+export const placeChatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    status: 429,
+    message: 'Too many place chat requests. Please try again in a few minutes.',
+  },
+});
+
+// Clothing try-on image generation.
+export const tryOnLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    status: 429,
+    message: 'Too many try-on requests. Please try again later.',
+  },
+});
+
 export const translationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   limit: 60, // Limit each IP to 60 translation/ASR requests per `window`

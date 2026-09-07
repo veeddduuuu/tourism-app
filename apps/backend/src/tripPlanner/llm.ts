@@ -68,7 +68,7 @@ export class TripPlannerLlm {
         'GROQ_API_KEY is missing. Add it to .env to enable trip planning.'
       );
     }
-    this.model = process.env.GROQ_MODEL || 'llama-3.1-8b-instant';
+    this.model = process.env.GROQ_MODEL || 'gpt-oss-20b';
     this.client = new Groq({ apiKey });
   }
 
