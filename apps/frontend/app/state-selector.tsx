@@ -21,9 +21,11 @@ import Animated, {
 import IndiaMap from "../components/map/IndiaMap";
 import StateShape from "../components/map/StateShape";
 import PressableScale from "../components/common/PressableScale";
-import GuideAvatar from "../components/guide/GuideAvatar";
+import MascotAvatar from "../components/guide/MascotAvatar";
+import SpeechBubble from "../components/guide/SpeechBubble";
 import { INDIA_STATES } from "../constants/indiaMap";
 import { useAppStore } from "../stores/appStore";
+import { useAvatar } from "../hooks/useAvatar";
 
 // Folk-song tracks per state. Drop an mp3 into assets/audio and map it here to
 // enable playback for that state. Only Maharashtra ships with audio for now.
@@ -125,7 +127,10 @@ export default function StateSelector() {
     }
   }
 
+  const avatar = useAvatar();
+
   useEffect(() => {
+    avatar.react("onboardingState");
     return () => {
       stopFolk();
     };
@@ -137,11 +142,14 @@ export default function StateSelector() {
     // Persist the choice globally so any screen can read the destination state.
     setDestinationState(name);
     playFolk(name);
+    avatar.setExpression("pointing");
+    avatar.speak(GREETINGS[name] ?? `Welcome to ${name}!`);
   };
 
   const handleChange = () => {
     stopFolk();
     setSelected(null);
+    avatar.react("onboardingState");
   };
 
   return (
@@ -161,20 +169,22 @@ export default function StateSelector() {
                 style={styles.botRow}
               >
                 <View style={styles.avatar}>
-                  <GuideAvatar
-                    id={guide?.id}
-                    gender={guide?.gender ?? "female"}
-                    age={guide?.ageGroup ?? "adult"}
-                    color={guide?.color ?? "#FF6B35"}
-                    size={38}
-                    background={false}
+                  <MascotAvatar
+                    expression={avatar.expression}
+                    size={46}
+                    showRing={true}
+                    ringColor="#FF6B35"
                   />
                 </View>
-                <View style={[styles.bubble, styles.botBubble]}>
-                  <Text style={styles.botText}>
-                    🙏 Namaste! I'm {guideName}, your travel guide. Which state are
-                    you visiting? Tap it on the map below 👇
-                  </Text>
+                <View style={{ flex: 1 }}>
+                  <SpeechBubble
+                    message={
+                      avatar.message ??
+                      `🙏 Namaste! I'm ${guideName}, your travel guide. Which state are you visiting? Tap it on the map below 👇`
+                    }
+                    color="#FF6B35"
+                    position="bottom-left"
+                  />
                 </View>
               </Animated.View>
 
@@ -262,6 +272,8 @@ export default function StateSelector() {
                   onPress={() => {
                     stopFolk();
                     setDestinationState(selected);
+                    avatar.setExpression("happy");
+                    avatar.speak(`Great choice! Let's plan your trip to ${selected}.`);
                     router.replace("/trip-preferences" as any);
                   }}
                 >
@@ -299,13 +311,9 @@ const styles = StyleSheet.create({
 
   botRow: { flexDirection: "row", alignItems: "flex-end", marginBottom: 10 },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.12)",
-    justifyContent: "center",
-    alignItems: "center",
     marginRight: 8,
+    alignItems: "center",
+    justifyContent: "center",
   },
   avatarText: { fontSize: 18 },
   bubble: { maxWidth: "82%", paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20 },

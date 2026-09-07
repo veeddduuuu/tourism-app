@@ -977,9 +977,9 @@ Unify the onboarding experience around Aarohi as the sole travel companion, reti
    - Ensure `appStore` defaults to Aarohi's identity permanently, avoiding legacy guide selection lookups.
 
 **Exit Criteria & Verification:**
-- [ ] End-to-end onboarding runs: `welcome` → `state-selector` → `trip-preferences` → `itinerary` without visiting `guide-selector`.
-- [ ] Aarohi actively responds to user interactions on each screen with appropriate expressions and messages.
-- [ ] Legacy guide state references do not cause errors or missing avatar graphics.
+- [x] End-to-end onboarding runs: `welcome` → `state-selector` → `trip-preferences` → `itinerary` without visiting `guide-selector`.
+- [x] Aarohi actively responds to user interactions on each screen with appropriate expressions and messages.
+- [x] Legacy guide state references do not cause errors or missing avatar graphics.
 
 ---
 
@@ -1102,13 +1102,13 @@ Polish motion physics, audit resource utilization, enforce accessibility complia
 - [x] Verify 150ms cross-fade transition between GIF and PNG without layout flicker
 
 ### Phase 4: Onboarding & Identity Consolidation
-- [ ] Create `apps/frontend/components/guide/AvatarGuideOverlay.tsx`
-- [ ] Update `app/welcome.tsx` to introduce Aarohi with `waving.gif` and bypass guide selector
-- [ ] Update `app/state-selector.tsx` with `curious.png`, `pointing.png` on select, and spoken tips
-- [ ] Update `app/trip-preferences.tsx` with `encouraging.png` in header and prompt guidance
-- [ ] Update `app/_layout.tsx` navigation stack to remove/bypass `guide-selector`
-- [ ] Update `stores/appStore.ts` and `constants/guides.ts` to lock default guide to Aarohi
-- [ ] Deprecate or convert `app/guide-selector.tsx` into a "Meet Aarohi" screen
+- [x] Create `apps/frontend/components/guide/AvatarGuideOverlay.tsx`
+- [x] Update `app/welcome.tsx` to introduce Aarohi with `waving.gif` and bypass guide selector
+- [x] Update `app/state-selector.tsx` with `curious.png`, `pointing.png` on select, and spoken tips
+- [x] Update `app/trip-preferences.tsx` with `encouraging.png` in header and prompt guidance
+- [x] Update `app/_layout.tsx` navigation stack to remove/bypass `guide-selector`
+- [x] Update `stores/appStore.ts` and `constants/guides.ts` to lock default guide to Aarohi
+- [x] Deprecate or convert `app/guide-selector.tsx` into a "Meet Aarohi" screen
 
 ### Phase 5: Ambient In-App Companion
 - [ ] Update `apps/frontend/components/guide/GuideCompanion.tsx` to use `MascotAvatar` and `avatarStore`

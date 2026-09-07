@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 import type { TripPlan } from "../services/contracts";
+import { AAROHI_GUIDE_PROFILE } from "../constants/guides";
 
 export type Gender = "male" | "female";
 export type AgeGroup = "young" | "adult" | "senior";
@@ -49,7 +50,7 @@ export interface AppState {
 // Minimal dependency-free global store (zustand isn't installed in this app).
 let state = {
   language: "en" as string,
-  guide: null as Guide | null,
+  guide: AAROHI_GUIDE_PROFILE as Guide | null,
   destinationState: null as string | null,
   tripPrefs: null as TripPrefs | null,
   savedPlan: null as TripPlan | null,

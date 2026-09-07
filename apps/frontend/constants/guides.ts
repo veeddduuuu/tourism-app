@@ -34,6 +34,25 @@ export function buildAvatar(gender: Gender, ageGroup: AgeGroup): string {
 
 export const DEFAULT_GUIDE_ID = "aarohi";
 
+/** Canonical single mascot guide profile for Aarohi */
+export const AAROHI_GUIDE_PROFILE: GuideCharacter & { gender: Gender; ageGroup: AgeGroup; avatar: string } = {
+  id: "aarohi",
+  name: "Aarohi",
+  role: "Travel Guide",
+  totem: "🪷",
+  color: "#FF6B35",
+  defaultGender: "female",
+  gender: "female",
+  ageGroup: "adult",
+  avatar: "👩",
+  greeting: "Namaste! I'll show you the soul of India.",
+  tips: [
+    "Tap a state on the map to begin your journey.",
+    "Every region has its own story — let's explore together!",
+    "Check out featured destinations right here on the home screen.",
+  ],
+};
+
 export const GUIDES: GuideCharacter[] = [
   {
     id: "aarohi",

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Platform,
   ScrollView,
@@ -14,10 +14,12 @@ import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 
 import PressableScale from "../components/common/PressableScale";
-import GuideAvatar from "../components/guide/GuideAvatar";
+import MascotAvatar from "../components/guide/MascotAvatar";
+import SpeechBubble from "../components/guide/SpeechBubble";
 import { citiesForState, ORIGIN_CITIES } from "../constants/tripCities";
 import { useAppStore } from "../stores/appStore";
 import type { TripPrefs } from "../stores/appStore";
+import { useAvatar } from "../hooks/useAvatar";
 
 const PACE_OPTIONS: { key: TripPrefs["pace"]; label: string }[] = [
   { key: "relaxed", label: "Relaxed" },
@@ -192,9 +194,16 @@ export default function TripPreferences() {
     );
   };
 
+  const avatar = useAvatar();
+
+  useEffect(() => {
+    avatar.react("onboardingPrefs");
+  }, []);
+
   const submit = () => {
     if (!canSubmit) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    avatar.react("planStart", { destination: destination.trim() });
     setTripPrefs({
       destination: destination.trim(),
       origin: origin.trim(),
@@ -221,14 +230,12 @@ export default function TripPreferences() {
     <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.header}>
-          <View style={[styles.avatar, { borderColor: accent }]}>
-            <GuideAvatar
-              id={guide?.id}
-              gender={guide?.gender ?? "female"}
-              age={guide?.ageGroup ?? "adult"}
-              color={accent}
-              size={40}
-              background={false}
+          <View style={styles.avatar}>
+            <MascotAvatar
+              expression="encouraging"
+              size={44}
+              showRing={true}
+              ringColor={accent}
             />
           </View>
           <View style={styles.headerText}>
@@ -236,6 +243,18 @@ export default function TripPreferences() {
             <Text style={styles.subtitle}>Dates, budget, stay & travel — all editable</Text>
           </View>
         </Animated.View>
+
+        {avatar.message ? (
+          <View style={styles.headerBubbleWrap}>
+            <SpeechBubble
+              message={avatar.message}
+              color={accent}
+              title="Aarohi · Travel Guide"
+              position="center"
+              style={styles.headerBubble}
+            />
+          </View>
+        ) : null}
 
         <ScrollView
           contentContainerStyle={styles.content}
@@ -478,15 +497,17 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
     gap: 10,
   },
-  avatar: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
-    borderWidth: 2,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    justifyContent: "center",
+  headerBubbleWrap: {
+    paddingHorizontal: 14,
+    marginBottom: 8,
     alignItems: "center",
-    overflow: "hidden",
+  },
+  headerBubble: {
+    width: "100%",
+  },
+  avatar: {
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerText: { flex: 1 },
   title: { color: "white", fontSize: 20, fontWeight: "800" },

@@ -32,6 +32,9 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 
+import MascotAvatar from "../components/guide/MascotAvatar";
+import { useAvatar } from "../hooks/useAvatar";
+
 const GOLD = "#E8B45C";
 const CREAM = "#F6F1E7";
 const SERIF = Platform.select({
@@ -191,13 +194,19 @@ export default function WelcomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const avatar = useAvatar();
+
+  useEffect(() => {
+    avatar.react("welcome");
+  }, []);
+
   const goNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     if (!isClerkConfigured) {
-      router.replace("/guide-selector" as any);
+      router.replace("/state-selector" as any);
       return;
     }
-    router.replace("/(auth)/login?next=onboarding" as any);
+    router.replace("/(auth)/login?next=state-selector" as any);
   };
 
   const zoomStyle = useAnimatedStyle(() => ({
@@ -305,6 +314,20 @@ export default function WelcomeScreen() {
             </View>
           </Animated.View>
 
+          {/* Aarohi Mascot Welcome */}
+          <Animated.View entering={FadeInDown.duration(700).delay(250)} style={styles.mascotIntro}>
+            <MascotAvatar
+              expression="waving"
+              size={52}
+              showRing={true}
+              ringColor={GOLD}
+            />
+            <View style={styles.mascotBubble}>
+              <Text style={styles.mascotName}>Aarohi · Travel Guide</Text>
+              <Text style={styles.mascotText}>“Namaste! I'll show you the soul of India.”</Text>
+            </View>
+          </Animated.View>
+
           {/* Premium glass CTA */}
           <GestureDetector gesture={gesture}>
             <Animated.View style={[styles.ctaWrap, ctaStyle]}>
@@ -402,6 +425,24 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     fontStyle: "italic",
   },
+
+  mascotIntro: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "rgba(20, 24, 32, 0.78)",
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "rgba(232, 180, 92, 0.4)",
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    marginVertical: 10,
+    maxWidth: 340,
+    alignSelf: "center",
+    gap: 12,
+  },
+  mascotBubble: { flex: 1 },
+  mascotName: { color: GOLD, fontSize: 11, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase" },
+  mascotText: { color: CREAM, fontSize: 13, lineHeight: 18, fontStyle: "italic", marginTop: 2 },
 
   ctaWrap: { alignItems: "center", alignSelf: "stretch" },
   swipeHint: { marginBottom: 6 },
