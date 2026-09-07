@@ -1,44 +1,56 @@
 import React from "react";
 import { FlatList } from "react-native";
 
-import FoodCard from "../cards/FoodCard";
+import FoodCircleCard from "../cards/FoodCircleCard";
 import SectionHeader from "../common/SectionHeader";
 
 import { getFoods, type Food } from "../../services/endpoints";
 import { useApiQuery } from "../../hooks/useApiQuery";
+import { useRouter } from "expo-router";
 
 const PLACEHOLDER_IMAGE =
-  "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1200";
+  "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=1200";
 
-// Maps a backend Food onto the shape the home FoodCard renders.
-function toCard(f: Food) {
+function toCircle(f: Food) {
   return {
     id: f.id,
     title: f.name,
-    state: f.stateName ?? "India",
-    rating: 4.8, // no rating column on traditional_foods yet
-    duration: f.prepTime ? `${f.prepTime} mins` : "",
-    difficulty: f.difficulty ?? "Easy",
+    state: f.stateName ?? "",
+    rating: "4.8", // no rating column on traditional_foods yet
     image: f.imageUrl ?? PLACEHOLDER_IMAGE,
   };
 }
 
+/**
+ * Circular food thumbnails — a totally different rhythm from the grid above
+ * and the story cards below, so the page reads as designed sections rather
+ * than five identical carousels.
+ */
 export default function PopularFoods() {
-  const { data } = useApiQuery((signal) => getFoods({ limit: 20 }, signal), []);
-  const items = (data?.items ?? []).map(toCard);
+  const router = useRouter();
+
+  const { data } = useApiQuery((signal) => getFoods({ limit: 12 }, signal), []);
+  const items = (data?.items ?? []).map(toCircle);
 
   return (
     <>
-      <SectionHeader title="Popular Foods" showViewAll />
+      <SectionHeader
+        title="Taste of India"
+        showViewAll
+        onPress={() => router.push("/(tabs)/food" as any)}
+      />
 
       <FlatList
         horizontal
         data={items}
         keyExtractor={(item) => String(item.id)}
-        renderItem={({ item }) => <FoodCard item={item} />}
+        renderItem={({ item }) => <FoodCircleCard item={item} />}
         showsHorizontalScrollIndicator={false}
+        style={{ flexGrow: 0 }}
         contentContainerStyle={{
           paddingHorizontal: 20,
+          paddingVertical: 4,
+          alignItems: "flex-start",
         }}
       />
     </>
