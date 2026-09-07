@@ -61,10 +61,16 @@ function SpeechBubbleComponent({
     }
   };
 
+  const a11yLabel = title ? `${title}: ${message}` : message;
+
   return (
     <Animated.View
       entering={FadeInDown.springify().damping(16)}
       exiting={FadeOutDown.duration(150)}
+      accessible={true}
+      accessibilityRole="text"
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={a11yLabel}
       style={[
         styles.bubble,
         getCornerRadiusStyle(),

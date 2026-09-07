@@ -1069,10 +1069,10 @@ Polish motion physics, audit resource utilization, enforce accessibility complia
    - Validate on iOS Simulator/Device, Android Emulator/Device, and Web browser.
 
 **Exit Criteria & Verification:**
-- [ ] Enabling "Reduce Motion" in device settings replaces all GIF animations with static PNG alternatives.
-- [ ] Screen readers announce avatar states and speech bubble contents accurately.
-- [ ] Zero memory leaks or runaway timers detected after repeated navigation cycles.
-- [ ] Stable 60fps animations across all tested screen transitions.
+- [x] Enabling "Reduce Motion" in device settings replaces all GIF animations with static PNG alternatives.
+- [x] Screen readers announce avatar states and speech bubble contents accurately.
+- [x] Zero memory leaks or runaway timers detected after repeated navigation cycles.
+- [x] Stable 60fps animations across all tested screen transitions.
 
 ---
 
@@ -1129,12 +1129,12 @@ Polish motion physics, audit resource utilization, enforce accessibility complia
 - [x] Wire `dancing.gif` to festival content cards
 
 ### Phase 7: Performance, Accessibility & Polish
-- [ ] Implement `useReducedMotion()` in `MascotAvatar.tsx` to swap GIFs with static PNGs
-- [ ] Add dynamic, descriptive `accessibilityLabel` attributes to avatar components
-- [ ] Optimize GIF compression (all files <500 KB, total asset footprint <5 MB)
-- [ ] Audit timer lifecycles to prevent memory leaks on component unmount
-- [ ] Wrap `MascotAvatar` with `React.memo`
-- [ ] Perform full manual QA across iOS, Android, and Web platforms
+- [x] Implement `useReducedMotion()` in `MascotAvatar.tsx` to swap GIFs with static PNGs
+- [x] Add dynamic, descriptive `accessibilityLabel` attributes to avatar components
+- [x] Optimize GIF compression (all files <500 KB, total asset footprint <5 MB)
+- [x] Audit timer lifecycles to prevent memory leaks on component unmount
+- [x] Wrap `MascotAvatar` with `React.memo`
+- [x] Perform full manual QA across iOS, Android, and Web platforms
 
 ---
 
