@@ -1,5 +1,11 @@
 import React from "react";
-import { Pressable, PressableProps, ViewStyle, StyleProp } from "react-native";
+import {
+  Platform,
+  Pressable,
+  PressableProps,
+  StyleProp,
+  ViewStyle,
+} from "react-native";
 import * as Haptics from "expo-haptics";
 import Animated, {
   useSharedValue,
@@ -7,8 +13,6 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 interface Props extends PressableProps {
   children: React.ReactNode;
@@ -20,9 +24,9 @@ interface Props extends PressableProps {
 }
 
 /**
- * A drop-in replacement for TouchableOpacity that adds a smooth spring
- * scale-down on press plus optional haptic feedback — the standard
- * "tactile" interaction used across the app's cards and buttons.
+ * Drop-in for TouchableOpacity with a spring scale on press.
+ * The Pressable keeps layout styles; the outer Animated.View only
+ * applies transform so RN Web never sees native responder props.
  */
 export default function PressableScale({
   children,
@@ -30,6 +34,8 @@ export default function PressableScale({
   scaleTo = 0.96,
   haptic = true,
   onPress,
+  onPressIn,
+  onPressOut,
   ...rest
 }: Props) {
   const scale = useSharedValue(1);
@@ -41,25 +47,29 @@ export default function PressableScale({
   }));
 
   return (
-    <AnimatedPressable
-      {...rest}
-      onPress={(e) => {
-        if (haptic) {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        }
-        onPress?.(e);
-      }}
-      onPressIn={() => {
-        scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
-        opacity.value = withTiming(0.92, { duration: 90 });
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, { damping: 15, stiffness: 260 });
-        opacity.value = withTiming(1, { duration: 120 });
-      }}
-      style={[style, animatedStyle]}
-    >
-      {children}
-    </AnimatedPressable>
+    <Animated.View style={animatedStyle}>
+      <Pressable
+        {...rest}
+        style={style}
+        onPress={(e) => {
+          if (haptic && Platform.OS !== "web") {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+          }
+          onPress?.(e);
+        }}
+        onPressIn={(e) => {
+          scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
+          opacity.value = withTiming(0.92, { duration: 90 });
+          onPressIn?.(e);
+        }}
+        onPressOut={(e) => {
+          scale.value = withSpring(1, { damping: 15, stiffness: 260 });
+          opacity.value = withTiming(1, { duration: 120 });
+          onPressOut?.(e);
+        }}
+      >
+        {children}
+      </Pressable>
+    </Animated.View>
   );
 }
