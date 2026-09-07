@@ -1005,9 +1005,9 @@ Integrate the animated mascot into the primary tab navigation via the persistent
    - Retain `GuideAvatar.tsx` as a deprecated facade that forwards props to `MascotAvatar` to prevent breaking external screens.
 
 **Exit Criteria & Verification:**
-- [ ] `GuideCompanion` FAB displays looping `idle.gif` across all home tabs (`app/(tabs)/_layout.tsx`).
-- [ ] Tapping the FAB opens `SpeechBubble` with tips and auto-dismisses after 4 seconds or on tap.
-- [ ] Global avatar triggers (e.g., `speak()`) smoothly activate the companion bubble.
+- [x] `GuideCompanion` FAB displays looping `idle.gif` across all home tabs (`app/(tabs)/_layout.tsx`).
+- [x] Tapping the FAB opens `SpeechBubble` with tips and auto-dismisses after 4 seconds or on tap.
+- [x] Global avatar triggers (e.g., `speak()`) smoothly activate the companion bubble.
 
 ---
 
@@ -1111,11 +1111,11 @@ Polish motion physics, audit resource utilization, enforce accessibility complia
 - [x] Deprecate or convert `app/guide-selector.tsx` into a "Meet Aarohi" screen
 
 ### Phase 5: Ambient In-App Companion
-- [ ] Update `apps/frontend/components/guide/GuideCompanion.tsx` to use `MascotAvatar` and `avatarStore`
-- [ ] Wire looping `idle.gif` into the floating companion button
-- [ ] Wire `SpeechBubble.tsx` into companion for cycling travel tips on tap
-- [ ] Wrap `apps/frontend/components/guide/GuideAvatar.tsx` as a deprecated facade forwarding to `MascotAvatar`
-- [ ] Verify companion behavior and layout across all tab screens
+- [x] Update `apps/frontend/components/guide/GuideCompanion.tsx` to use `MascotAvatar` and `avatarStore`
+- [x] Wire looping `idle.gif` into the floating companion button
+- [x] Wire `SpeechBubble.tsx` into companion for cycling travel tips on tap
+- [x] Wrap `apps/frontend/components/guide/GuideAvatar.tsx` as a deprecated facade forwarding to `MascotAvatar`
+- [x] Verify companion behavior and layout across all tab screens
 
 ### Phase 6: Expression Library Expansion
 - [ ] Add 7 Priority 2 assets (`celebrating.gif`, `proud.png`, `curious.png`, `sad.png`, `determined.png`, `love.png`, `surprised.png`)

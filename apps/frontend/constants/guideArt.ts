@@ -1,6 +1,13 @@
 import type { Gender, AgeGroup } from "../stores/appStore";
+import { MASCOT_EXPRESSIONS, getMascotExpression } from "./mascotArt";
+export { MASCOT_EXPRESSIONS, getMascotExpression };
+export const getMascotArt = getMascotExpression;
 
 /**
+ * @deprecated Legacy illustrated character art registry.
+ * In the single-mascot (Aarohi) architecture, prefer constants/mascotArt.ts
+ * and components/guide/MascotAvatar.tsx.
+ *
  * Illustrated character art registry.
  *
  * WHERE TO DROP FILES:  apps/frontend/assets/guides/

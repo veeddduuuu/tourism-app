@@ -23,6 +23,8 @@ export interface SpeechBubbleProps {
   nextLabel?: string;
   /** Optional bubble corner position hint */
   position?: "bottom-right" | "bottom-left" | "top" | "center";
+  /** Optional dismiss callback */
+  onDismiss?: () => void;
   /** Optional container style override */
   style?: StyleProp<ViewStyle>;
   /** Optional text style override for the message */
@@ -40,6 +42,7 @@ function SpeechBubbleComponent({
   onNext,
   nextLabel = "Next tip →",
   position = "center",
+  onDismiss,
   style,
   textStyle,
   testID = "speech-bubble",

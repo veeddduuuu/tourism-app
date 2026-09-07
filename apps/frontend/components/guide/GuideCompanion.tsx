@@ -1,54 +1,105 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
 
 import PressableScale from "../common/PressableScale";
-import GuideAvatar from "./GuideAvatar";
+import MascotAvatar from "./MascotAvatar";
 import SpeechBubble from "./SpeechBubble";
 import { useAppStore, Guide } from "../../stores/appStore";
+import { useAvatar } from "../../hooks/useAvatar";
+import { AAROHI_GUIDE_PROFILE } from "../../constants/guides";
 
 /**
- * Floating guide companion shown on top of a screen. Reads the guide chosen on
- * the guide-selector page and offers contextual tips. Pass screen-specific
- * `tips` to override the guide's default tips.
+ * Floating guide companion shown on top of the tab navigation.
+ * Uses Aarohi's animated MascotAvatar (looping idle.gif by default) and reacts
+ * seamlessly to speech events and user tap interactions.
  */
 export default function GuideCompanion({ tips }: { tips?: string[] }) {
-  const guide = useAppStore((s: any) => s.guide) as Guide | null;
-  const [open, setOpen] = useState(true);
+  const storeGuide = useAppStore((s: any) => s.guide) as Guide | null;
+  const guide = storeGuide ?? AAROHI_GUIDE_PROFILE;
+  const avatar = useAvatar();
+
+  const [open, setOpen] = useState(false);
   const [idx, setIdx] = useState(-1); // -1 => greeting, then cycles tips
 
-  if (!guide) return null;
+  const list = useMemo(() => {
+    return tips && tips.length ? tips : guide.tips;
+  }, [tips, guide.tips]);
 
-  const list = tips && tips.length ? tips : guide.tips;
-  const message = idx < 0 ? guide.greeting : list[idx % list.length];
+  const showBubble = open || Boolean(avatar.message);
+  const message = avatar.message ?? (idx < 0 ? guide.greeting : list[idx % list.length]);
+  const accent = guide.color ?? "#FF6B35";
+  const totem = guide.totem ?? "🪷";
+
+  // Auto-dismiss the bubble after 4 seconds of inactivity when opened
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => {
+      setOpen(false);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [open, idx]);
+
+  const handleFabPress = () => {
+    Haptics.selectionAsync().catch(() => {});
+    if (showBubble) {
+      setOpen(false);
+      avatar.dismiss();
+    } else {
+      setIdx((i) => (i + 1) % list.length);
+      setOpen(true);
+      // Brief happy reaction when tapped if currently resting in idle
+      if (avatar.expression === "idle") {
+        avatar.setExpression("happy");
+        setTimeout(() => {
+          avatar.setExpression("idle");
+        }, 1500);
+      }
+    }
+  };
+
+  const handleNextTip = () => {
+    Haptics.selectionAsync().catch(() => {});
+    avatar.dismiss();
+    setIdx((i) => (i + 1) % list.length);
+    setOpen(true);
+  };
+
+  const handleDismissBubble = () => {
+    setOpen(false);
+    avatar.dismiss();
+  };
 
   return (
     <View style={styles.wrap} pointerEvents="box-none">
-      {open && (
+      {showBubble && (
         <SpeechBubble
           title={`${guide.name} · ${guide.role}`}
           message={message}
-          color={guide.color}
+          color={accent}
           position="bottom-right"
-          onNext={() => setIdx((i) => i + 1)}
+          onNext={handleNextTip}
           nextLabel="Next tip →"
           style={styles.bubble}
+          onDismiss={handleDismissBubble}
+          testID="guide-companion-bubble"
         />
       )}
 
       <PressableScale
-        style={[styles.fab, { borderColor: guide.color }]}
-        onPress={() => setOpen((o) => !o)}
+        style={[styles.fab, { borderColor: accent }]}
+        onPress={handleFabPress}
+        testID="guide-companion-fab"
       >
-        <GuideAvatar
-          id={guide.id}
-          gender={guide.gender}
-          age={guide.ageGroup}
-          color={guide.color}
+        <MascotAvatar
+          expression={avatar.expression}
           size={52}
-          background={false}
+          showRing={false}
+          ringColor={accent}
+          testID="guide-companion-avatar"
         />
-        <View style={[styles.totem, { backgroundColor: guide.color }]}>
-          <Text style={styles.totemText}>{guide.totem}</Text>
+        <View style={[styles.totem, { backgroundColor: accent }]}>
+          <Text style={styles.totemText}>{totem}</Text>
         </View>
       </PressableScale>
     </View>
@@ -59,27 +110,14 @@ const styles = StyleSheet.create({
   wrap: {
     position: "absolute",
     right: 16,
-    bottom: 96,
+    bottom: 84,
     alignItems: "flex-end",
+    zIndex: 999,
   },
   bubble: {
-    maxWidth: 250,
-    backgroundColor: "rgba(20,24,32,0.94)",
-    borderRadius: 18,
-    borderBottomRightRadius: 4,
-    borderWidth: 1.5,
-    padding: 14,
+    maxWidth: 260,
     marginBottom: 10,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 14,
-    elevation: 12,
   },
-  name: { fontSize: 12, fontWeight: "800", letterSpacing: 0.3, marginBottom: 5 },
-  msg: { color: "#EDF2F8", fontSize: 14, lineHeight: 20 },
-  more: { fontSize: 12, fontWeight: "700", marginTop: 10, textAlign: "right" },
-
   fab: {
     width: 62,
     height: 62,
@@ -94,18 +132,19 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     elevation: 12,
   },
-  avatar: { fontSize: 30 },
   totem: {
     position: "absolute",
     bottom: -2,
     right: -2,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
     borderColor: "#0A0A0A",
   },
-  totemText: { fontSize: 11 },
+  totemText: {
+    fontSize: 11,
+  },
 });

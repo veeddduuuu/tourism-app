@@ -58,6 +58,12 @@ export default function ProfileScreen() {
                 <Text style={styles.item}>🧳 My trips</Text>
               </PressableScale>
               <PressableScale
+                onPress={() => router.push("/guide-selector" as any)}
+                style={styles.itemPress}
+              >
+                <Text style={styles.item}>🪷 Meet Aarohi (Guide)</Text>
+              </PressableScale>
+              <PressableScale
                 onPress={() => signOut()}
                 style={styles.itemPress}
               >
@@ -68,6 +74,12 @@ export default function ProfileScreen() {
             </>
           ) : (
             <>
+              <PressableScale
+                onPress={() => router.push("/guide-selector" as any)}
+                style={styles.itemPress}
+              >
+                <Text style={styles.item}>🪷 Meet Aarohi (Guide)</Text>
+              </PressableScale>
               <PressableScale
                 onPress={() => router.push("/(auth)/login" as any)}
                 style={styles.itemPress}
