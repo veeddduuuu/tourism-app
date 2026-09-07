@@ -1036,10 +1036,10 @@ Expand Aarohi's emotional repertoire from the initial 7 core states to the full 
 3. Add ambient time-check in `useAvatar` / `GuideCompanion` to conditionally trigger `sleepy` during late-night sessions.
 
 **Exit Criteria & Verification:**
-- [ ] All 22 expressions registered and renderable.
-- [ ] Tapping favorite triggers `love.png` flash for 1.5s, then gracefully reverts to `idle.gif`.
-- [ ] Long wait times during generation switch from `thinking.gif` to `nervous.png`.
-- [ ] Empty search states display `sad.png` with encouragement.
+- [x] All 22 expressions registered and renderable.
+- [x] Tapping favorite triggers `love.png` flash for 1.5s, then gracefully reverts to `idle.gif`.
+- [x] Long wait times during generation switch from `thinking.gif` to `nervous.png`.
+- [x] Empty search states display `sad.png` with encouragement.
 
 ---
 
@@ -1118,15 +1118,15 @@ Polish motion physics, audit resource utilization, enforce accessibility complia
 - [x] Verify companion behavior and layout across all tab screens
 
 ### Phase 6: Expression Library Expansion
-- [ ] Add 7 Priority 2 assets (`celebrating.gif`, `proud.png`, `curious.png`, `sad.png`, `determined.png`, `love.png`, `surprised.png`)
-- [ ] Add 8 Priority 3 assets (`talking.gif`, `searching.gif`, `dancing.gif`, `typing.gif`, `sleepy.png`, `cool.png`, `mindblown.png`, `grateful.png`, `nervous.png`)
-- [ ] Register all remaining expressions in `constants/mascotArt.ts`
-- [ ] Wire `love.png` to destination wishlist/favorite button
-- [ ] Wire `sad.png` to zero search results state
-- [ ] Wire `determined.png` to error retry actions
-- [ ] Wire `nervous.png` to long generation timeouts (>10s)
-- [ ] Wire `sleepy.png` to late-night time check (>11:00 PM)
-- [ ] Wire `dancing.gif` to festival content cards
+- [x] Add 7 Priority 2 assets (`celebrating.gif`, `proud.png`, `curious.png`, `sad.png`, `determined.png`, `love.png`, `surprised.png`)
+- [x] Add 8 Priority 3 assets (`talking.gif`, `searching.gif`, `dancing.gif`, `typing.gif`, `sleepy.png`, `cool.png`, `mindblown.png`, `grateful.png`, `nervous.png`)
+- [x] Register all remaining expressions in `constants/mascotArt.ts`
+- [x] Wire `love.png` to destination wishlist/favorite button
+- [x] Wire `sad.png` to zero search results state
+- [x] Wire `determined.png` to error retry actions
+- [x] Wire `nervous.png` to long generation timeouts (>10s)
+- [x] Wire `sleepy.png` to late-night time check (>11:00 PM)
+- [x] Wire `dancing.gif` to festival content cards
 
 ### Phase 7: Performance, Accessibility & Polish
 - [ ] Implement `useReducedMotion()` in `MascotAvatar.tsx` to swap GIFs with static PNGs

@@ -8,11 +8,26 @@ import { Heart, MapPin, Star } from "lucide-react-native";
 import COLORS from "../../constants/colors";
 import PressableScale from "../common/PressableScale";
 
+import { useAvatar } from "../../hooks/useAvatar";
+
 interface Props {
   item: any;
 }
 
 export default function DestinationCard({ item }: Props) {
+  const avatar = useAvatar();
+  const [isFav, setIsFav] = React.useState(false);
+
+  const handleToggleFav = () => {
+    const next = !isFav;
+    setIsFav(next);
+    if (next) {
+      avatar.react("favourite", {
+        customMessage: `Saved ${item.title} to your wishlist! ❤️`,
+      });
+    }
+  };
+
   return (
     <PressableScale
       style={styles.card}
@@ -26,8 +41,16 @@ export default function DestinationCard({ item }: Props) {
           style={styles.imageScrim}
         />
 
-        <TouchableOpacity style={styles.heart} activeOpacity={0.8}>
-          <Heart color="white" size={18} />
+        <TouchableOpacity
+          style={styles.heart}
+          activeOpacity={0.8}
+          onPress={handleToggleFav}
+        >
+          <Heart
+            color={isFav ? "#FF385C" : "white"}
+            fill={isFav ? "#FF385C" : "transparent"}
+            size={18}
+          />
         </TouchableOpacity>
 
         <View style={styles.ratingBadge}>

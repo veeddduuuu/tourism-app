@@ -132,31 +132,38 @@ export default function ItineraryScreen() {
   useEffect(() => {
     let timer1: ReturnType<typeof setTimeout> | null = null;
     let timer2: ReturnType<typeof setTimeout> | null = null;
+    let timeout10s: ReturnType<typeof setTimeout> | null = null;
 
     if (loadingPlan) {
       avatar.react("planStart", { destination: planDestination });
+      // If generation takes >10s, switch from thinking.gif to nervous.png
+      timeout10s = setTimeout(() => {
+        avatar.setExpression("nervous");
+        avatar.speak("Taking a little longer than usual — finalizing all the details!");
+      }, 10000);
     } else if (error) {
       avatar.react("planError", { rateLimited: error.status === 429 });
     } else if (prevLoadingRef.current && fetchedPlan) {
-      // Transitioned from loading to success with fresh plan!
+      // Transition through celebration sequence: celebrating -> proud -> idle
       setCelebrationStage("celebrating");
       avatar.react("planSuccess");
 
       timer1 = setTimeout(() => {
         setCelebrationStage("proud");
         avatar.setExpression("proud");
-        avatar.speak("Crafted with care. Here's your journey!", 1500);
+        avatar.speak("Crafted with care. Here's your journey!");
 
         timer2 = setTimeout(() => {
           setCelebrationStage("idle");
           avatar.setExpression("idle");
-        }, 800);
-      }, 1200);
+        }, 2000);
+      }, 2500);
     }
 
     prevLoadingRef.current = loadingPlan;
 
     return () => {
+      if (timeout10s) clearTimeout(timeout10s);
       if (timer1) clearTimeout(timer1);
       if (timer2) clearTimeout(timer2);
     };
@@ -167,7 +174,8 @@ export default function ItineraryScreen() {
       <AvatarLoadingScreen
         destination={planDestination}
         accent={accent}
-        expression="thinking"
+        expression={avatar.expression === "nervous" ? "nervous" : "thinking"}
+        message={avatar.message ?? undefined}
       />
     );
   }

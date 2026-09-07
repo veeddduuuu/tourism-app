@@ -40,6 +40,14 @@ export default function GuideCompanion({ tips }: { tips?: string[] }) {
     return () => clearTimeout(timer);
   }, [open, idx]);
 
+  // Ambient late-night check (>11:00 PM or <5:00 AM) to show sleepy mascot at rest
+  useEffect(() => {
+    const currentHour = new Date().getHours();
+    if (currentHour >= 23 || currentHour < 5) {
+      avatar.setExpression("sleepy");
+    }
+  }, []);
+
   const handleFabPress = () => {
     Haptics.selectionAsync().catch(() => {});
     if (showBubble) {

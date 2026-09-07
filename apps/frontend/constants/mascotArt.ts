@@ -11,29 +11,33 @@ import type { AvatarExpression } from "./avatarExpressions";
  * Any unregistered expression gracefully degrades down the fallback chain:
  * Target Expression → Idle Expression → MASCOT_FALLBACK (aarohi.jpg)
  */
-export const MASCOT_EXPRESSIONS: Partial<Record<AvatarExpression, ImageSource>> = {
-  // === GIF loops (Priority 1 registered) ===
+export const MASCOT_EXPRESSIONS: Record<AvatarExpression, ImageSource> = {
+  // === GIF loops (8 loops) ===
   idle: require("../assets/mascot/idle.gif"),
   thinking: require("../assets/mascot/thinking.gif"),
   waving: require("../assets/mascot/waving.gif"),
-  // talking: require("../assets/mascot/talking.gif"),
-  // celebrating: require("../assets/mascot/celebrating.gif"),
-  // searching: require("../assets/mascot/searching.gif"),
-  // dancing: require("../assets/mascot/dancing.gif"),
-  // typing: require("../assets/mascot/typing.gif"),
+  talking: require("../assets/mascot/talking.gif"),
+  celebrating: require("../assets/mascot/celebrating.gif"),
+  searching: require("../assets/mascot/searching.gif"),
+  dancing: require("../assets/mascot/dancing.gif"),
+  typing: require("../assets/mascot/typing.gif"),
 
-  // === PNG snapshots (Priority 1 registered) ===
+  // === PNG snapshots (15 snapshots) ===
   happy: require("../assets/mascot/happy.png"),
   confused: require("../assets/mascot/confused.png"),
   pointing: require("../assets/mascot/pointing.png"),
   encouraging: require("../assets/mascot/encouraging.png"),
-  // sad: require("../assets/mascot/sad.png"),
-  // love: require("../assets/mascot/love.png"),
-  // cool: require("../assets/mascot/cool.png"),
-  // mindblown: require("../assets/mascot/mindblown.png"),
-  // grateful: require("../assets/mascot/grateful.png"),
-  // nervous: require("../assets/mascot/nervous.png"),
-  // determined: require("../assets/mascot/determined.png"),
+  proud: require("../assets/mascot/proud.png"),
+  curious: require("../assets/mascot/curious.png"),
+  sad: require("../assets/mascot/sad.png"),
+  love: require("../assets/mascot/love.png"),
+  cool: require("../assets/mascot/cool.png"),
+  mindblown: require("../assets/mascot/mindblown.png"),
+  grateful: require("../assets/mascot/grateful.png"),
+  nervous: require("../assets/mascot/nervous.png"),
+  determined: require("../assets/mascot/determined.png"),
+  sleepy: require("../assets/mascot/sleepy.png"),
+  surprised: require("../assets/mascot/surprised.png"),
 };
 
 /** Static Aarohi fallback asset guaranteed to exist in assets/mascot/aarohi.jpg */

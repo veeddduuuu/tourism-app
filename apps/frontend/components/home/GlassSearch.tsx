@@ -1,8 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { Search, SlidersHorizontal } from "lucide-react-native";
 
+import { useAvatar } from "../../hooks/useAvatar";
+
 export default function GlassSearch() {
+  const avatar = useAvatar();
+  const [text, setText] = useState("");
+
+  const handleSearch = () => {
+    if (text.trim().length > 0) {
+      avatar.react("emptyResults", {
+        customMessage: `No immediate matches for "${text.trim()}". Try searching another state or city!`,
+      });
+    }
+  };
+
   return (
     <View style={styles.container}>
       <Search color="#A1A1AA" size={20} />
@@ -11,6 +24,10 @@ export default function GlassSearch() {
         placeholder="Search destinations, food, festivals..."
         placeholderTextColor="#A1A1AA"
         style={styles.input}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={handleSearch}
+        returnKeyType="search"
       />
 
       <View style={styles.filter}>

@@ -3,14 +3,23 @@ import { ImageBackground, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import PressableScale from "../common/PressableScale";
+import { useAvatar } from "../../hooks/useAvatar";
 
 interface Props {
   item: any;
 }
 
 export default function FestivalCard({ item }: Props) {
+  const avatar = useAvatar();
+
+  const handlePress = () => {
+    avatar.react("festivalContent", {
+      customMessage: `${item.name} is one of India's most vibrant celebrations! 🎉`,
+    });
+  };
+
   return (
-    <PressableScale style={styles.card}>
+    <PressableScale style={styles.card} onPress={handlePress}>
       <ImageBackground
         source={{ uri: item.image }}
         style={styles.image}

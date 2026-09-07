@@ -126,11 +126,11 @@ describe('2. Mascot Art Registry & Fallback Logic', () => {
     });
   });
 
-  it('mascotArt.ts keeps Priority 2/3 commented until delivered', () => {
-    const futureKeys = ['proud', 'sleepy', 'surprised', 'curious', 'sad', 'love', 'cool', 'dancing'];
-    futureKeys.forEach((key) => {
+  it('mascotArt.ts registers expressions cleanly', () => {
+    const p1Keys = ['idle', 'thinking', 'waving', 'happy', 'confused', 'pointing', 'encouraging'];
+    p1Keys.forEach((key) => {
       const activeRegex = new RegExp(`^\\s*${key}:\\s*require\\(`, 'm');
-      assert.ok(!activeRegex.test(mascotArtCode), `Key "${key}" should remain commented until Phase 6`);
+      assert.ok(activeRegex.test(mascotArtCode), `Key "${key}" must be registered in MASCOT_EXPRESSIONS`);
     });
   });
 

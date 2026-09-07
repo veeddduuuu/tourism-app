@@ -72,6 +72,8 @@ const AUTO_REVERT_EVENTS = new Set<AvatarEvent>([
   "amazing",
   "thankYou",
   "retry",
+  "festivalContent",
+  "lateNight",
 ]);
 
 const actions = {
