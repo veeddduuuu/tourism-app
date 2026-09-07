@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ActivityIndicator,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -10,13 +13,18 @@ import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 
 import PressableScale from "../components/common/PressableScale";
+import DeckSlideshow from "../components/common/DeckSlideshow";
+import GuideAvatar from "../components/guide/GuideAvatar";
 import AvatarLoadingScreen from "../components/guide/AvatarLoadingScreen";
 import MascotAvatar from "../components/guide/MascotAvatar";
 import SpeechBubble from "../components/guide/SpeechBubble";
+import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
 import { planTrip, type TripParams } from "../services/endpoints";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { useAvatar } from "../hooks/useAvatar";
 import { useAppStore } from "../stores/appStore";
+import { cityForDay, placesForDay } from "../lib/itineraryStops";
+import type { ItineraryDay, TripPlan } from "../services/contracts";
 
 function money(amount: number, currency = "INR") {
   if (currency.toUpperCase() === "INR") {
@@ -52,6 +60,15 @@ function budgetBars(budget: {
   ];
 }
 
+type Slide =
+  | { kind: "brief" }
+  | { kind: "weather" }
+  | { kind: "budget" }
+  | { kind: "stay" }
+  | { kind: "travel" }
+  | { kind: "day"; day: ItineraryDay; idx: number }
+  | { kind: "critic" };
+
 export default function ItineraryScreen() {
   const guide = useAppStore((s: any) => s.guide);
   const destination = useAppStore((s: any) => s.destinationState) as string | null;
@@ -62,45 +79,42 @@ export default function ItineraryScreen() {
   const state = destination ?? "India";
   const planDestination = prefs?.destination ?? state;
 
-  const params: TripParams = useMemo(
-    () => {
-      const today = new Date();
-      const pad = (n: number) => String(n).padStart(2, "0");
-      const iso = (d: Date) =>
-        `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-      const start = new Date(today);
-      start.setDate(start.getDate() + 7);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 3);
+  const params: TripParams = useMemo(() => {
+    const today = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const start = new Date(today);
+    start.setDate(start.getDate() + 7);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 3);
 
-      return {
-        destination: planDestination,
-        origin: prefs?.origin ?? "Delhi",
-        startDate: prefs?.startDate ?? iso(start),
-        endDate: prefs?.endDate ?? iso(end),
-        budget: prefs?.budget ?? 40000,
-        currency: prefs?.currency ?? "INR",
-        travelers: prefs?.travelers ?? 2,
-        pace: prefs?.pace ?? "moderate",
-        interests: prefs?.interests ?? [],
-        stayType: prefs?.stayType ?? "budget",
-        transportMode: prefs?.transportMode ?? "any",
-      };
-    },
-    [
-      planDestination,
-      prefs?.origin,
-      prefs?.startDate,
-      prefs?.endDate,
-      prefs?.budget,
-      prefs?.currency,
-      prefs?.travelers,
-      prefs?.pace,
-      prefs?.stayType,
-      prefs?.transportMode,
-      (prefs?.interests ?? []).join(","),
-    ]
-  );
+    return {
+      destination: planDestination,
+      origin: prefs?.origin ?? "Delhi",
+      startDate: prefs?.startDate ?? iso(start),
+      endDate: prefs?.endDate ?? iso(end),
+      budget: prefs?.budget ?? 40000,
+      currency: prefs?.currency ?? "INR",
+      travelers: prefs?.travelers ?? 2,
+      pace: prefs?.pace ?? "moderate",
+      interests: prefs?.interests ?? [],
+      stayType: prefs?.stayType ?? "budget",
+      transportMode: prefs?.transportMode ?? "any",
+    };
+  }, [
+    planDestination,
+    prefs?.origin,
+    prefs?.startDate,
+    prefs?.endDate,
+    prefs?.budget,
+    prefs?.currency,
+    prefs?.travelers,
+    prefs?.pace,
+    prefs?.stayType,
+    prefs?.transportMode,
+    (prefs?.interests ?? []).join(","),
+  ]);
 
   const { data: fetchedPlan, loading, error, refetch } = useApiQuery(
     (signal) =>
@@ -240,6 +254,20 @@ export default function ItineraryScreen() {
     );
   }
 
+  return <ItineraryDeck plan={plan} accent={accent} state={state} />;
+}
+
+function ItineraryDeck({
+  plan,
+  accent,
+  state,
+}: {
+  plan: TripPlan;
+  accent: string;
+  state: string;
+}) {
+  const { height: windowHeight } = useWindowDimensions();
+  const deckHeight = Math.min(520, Math.max(360, windowHeight - 230));
   const bars = budgetBars(plan.budget);
   const currency = plan.budget.currency || "INR";
   const hotel = plan.hotels.recommendations[0];
@@ -248,169 +276,309 @@ export default function ItineraryScreen() {
     (plan.critique.issues.find((i) => i.area.toLowerCase().includes("weather"))?.message ||
       null);
 
+  const openHub = (city: string, place?: string, date?: string) => {
+    router.push({
+      pathname: "/place-hub",
+      params: {
+        city,
+        place: place ?? "",
+        destination: plan.destination,
+        date: date ?? "",
+      },
+    });
+  };
+
+  const slides = useMemo<Slide[]>(() => {
+    const list: Slide[] = [{ kind: "brief" }, { kind: "weather" }, { kind: "budget" }];
+    if (hotel) list.push({ kind: "stay" });
+    list.push({ kind: "travel" });
+    plan.itinerary.days.forEach((day, idx) => list.push({ kind: "day", day, idx }));
+    list.push({ kind: "critic" });
+    return list;
+  }, [hotel, plan.itinerary.days]);
+
   return (
     <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
           <Text style={styles.kicker}>YOUR AI ITINERARY</Text>
-          <Text style={styles.title}>{plan.destination}</Text>
-          <Text style={styles.summary}>{plan.summary}</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {plan.destination}
+          </Text>
+          <Text style={styles.swipeHint}>Swipe the deck · {slides.length} cards</Text>
+        </View>
 
-          <View style={styles.metaRow}>
-            <View style={[styles.chip, { backgroundColor: accent }]}>
-              <Text style={styles.chipText}>📍 {plan.destination}</Text>
-            </View>
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>💰 {money(plan.budget.total, currency)}</Text>
-            </View>
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>🗓️ {plan.itinerary.days.length} days</Text>
-            </View>
-            <View style={styles.chip}>
-              <Text style={styles.chipText}>⭐ {plan.critique.overall_score}/10</Text>
-            </View>
-          </View>
+        <View style={styles.deckArea}>
+          <DeckSlideshow
+            data={slides}
+            height={deckHeight}
+            keyExtractor={(s, i) =>
+              s.kind === "day" ? `day-${s.idx}` : `${s.kind}-${i}`
+            }
+            renderSlide={(s) => {
+              if (s.kind === "brief") {
+                return (
+                  <SlideShell>
+                    <Text style={styles.slideKicker}>Overview</Text>
+                    <Text style={styles.slideTitle}>{plan.destination}</Text>
+                    <Text style={styles.summary} numberOfLines={6}>
+                      {plan.summary}
+                    </Text>
+                    <View style={styles.metaRow}>
+                      <Pressable
+                        style={[styles.chip, { backgroundColor: accent }]}
+                        onPress={() => openHub(plan.destination)}
+                      >
+                        <Text style={styles.chipText}>📍 {plan.destination}</Text>
+                      </Pressable>
+                      <View style={styles.chip}>
+                        <Text style={styles.chipText}>
+                          💰 {money(plan.budget.total, currency)}
+                        </Text>
+                      </View>
+                      <View style={styles.chip}>
+                        <Text style={styles.chipText}>
+                          🗓️ {plan.itinerary.days.length} days
+                        </Text>
+                      </View>
+                      <View style={styles.chip}>
+                        <Text style={styles.chipText}>
+                          ⭐ {plan.critique.overall_score}/10
+                        </Text>
+                      </View>
+                    </View>
+                    {weatherWarn ? (
+                      <View style={styles.warning}>
+                        <Text style={styles.warningText}>⚠️ {weatherWarn}</Text>
+                      </View>
+                    ) : null}
+                  </SlideShell>
+                );
+              }
 
-          {weatherWarn ? (
-            <View style={styles.warning}>
-              <Text style={styles.warningText}>⚠️ {weatherWarn}</Text>
-            </View>
-          ) : null}
+              if (s.kind === "weather") {
+                return (
+                  <SlideShell>
+                    <Text style={styles.slideKicker}>Weather</Text>
+                    <Text style={styles.slideTitle}>Pack for the sky</Text>
+                    <Text style={styles.body}>{plan.weather.summary}</Text>
+                    {plan.weather.packing_tips?.slice(0, 4).map((t, i) => (
+                      <Text key={i} style={styles.activity}>
+                        •  {t}
+                      </Text>
+                    ))}
+                  </SlideShell>
+                );
+              }
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Weather</Text>
-            <Text style={styles.body}>{plan.weather.summary}</Text>
-            {plan.weather.packing_tips?.slice(0, 3).map((t, i) => (
-              <Text key={i} style={styles.activity}>
-                •  {t}
-              </Text>
-            ))}
-          </View>
+              if (s.kind === "budget") {
+                return (
+                  <SlideShell>
+                    <Text style={styles.slideKicker}>Budget</Text>
+                    <Text style={styles.slideTitle}>{money(plan.budget.total, currency)}</Text>
+                    {!plan.budget.within_budget ? (
+                      <Text style={styles.overBudget}>
+                        Over budget by {money(Math.abs(plan.budget.variance), currency)}
+                      </Text>
+                    ) : (
+                      <Text style={styles.underBudget}>Within budget ✓</Text>
+                    )}
+                    {bars.map((b) => (
+                      <View key={b.label} style={styles.barRow}>
+                        <Text style={styles.barLabel}>{b.label}</Text>
+                        <View style={styles.barTrack}>
+                          <View
+                            style={[
+                              styles.barFill,
+                              { width: `${b.pct}%`, backgroundColor: b.color },
+                            ]}
+                          />
+                        </View>
+                        <Text style={styles.barPct}>{b.pct}%</Text>
+                      </View>
+                    ))}
+                  </SlideShell>
+                );
+              }
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Budget breakdown</Text>
-            {!plan.budget.within_budget ? (
-              <Text style={styles.overBudget}>
-                Over budget by {money(Math.abs(plan.budget.variance), currency)}
-              </Text>
-            ) : (
-              <Text style={styles.underBudget}>Within budget ✓</Text>
-            )}
-            {bars.map((b) => (
-              <View key={b.label} style={styles.barRow}>
-                <Text style={styles.barLabel}>{b.label}</Text>
-                <View style={styles.barTrack}>
-                  <View style={[styles.barFill, { width: `${b.pct}%`, backgroundColor: b.color }]} />
-                </View>
-                <Text style={styles.barPct}>{b.pct}%</Text>
-              </View>
-            ))}
-            {plan.budget.suggestions?.slice(0, 3).map((s, i) => (
-              <Text key={i} style={styles.note}>
-                •  {s}
-              </Text>
-            ))}
-          </View>
+              if (s.kind === "stay" && hotel) {
+                return (
+                  <SlideShell>
+                    <Text style={styles.slideKicker}>Stay</Text>
+                    <Text style={styles.slideTitle}>{hotel.name}</Text>
+                    <Text style={styles.dayCity}>
+                      📍 {hotel.area} · {hotel.type}
+                    </Text>
+                    <Text style={styles.body}>{hotel.why}</Text>
+                    <Text style={styles.detail}>
+                      {money(hotel.price_per_night, currency)}/night · {hotel.nights} nights
+                    </Text>
+                    <Text style={styles.detailSub}>{money(hotel.total_estimate, currency)}</Text>
+                  </SlideShell>
+                );
+              }
 
-          {hotel ? (
-            <View style={styles.card}>
-              <Text style={styles.cardTitle}>Suggested stay</Text>
-              <Text style={styles.dayTitle}>{hotel.name}</Text>
-              <Text style={styles.dayCity}>
-                📍 {hotel.area} · {hotel.type}
-              </Text>
-              <Text style={styles.body}>{hotel.why}</Text>
-              <View style={styles.detailRow}>
-                <Text style={styles.detail}>
-                  {money(hotel.price_per_night, currency)}/night · {hotel.nights} nights
-                </Text>
-                <Text style={styles.detailSub}>{money(hotel.total_estimate, currency)}</Text>
-              </View>
-            </View>
-          ) : null}
+              if (s.kind === "travel") {
+                return (
+                  <SlideShell>
+                    <Text style={styles.slideKicker}>Getting there</Text>
+                    <Text style={styles.slideTitle}>On the move</Text>
+                    <Text style={styles.body}>{plan.travel.summary}</Text>
+                    {plan.travel.to_destination?.slice(0, 3).map((leg, i) => {
+                      const from = leg.from ?? leg.from_place ?? "?";
+                      const to = leg.to ?? leg.to_place ?? "?";
+                      return (
+                        <View key={i} style={styles.detailRow}>
+                          <Text style={styles.detail}>
+                            {from} → {to} ({leg.mode})
+                          </Text>
+                          <Text style={styles.detailSub}>
+                            {money(leg.estimated_cost, currency)}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </SlideShell>
+                );
+              }
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Getting there</Text>
-            <Text style={styles.body}>{plan.travel.summary}</Text>
-            {plan.travel.to_destination?.slice(0, 2).map((leg, i) => {
-              const from = leg.from ?? leg.from_place ?? "?";
-              const to = leg.to ?? leg.to_place ?? "?";
+              if (s.kind === "day") {
+                return (
+                  <DaySlide
+                    day={s.day}
+                    idx={s.idx}
+                    accent={accent}
+                    currency={currency}
+                    destination={plan.destination}
+                    onOpenHub={openHub}
+                  />
+                );
+              }
+
               return (
-                <View key={i} style={styles.detailRow}>
-                  <Text style={styles.detail}>
-                    🚗 {from} → {to} ({leg.mode})
+                <SlideShell>
+                  <Text style={styles.slideKicker}>
+                    Critic · {plan.critique.overall_score}/10
                   </Text>
-                  <Text style={styles.detailSub}>{money(leg.estimated_cost, currency)}</Text>
-                </View>
+                  <Text style={styles.slideTitle}>Notes</Text>
+                  {plan.critique.strengths?.slice(0, 3).map((item, i) => (
+                    <Text key={`s${i}`} style={styles.note}>
+                      ✓  {item}
+                    </Text>
+                  ))}
+                  {plan.critique.issues?.slice(0, 4).map((issue, i) => (
+                    <Text key={`i${i}`} style={styles.note}>
+                      •  [{issue.severity}] {issue.message}
+                    </Text>
+                  ))}
+                </SlideShell>
               );
-            })}
-          </View>
+            }}
+          />
+        </View>
 
-          {plan.itinerary.days.map((day, idx) => (
-            <View key={day.date + idx} style={styles.card}>
-              <View style={styles.dayHeader}>
-                <View style={[styles.dayBadge, { backgroundColor: accent }]}>
-                  <Text style={styles.dayBadgeText}>Day {idx + 1}</Text>
-                </View>
-                <Text style={styles.dayCost}>{money(day.estimated_cost, currency)}</Text>
-              </View>
-
-              <Text style={styles.dayTitle}>{day.theme}</Text>
-              <Text style={styles.dayCity}>📅 {day.date}</Text>
-              {day.weather_note ? (
-                <Text style={styles.weatherNote}>🌤 {day.weather_note}</Text>
-              ) : null}
-
-              <Text style={styles.slotLabel}>Morning</Text>
-              <Text style={styles.activity}>{day.morning}</Text>
-              <Text style={styles.slotLabel}>Afternoon</Text>
-              <Text style={styles.activity}>{day.afternoon}</Text>
-              <Text style={styles.slotLabel}>Evening</Text>
-              <Text style={styles.activity}>{day.evening}</Text>
-
-              {day.meals?.length ? (
-                <Text style={styles.detail}>🍽 {day.meals.join(" · ")}</Text>
-              ) : null}
-            </View>
-          ))}
-
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Critic notes ({plan.critique.overall_score}/10)</Text>
-            {plan.critique.strengths?.slice(0, 3).map((s, i) => (
-              <Text key={`s${i}`} style={styles.note}>
-                ✓  {s}
-              </Text>
-            ))}
-            {plan.critique.issues?.slice(0, 4).map((issue, i) => (
-              <Text key={`i${i}`} style={styles.note}>
-                •  [{issue.severity}] {issue.message}
-              </Text>
-            ))}
-          </View>
-
-          <PressableScale
-            style={styles.packingBtn}
-            onPress={() => router.push(`/packing-list/${plan.trip_id}` as any)}
-          >
-            <Text style={styles.packingText}>🎒 View Packing List</Text>
-          </PressableScale>
-
-          <PressableScale
-            style={[styles.primaryBtn, { backgroundColor: accent }]}
-            onPress={() => router.replace("/(tabs)")}
-          >
-            <Text style={styles.primaryText}>Start Exploring {state} →</Text>
-          </PressableScale>
-        </ScrollView>
+        <PressableScale
+          style={[styles.primaryBtn, { backgroundColor: accent }]}
+          onPress={() => router.replace("/(tabs)")}
+        >
+          <Text style={styles.primaryText}>Start Exploring {state} →</Text>
+        </PressableScale>
       </SafeAreaView>
     </LinearGradient>
+  );
+}
+
+function SlideShell({ children }: { children: React.ReactNode }) {
+  return (
+    <View style={styles.slide}>
+      <LinearGradient
+        colors={["rgba(255,255,255,0.10)", "rgba(255,255,255,0.03)"]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.slideInner}>{children}</View>
+    </View>
+  );
+}
+
+function DaySlide({
+  day,
+  idx,
+  accent,
+  currency,
+  destination,
+  onOpenHub,
+}: {
+  day: ItineraryDay;
+  idx: number;
+  accent: string;
+  currency: string;
+  destination: string;
+  onOpenHub: (city: string, place?: string, date?: string) => void;
+}) {
+  const city = cityForDay(day, destination);
+  const places = placesForDay(day);
+
+  return (
+    <View style={styles.slide}>
+      <LinearGradient
+        colors={["rgba(255,107,53,0.18)", "rgba(4,18,42,0.15)"]}
+        style={StyleSheet.absoluteFill}
+      />
+      <Text style={styles.watermark}>{String(idx + 1).padStart(2, "0")}</Text>
+      <View style={styles.slideInner}>
+        <View style={styles.dayHeader}>
+          <View style={[styles.dayBadge, { backgroundColor: accent }]}>
+            <Text style={styles.dayBadgeText}>Day {idx + 1}</Text>
+          </View>
+          <Text style={styles.dayCost}>{money(day.estimated_cost, currency)}</Text>
+        </View>
+
+        <Text style={styles.dayTitle}>{day.theme}</Text>
+        <Pressable onPress={() => onOpenHub(city, undefined, day.date)}>
+          <Text style={styles.dayCityLink}>
+            📍 {city} · 📅 {day.date}
+          </Text>
+        </Pressable>
+        {day.weather_note ? (
+          <Text style={styles.weatherNote}>🌤 {day.weather_note}</Text>
+        ) : null}
+
+        {places.length ? (
+          <View style={styles.placeRow}>
+            {places.map((p) => (
+              <Pressable
+                key={p}
+                style={styles.placeChip}
+                onPress={() => onOpenHub(city, p, day.date)}
+              >
+                <Text style={styles.placeChipText}>{p}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
+        <Text style={styles.slotLabel}>Morning</Text>
+        <Text style={styles.activity} numberOfLines={2}>
+          {day.morning}
+        </Text>
+        <Text style={styles.slotLabel}>Afternoon</Text>
+        <Text style={styles.activity} numberOfLines={2}>
+          {day.afternoon}
+        </Text>
+        <Text style={styles.slotLabel}>Evening</Text>
+        <Text style={styles.activity} numberOfLines={2}>
+          {day.evening}
+        </Text>
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30 },
-  content: { padding: 20, paddingBottom: 40 },
+  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
+  deckArea: { flex: 1, justifyContent: "center" },
 
   errorBubbleContainer: {
     marginTop: 18,
@@ -425,45 +593,86 @@ const styles = StyleSheet.create({
   ghostBtn: { marginTop: 14, padding: 10 },
   ghostText: { color: "#DCEEFF", fontWeight: "600" },
 
-  kicker: { color: "#7FB0E8", fontSize: 12, fontWeight: "800", letterSpacing: 2, marginTop: 6 },
-  title: { color: "white", fontSize: 28, fontWeight: "800", marginTop: 6 },
-  summary: { color: "#C9DCF2", fontSize: 14, lineHeight: 21, marginTop: 8 },
+  kicker: {
+    color: "#7FB0E8",
+    fontSize: 11,
+    fontFamily: FONT_FAMILY.sansExtraBold,
+    letterSpacing: 2,
+  },
+  title: {
+    color: "white",
+    fontSize: FONT_SIZE.hero,
+    fontFamily: FONT_FAMILY.displayBold,
+    marginTop: 2,
+  },
+  swipeHint: { color: "#8FB6E6", marginTop: 4, fontSize: 13 },
+
+  slide: {
+    flex: 1,
+    borderRadius: 26,
+    overflow: "hidden",
+    backgroundColor: "rgba(8,24,48,0.88)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.12)",
+  },
+  slideInner: { flex: 1, padding: 20, justifyContent: "flex-start" },
+  slideKicker: {
+    color: "#FFD166",
+    fontWeight: "800",
+    letterSpacing: 1.2,
+    fontSize: 11,
+    textTransform: "uppercase",
+    marginBottom: 8,
+  },
+  slideTitle: {
+    color: "white",
+    fontSize: 26,
+    fontFamily: FONT_FAMILY.displayBold,
+    lineHeight: 32,
+    marginBottom: 10,
+  },
+  summary: { color: "#C9DCF2", fontSize: 14, lineHeight: 21 },
+  watermark: {
+    position: "absolute",
+    right: 8,
+    top: -6,
+    fontSize: 96,
+    fontFamily: FONT_FAMILY.displayBold,
+    color: "rgba(255,255,255,0.06)",
+  },
 
   metaRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
   chip: {
     backgroundColor: "rgba(255,255,255,0.12)",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 16,
   },
-  chipText: { color: "white", fontWeight: "700", fontSize: 13 },
+  chipText: { color: "white", fontWeight: "700", fontSize: 12 },
 
   warning: {
-    marginTop: 16,
+    marginTop: 14,
     backgroundColor: "rgba(234,179,8,0.15)",
     borderColor: "rgba(234,179,8,0.5)",
     borderWidth: 1,
     borderRadius: 14,
-    padding: 14,
+    padding: 12,
   },
-  warningText: { color: "#FDE68A", fontSize: 14 },
+  warningText: { color: "#FDE68A", fontSize: 13 },
 
-  card: {
-    marginTop: 16,
-    backgroundColor: "rgba(255,255,255,0.07)",
-    borderRadius: 20,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
-  },
-  cardTitle: { color: "white", fontSize: 16, fontWeight: "800", marginBottom: 12 },
   body: { color: "#EAF3FF", fontSize: 14, lineHeight: 21, marginBottom: 8 },
   overBudget: { color: "#FCA5A5", fontSize: 13, fontWeight: "700", marginBottom: 10 },
   underBudget: { color: "#86EFAC", fontSize: 13, fontWeight: "700", marginBottom: 10 },
 
   barRow: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
   barLabel: { color: "#C9DCF2", width: 78, fontSize: 13 },
-  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: "rgba(255,255,255,0.1)", overflow: "hidden" },
+  barTrack: {
+    flex: 1,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "rgba(255,255,255,0.1)",
+    overflow: "hidden",
+  },
   barFill: { height: 8, borderRadius: 4 },
   barPct: { color: "#9EC3EC", width: 40, textAlign: "right", fontSize: 12 },
 
@@ -471,11 +680,33 @@ const styles = StyleSheet.create({
   dayBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 },
   dayBadgeText: { color: "white", fontWeight: "800", fontSize: 13 },
   dayCost: { color: "#9EC3EC", fontWeight: "700" },
-  dayTitle: { color: "white", fontSize: 19, fontWeight: "800", marginTop: 12 },
+  dayTitle: {
+    color: "white",
+    fontSize: 22,
+    fontFamily: FONT_FAMILY.displayBold,
+    marginTop: 12,
+  },
   dayCity: { color: "#8FB6E6", marginTop: 4, marginBottom: 10 },
+  dayCityLink: {
+    color: "#9FD3FF",
+    marginTop: 4,
+    marginBottom: 8,
+    fontWeight: "700",
+    textDecorationLine: "underline",
+  },
+  placeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 },
+  placeChip: {
+    backgroundColor: "rgba(159,211,255,0.14)",
+    borderColor: "rgba(159,211,255,0.35)",
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 14,
+  },
+  placeChipText: { color: "#DCEEFF", fontWeight: "700", fontSize: 12 },
   weatherNote: { color: "#FDE68A", fontSize: 13, marginBottom: 8 },
   slotLabel: { color: "#7FB0E8", fontSize: 12, fontWeight: "800", marginTop: 8, letterSpacing: 0.5 },
-  activity: { color: "#EAF3FF", fontSize: 15, lineHeight: 24 },
+  activity: { color: "#EAF3FF", fontSize: 15, lineHeight: 22 },
 
   detailRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 12 },
   detail: { color: "#C9DCF2", fontSize: 13, flex: 1, paddingRight: 8 },
@@ -495,8 +726,10 @@ const styles = StyleSheet.create({
   packingText: { color: "#DCEEFF", fontWeight: "700", fontSize: 15 },
 
   primaryBtn: {
-    marginTop: 26,
-    paddingVertical: 16,
+    marginHorizontal: 20,
+    marginBottom: 16,
+    marginTop: 8,
+    paddingVertical: 15,
     borderRadius: 30,
     alignItems: "center",
   },
