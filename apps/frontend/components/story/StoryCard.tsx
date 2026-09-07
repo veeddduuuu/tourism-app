@@ -5,8 +5,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Play } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
+import { FONT_FAMILY } from "../../constants/typography";
+import { useAppStore } from "../../stores/appStore";
 
 export default function StoryCard() {
+  const destinationState = useAppStore((s: any) => s.destinationState) as
+    | string
+    | null;
+  const place = destinationState ?? "India";
+
   return (
     <PressableScale
       style={styles.wrapper}
@@ -20,9 +27,7 @@ export default function StoryCard() {
       >
         <View style={styles.textBlock}>
           <Text style={styles.title}>🎙 AI Storytelling</Text>
-          <Text style={styles.subtitle}>
-            Tap to hear the story of Maharashtra
-          </Text>
+          <Text style={styles.subtitle}>Tap to hear the story of {place}</Text>
         </View>
 
         <View style={styles.playButton}>
@@ -60,7 +65,7 @@ const styles = StyleSheet.create({
   title: {
     color: "white",
     fontSize: 22,
-    fontWeight: "bold",
+    fontFamily: FONT_FAMILY.display,
   },
   subtitle: {
     color: "rgba(255,255,255,0.75)",

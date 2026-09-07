@@ -27,7 +27,11 @@ export default function AppHeader() {
       </View>
 
       <View style={styles.right}>
-        <TouchableOpacity style={styles.iconButton} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.iconButton}
+          activeOpacity={0.7}
+          onPress={() => router.push("/(tabs)/profile" as any)}
+        >
           <Bell color="white" size={22} />
           <View style={styles.badge} />
         </TouchableOpacity>

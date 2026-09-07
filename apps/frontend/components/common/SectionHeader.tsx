@@ -1,6 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import COLORS from "../../constants/colors";
+import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 
 interface Props {
   title: string;
@@ -58,8 +59,8 @@ const styles = StyleSheet.create({
 
   title: {
     color: COLORS.white,
-    fontSize: 22,
-    fontWeight: "700",
+    fontSize: FONT_SIZE.heading,
+    fontFamily: FONT_FAMILY.display,
   },
 
   highlight: {
