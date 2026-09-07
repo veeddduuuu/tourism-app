@@ -1,35 +1,101 @@
+import { router } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
+import COLORS from "../../constants/colors";
+import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import PressableScale from "../common/PressableScale";
 
 interface Props {
-  item: any;
+  item: {
+    id: string | number;
+    year: string;
+    title: string;
+    description: string;
+    /** Whether the vertical rail continues below this entry. */
+    isLast?: boolean;
+  };
 }
 
+/**
+ * Timeline entry for the "Journey Through History" section. A vertical rail
+ * on the left with a glowing year node connects entries — reads as a story
+ * flowing down the page, not a horizontal strip of identical cards.
+ */
 export default function TimelineCard({ item }: Props) {
   return (
-    <PressableScale style={styles.card}>
-      <View style={styles.yearBadge}>
-        <Text style={styles.year}>{item.year}</Text>
+    <PressableScale
+      style={styles.row}
+      onPress={() => router.push(`/history/${item.id}` as any)}
+    >
+      {/* Left rail */}
+      <View style={styles.rail}>
+        <LinearGradient
+          colors={COLORS.gradients.heritage}
+          style={styles.node}
+        />
+
+        {!item.isLast && <View style={styles.line} />}
       </View>
 
-      <Text style={styles.title}>{item.title}</Text>
+      {/* Content */}
+      <View style={styles.card}>
+        <View style={styles.yearBadge}>
+          <Text style={styles.year}>{item.year}</Text>
+        </View>
 
-      <Text style={styles.description}>{item.description}</Text>
+        <Text style={styles.title} numberOfLines={2}>
+          {item.title}
+        </Text>
+
+        <Text style={styles.description} numberOfLines={3}>
+          {item.description}
+        </Text>
+      </View>
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
+  row: {
+    flexDirection: "row",
+    marginBottom: 4,
+  },
+
+  rail: {
+    width: 26,
+    alignItems: "center",
+  },
+
+  node: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginTop: 20,
+    shadowColor: COLORS.accent,
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.9,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+
+  line: {
+    flex: 1,
+    width: 2,
+    backgroundColor: "rgba(255,183,3,0.22)",
+    marginVertical: 4,
+  },
+
   card: {
-    width: 260,
-    backgroundColor: "#18181B",
-    borderRadius: 20,
-    padding: 20,
-    marginRight: 18,
+    flex: 1,
+    backgroundColor: COLORS.card,
+    borderRadius: 18,
+    padding: 18,
+    marginBottom: 16,
+    marginLeft: 10,
     borderWidth: 1,
-    borderColor: "#27272A",
+    borderColor: COLORS.borderSoft,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
@@ -39,28 +105,33 @@ const styles = StyleSheet.create({
 
   yearBadge: {
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,107,53,0.15)",
+    backgroundColor: "rgba(255,183,3,0.12)",
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255,183,3,0.25)",
   },
 
   year: {
-    color: "#FF6B35",
-    fontWeight: "700",
-    fontSize: 15,
+    color: COLORS.accent,
+    fontFamily: FONT_FAMILY.sansBold,
+    fontSize: FONT_SIZE.small,
+    letterSpacing: 0.5,
   },
 
   title: {
-    color: "white",
-    fontSize: 20,
-    fontWeight: "700",
+    color: COLORS.white,
+    fontFamily: FONT_FAMILY.display,
+    fontSize: FONT_SIZE.subHeading,
     marginTop: 12,
+    lineHeight: 26,
   },
 
   description: {
-    color: "#A1A1AA",
-    marginTop: 10,
-    lineHeight: 22,
+    color: COLORS.subtitle,
+    marginTop: 8,
+    fontSize: FONT_SIZE.caption,
+    lineHeight: 20,
   },
 });

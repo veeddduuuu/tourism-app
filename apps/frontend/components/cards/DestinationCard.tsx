@@ -1,26 +1,34 @@
 import { router } from "expo-router";
-import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useState } from "react";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 
 import { Heart, MapPin, Star } from "lucide-react-native";
 
 import COLORS from "../../constants/colors";
+import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import PressableScale from "../common/PressableScale";
 
 import { useAvatar } from "../../hooks/useAvatar";
 
 interface Props {
   item: any;
+  /**
+   * "featured" renders a full-width, tall tile with the image as the whole
+   * card; "compact" renders a shorter tile for the staggered grid's other
+   * column. Together they create the asymmetric rhythm of the grid.
+   */
+  variant?: "featured" | "compact";
 }
 
-export default function DestinationCard({ item }: Props) {
+export default function DestinationCard({ item, variant = "compact" }: Props) {
+  const featured = variant === "featured";
   const avatar = useAvatar();
-  const [isFav, setIsFav] = React.useState(false);
+  const [saved, setSaved] = useState(false);
 
   const handleToggleFav = () => {
-    const next = !isFav;
-    setIsFav(next);
+    const next = !saved;
+    setSaved(next);
     if (next) {
       avatar.react("favourite", {
         customMessage: `Saved ${item.title} to your wishlist! ❤️`,
@@ -30,34 +38,27 @@ export default function DestinationCard({ item }: Props) {
 
   return (
     <PressableScale
-      style={styles.card}
-      onPress={() => router.push(`/destination/${item.id}`)}
+      style={[styles.card, featured ? styles.cardFeatured : styles.cardCompact]}
+      onPress={() => router.push(`/destination/${item.id}` as any)}
     >
-      <View style={styles.imageWrap}>
-        <Image source={{ uri: item.image }} style={styles.image} />
+      <Image source={{ uri: item.image }} style={styles.image} />
 
-        <LinearGradient
-          colors={["transparent", "rgba(0,0,0,0.35)"]}
-          style={styles.imageScrim}
+      <LinearGradient
+        colors={COLORS.gradients.scrimBottom}
+        style={StyleSheet.absoluteFill}
+      />
+
+      <PressableScale
+        haptic
+        style={styles.heart}
+        onPress={handleToggleFav}
+      >
+        <Heart
+          color={COLORS.primary}
+          fill={saved ? COLORS.primary : "transparent"}
+          size={16}
         />
-
-        <TouchableOpacity
-          style={styles.heart}
-          activeOpacity={0.8}
-          onPress={handleToggleFav}
-        >
-          <Heart
-            color={isFav ? "#FF385C" : "white"}
-            fill={isFav ? "#FF385C" : "transparent"}
-            size={18}
-          />
-        </TouchableOpacity>
-
-        <View style={styles.ratingBadge}>
-          <Star color="#FFD43B" fill="#FFD43B" size={13} />
-          <Text style={styles.ratingText}>{item.rating}</Text>
-        </View>
-      </View>
+      </PressableScale>
 
       <View style={styles.info}>
         <Text style={styles.title} numberOfLines={1}>
@@ -67,10 +68,34 @@ export default function DestinationCard({ item }: Props) {
         <View style={styles.row}>
           <MapPin color={COLORS.primary} size={14} />
           <Text style={styles.state}>{item.state}</Text>
+=======
+      <View style={styles.overlay}>
+        <View style={styles.topRow}>
+          <View style={styles.ratingBadge}>
+            <Star color="#FFD43B" fill="#FFD43B" size={12} />
+            <Text style={styles.ratingText}>{item.rating}</Text>
+          </View>
+>>>>>>> b898d72 (refactor(frontend): streamline card components and remove legacy duplicate cards)
         </View>
 
-        <View style={styles.bottom}>
-          <Text style={styles.price}>{item.price}</Text>
+        <View>
+          <Text
+            style={[styles.title, featured && styles.titleFeatured]}
+            numberOfLines={1}
+          >
+            {item.title}
+          </Text>
+
+          <View style={styles.row}>
+            <MapPin color={COLORS.primary} size={13} />
+            <Text style={styles.state} numberOfLines={1}>
+              {item.state}
+            </Text>
+
+            {item.price ? (
+              <Text style={styles.price}> · {item.price}</Text>
+            ) : null}
+          </View>
         </View>
       </View>
     </PressableScale>
@@ -79,96 +104,97 @@ export default function DestinationCard({ item }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    width: 250,
-    backgroundColor: "#18181B",
-    borderRadius: 22,
-    marginRight: 18,
-    borderWidth: 1,
-    borderColor: "#27272A",
+    borderRadius: 20,
+    overflow: "hidden",
+    backgroundColor: COLORS.card,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.3,
-    shadowRadius: 14,
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
     elevation: 8,
   },
 
-  imageWrap: {
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    overflow: "hidden",
+  cardFeatured: {
+    height: 260,
+  },
+
+  cardCompact: {
+    height: 170,
   },
 
   image: {
-    width: "100%",
-    height: 180,
-  },
-
-  imageScrim: {
     ...StyleSheet.absoluteFillObject,
+    width: "100%",
+    height: "100%",
   },
 
   heart: {
     position: "absolute",
     top: 12,
     right: 12,
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "rgba(0,0,0,0.35)",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "rgba(0,0,0,0.4)",
     justifyContent: "center",
     alignItems: "center",
   },
 
+  overlay: {
+    flex: 1,
+    justifyContent: "space-between",
+    padding: 14,
+  },
+
+  topRow: {
+    flexDirection: "row",
+    justifyContent: "flex-start",
+  },
+
   ratingBadge: {
-    position: "absolute",
-    bottom: 12,
-    left: 12,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.55)",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    backgroundColor: "rgba(0,0,0,0.5)",
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: 12,
+    alignSelf: "flex-start",
   },
 
   ratingText: {
     color: "white",
-    marginLeft: 5,
+    marginLeft: 4,
     fontWeight: "700",
-    fontSize: 12,
-  },
-
-  info: {
-    padding: 15,
+    fontSize: 11,
   },
 
   title: {
     color: "white",
-    fontSize: 18,
-    fontWeight: "700",
+    fontFamily: FONT_FAMILY.sansBold,
+    fontSize: FONT_SIZE.subHeading,
+  },
+
+  titleFeatured: {
+    fontFamily: FONT_FAMILY.display,
+    fontSize: FONT_SIZE.title,
   },
 
   row: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 6,
+    marginTop: 5,
   },
 
   state: {
-    color: "#A1A1AA",
+    color: "#D4D4D8",
     marginLeft: 5,
-  },
-
-  bottom: {
-    marginTop: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    fontSize: FONT_SIZE.caption,
+    flexShrink: 1,
   },
 
   price: {
     color: COLORS.primary,
-    fontWeight: "800",
-    fontSize: 16,
+    fontWeight: "700",
+    fontSize: FONT_SIZE.caption,
   },
 });
