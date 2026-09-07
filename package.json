@@ -11,8 +11,8 @@
     "lint": "turbo run lint"
   },
   "devDependencies": {
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
     "turbo": "latest",
     "typescript": "^5.0.0"
   },

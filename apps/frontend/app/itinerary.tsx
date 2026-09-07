@@ -381,6 +381,13 @@ export default function ItineraryScreen() {
           </View>
 
           <PressableScale
+            style={styles.packingBtn}
+            onPress={() => router.push(`/packing-list/${plan.trip_id}` as any)}
+          >
+            <Text style={styles.packingText}>🎒 View Packing List</Text>
+          </PressableScale>
+
+          <PressableScale
             style={[styles.primaryBtn, { backgroundColor: accent }]}
             onPress={() => router.replace("/(tabs)")}
           >
@@ -467,6 +474,17 @@ const styles = StyleSheet.create({
   detailSub: { color: "#9EC3EC", fontSize: 12, fontWeight: "600" },
 
   note: { color: "#EAF3FF", fontSize: 14, lineHeight: 23 },
+
+  packingBtn: {
+    marginTop: 14,
+    paddingVertical: 14,
+    borderRadius: 30,
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.30)",
+    backgroundColor: "rgba(255,255,255,0.08)",
+  },
+  packingText: { color: "#DCEEFF", fontWeight: "700", fontSize: 15 },
 
   primaryBtn: {
     marginTop: 26,

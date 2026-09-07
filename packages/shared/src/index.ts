@@ -42,4 +42,6 @@ export interface TripPlan {
 export type TripItinerary = TripPlan;
 export type TripPlanResponse = TripPlan;
 
+export * from './trip';
+
 // Add shared API contracts and types here
