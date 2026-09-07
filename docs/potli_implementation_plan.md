@@ -959,22 +959,23 @@ curl -X POST http://localhost:3000/api/trips/<TRIP_ID>/packing-list
 
 | Phase | Scope | Estimate (1 dev) |
 |-------|--------|------------------|
-| **P0 — Backend core** | Migration, shared types, `potli.ts` service, `trips` routes, trip save endpoint | 2–3 days |
-| **P1 — Frontend** | `PotliButton`, packing screen, API client, hook, itinerary wiring | 2–3 days |
-| **P2 — Polish** | Fallback templates, rate limits, copy/share, error UX, loading skeletons | 1 day |
-| **P3 — v1.1** | Refresh endpoint, user extras (kids/meds), checkbox sync to backend | 2 days |
+| **Phase 1 — Database & Shared Core** | Migrations, Drizzle schema, shared TypeScript types | 1 day |
+| **Phase 2 — Backend LLM Integration** | `potli.ts` service, Groq integration, Zod validators, fallback templates | 1.5 days |
+| **Phase 3 — Backend API** | `trips` routes, cache integration, rate limits, save trip endpoint | 1.5 days |
+| **Phase 4 — Frontend Infrastructure** | API client, hook, itinerary wiring, `PotliButton` navigation | 1 day |
+| **Phase 5 — Frontend UI & Polish** | Packing screen components, loading skeletons, copy/share, checkbox persistence | 2 days |
 
-**Total v1:** approximately **5–7 developer days**.
+**Total v1:** approximately **7 developer days**.
 
 ### Recommended order
 
-1. Shared types + DB migration  
-2. `POST /api/trips` (save trip)  
-3. `services/potli.ts` + unit tests  
-4. `POST /api/trips/:id/packing-list` + integration tests  
-5. Frontend save-trip wiring after planner  
-6. `PotliButton` + packing list screen  
-7. Copy/share + QA  
+1. Shared types + DB migration (Phase 1)
+2. `services/potli.ts` + Zod validators + Fallbacks (Phase 2)
+3. `POST /api/trips` and packing list API endpoints (Phase 3)
+4. Frontend API client, hook, and save-trip wiring (Phase 4)
+5. `PotliButton` and navigation logic (Phase 4)
+6. Packing list UI screen and components (Phase 5)
+7. Polish: Error states, skeletons, copy/share (Phase 5)
 
 ---
 

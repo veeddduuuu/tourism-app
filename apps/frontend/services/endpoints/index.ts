@@ -13,6 +13,7 @@ export * from "./search";
 export * from "./trip";
 export * from "./story";
 export * from "./auth";
+export * from "./trips";
 
 // Re-export the client + all contracts so callers need only one import path.
 export { ApiError, API_BASE_URL, request, apiGet, apiPost } from "../http";

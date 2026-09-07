@@ -9,6 +9,7 @@ import searchRouter from './search';
 import aiRouter from './ai';
 import translateRouter from './translate';
 import translationRouter from './translation';
+import tripsRouter from './trips';
 
 const router = Router();
 
@@ -24,5 +25,7 @@ router.use('/search', searchRouter);
 router.use('/ai', aiRouter);
 router.use('/translate', translateRouter);
 router.use('/translation', translationRouter);
+router.use('/trips', tripsRouter);
 
 export default router;
+

@@ -146,4 +146,8 @@ export const aiTrips = pgTable('ai_trips', {
   preferences: jsonb('preferences'),
   generatedItinerary: jsonb('generated_itinerary'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  packingList:jsonb('packing_list'),
+  packingListHash: text('packing_list_hash'),
+  packingListGeneratedAt: timestamp('packing_list_generated_at', { withTimezone: true }),
+
 });
