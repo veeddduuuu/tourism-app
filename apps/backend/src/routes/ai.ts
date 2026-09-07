@@ -3,10 +3,17 @@ import { z } from 'zod';
 import { eq, desc, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { aiTrips } from '../db/schema';
-import { aiLimiter } from '../middleware/rateLimit';
+import { aiLimiter, placeChatLimiter, placeHubLimiter, tryOnLimiter } from '../middleware/rateLimit';
 import { getAuthUserId, optionalAuth } from '../middleware/auth';
 import { cacheGet, cacheSet } from '../db/redis';
-import { generateStory, StoryGenerationError } from '../services/groq';
+import {
+  generatePlaceChatReply,
+  generateStory,
+  PlaceChatError,
+  StoryGenerationError,
+} from '../services/groq';
+import { loadPlaceFactsOnly, loadPlaceHub } from '../services/placeHub';
+import { getOutfit, outfitsForLocation, tryOnImageUrl } from '../services/tryOn';
 import { parseQuery } from '../utils/parseQuery';
 import {
   planTrip,
@@ -95,7 +102,7 @@ router.post(
           error: 'Groq rate limit',
           detail:
             `${err.message} Retry in ~${wait}s, or switch GROQ_MODEL to ` +
-            '`llama-3.1-8b-instant` (higher free-tier token budget) and restart.',
+            '`gpt-oss-20b` and restart.',
         });
         return;
       }
@@ -180,14 +187,54 @@ router.get(
 const STORY_CACHE_TTL = 604800; // 7 days
 
 const storyQuerySchema = z.object({
-  state: z.string().min(1).max(60),
+  state: z.string().min(1).max(80).optional(),
+  city: z.string().min(1).max(80).optional(),
+  place: z.string().min(1).max(120).optional(),
+}).refine((v) => Boolean(v.state || v.city || v.place), {
+  message: 'Provide state, city, or place',
 });
 
-// GET /ai/story?state=<state> — AI-generated narration for a state (cached).
+const placeHubQuerySchema = z.object({
+  city: z.string().min(1).max(80),
+  place: z.string().max(120).optional(),
+  destination: z.string().max(80).optional(),
+  date: z.string().max(32).optional(),
+});
+
+const placeChatBodySchema = z.object({
+  city: z.string().min(1).max(80),
+  place: z.string().max(120).optional(),
+  destination: z.string().max(80).optional(),
+  date: z.string().max(32).optional(),
+  messages: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        content: z.string().min(1).max(4000),
+      })
+    )
+    .min(1)
+    .max(20),
+});
+
+const tryOnBodySchema = z.object({
+  city: z.string().min(1).max(80),
+  destination: z.string().max(80).optional(),
+  outfitId: z.string().min(1).max(80),
+  gender: z.enum(['women', 'men', 'anyone']).default('anyone'),
+});
+
+const tryOnOutfitsQuery = z.object({
+  city: z.string().min(1).max(80),
+  destination: z.string().max(80).optional(),
+});
+
+// GET /ai/story?state=&city=&place= — AI narration (cached).
 router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { state } = parseQuery(storyQuerySchema, req.query);
-    const key = `story:${state.trim().toLowerCase()}`;
+    const { state, city, place } = parseQuery(storyQuerySchema, req.query);
+    const label = (place || city || state || '').trim();
+    const key = `story:${label.toLowerCase()}`;
 
     const cached = await cacheGet(key);
     if (cached) {
@@ -195,8 +242,8 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
       return;
     }
 
-    const story = await generateStory(state);
-    const payload = { state, ...story, audioUrl: null };
+    const story = await generateStory(state || city || place || 'India', { city, place });
+    const payload = { state: state || city || place, ...story, audioUrl: null };
 
     await cacheSet(key, payload, STORY_CACHE_TTL);
 
@@ -206,6 +253,84 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
       res.status(502).json({ error: 'Story generation failed', detail: err.message });
       return;
     }
+    next(err);
+  }
+});
+
+// GET /ai/place-hub — story + foods + places + history + festivals + outfits
+router.get('/place-hub', placeHubLimiter, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const q = parseQuery(placeHubQuerySchema, req.query);
+    const hub = await loadPlaceHub({
+      city: q.city,
+      place: q.place || undefined,
+      destination: q.destination || undefined,
+      date: q.date || undefined,
+    });
+    res.json(hub);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /ai/place-chat — Sthanik Gyaan scoped to a city/place
+router.post(
+  '/place-chat',
+  placeChatLimiter,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = placeChatBodySchema.parse(req.body);
+      const facts = await loadPlaceFactsOnly({
+        city: body.city,
+        place: body.place,
+        destination: body.destination,
+        date: body.date,
+      });
+      const reply = await generatePlaceChatReply({
+        city: body.city,
+        place: body.place,
+        destination: body.destination,
+        facts,
+        messages: body.messages,
+      });
+      res.json({ reply });
+    } catch (err) {
+      if (err instanceof PlaceChatError) {
+        res.status(502).json({ error: 'Place chat failed', detail: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+);
+
+// GET /ai/try-on/outfits
+router.get('/try-on/outfits', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const q = parseQuery(tryOnOutfitsQuery, req.query);
+    res.json({ outfits: outfitsForLocation(q.city, q.destination) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /ai/try-on — generate a clothing try-on image URL
+router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = tryOnBodySchema.parse(req.body);
+    const outfit = getOutfit(body.outfitId);
+    if (!outfit) {
+      res.status(404).json({ error: 'Outfit not found' });
+      return;
+    }
+    const imageUrl = tryOnImageUrl(outfit, body.gender, body.city);
+    res.json({
+      outfit,
+      gender: body.gender,
+      city: body.city,
+      imageUrl,
+    });
+  } catch (err) {
     next(err);
   }
 });
