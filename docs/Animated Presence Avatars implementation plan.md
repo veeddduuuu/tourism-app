@@ -1089,11 +1089,11 @@ Polish motion physics, audit resource utilization, enforce accessibility complia
 - [x] Unit test fallback chain (unregistered expression → idle → `aarohi.jpg`)
 
 ### Phase 2: High-Impact Loading Experience
-- [ ] Extract `apps/frontend/components/guide/SpeechBubble.tsx` with glassmorphic styling and entrance animation
-- [ ] Create `apps/frontend/components/guide/AvatarLoadingScreen.tsx` with rotating planner status lines
-- [ ] Refactor `apps/frontend/app/itinerary.tsx` to replace `ActivityIndicator` with `AvatarLoadingScreen`
-- [ ] Wire `avatar.react("planStart")`, `planSuccess`, and `planError` in `itinerary.tsx`
-- [ ] Verify celebration transition (`celebrating` → `proud` → itinerary content)
+- [x] Extract `apps/frontend/components/guide/SpeechBubble.tsx` with glassmorphic styling and entrance animation
+- [x] Create `apps/frontend/components/guide/AvatarLoadingScreen.tsx` with rotating planner status lines
+- [x] Refactor `apps/frontend/app/itinerary.tsx` to replace `ActivityIndicator` with `AvatarLoadingScreen`
+- [x] Wire `avatar.react("planStart")`, `planSuccess`, and `planError` in `itinerary.tsx`
+- [x] Verify celebration transition (`celebrating` → `proud` → itinerary content)
 
 ### Phase 3: Priority 1 Core Mascot Assets
 - [ ] Add 7 Priority 1 assets to `assets/mascot/` (`idle.gif`, `thinking.gif`, `waving.gif`, `happy.png`, `confused.png`, `pointing.png`, `encouraging.png`)

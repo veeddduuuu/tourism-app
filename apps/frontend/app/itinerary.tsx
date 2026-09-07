@@ -1,6 +1,5 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   ScrollView,
   StyleSheet,
   Text,
@@ -11,9 +10,12 @@ import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 
 import PressableScale from "../components/common/PressableScale";
-import GuideAvatar from "../components/guide/GuideAvatar";
+import AvatarLoadingScreen from "../components/guide/AvatarLoadingScreen";
+import MascotAvatar from "../components/guide/MascotAvatar";
+import SpeechBubble from "../components/guide/SpeechBubble";
 import { planTrip, type TripParams } from "../services/endpoints";
 import { useApiQuery } from "../hooks/useApiQuery";
+import { useAvatar } from "../hooks/useAvatar";
 import { useAppStore } from "../stores/appStore";
 
 function money(amount: number, currency = "INR") {
@@ -120,48 +122,110 @@ export default function ItineraryScreen() {
         ]
   );
 
+  const avatar = useAvatar();
+  const [celebrationStage, setCelebrationStage] = useState<"idle" | "celebrating" | "proud">("idle");
+  const prevLoadingRef = useRef(loading);
+
   const plan = savedPlan ?? fetchedPlan;
   const loadingPlan = savedPlan ? false : loading;
 
+  useEffect(() => {
+    let timer1: ReturnType<typeof setTimeout> | null = null;
+    let timer2: ReturnType<typeof setTimeout> | null = null;
+
+    if (loadingPlan) {
+      avatar.react("planStart", { destination: planDestination });
+    } else if (error) {
+      avatar.react("planError", { rateLimited: error.status === 429 });
+    } else if (prevLoadingRef.current && fetchedPlan) {
+      // Transitioned from loading to success with fresh plan!
+      setCelebrationStage("celebrating");
+      avatar.react("planSuccess");
+
+      timer1 = setTimeout(() => {
+        setCelebrationStage("proud");
+        avatar.setExpression("proud");
+        avatar.speak("Crafted with care. Here's your journey!", 1500);
+
+        timer2 = setTimeout(() => {
+          setCelebrationStage("idle");
+          avatar.setExpression("idle");
+        }, 800);
+      }, 1200);
+    }
+
+    prevLoadingRef.current = loadingPlan;
+
+    return () => {
+      if (timer1) clearTimeout(timer1);
+      if (timer2) clearTimeout(timer2);
+    };
+  }, [loadingPlan, error, fetchedPlan, planDestination]);
+
   if (loadingPlan) {
     return (
-      <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.center}>
-        <View style={[styles.loaderAvatar, { borderColor: accent }]}>
-          <GuideAvatar
-            id={guide?.id}
-            gender={guide?.gender ?? "female"}
-            age={guide?.ageGroup ?? "adult"}
-            color={accent}
-            size={64}
-            background={false}
-          />
-        </View>
-        <ActivityIndicator color={accent} size="large" style={{ marginTop: 24 }} />
-        <Text style={styles.loadingText}>Crafting your perfect trip to {planDestination}…</Text>
-        <Text style={styles.loadingSub}>
-          Multi-agent planner: weather → travel → hotels → itinerary → budget → critic
-        </Text>
-      </LinearGradient>
+      <AvatarLoadingScreen
+        destination={planDestination}
+        accent={accent}
+        expression="thinking"
+      />
+    );
+  }
+
+  if (celebrationStage === "celebrating" || celebrationStage === "proud") {
+    return (
+      <AvatarLoadingScreen
+        destination={planDestination}
+        accent={accent}
+        expression={celebrationStage}
+        message={
+          celebrationStage === "celebrating"
+            ? "Your itinerary is ready! Let's explore."
+            : "Crafted with care. Here's your journey!"
+        }
+      />
     );
   }
 
   if (error || !plan) {
     const rateLimited = error?.status === 429;
+    const errorMessage = rateLimited
+      ? "AI request limit reached. Please try again in a few minutes."
+      : error?.message ?? "Couldn't plan your trip right now. Is the backend running?";
+
+    const handleRetry = () => {
+      avatar.react("retry");
+      refetch();
+    };
+
     return (
       <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.center}>
-        <Text style={styles.errorEmoji}>{rateLimited ? "⏳" : "🧭"}</Text>
-        <Text style={styles.errorText}>
-          {rateLimited ? "AI request limit reached" : "Couldn't plan your trip right now."}
-        </Text>
-        <Text style={styles.errorSub}>
-          {rateLimited
-            ? "Please try again in a few minutes."
-            : error?.message ?? "Is the Aaroh backend running?"}
-        </Text>
-        <PressableScale style={[styles.primaryBtn, { backgroundColor: accent, marginTop: 24 }]} onPress={refetch}>
+        <MascotAvatar
+          expression={rateLimited ? "sad" : "confused"}
+          size={96}
+          showRing={true}
+          ringColor={accent}
+        />
+        <View style={styles.errorBubbleContainer}>
+          <SpeechBubble
+            title="Aarohi · Travel Guide"
+            message={errorMessage}
+            color={accent}
+            position="center"
+            style={styles.errorBubble}
+          />
+        </View>
+        <PressableScale
+          style={[styles.primaryBtn, { backgroundColor: accent, marginTop: 24 }]}
+          onPress={handleRetry}
+        >
           <Text style={styles.primaryText}>Try Again</Text>
         </PressableScale>
-        <PressableScale style={styles.ghostBtn} haptic={false} onPress={() => router.replace("/(tabs)")}>
+        <PressableScale
+          style={styles.ghostBtn}
+          haptic={false}
+          onPress={() => router.replace("/(tabs)")}
+        >
           <Text style={styles.ghostText}>Skip to app →</Text>
         </PressableScale>
       </LinearGradient>
@@ -333,22 +397,16 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30 },
   content: { padding: 20, paddingBottom: 40 },
 
-  loaderAvatar: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    borderWidth: 2,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    justifyContent: "center",
+  errorBubbleContainer: {
+    marginTop: 18,
+    width: "100%",
+    maxWidth: 320,
     alignItems: "center",
-    overflow: "hidden",
   },
-  loadingText: { color: "white", fontSize: 18, fontWeight: "700", marginTop: 22, textAlign: "center" },
-  loadingSub: { color: "#9EC3EC", fontSize: 13, marginTop: 8, textAlign: "center", paddingHorizontal: 12 },
-
-  errorEmoji: { fontSize: 44 },
-  errorText: { color: "white", fontSize: 19, fontWeight: "700", marginTop: 14, textAlign: "center" },
-  errorSub: { color: "#9EC3EC", fontSize: 13, marginTop: 8, textAlign: "center" },
+  errorBubble: {
+    width: "100%",
+    maxWidth: 300,
+  },
   ghostBtn: { marginTop: 14, padding: 10 },
   ghostText: { color: "#DCEEFF", fontWeight: "600" },
 

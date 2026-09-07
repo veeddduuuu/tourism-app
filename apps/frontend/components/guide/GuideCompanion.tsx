@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
 
 import PressableScale from "../common/PressableScale";
 import GuideAvatar from "./GuideAvatar";
+import SpeechBubble from "./SpeechBubble";
 import { useAppStore, Guide } from "../../stores/appStore";
 
 /**
@@ -24,19 +24,15 @@ export default function GuideCompanion({ tips }: { tips?: string[] }) {
   return (
     <View style={styles.wrap} pointerEvents="box-none">
       {open && (
-        <Animated.View
-          entering={FadeInDown.springify().damping(16)}
-          exiting={FadeOutDown.duration(150)}
-          style={[styles.bubble, { borderColor: guide.color }]}
-        >
-          <Text style={[styles.name, { color: guide.color }]}>
-            {guide.name} · {guide.role}
-          </Text>
-          <Text style={styles.msg}>{message}</Text>
-          <PressableScale haptic={false} onPress={() => setIdx((i) => i + 1)}>
-            <Text style={[styles.more, { color: guide.color }]}>Next tip →</Text>
-          </PressableScale>
-        </Animated.View>
+        <SpeechBubble
+          title={`${guide.name} · ${guide.role}`}
+          message={message}
+          color={guide.color}
+          position="bottom-right"
+          onNext={() => setIdx((i) => i + 1)}
+          nextLabel="Next tip →"
+          style={styles.bubble}
+        />
       )}
 
       <PressableScale

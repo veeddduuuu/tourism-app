@@ -1,0 +1,121 @@
+import React, { memo } from "react";
+import {
+  type StyleProp,
+  StyleSheet,
+  Text,
+  type TextStyle,
+  type ViewStyle,
+} from "react-native";
+import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+
+import PressableScale from "../common/PressableScale";
+
+export interface SpeechBubbleProps {
+  /** The message text to display inside the bubble */
+  message: string;
+  /** Optional title or speaker label (e.g. "Aarohi · Travel Guide") */
+  title?: string;
+  /** Accent border and title color (defaults to Aarohi's #FF6B35) */
+  color?: string;
+  /** Callback when "Next tip" or action button is tapped */
+  onNext?: () => void;
+  /** Custom label for the action button (defaults to "Next tip →") */
+  nextLabel?: string;
+  /** Optional bubble corner position hint */
+  position?: "bottom-right" | "bottom-left" | "top" | "center";
+  /** Optional container style override */
+  style?: StyleProp<ViewStyle>;
+  /** Optional text style override for the message */
+  textStyle?: StyleProp<TextStyle>;
+  /** Optional testID */
+  testID?: string;
+}
+
+const DEFAULT_ACCENT = "#FF6B35"; // Aarohi's saffron-coral
+
+function SpeechBubbleComponent({
+  message,
+  title,
+  color = DEFAULT_ACCENT,
+  onNext,
+  nextLabel = "Next tip →",
+  position = "center",
+  style,
+  textStyle,
+  testID = "speech-bubble",
+}: SpeechBubbleProps) {
+  const getCornerRadiusStyle = (): ViewStyle => {
+    switch (position) {
+      case "bottom-right":
+        return { borderBottomRightRadius: 4 };
+      case "bottom-left":
+        return { borderBottomLeftRadius: 4 };
+      case "top":
+        return { borderTopLeftRadius: 4 };
+      case "center":
+      default:
+        return { borderRadius: 18 };
+    }
+  };
+
+  return (
+    <Animated.View
+      entering={FadeInDown.springify().damping(16)}
+      exiting={FadeOutDown.duration(150)}
+      style={[
+        styles.bubble,
+        getCornerRadiusStyle(),
+        { borderColor: color },
+        style,
+      ]}
+      testID={testID}
+    >
+      {title ? (
+        <Text style={[styles.name, { color }]}>{title}</Text>
+      ) : null}
+
+      <Text style={[styles.msg, textStyle]}>{message}</Text>
+
+      {onNext ? (
+        <PressableScale haptic={false} onPress={onNext}>
+          <Text style={[styles.more, { color }]}>{nextLabel}</Text>
+        </PressableScale>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  bubble: {
+    maxWidth: 280,
+    backgroundColor: "rgba(20, 24, 32, 0.94)",
+    borderRadius: 18,
+    borderWidth: 1.5,
+    padding: 14,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.4,
+    shadowRadius: 14,
+    elevation: 12,
+  },
+  name: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    marginBottom: 5,
+  },
+  msg: {
+    color: "#EDF2F8",
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  more: {
+    fontSize: 12,
+    fontWeight: "700",
+    marginTop: 10,
+    textAlign: "right",
+  },
+});
+
+export const SpeechBubble = memo(SpeechBubbleComponent);
+export default SpeechBubble;
