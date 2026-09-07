@@ -3,19 +3,38 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import COLORS from "../constants/colors";
+import { useColorScheme } from "./use-color-scheme";
+
+const THEME_COLORS = {
+  light: {
+    text: COLORS.text,
+    background: COLORS.background,
+    tint: COLORS.primary,
+    icon: COLORS.subtitle,
+    tabIconDefault: COLORS.subtitle,
+    tabIconSelected: COLORS.primary,
+  },
+  dark: {
+    text: COLORS.text,
+    background: COLORS.background,
+    tint: COLORS.primary,
+    icon: COLORS.subtitle,
+    tabIconDefault: COLORS.subtitle,
+    tabIconSelected: COLORS.primary,
+  },
+} as const;
 
 export function useThemeColor(
   props: { light?: string; dark?: string },
-  colorName: keyof typeof Colors.light & keyof typeof Colors.dark
+  colorName: keyof typeof THEME_COLORS.light
 ) {
-  const theme = useColorScheme() ?? 'light';
+  const theme = useColorScheme() ?? "light";
   const colorFromProps = props[theme];
 
   if (colorFromProps) {
     return colorFromProps;
-  } else {
-    return Colors[theme][colorName];
   }
+
+  return THEME_COLORS[theme][colorName];
 }
