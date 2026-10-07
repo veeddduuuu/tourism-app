@@ -6,12 +6,48 @@ import { SafetyAgent } from './agents/safety';
 import { TravelAgent } from './agents/travel';
 import { WeatherAgent } from './agents/weather';
 import { enforceHardCap, reconcileBudget } from './budgetMath';
+import { groundingStats } from './grounding';
 import { getTripPlannerLlm } from './llm';
 import { TripMemory } from './memory';
-import type { TripPlanRequest, TripPlanResponse } from './types';
+import type { GroundingStats, TripPlanRequest, TripPlanResponse } from './types';
+import { resolveCatalogScope, retrieveCatalogPlaces } from '../services/catalog';
+
+const CATALOG_PLACE_LIMIT = Number(process.env.TRIP_PLANNER_CATALOG_LIMIT) || 24;
+
+export function groundingEnabled(): boolean {
+  return !/^(0|false|off)$/i.test(process.env.TRIP_PLANNER_GROUNDING ?? '');
+}
+
+/**
+ * Retrieve destination places into memory for the itinerary agent. A DB
+ * failure only disables grounding for this run; it never fails the plan.
+ */
+export async function loadCatalog(memory: TripMemory): Promise<void> {
+  if (!groundingEnabled()) {
+    memory.note('catalog', 'grounding disabled (TRIP_PLANNER_GROUNDING)');
+    return;
+  }
+  try {
+    const scope = await resolveCatalogScope(memory.request.destination);
+    memory.catalog = await retrieveCatalogPlaces(scope, { limit: CATALOG_PLACE_LIMIT });
+    memory.catalogScope = scope.cities.map((c) => c.name);
+    memory.groundingEnabled = true;
+    memory.note(
+      'catalog',
+      `scope=${scope.matchedBy}:${memory.catalogScope.join('/') || '-'}; ` +
+        `places=${memory.catalog.length}`
+    );
+  } catch (err) {
+    memory.note(
+      'catalog',
+      `retrieval failed, planning ungrounded: ${err instanceof Error ? err.message : err}`
+    );
+  }
+}
 
 /**
  * Pipeline:
+ *  0) catalog retrieval (places for the destination) alongside step 1
  *  1) weather + travel + safety in parallel
  *  2) hotels → itinerary → budget
  *  3) if over budget → full revise pass
@@ -48,6 +84,7 @@ export class Orchestrator {
       this.weather.run(memory),
       this.travel.run(memory),
       this.safety.run(memory),
+      loadCatalog(memory),
     ]);
 
     await this.hotels.run(memory);
@@ -92,11 +129,23 @@ export class Orchestrator {
 
     await this.critic.run(memory);
 
+    const grounding = groundingStats(
+      memory.itinerary,
+      memory.catalog,
+      memory.catalogScope,
+      memory.groundingEnabled
+    );
+    console.info(
+      `[trip-planner] ${memory.trip_id} ${memory.request.destination}: ` +
+        `${grounding.catalog_stops}/${grounding.named_stops} stops from catalog ` +
+        `(catalog=${grounding.catalog_places}, scope=${grounding.scope.join('/') || '-'})`
+    );
+
     memory.note('orchestrator', 'pipeline finished');
-    return this.toResponse(memory);
+    return this.toResponse(memory, grounding);
   }
 
-  private toResponse(memory: TripMemory): TripPlanResponse {
+  private toResponse(memory: TripMemory, grounding: GroundingStats): TripPlanResponse {
     if (
       !memory.weather ||
       !memory.safety ||
@@ -135,6 +184,7 @@ export class Orchestrator {
         model: getTripPlannerLlm().model,
         agents: memory.agents_run,
         generated_at: new Date().toISOString(),
+        grounding,
       },
     };
   }

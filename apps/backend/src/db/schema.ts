@@ -149,5 +149,6 @@ export const aiTrips = pgTable('ai_trips', {
   packingList:jsonb('packing_list'),
   packingListHash: text('packing_list_hash'),
   packingListGeneratedAt: timestamp('packing_list_generated_at', { withTimezone: true }),
-
+  // Conversational trip editor turns: [{ role, content, at, mode?, changed_days? }]
+  chatHistory: jsonb('chat_history'),
 });

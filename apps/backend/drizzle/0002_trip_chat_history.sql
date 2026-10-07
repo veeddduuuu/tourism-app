@@ -1,0 +1,1 @@
+ALTER TABLE "ai_trips" ADD COLUMN "chat_history" jsonb;

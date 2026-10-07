@@ -1,0 +1,359 @@
+import { and, eq, sql } from 'drizzle-orm';
+import { z } from 'zod';
+import { db } from '../db';
+import { aiTrips } from '../db/schema';
+import { catalogPromptLines } from './catalogMatch';
+import {
+  applyPatch,
+  tripEditPatchSchema,
+  validatePatch,
+  type TripEditPatch,
+} from './tripEditPatch';
+import type { AiTripRow } from './tripStore';
+import { ItineraryAgent } from '../tripPlanner/agents/itinerary';
+import { enforceHardCap, reconcileBudget } from '../tripPlanner/budgetMath';
+import { groundingStats } from '../tripPlanner/grounding';
+import { getTripPlannerLlm } from '../tripPlanner/llm';
+import { TripMemory } from '../tripPlanner/memory';
+import { loadCatalog } from '../tripPlanner/orchestrator';
+import {
+  budgetBreakdownSchema,
+  hotelsPlanSchema,
+  itineraryPlanSchema,
+  safetyReportSchema,
+  travelPlanSchema,
+  tripPlanRequestSchema,
+  weatherReportSchema,
+  type ItineraryDay,
+  type ItineraryPlan,
+  type TripPlanRequest,
+} from '../tripPlanner/types';
+
+/** Conversational trip editor (Spec 04). See docs/AI_SPECS_01-04_IMPLEMENTATION.md. */
+
+export class TripEditRejected extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'TripEditRejected';
+  }
+}
+
+export class TripEditConflict extends Error {
+  constructor() {
+    super('Trip was changed by another request; reload and try again.');
+    this.name = 'TripEditConflict';
+  }
+}
+
+export interface TripChatEntry {
+  role: 'user' | 'assistant';
+  content: string;
+  at: string;
+  status?: TripEditResult['status'];
+  mode?: TripEditResult['mode'];
+  changed_days?: number[];
+}
+
+export interface TripEditResult {
+  trip_id: string;
+  status: 'applied' | 'clarify' | 'refuse';
+  mode: 'patch' | 'itinerary_regen' | 'none';
+  reply: string;
+  changed_days: number[];
+  before: Array<{ index: number; day: ItineraryDay }>;
+  after: Array<{ index: number; day: ItineraryDay }>;
+  plan: Record<string, unknown>;
+  messages: TripChatEntry[];
+}
+
+const CHAT_HISTORY_LIMIT = 20;
+const PROMPT_HISTORY_TURNS = 6;
+const REGEN_ENABLED = !/^(0|false|off)$/i.test(process.env.TRIP_EDITOR_REGEN ?? '');
+
+const savedPlanSchema = z
+  .object({
+    trip_id: z.string(),
+    destination: z.string(),
+    start_date: z.string(),
+    end_date: z.string(),
+    itinerary: itineraryPlanSchema,
+    budget: budgetBreakdownSchema,
+  })
+  .passthrough();
+
+const EDITOR_SYSTEM =
+  'You edit an existing Aaroh India trip itinerary from a chat message. You get ' +
+  'trip metadata, the CURRENT DAYS (0-based day_index), recent chat, and ' +
+  'optionally a CATALOG of real places. Return a JSON patch, not a new trip.\n' +
+  'Rules:\n' +
+  '- Only include days you change, by day_index. For each changed day include ' +
+  'only the fields you change, with full replacement text for those fields.\n' +
+  '- Never change dates, destination, the number of days, or the budget cap. ' +
+  'If asked to, use status "clarify" and say they need to plan a new trip.\n' +
+  '- Pace: "lighter"/"relaxed" = fewer stops and shorter slots; "packed" = more.\n' +
+  '- Cost: lower estimated_cost realistically (whole group, trip currency, never ' +
+  'negative) and name the cheaper option in the slot text.\n' +
+  '- Removing a stop: drop it from places and rewrite the slot that mentioned it.\n' +
+  '- Adding places: prefer CATALOG names, copied exactly.\n' +
+  '- reorder (optional): old day indexes in the new order, each index exactly ' +
+  'once. Dates stay in calendar order; day content moves.\n' +
+  '- Impossible or unsafe requests (negative days, unsafe areas, illegal): ' +
+  'status "refuse" with a short reason. Ambiguous: status "clarify" with one ' +
+  'question. If the change needs most days reworked (e.g. "make it a food ' +
+  'trip"), status "needs_regen" with regen_instruction.\n' +
+  '- reply: one or two friendly sentences telling the user what changed.\n' +
+  'JSON keys: status, reply, days[{day_index, theme?, city?, morning?, ' +
+  'afternoon?, evening?, meals?, places?, estimated_cost?, weather_note?}], ' +
+  'reorder?, budget_note?, regen_instruction?';
+
+function requestFromTrip(
+  row: AiTripRow,
+  plan: z.infer<typeof savedPlanSchema>
+): TripPlanRequest {
+  const saved = tripPlanRequestSchema.safeParse(row.preferences);
+  if (saved.success) return saved.data;
+  const fallback = tripPlanRequestSchema.safeParse({
+    destination: plan.destination,
+    start_date: plan.start_date,
+    end_date: plan.end_date,
+    budget: {
+      amount: Math.max(row.budget ?? 0, plan.budget.total, 1),
+      currency: plan.budget.currency || 'INR',
+    },
+  });
+  if (!fallback.success) throw new TripEditRejected('Saved trip is missing dates or budget.');
+  return fallback.data;
+}
+
+function buildEditorPrompt(
+  request: TripPlanRequest,
+  itinerary: ItineraryPlan,
+  totals: { total: number },
+  memory: TripMemory,
+  history: TripChatEntry[],
+  message: string
+): string {
+  const days = itinerary.days.map((d, i) => ({
+    day_index: i,
+    date: d.date,
+    theme: d.theme,
+    city: d.city,
+    morning: d.morning,
+    afternoon: d.afternoon,
+    evening: d.evening,
+    meals: d.meals,
+    places: d.places,
+    estimated_cost: d.estimated_cost,
+  }));
+  const chat = history
+    .slice(-PROMPT_HISTORY_TURNS)
+    .map((t) => `${t.role}: ${t.content}`)
+    .join('\n');
+  return (
+    `TRIP: ${request.destination}, ${request.start_date} → ${request.end_date} ` +
+    `(${days.length} days), ${request.travelers} traveler(s). ` +
+    `Budget cap ${request.budget.amount} ${request.budget.currency}; ` +
+    `current total ${totals.total}. Pace ${request.preferences.pace}; ` +
+    `interests ${request.preferences.interests.join(', ') || '-'}.\n` +
+    `CURRENT DAYS:\n${JSON.stringify(days)}\n` +
+    (memory.catalog.length
+      ? `CATALOG (ref | name | category | city | brief):\n${catalogPromptLines(memory.catalog)}\n`
+      : '') +
+    (chat ? `RECENT CHAT:\n${chat}\n` : '') +
+    `USER REQUEST: ${message}`
+  );
+}
+
+/** Memory reconstructed from the saved plan so planner agents/budget math can run. */
+function memoryFromPlan(request: TripPlanRequest, plan: Record<string, unknown>): TripMemory {
+  const memory = new TripMemory(request);
+  const parse = <T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, v: unknown): T | null => {
+    const r = schema.safeParse(v);
+    return r.success ? r.data : null;
+  };
+  memory.weather = parse(weatherReportSchema, plan.weather);
+  memory.safety = parse(safetyReportSchema, plan.safety);
+  memory.travel = parse(travelPlanSchema, plan.travel);
+  memory.hotels = parse(hotelsPlanSchema, plan.hotels);
+  return memory;
+}
+
+function money(n: number, currency: string): string {
+  return `${Math.round(n).toLocaleString('en-IN')} ${currency}`;
+}
+
+/**
+ * Run one chat edit against a saved trip. The stored JSON is only replaced
+ * after the patch validates, the new itinerary re-parses, and the budget cap
+ * holds; otherwise only the chat turn is saved.
+ */
+export async function editTrip(row: AiTripRow, message: string): Promise<TripEditResult> {
+  const stored = savedPlanSchema.safeParse(row.generatedItinerary);
+  if (!stored.success) {
+    throw new TripEditRejected('Saved trip has no valid itinerary to edit.');
+  }
+  const plan = stored.data;
+  const originalJson = row.generatedItinerary as Record<string, unknown>;
+  const request = requestFromTrip(row, plan);
+  const history = Array.isArray(row.chatHistory) ? (row.chatHistory as TripChatEntry[]) : [];
+  const now = new Date().toISOString();
+
+  const memory = memoryFromPlan(request, originalJson);
+  await loadCatalog(memory);
+
+  const llm = getTripPlannerLlm();
+  let patch: TripEditPatch;
+  try {
+    patch = await llm.completeJson({
+      system: EDITOR_SYSTEM,
+      user: buildEditorPrompt(request, plan.itinerary, plan.budget, memory, history, message),
+      schema: tripEditPatchSchema,
+      temperature: 0.2,
+    });
+  } catch (err) {
+    // Model output that never matched the patch schema is not the client's fault.
+    if (err instanceof z.ZodError || err instanceof SyntaxError) {
+      console.warn(`[trip-editor] ${row.id}: unusable model patch: ${err.message}`);
+      throw new TripEditRejected('The model returned an edit that could not be validated.');
+    }
+    throw err;
+  }
+
+  const respond = async (
+    status: TripEditResult['status'],
+    mode: TripEditResult['mode'],
+    reply: string,
+    next: { plan: Record<string, unknown>; itinerary: ItineraryPlan; changedDays: number[] } | null
+  ): Promise<TripEditResult> => {
+    const messages: TripChatEntry[] = [
+      ...history,
+      { role: 'user' as const, content: message, at: now },
+      {
+        role: 'assistant' as const,
+        content: reply,
+        at: now,
+        status,
+        mode,
+        changed_days: next?.changedDays ?? [],
+      },
+    ].slice(-CHAT_HISTORY_LIMIT);
+
+    const set: Partial<typeof aiTrips.$inferInsert> = { chatHistory: messages };
+    if (next) {
+      set.generatedItinerary = next.plan;
+      // The packing list was generated for the old itinerary.
+      set.packingList = null;
+      set.packingListHash = null;
+      set.packingListGeneratedAt = null;
+    }
+    const updated = await db
+      .update(aiTrips)
+      .set(set)
+      .where(
+        and(
+          eq(aiTrips.id, row.id),
+          sql`${aiTrips.generatedItinerary} = ${JSON.stringify(originalJson)}::jsonb`
+        )
+      )
+      .returning({ id: aiTrips.id });
+    if (!updated.length) throw new TripEditConflict();
+
+    const changed = next?.changedDays ?? [];
+    return {
+      trip_id: row.id,
+      status,
+      mode,
+      reply,
+      changed_days: changed,
+      before: changed.map((i) => ({ index: i, day: plan.itinerary.days[i] })),
+      after: next ? changed.map((i) => ({ index: i, day: next.itinerary.days[i] })) : [],
+      plan: next?.plan ?? originalJson,
+      messages,
+    };
+  };
+
+  if (patch.status === 'clarify' || patch.status === 'refuse') {
+    return respond(patch.status, 'none', patch.reply, null);
+  }
+
+  let itinerary: ItineraryPlan;
+  let changedDays: number[];
+  let mode: TripEditResult['mode'] = 'patch';
+  let reply = patch.reply;
+  let budgetNotes: string[] = patch.budget_note ? [patch.budget_note] : [];
+
+  if (patch.status === 'needs_regen') {
+    if (!REGEN_ENABLED) {
+      return respond(
+        'clarify',
+        'none',
+        `${patch.reply} That edit needs a bigger rework — try a more specific change, or plan the trip again.`,
+        null
+      );
+    }
+    // Hard edit: re-run only the itinerary agent on the saved context.
+    const instruction = patch.regen_instruction || message;
+    console.info(`[trip-editor] ${row.id}: partial regen (itinerary only): ${instruction}`);
+    memory.itinerary = plan.itinerary;
+    memory.scratch.edit_instruction = instruction;
+    await new ItineraryAgent(llm).run(memory);
+    const regen = memory.itinerary!;
+    if (regen.days.length !== plan.itinerary.days.length) {
+      return respond(
+        'clarify',
+        'none',
+        "I couldn't rework the plan without changing the number of days. Try a smaller change?",
+        null
+      );
+    }
+    regen.days.forEach((d, i) => {
+      d.date = plan.itinerary.days[i].date;
+    });
+    budgetNotes = [...budgetNotes, ...enforceHardCap(memory)];
+    itinerary = itineraryPlanSchema.parse(memory.itinerary);
+    changedDays = itinerary.days.map((_, i) => i);
+    mode = 'itinerary_regen';
+    reply = `${patch.reply} (Reworked the whole itinerary for this one.)`;
+  } else {
+    const errors = validatePatch(patch, plan.itinerary.days.length);
+    if (errors.length) {
+      console.warn(`[trip-editor] ${row.id}: rejected patch: ${errors.join('; ')}`);
+      throw new TripEditRejected(`The edit could not be applied: ${errors.join('; ')}`);
+    }
+    ({ itinerary, changedDays } = applyPatch(plan.itinerary, patch, memory.catalog));
+    memory.itinerary = itinerary;
+    const draft = reconcileBudget(memory);
+    if (!draft.within_budget && draft.total > plan.budget.total + 0.5) {
+      return respond(
+        'clarify',
+        'none',
+        `That change would bring the trip to ${money(draft.total, draft.currency)}, ` +
+          `over your ${money(request.budget.amount, draft.currency)} cap. ` +
+          'Want me to cut costs on another day instead?',
+        null
+      );
+    }
+  }
+
+  memory.itinerary = itinerary;
+  const suggestions = [...plan.budget.suggestions, ...budgetNotes].slice(-8);
+  const budget = budgetBreakdownSchema.parse(reconcileBudget(memory, suggestions));
+  const prevMeta = (originalJson.meta ?? {}) as Record<string, unknown>;
+  const nextPlan: Record<string, unknown> = {
+    ...originalJson,
+    itinerary,
+    budget,
+    meta: {
+      ...prevMeta,
+      grounding: groundingStats(
+        itinerary,
+        memory.catalog,
+        memory.catalogScope,
+        memory.groundingEnabled
+      ),
+      edit_count: (Number(prevMeta.edit_count) || 0) + 1,
+      last_edited_at: now,
+    },
+  };
+  return respond('applied', mode, reply, { plan: nextPlan, itinerary, changedDays });
+}

@@ -3,15 +3,28 @@ import { z } from 'zod';
 import { eq, desc, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { aiTrips } from '../db/schema';
-import { aiLimiter, placeChatLimiter, placeHubLimiter, tryOnLimiter } from '../middleware/rateLimit';
+import {
+  aiLimiter,
+  placeChatLimiter,
+  placeHubLimiter,
+  tripAssistLimiter,
+  tryOnLimiter,
+} from '../middleware/rateLimit';
 import { getAuthUserId, optionalAuth } from '../middleware/auth';
 import { cacheGet, cacheSet } from '../db/redis';
 import {
+  generateGroundedStory,
   generatePlaceChatReply,
   generateStory,
   PlaceChatError,
   StoryGenerationError,
 } from '../services/groq';
+import { retrieveStoryContext } from '../services/catalog';
+import { hasStoryMaterial } from '../services/storyGrounding';
+import { editTrip, TripEditConflict, TripEditRejected } from '../services/tripEditor';
+import { findTripForUser } from '../services/tripStore';
+import { planWeatherReroute } from '../services/weatherReroute';
+import { itineraryDaySchema } from '../tripPlanner/types';
 import { loadPlaceFactsOnly, loadPlaceHub } from '../services/placeHub';
 import { getOutfit, outfitsForLocation, tryOnImageUrl } from '../services/tryOn';
 import { parseQuery } from '../utils/parseQuery';
@@ -184,6 +197,154 @@ router.get(
   }
 );
 
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+const rerouteDaySchema = z.object({
+  date: isoDate,
+  city: z.string().max(80).optional(),
+  theme: z.string().max(200).optional(),
+  morning: z.string().max(800).optional(),
+  afternoon: z.string().max(800).optional(),
+  evening: z.string().max(800).optional(),
+  places: z.array(z.string().max(120)).max(12).optional(),
+  stops: itineraryDaySchema.shape.stops.optional(),
+});
+
+const rerouteBodySchema = z
+  .object({
+    trip_id: z.string().uuid().optional(),
+    date: isoDate.optional(),
+    day_index: z.number().int().min(0).optional(),
+    destination: z.string().min(1).max(120).optional(),
+    day: rerouteDaySchema.optional(),
+    assume_bad_weather: z.boolean().default(false),
+  })
+  .refine((b) => Boolean(b.trip_id || b.day), { message: 'Provide trip_id or day' });
+
+function sendPlannerError(res: Response, err: unknown, label: string): boolean {
+  if (err instanceof TripPlannerConfigError) {
+    res.status(503).json({ error: `${label} unavailable`, detail: err.message });
+    return true;
+  }
+  if (err instanceof GroqRateLimited) {
+    const wait = Math.max(1, Math.ceil(err.retryAfterS ?? 60));
+    res.setHeader('Retry-After', String(wait));
+    res.status(429).json({ error: 'Groq rate limit', detail: err.message });
+    return true;
+  }
+  return false;
+}
+
+// POST /ai/trip/weather-alternatives — indoor/covered catalog swaps for a
+// weather-stressed day. Body: { trip_id, date | day_index } or { day, destination }.
+router.post(
+  '/trip/weather-alternatives',
+  tripAssistLimiter,
+  optionalAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = rerouteBodySchema.parse(req.body);
+      let day = body.day;
+      let destination = body.destination ?? day?.city ?? '';
+
+      if (body.trip_id) {
+        const trip = await findTripForUser(body.trip_id, getAuthUserId(req));
+        const plan = trip?.generatedItinerary as
+          | { destination?: string; itinerary?: { days?: unknown[] } }
+          | null
+          | undefined;
+        const days = plan?.itinerary?.days ?? [];
+        if (!trip || !days.length) {
+          res.status(404).json({ error: 'Trip not found' });
+          return;
+        }
+        const parsedDays = days.map((d) => itineraryDaySchema.safeParse(d));
+        const idx = body.date
+          ? parsedDays.findIndex((d) => d.success && d.data.date === body.date)
+          : body.day_index ?? 0;
+        const picked = parsedDays[idx];
+        if (!picked || !picked.success) {
+          res.status(404).json({ error: 'Day not found in trip' });
+          return;
+        }
+        day = picked.data;
+        destination = plan?.destination ?? destination;
+      }
+
+      if (!day || !(day.city || destination)) {
+        res.status(400).json({ error: 'Provide a day with a city or a destination' });
+        return;
+      }
+
+      const result = await planWeatherReroute({
+        day,
+        destination,
+        assumeBadWeather: body.assume_bad_weather,
+      });
+      res.json(result);
+    } catch (err) {
+      if (sendPlannerError(res, err, 'Weather reroute')) return;
+      next(err);
+    }
+  }
+);
+
+// GET /ai/trip/:id/chat — saved trip-editor conversation (owner only)
+router.get(
+  '/trip/:id/chat',
+  optionalAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const trip = id.success ? await findTripForUser(id.data, getAuthUserId(req)) : null;
+      if (!trip) {
+        res.status(404).json({ error: 'Trip not found' });
+        return;
+      }
+      res.json({ trip_id: trip.id, messages: trip.chatHistory ?? [] });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+const tripEditBodySchema = z.object({
+  message: z.string().trim().min(1).max(1000),
+});
+
+// POST /ai/trip/:id/edit — natural-language edit of a saved trip. Returns the
+// updated plan plus before/after for the days that changed.
+router.post(
+  '/trip/:id/edit',
+  tripAssistLimiter,
+  optionalAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const id = z.string().uuid().safeParse(req.params.id);
+      const body = tripEditBodySchema.parse(req.body);
+      const trip = id.success ? await findTripForUser(id.data, getAuthUserId(req)) : null;
+      if (!trip) {
+        res.status(404).json({ error: 'Trip not found' });
+        return;
+      }
+      const result = await editTrip(trip, body.message);
+      res.json(result);
+    } catch (err) {
+      if (err instanceof TripEditRejected) {
+        res.status(422).json({ error: 'Edit rejected', detail: err.message });
+        return;
+      }
+      if (err instanceof TripEditConflict) {
+        res.status(409).json({ error: 'Edit conflict', detail: err.message });
+        return;
+      }
+      if (sendPlannerError(res, err, 'Trip editor')) return;
+      console.error('[ai/trip/edit]', err);
+      next(err);
+    }
+  }
+);
+
 const STORY_CACHE_TTL = 604800; // 7 days
 
 const storyQuerySchema = z.object({
@@ -229,13 +390,39 @@ const tryOnOutfitsQuery = z.object({
   destination: z.string().max(80).optional(),
 });
 
-// GET /ai/story?state=&city=&place= — AI narration (cached).
+const STORY_FALLBACK_NOTICE =
+  'Aaroh has no catalog entries for this place yet, so this story is AI-imagined ' +
+  'and may contain inaccuracies.';
+
+// GET /ai/story?state=&city=&place= — AI narration grounded in catalog
+// places/history when available (cached by label + content version).
 router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { state, city, place } = parseQuery(storyQuerySchema, req.query);
-    const label = (place || city || state || '').trim();
-    const key = `story:${label.toLowerCase()}`;
+    const label = (place || city || state || '').trim().toLowerCase();
+    const subject = state || city || place;
 
+    const context = await retrieveStoryContext({ state, city, place }).catch((err) => {
+      console.error('[ai/story] catalog retrieval failed:', err);
+      return null;
+    });
+
+    if (hasStoryMaterial(context)) {
+      const key = `story:v2:${label}:${context.version}`;
+      const cached = await cacheGet(key);
+      if (cached) {
+        res.json({ ...cached, cached: true });
+        return;
+      }
+      const story = await generateGroundedStory({ state, city, place }, context);
+      const payload = { state: subject, ...story, grounded: true, notice: null, audioUrl: null };
+      await cacheSet(key, payload, STORY_CACHE_TTL);
+      res.json({ ...payload, cached: false });
+      return;
+    }
+
+    // Empty catalog: still narrate, but say plainly that it is not sourced.
+    const key = `story:v2:ungrounded:${label}`;
     const cached = await cacheGet(key);
     if (cached) {
       res.json({ ...cached, cached: true });
@@ -243,7 +430,14 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
     }
 
     const story = await generateStory(state || city || place || 'India', { city, place });
-    const payload = { state: state || city || place, ...story, audioUrl: null };
+    const payload = {
+      state: subject,
+      ...story,
+      sources: [],
+      grounded: false,
+      notice: STORY_FALLBACK_NOTICE,
+      audioUrl: null,
+    };
 
     await cacheSet(key, payload, STORY_CACHE_TTL);
 

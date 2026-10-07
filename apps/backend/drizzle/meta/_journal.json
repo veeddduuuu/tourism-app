@@ -15,6 +15,13 @@
       "when": 1788370613641,
       "tag": "0001_spooky_the_leader",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791400382867,
+      "tag": "0002_trip_chat_history",
+      "breakpoints": true
     }
   ]
 }

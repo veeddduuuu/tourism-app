@@ -48,6 +48,19 @@ export const placeChatLimiter = rateLimit({
   },
 });
 
+// Trip editor chat + weather reroute — one small LLM call each, so looser
+// than full trip planning.
+export const tripAssistLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    status: 429,
+    message: 'Too many trip edit requests. Please try again in a few minutes.',
+  },
+});
+
 // Clothing try-on image generation.
 export const tryOnLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

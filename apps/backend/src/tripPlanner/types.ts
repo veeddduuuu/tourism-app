@@ -275,6 +275,16 @@ export const hotelsPlanSchema = z.preprocess(
 export type HotelOption = z.infer<typeof hotelOptionSchema>;
 export type HotelsPlan = z.infer<typeof hotelsPlanSchema>;
 
+/** A named stop on a day, resolved against the places catalog server-side. */
+export const itineraryStopSchema = z.object({
+  name: z.string(),
+  place_id: z.string().nullable().default(null),
+  from_catalog: z.boolean().default(false),
+  category: z.string().nullable().default(null),
+  lat: z.number().nullable().default(null),
+  lng: z.number().nullable().default(null),
+});
+
 export const itineraryDaySchema = z.object({
   date: z.string(),
   theme: z.preprocess(asStr, z.string()).default(''),
@@ -284,6 +294,9 @@ export const itineraryDaySchema = z.object({
   evening: z.preprocess(asStr, z.string()).default(''),
   meals: z.preprocess(coerceStrList, z.array(z.string())).default([]),
   places: z.preprocess(coerceStrList, z.array(z.string())).default([]),
+  /** Catalog refs (P1, P2…) the model used; consumed by grounding, not returned. */
+  place_refs: z.preprocess(coerceStrList, z.array(z.string())).optional(),
+  stops: z.array(itineraryStopSchema).default([]),
   estimated_cost: z.coerce.number().default(0),
   weather_note: z.preprocess(asStr, z.string()).default(''),
 });
@@ -296,6 +309,7 @@ export const itineraryPlanSchema = z.preprocess(
   })
 );
 
+export type ItineraryStop = z.infer<typeof itineraryStopSchema>;
 export type ItineraryDay = z.infer<typeof itineraryDaySchema>;
 export type ItineraryPlan = z.infer<typeof itineraryPlanSchema>;
 
@@ -337,10 +351,23 @@ export const critiqueSchema = z.object({
 export type CritiqueIssue = z.infer<typeof critiqueIssueSchema>;
 export type Critique = z.infer<typeof critiqueSchema>;
 
+/** How much of the plan resolves to catalog places (Spec 01 metric). */
+export interface GroundingStats {
+  enabled: boolean;
+  scope: string[];
+  catalog_places: number;
+  named_stops: number;
+  catalog_stops: number;
+  catalog_ratio: number;
+}
+
 export interface TripMeta {
   model: string;
   agents: string[];
   generated_at: string;
+  grounding?: GroundingStats;
+  edit_count?: number;
+  last_edited_at?: string;
 }
 
 export interface TripPlanResponse {

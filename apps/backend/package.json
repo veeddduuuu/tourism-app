@@ -8,6 +8,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "lint": "eslint \"src/**/*.ts\"",
+    "test": "node -r ts-node/register/transpile-only --test src/tripPlanner/grounding.test.ts src/services/tripEditPatch.test.ts src/services/weatherRerouteLogic.test.ts src/services/storyGrounding.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",

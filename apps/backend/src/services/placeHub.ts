@@ -9,7 +9,12 @@ import {
   states,
   traditionalFoods,
 } from '../db/schema';
-import { generateStory, type StoryContent } from './groq';
+import { generateGroundedStory, generateStory, type StoryContent } from './groq';
+import {
+  hasStoryMaterial,
+  storyContextFromRows,
+  type StorySource,
+} from './storyGrounding';
 import { outfitsForLocation, type ClothingOutfit } from './tryOn';
 
 const STORY_TTL = 604800;
@@ -34,7 +39,14 @@ export interface PlaceHubPayload {
     placeId: string | null;
     placeName: string | null;
   };
-  story: (StoryContent & { cached: boolean; audioUrl: null }) | null;
+  story:
+    | (StoryContent & {
+        cached: boolean;
+        audioUrl: null;
+        grounded?: boolean;
+        sources?: StorySource[];
+      })
+    | null;
   foods: Array<{
     id: string;
     name: string;
@@ -310,18 +322,39 @@ export async function loadPlaceHub(
 
   let story: PlaceHubPayload['story'] = null;
   if (includeStory) {
-    const storyLabel = placeName || cityName || destination || 'India';
-    const storyKey = `story:hub:${storyLabel.trim().toLowerCase()}`;
-    const cachedStory = await cacheGet<StoryContent & { audioUrl: null }>(storyKey);
+    const storyLabel = (placeName || cityName || destination || 'India').trim().toLowerCase();
+    // Ground the narration in the places/history rows loaded above (Spec 02).
+    const context = storyContextFromRows(relatedPlaces, history);
+    const grounded = hasStoryMaterial(context);
+    const storyKey = grounded
+      ? `story:hub:v2:${storyLabel}:${context.version}`
+      : `story:hub:v2:ungrounded:${storyLabel}`;
+    type CachedStory = Omit<NonNullable<PlaceHubPayload['story']>, 'cached'>;
+    const cachedStory = await cacheGet<CachedStory>(storyKey);
     if (cachedStory) {
       story = { ...cachedStory, cached: true };
     } else {
       try {
-        const generated = await generateStory(destination || cityName, {
+        const target = {
+          state: destination ?? undefined,
           city: cityName,
           place: placeName ?? undefined,
-        });
-        const payload = { ...generated, audioUrl: null as null };
+        };
+        const payload: CachedStory = grounded
+          ? {
+              ...(await generateGroundedStory(target, context)),
+              grounded: true,
+              audioUrl: null,
+            }
+          : {
+              ...(await generateStory(destination || cityName, {
+                city: cityName,
+                place: placeName ?? undefined,
+              })),
+              sources: [],
+              grounded: false,
+              audioUrl: null,
+            };
         await cacheSet(storyKey, payload, STORY_TTL);
         story = { ...payload, cached: false };
       } catch (err) {
