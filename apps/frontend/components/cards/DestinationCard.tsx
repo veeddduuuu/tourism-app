@@ -60,22 +60,12 @@ export default function DestinationCard({ item, variant = "compact" }: Props) {
         />
       </PressableScale>
 
-      <View style={styles.info}>
-        <Text style={styles.title} numberOfLines={1}>
-          {item.title}
-        </Text>
-
-        <View style={styles.row}>
-          <MapPin color={COLORS.primary} size={14} />
-          <Text style={styles.state}>{item.state}</Text>
-=======
       <View style={styles.overlay}>
         <View style={styles.topRow}>
           <View style={styles.ratingBadge}>
             <Star color="#FFD43B" fill="#FFD43B" size={12} />
             <Text style={styles.ratingText}>{item.rating}</Text>
           </View>
->>>>>>> b898d72 (refactor(frontend): streamline card components and remove legacy duplicate cards)
         </View>
 
         <View>
