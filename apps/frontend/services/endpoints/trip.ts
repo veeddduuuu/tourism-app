@@ -7,11 +7,15 @@
 
 import { apiGet, apiPost } from "../http";
 import type {
+  ItineraryDay,
   ListResponse,
   SavedTrip,
+  TripChatMessage,
+  TripEditResult,
   TripParams,
   TripPlanRequest,
   TripPlan,
+  WeatherReroute,
 } from "../contracts";
 
 /** Convert Aaroh prefs into the trip-planner request body. */
@@ -67,6 +71,52 @@ export async function getSavedTrip(
   signal?: AbortSignal
 ): Promise<SavedTrip> {
   return apiGet<SavedTrip>(`/ai/trip/${id}`, undefined, { signal });
+}
+
+/**
+ * POST /ai/trip/weather-alternatives — indoor/covered catalog swaps for one day.
+ * `assumeBadWeather` is a demo/testing override, labeled as such in the response.
+ */
+export async function getWeatherAlternatives(
+  body: {
+    day: ItineraryDay;
+    destination: string;
+    assumeBadWeather?: boolean;
+  },
+  signal?: AbortSignal
+): Promise<WeatherReroute> {
+  return apiPost<WeatherReroute>(
+    "/ai/trip/weather-alternatives",
+    {
+      day: body.day,
+      destination: body.destination,
+      assume_bad_weather: body.assumeBadWeather ?? false,
+    },
+    { signal, timeoutMs: 45_000 }
+  );
+}
+
+/**
+ * POST /ai/trip/:id/edit — chat edit of a saved trip. `tripId` may be the
+ * saved row id or the planner's trip_id.
+ */
+export async function editTripByChat(
+  tripId: string,
+  message: string,
+  signal?: AbortSignal
+): Promise<TripEditResult> {
+  return apiPost<TripEditResult>(
+    `/ai/trip/${tripId}/edit`,
+    { message },
+    { signal, timeoutMs: 90_000 }
+  );
+}
+
+export async function getTripChat(
+  tripId: string,
+  signal?: AbortSignal
+): Promise<{ trip_id: string; messages: TripChatMessage[] }> {
+  return apiGet(`/ai/trip/${tripId}/chat`, undefined, { signal });
 }
 
 /** @deprecated Use planTrip — kept so old imports keep compiling. */

@@ -74,6 +74,8 @@ export default function ItineraryScreen() {
   const destination = useAppStore((s: any) => s.destinationState) as string | null;
   const prefs = useAppStore((s: any) => s.tripPrefs);
   const savedPlan = useAppStore((s) => s.savedPlan);
+  const activePlan = useAppStore((s) => s.activePlan);
+  const setActivePlan = useAppStore((s) => s.setActivePlan);
 
   const accent = guide?.color ?? "#FF6B35";
   const state = destination ?? "India";
@@ -140,8 +142,19 @@ export default function ItineraryScreen() {
   const [celebrationStage, setCelebrationStage] = useState<"idle" | "celebrating" | "proud">("idle");
   const prevLoadingRef = useRef(loading);
 
-  const plan = savedPlan ?? fetchedPlan;
+  const basePlan = savedPlan ?? fetchedPlan;
+  // Chat edits (trip-chat screen) replace the plan on screen without re-planning.
+  const plan =
+    activePlan && basePlan && activePlan.trip_id === basePlan.trip_id
+      ? activePlan
+      : basePlan;
   const loadingPlan = savedPlan ? false : loading;
+
+  useEffect(() => {
+    if (basePlan && activePlan?.trip_id !== basePlan.trip_id) {
+      setActivePlan(basePlan);
+    }
+  }, [basePlan, activePlan?.trip_id, setActivePlan]);
 
   useEffect(() => {
     let timer1: ReturnType<typeof setTimeout> | null = null;
@@ -346,6 +359,15 @@ function ItineraryDeck({
                           ⭐ {plan.critique.overall_score}/10
                         </Text>
                       </View>
+                      {(plan.meta.grounding?.catalog_places ?? 0) > 0 &&
+                      (plan.meta.grounding?.named_stops ?? 0) > 0 ? (
+                        <View style={styles.chip}>
+                          <Text style={styles.chipText}>
+                            📚 {plan.meta.grounding?.catalog_stops}/
+                            {plan.meta.grounding?.named_stops} stops from Aaroh
+                          </Text>
+                        </View>
+                      ) : null}
                     </View>
                     {weatherWarn ? (
                       <View style={styles.warning}>
@@ -478,6 +500,13 @@ function ItineraryDeck({
         </View>
 
         <PressableScale
+          style={styles.editBtn}
+          haptic={false}
+          onPress={() => router.push("/trip-chat" as any)}
+        >
+          <Text style={styles.editText}>✏️ Edit this trip with chat</Text>
+        </PressableScale>
+        <PressableScale
           style={[styles.primaryBtn, { backgroundColor: accent }]}
           onPress={() => router.replace("/(tabs)")}
         >
@@ -517,6 +546,9 @@ function DaySlide({
 }) {
   const city = cityForDay(day, destination);
   const places = placesForDay(day);
+  const fromCatalog = new Set(
+    (day.stops ?? []).filter((s) => s.from_catalog).map((s) => s.name)
+  );
 
   return (
     <View style={styles.slide}>
@@ -542,6 +574,13 @@ function DaySlide({
         {day.weather_note ? (
           <Text style={styles.weatherNote}>🌤 {day.weather_note}</Text>
         ) : null}
+        <Pressable
+          onPress={() =>
+            router.push({ pathname: "/rain-plan" as any, params: { day: String(idx) } })
+          }
+        >
+          <Text style={styles.rainLink}>🌧 Rain plan for this day</Text>
+        </Pressable>
 
         {places.length ? (
           <View style={styles.placeRow}>
@@ -551,7 +590,10 @@ function DaySlide({
                 style={styles.placeChip}
                 onPress={() => onOpenHub(city, p, day.date)}
               >
-                <Text style={styles.placeChipText}>{p}</Text>
+                <Text style={styles.placeChipText}>
+                  {fromCatalog.has(p) ? "✓ " : ""}
+                  {p}
+                </Text>
               </Pressable>
             ))}
           </View>
@@ -705,6 +747,13 @@ const styles = StyleSheet.create({
   },
   placeChipText: { color: "#DCEEFF", fontWeight: "700", fontSize: 12 },
   weatherNote: { color: "#FDE68A", fontSize: 13, marginBottom: 8 },
+  rainLink: {
+    color: "#9FD3FF",
+    fontSize: 12,
+    fontWeight: "700",
+    marginBottom: 8,
+    textDecorationLine: "underline",
+  },
   slotLabel: { color: "#7FB0E8", fontSize: 12, fontWeight: "800", marginTop: 8, letterSpacing: 0.5 },
   activity: { color: "#EAF3FF", fontSize: 15, lineHeight: 22 },
 
@@ -724,6 +773,18 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.08)",
   },
   packingText: { color: "#DCEEFF", fontWeight: "700", fontSize: 15 },
+
+  editBtn: {
+    marginHorizontal: 20,
+    marginTop: 8,
+    paddingVertical: 12,
+    borderRadius: 30,
+    alignItems: "center",
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.30)",
+    backgroundColor: "rgba(255,255,255,0.08)",
+  },
+  editText: { color: "#DCEEFF", fontWeight: "700", fontSize: 14 },
 
   primaryBtn: {
     marginHorizontal: 20,

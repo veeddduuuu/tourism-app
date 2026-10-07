@@ -101,10 +101,20 @@ export default function StoryScreen() {
 
         <Text style={styles.monument}>📍 {monument}</Text>
 
+        {story?.grounded === false && story.notice ? (
+          <Text style={styles.notice}>⚠️ {story.notice}</Text>
+        ) : null}
+
         <Text style={styles.story}>
           {displayedText}
           <Text style={styles.cursor}>▋</Text>
         </Text>
+
+        {story?.sources?.length ? (
+          <Text style={styles.sources}>
+            📚 Based on Aaroh catalog: {story.sources.map((s) => s.title).join(" · ")}
+          </Text>
+        ) : null}
 
         <Pressable style={styles.button} onPress={() => router.back()}>
           <Text style={styles.buttonText}>Continue Exploring →</Text>
@@ -159,6 +169,20 @@ const styles = StyleSheet.create({
   cursor: {
     color: "#FFD166",
     fontSize: 18,
+  },
+
+  notice: {
+    color: "#FDE68A",
+    marginTop: 16,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+
+  sources: {
+    color: "#9EC3EC",
+    marginTop: 18,
+    fontSize: 13,
+    lineHeight: 19,
   },
 
   button: {

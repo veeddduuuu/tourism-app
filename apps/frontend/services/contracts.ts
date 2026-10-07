@@ -327,6 +327,16 @@ export interface HotelsPlan {
   recommendations: HotelOption[];
 }
 
+/** A named stop resolved against the places catalog (from_catalog = real Aaroh place). */
+export interface ItineraryStop {
+  name: string;
+  place_id: string | null;
+  from_catalog: boolean;
+  category: string | null;
+  lat: number | null;
+  lng: number | null;
+}
+
 export interface ItineraryDay {
   date: string;
   theme: string;
@@ -336,6 +346,8 @@ export interface ItineraryDay {
   evening: string;
   meals: string[];
   places?: string[];
+  /** Present on plans from the grounded planner; absent on older saved trips. */
+  stops?: ItineraryStop[];
   estimated_cost: number;
   weather_note: string;
 }
@@ -390,7 +402,86 @@ export interface TripPlan {
     model: string;
     agents: string[];
     generated_at: string;
+    grounding?: GroundingStats;
+    edit_count?: number;
+    last_edited_at?: string;
   };
+}
+
+export interface GroundingStats {
+  enabled: boolean;
+  scope: string[];
+  catalog_places: number;
+  named_stops: number;
+  catalog_stops: number;
+  catalog_ratio: number;
+}
+
+// ---------------------------------------------------------------------------
+// Weather reroute (POST /ai/trip/weather-alternatives)
+// ---------------------------------------------------------------------------
+
+export interface WeatherSignal {
+  source: "open-meteo" | "assumed" | "unavailable";
+  date: string;
+  condition: string;
+  precipitation_chance: number | null;
+  high_c: number | null;
+  weather_code: number | null;
+  stressed: boolean;
+  reasons: string[];
+}
+
+export interface WeatherAlternative {
+  rank: number;
+  kind: "place" | "food" | "fallback";
+  from_catalog: boolean;
+  place_id: string | null;
+  food_id: string | null;
+  name: string;
+  category: string | null;
+  lat: number | null;
+  lng: number | null;
+  distance_km: number | null;
+  reason: string;
+  replaces: string;
+}
+
+export interface WeatherReroute {
+  date: string;
+  city: string;
+  center: { lat: number; lng: number } | null;
+  radius_km: number;
+  weather: WeatherSignal;
+  outdoor_activities: { slot: string; text: string; signals: string[] }[];
+  alternatives: WeatherAlternative[];
+  ranking: "llm" | "deterministic" | "none";
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Conversational trip editor (POST /ai/trip/:id/edit)
+// ---------------------------------------------------------------------------
+
+export interface TripChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  at: string;
+  status?: TripEditResult["status"];
+  mode?: TripEditResult["mode"];
+  changed_days?: number[];
+}
+
+export interface TripEditResult {
+  trip_id: string;
+  status: "applied" | "clarify" | "refuse";
+  mode: "patch" | "itinerary_regen" | "none";
+  reply: string;
+  changed_days: number[];
+  before: { index: number; day: ItineraryDay }[];
+  after: { index: number; day: ItineraryDay }[];
+  plan: TripPlan;
+  messages: TripChatMessage[];
 }
 
 /** @deprecated Old Aaroh backend shape — use TripPlan */
@@ -405,6 +496,7 @@ export interface SavedTrip {
   preferences: unknown;
   generatedItinerary: TripPlan | null;
   createdAt: string | null;
+  chatHistory?: TripChatMessage[] | null;
 }
 
 export interface AuthUser {
@@ -424,6 +516,12 @@ export interface AuthSession {
 // AI Story (GET /ai/story)
 // ---------------------------------------------------------------------------
 
+export interface StorySource {
+  type: "place" | "history";
+  id: string;
+  title: string;
+}
+
 export interface Story {
   state: string;
   title: string;
@@ -431,6 +529,11 @@ export interface Story {
   narration: string;
   /** Hosted audio narration, or null when none is available. */
   audioUrl: string | null;
+  /** Catalog rows the narration was built from (grounded stories). */
+  sources?: StorySource[];
+  /** false = no catalog material; the story is AI-imagined (see notice). */
+  grounded?: boolean;
+  notice?: string | null;
 }
 
 export interface PlaceHubFood {

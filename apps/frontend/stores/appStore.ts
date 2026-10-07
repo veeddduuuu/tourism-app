@@ -40,11 +40,14 @@ export interface AppState {
   destinationState: string | null;
   tripPrefs: TripPrefs | null;
   savedPlan: TripPlan | null;
+  /** Plan currently on screen (after chat edits); read by rain-plan / trip-chat. */
+  activePlan: TripPlan | null;
   setLanguage: (lang: string) => void;
   setGuide: (guide: Guide) => void;
   setDestinationState: (state: string | null) => void;
   setTripPrefs: (prefs: TripPrefs) => void;
   setSavedPlan: (plan: TripPlan | null) => void;
+  setActivePlan: (plan: TripPlan | null) => void;
 }
 
 // Minimal dependency-free global store (zustand isn't installed in this app).
@@ -54,6 +57,7 @@ let state = {
   destinationState: null as string | null,
   tripPrefs: null as TripPrefs | null,
   savedPlan: null as TripPlan | null,
+  activePlan: null as TripPlan | null,
 };
 
 const listeners = new Set<() => void>();
@@ -76,6 +80,7 @@ const actions = {
     setState({ destinationState }),
   setTripPrefs: (tripPrefs: TripPrefs) => setState({ tripPrefs }),
   setSavedPlan: (savedPlan: TripPlan | null) => setState({ savedPlan }),
+  setActivePlan: (activePlan: TripPlan | null) => setState({ activePlan }),
 };
 
 function getSnapshot(): AppState {
@@ -103,4 +108,5 @@ export const appStore = {
   setDestinationState: actions.setDestinationState,
   setTripPrefs: actions.setTripPrefs,
   setSavedPlan: actions.setSavedPlan,
+  setActivePlan: actions.setActivePlan,
 };

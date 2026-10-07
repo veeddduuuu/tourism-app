@@ -44,6 +44,8 @@ export default function RootLayout() {
         <Stack.Screen name="state-selector" />
         <Stack.Screen name="trip-preferences" />
         <Stack.Screen name="itinerary" />
+        <Stack.Screen name="trip-chat" />
+        <Stack.Screen name="rain-plan" />
         <Stack.Screen name="place-hub" />
         <Stack.Screen name="story" />
         <Stack.Screen name="trips" />
