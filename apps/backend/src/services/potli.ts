@@ -1,6 +1,7 @@
 //Imports
 
 import { groq } from './groq';
+import { DEFAULT_GROQ_MODEL, reasoningParams } from '../utils/groqParams';
 import type { PackingList, PackingItem } from '@aaroh/shared';
 
 
@@ -77,8 +78,10 @@ ${days.map((d: any) => `Day ${d.day} — ${d.city}: ${(d.activities ?? []).join(
   let content: string | null;
 
   try {
+    const model = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL; // gemma2-9b-it was retired by Groq
     const completion = await groq.chat.completions.create({
-      model: 'gemma2-9b-it',
+      model,
+      ...reasoningParams(model),
       messages: [
         { role: 'system', content: POTLI_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },

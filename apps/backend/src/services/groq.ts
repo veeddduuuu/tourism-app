@@ -5,6 +5,7 @@ import {
   storyFactsBlock,
   type GroundedStory,
 } from './storyGrounding';
+import { DEFAULT_GROQ_MODEL, reasoningParams } from '../utils/groqParams';
 
 /** Thrown when the story model fails or returns unparseable output → 502. */
 export class StoryGenerationError extends Error {
@@ -34,8 +35,8 @@ export interface ChatTurn {
 
 export const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
-const STORY_MODEL = process.env.GROQ_STORY_MODEL || 'gpt-oss-20b';
-const CHAT_MODEL = process.env.GROQ_MODEL || 'gpt-oss-20b';
+const STORY_MODEL = process.env.GROQ_STORY_MODEL || DEFAULT_GROQ_MODEL;
+const CHAT_MODEL = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
 
 const STORY_SYSTEM_PROMPT = `You are a master storyteller who narrates the history, culture and spirit of Indian places as an immersive audio experience.
 Given a state, city, or landmark, respond ONLY with a JSON object in this exact format:
@@ -77,6 +78,7 @@ export async function generateStory(
   try {
     const completion = await groq.chat.completions.create({
       model: STORY_MODEL,
+      ...reasoningParams(STORY_MODEL),
       messages: [
         { role: 'system', content: STORY_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -131,6 +133,7 @@ export async function generateGroundedStory(
   try {
     const completion = await groq.chat.completions.create({
       model: STORY_MODEL,
+      ...reasoningParams(STORY_MODEL),
       messages: [
         { role: 'system', content: GROUNDED_STORY_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
@@ -189,6 +192,7 @@ export async function generatePlaceChatReply(opts: {
   try {
     const completion = await groq.chat.completions.create({
       model: CHAT_MODEL,
+      ...reasoningParams(CHAT_MODEL),
       messages: [
         {
           role: 'system',

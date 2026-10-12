@@ -2,6 +2,8 @@ import Groq from 'groq-sdk';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { ZodError } from 'zod';
 
+import { DEFAULT_GROQ_MODEL, reasoningParams } from '../utils/groqParams';
+
 const JSON_BLOCK = /```(?:json)?\s*([\s\S]*?)\s*```/i;
 
 export class GroqRateLimited extends Error {
@@ -68,7 +70,7 @@ export class TripPlannerLlm {
         'GROQ_API_KEY is missing. Add it to .env to enable trip planning.'
       );
     }
-    this.model = process.env.GROQ_MODEL || 'gpt-oss-20b';
+    this.model = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
     this.client = new Groq({ apiKey });
   }
 
@@ -132,6 +134,7 @@ export class TripPlannerLlm {
       try {
         const completion = await this.client.chat.completions.create({
           model: this.model,
+          ...reasoningParams(this.model),
           messages,
           temperature,
           response_format: { type: 'json_object' },
