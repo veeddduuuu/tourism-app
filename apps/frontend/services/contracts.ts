@@ -50,6 +50,18 @@ export interface PlaceRow {
   cityName: string | null;
   stateId: string | null;
   stateName: string | null;
+  /** Detail only: provenance + credit for the brief/images. */
+  source?: string | null;
+  updatedAt?: string | null;
+  attribution?: PlaceAttribution | null;
+}
+
+export interface PlaceAttribution {
+  text: string;
+  url: string | null;
+  license: string | null;
+  licenseUrl: string | null;
+  imageCredit: string | null;
 }
 
 export interface Place {
@@ -68,10 +80,49 @@ export interface Place {
   cityName: string | null;
   stateId: string | null;
   stateName: string | null;
+  source?: string | null;
+  updatedAt?: string | null;
+  attribution?: PlaceAttribution | null;
+}
+
+/** GET /places/nearby and /places/:id/nearby rows. */
+export interface NearbyPlaceRow {
+  id: string;
+  name: string;
+  category: string | null;
+  lat: string;
+  lng: string;
+  rating: string | null;
+  images: string[] | null;
+  cityName: string | null;
+  distanceKm: number;
+}
+
+export interface NearbyPlace {
+  id: string;
+  name: string;
+  category: string | null;
+  lat: number;
+  lng: number;
+  rating: number | null;
+  images: string[];
+  cityName: string | null;
+  distanceKm: number;
+}
+
+/** GET /cities — allowlisted catalog cities. */
+export interface CatalogCity {
+  id: string;
+  name: string;
+  stateName: string | null;
+  lat: string | null;
+  lng: string | null;
+  placeCount: number;
 }
 
 export interface PlacesQuery {
   state?: string;
+  city?: string;
   category?: string;
   search?: string;
   page?: number;
@@ -415,6 +466,9 @@ export interface GroundingStats {
   named_stops: number;
   catalog_stops: number;
   catalog_ratio: number;
+  /** Target share of catalog stops (Spec 01 "majority"); absent on older plans. */
+  target_ratio?: number;
+  meets_target?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -599,6 +653,10 @@ export interface PlaceHub {
   };
   story: (Pick<Story, "title" | "monument" | "narration" | "audioUrl"> & {
     cached: boolean;
+    /** false = not enough catalog material; narration is AI-imagined (see notice). */
+    grounded?: boolean;
+    notice?: string | null;
+    sources?: Story["sources"];
   }) | null;
   foods: PlaceHubFood[];
   relatedPlaces: PlaceHubPlace[];

@@ -17,6 +17,8 @@ import PressableScale from "../components/common/PressableScale";
 import MascotAvatar from "../components/guide/MascotAvatar";
 import SpeechBubble from "../components/guide/SpeechBubble";
 import { citiesForState, ORIGIN_CITIES } from "../constants/tripCities";
+import { useApiQuery } from "../hooks/useApiQuery";
+import { getCities } from "../services/endpoints";
 import { useAppStore } from "../stores/appStore";
 import type { TripPrefs } from "../stores/appStore";
 import { useAvatar } from "../hooks/useAvatar";
@@ -144,7 +146,20 @@ export default function TripPreferences() {
 
   const accent = guide?.color ?? "#FF6B35";
   const place = destinationState ?? "India";
-  const focusCities = useMemo(() => citiesForState(destinationState), [destinationState]);
+  // Catalog cities first (busiest first) so the planner can ground the plan in
+  // Aaroh's places; the static list is only an offline fallback.
+  const { data: catalogCities, error: citiesError } = useApiQuery(
+    (signal) =>
+      destinationState ? getCities(destinationState, signal) : Promise.resolve([]),
+    [destinationState]
+  );
+  const focusCities = useMemo(() => {
+    const fromCatalog = (catalogCities ?? [])
+      .filter((c) => c.placeCount > 0)
+      .map((c) => c.name);
+    if (fromCatalog.length) return fromCatalog;
+    return citiesError || catalogCities ? citiesForState(destinationState) : [];
+  }, [catalogCities, citiesError, destinationState]);
 
   const today = useMemo(() => new Date(), []);
   const [destination, setDestination] = useState(place);

@@ -16,7 +16,6 @@ function toCircle(f: Food) {
     id: f.id,
     title: f.name,
     state: f.stateName ?? "",
-    rating: "4.8", // no rating column on traditional_foods yet
     image: f.imageUrl ?? PLACEHOLDER_IMAGE,
   };
 }

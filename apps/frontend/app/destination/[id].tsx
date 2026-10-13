@@ -2,6 +2,7 @@ import React from "react";
 import {
   ActivityIndicator,
   Image,
+  Linking,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,12 +11,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { MapPin, Star } from "lucide-react-native";
+import { ExternalLink, MapPin, Navigation, Star } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
 import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
-import { getPlace } from "../../services/endpoints";
+import { getNearbyPlaces, getPlace } from "../../services/endpoints";
 import { useApiQuery } from "../../hooks/useApiQuery";
 
 const FALLBACK =
@@ -27,6 +28,11 @@ export default function DestinationDetails() {
 
   const { data: place, loading, error, refetch } = useApiQuery(
     (signal) => getPlace(placeId, signal),
+    [placeId]
+  );
+  // Real coordinates from the catalog: nearest other places within 10 km.
+  const { data: nearby } = useApiQuery(
+    (signal) => getNearbyPlaces(placeId, { radiusKm: 10, limit: 6 }, signal),
     [placeId]
   );
 
@@ -86,6 +92,32 @@ export default function DestinationDetails() {
         {place.timings ? (
           <Text style={styles.copy}>Hours · {place.timings}</Text>
         ) : null}
+        {place.attribution || place.wikipediaUrl ? (
+          <View style={styles.credit}>
+            {place.attribution?.url || place.wikipediaUrl ? (
+              <PressableScale
+                style={styles.creditLink}
+                haptic={false}
+                onPress={() =>
+                  Linking.openURL((place.attribution?.url || place.wikipediaUrl) as string)
+                }
+              >
+                <ExternalLink color={COLORS.accent} size={13} />
+                <Text style={styles.creditLinkText}>
+                  {place.attribution?.text ?? "Read more on Wikipedia"}
+                </Text>
+              </PressableScale>
+            ) : (
+              <Text style={styles.creditText}>{place.attribution?.text}</Text>
+            )}
+            {place.attribution?.license ? (
+              <Text style={styles.creditText}>Text licensed {place.attribution.license}</Text>
+            ) : null}
+            {place.attribution?.imageCredit ? (
+              <Text style={styles.creditText}>{place.attribution.imageCredit}</Text>
+            ) : null}
+          </View>
+        ) : null}
         <PressableScale
           style={styles.cta}
           onPress={() =>
@@ -101,6 +133,30 @@ export default function DestinationDetails() {
         >
           <Text style={styles.ctaText}>Open Place Hub →</Text>
         </PressableScale>
+
+        {nearby && nearby.length ? (
+          <View style={styles.nearby}>
+            <Text style={styles.nearbyTitle}>Nearby in Aaroh</Text>
+            {nearby.map((n) => (
+              <PressableScale
+                key={n.id}
+                style={styles.nearbyRow}
+                haptic={false}
+                onPress={() => router.push(`/destination/${n.id}`)}
+              >
+                <Navigation color={COLORS.primary} size={14} />
+                <View style={styles.nearbyInfo}>
+                  <Text style={styles.nearbyName} numberOfLines={1}>
+                    {n.name}
+                  </Text>
+                  <Text style={styles.nearbyMeta}>
+                    {[n.category, `${n.distanceKm} km`].filter(Boolean).join(" · ")}
+                  </Text>
+                </View>
+              </PressableScale>
+            ))}
+          </View>
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -157,4 +213,26 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   ctaText: { color: COLORS.white, fontWeight: "800" },
+  credit: { marginTop: 14, gap: 4 },
+  creditLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
+  creditLinkText: { color: COLORS.accent, fontSize: FONT_SIZE.caption, fontWeight: "700" },
+  creditText: { color: COLORS.subtitle, fontSize: 11 },
+  nearby: { marginTop: 28 },
+  nearbyTitle: {
+    color: COLORS.white,
+    fontFamily: FONT_FAMILY.sansExtraBold,
+    fontSize: FONT_SIZE.body,
+    marginBottom: 8,
+  },
+  nearbyRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "rgba(255,255,255,0.12)",
+  },
+  nearbyInfo: { flex: 1 },
+  nearbyName: { color: COLORS.text, fontSize: FONT_SIZE.body, fontWeight: "700" },
+  nearbyMeta: { color: COLORS.subtitle, fontSize: FONT_SIZE.caption, marginTop: 2, textTransform: "capitalize" },
 });

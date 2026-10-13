@@ -212,6 +212,14 @@ function StoryTab({
           {story?.narration ??
             "We don’t have a narration cached yet. Ask the local guide in Chat for history and culture."}
         </Text>
+        {story?.grounded === false && story.notice ? (
+          <Text style={styles.storyNotice}>⚠️ {story.notice}</Text>
+        ) : null}
+        {story?.sources?.length ? (
+          <Text style={styles.storySources}>
+            Sources: {story.sources.map((s) => s.title).join(" · ")}
+          </Text>
+        ) : null}
       </View>
     </ScrollView>
   );
@@ -625,6 +633,8 @@ const styles = StyleSheet.create({
   cardTitle: { color: "white", fontSize: 18, fontWeight: "800" },
   monument: { color: "#9FD3FF", marginTop: 8, fontSize: 16 },
   narration: { color: "white", marginTop: 16, fontSize: 17, lineHeight: 30 },
+  storyNotice: { color: "#FDE68A", marginTop: 14, fontSize: 13, lineHeight: 19 },
+  storySources: { color: "#9EC3EC", marginTop: 12, fontSize: 12, lineHeight: 18 },
   empty: { color: "#9EC3EC", fontSize: 14, lineHeight: 21, textAlign: "center" },
   storyCard: {
     borderRadius: 24,
