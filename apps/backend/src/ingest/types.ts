@@ -96,6 +96,8 @@ export interface WikidataPlace {
   wikipediaUrl?: string;
   imageUrl?: string;
   classIds: string[];
+  /** Wikidata sitelink count (number of Wikipedia editions) — notability proxy. */
+  sitelinks: number;
 }
 
 export interface WikipediaSummary {

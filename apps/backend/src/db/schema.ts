@@ -46,6 +46,8 @@ export const places = pgTable('places', {
   historyBrief: text('history_brief'),
   images: jsonb('images'),
   wikipediaUrl: text('wikipedia_url'),
+  // Notability for ranking: Wikidata sitelink count (Wikipedia language editions).
+  importance: integer('importance'),
   externalId: text('external_id'),
   source: text('source'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
