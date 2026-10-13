@@ -9,7 +9,8 @@ Run the catalog ingest first (`docs/CONTENT_INGEST.md`). With an empty catalog e
 `apps/backend/src/services/catalog.ts`
 
 - `resolveCatalogScope(destination)` turns a destination string into catalog cities: exact city names first (`"Jaipur"`, `"Jaipur, Udaipur"`), then a state name (`"Rajasthan"` → all its allowlisted cities), then a fuzzy "city name appears in the text" match.
-- `retrieveCatalogPlaces(scope, { limit })` returns compact rows (id, name, category, city, lat/lng, rating, brief cut to ~160 chars). Rows with a brief and coordinates rank first, then rating. Multi-city scopes are filled round-robin so one city can't take the whole budget.
+- `resolveCatalogScope` also maps old names to catalog cities ("Mysore" → Mysuru, "Bombay" → Mumbai, "Banaras" → Varanasi; list in `catalogMatch.ts`).
+- `retrieveCatalogPlaces(scope, { limit })` returns compact rows (id, name, category, city, lat/lng, rating, brief cut to ~160 chars). Each city's places are ranked on their own: brief and coordinates first, then `importance` (Wikidata sitelink count), then rating. Cities are interleaved by rank so one city can't take the whole budget.
 - Every row gets a short ref (`P1`, `P2`, …) for prompts. Models copy short refs much more reliably than UUIDs.
 
 `catalogMatch.ts` holds the pure helpers (name normalisation + matching, brief truncation) so they can be unit tested without a DB.
@@ -27,11 +28,13 @@ Flow: **retrieve → inject → generate → resolve**
    ```
 
    Improvised stops come back with `from_catalog: false` and `place_id: null` — that is the "non-catalog" flag. `place_refs` is stripped before the response.
-4. `meta.grounding` reports the metric and the same line is logged:
+4. `meta.grounding` reports the metric against a fixed target (`target_ratio`, default 0.6 = "a majority" with some headroom; `meets_target`), and the same line is logged:
 
    ```
-   [trip-planner] <trip_id> Jaipur: 7/8 stops from catalog (catalog=24, scope=Jaipur)
+   [trip-planner] <trip_id> Jaipur: 7/8 stops from catalog (88%, target 60%; catalog=24, scope=Jaipur)
    ```
+
+   `npm run eval:grounding` runs the planner for demo cities and checks the target (measured 2026-10-13: Jaipur 90%, Varanasi 100%, New Delhi 92%).
 
 Weather / safety / budget / critic agents are unchanged. If retrieval fails (DB down) the plan is generated ungrounded and the failure is noted in the memory log — it never fails the request. Set `TRIP_PLANNER_GROUNDING=off` to disable.
 
@@ -41,10 +44,10 @@ The schema change is additive (`stops` defaults to `[]`), so older saved trips s
 
 `GET /api/ai/story?state=|city=|place=` keeps its response shape (`title`, `monument`, `narration`, `audioUrl`) and adds `grounded`, `sources[]` and `notice`.
 
-- `retrieveStoryContext()` pulls up to 6 places with a usable `history_brief` and up to 6 `history_entries` for the state / city / place.
+- `retrieveStoryContext()` pulls up to 6 places with a usable `history_brief` and up to 6 `history_entries` for the state / city / place. A story counts as grounded only with at least `STORY_MIN_EVIDENCE` (default 2) of those rows; one short brief is not enough to narrate from.
 - The grounded prompt only allows facts from that block, asks for `monument` copied from the place list and `sources` as refs.
 - `storyGrounding.finalizeGroundedStory()` enforces it after the model replies: `monument` is snapped to a catalog place (or the first place named in the narration), and `sources` only keep refs that were actually retrieved.
-- **Empty catalog:** the old ungrounded story is still returned, but with `grounded: false` and a `notice` saying it is AI-imagined. The story screen shows that notice; grounded stories list their sources under the narration.
+- **Empty or too-thin catalog:** the old ungrounded story is still returned, but with `grounded: false` and a `notice` saying it is AI-imagined (and how many catalog entries exist, if any). The story screen and the place hub show that notice; grounded stories list their sources under the narration.
 - Cache key is `story:v2:<label>:<content version>`, where the version is a hash of the retrieved row ids + `updated_at`. Re-ingesting a place changes the key, so stale stories are not served. The existing `aiLimiter` is unchanged.
 
 The place hub story (`GET /ai/place-hub`) uses the same grounding with the places/history rows it already loads.
@@ -69,7 +72,7 @@ Steps:
    - WMO code is rain / showers / thunderstorm / snow,
    - daytime high ≥ **40 °C** (common in north India; long outdoor stretches are a bad idea).
 
-   No live data (past date or beyond the ~16-day horizon) → not stressed and no swaps, unless `assume_bad_weather` is set. The response says which (`weather.source`: `open-meteo` | `assumed` | `unavailable`).
+   No live data (past date or beyond the ~16-day horizon) → not stressed and no swaps, unless `assume_bad_weather` is set. The response says which (`weather.source`: `open-meteo` | `assumed` | `unavailable`). The 50% / 40 °C thresholds and both radii are env-tunable (see below), and the response echoes the active values in `thresholds`.
 3. Outdoor-leaning activities are detected from the slot text (boat, lake, trek, sunset, ghats, bazaar, …) and from catalog stops in `nature` / `beach` / `hill`.
 4. Candidates: catalog places with indoor / covered / flexible categories near the day's city, excluding stops already on that day.
 
@@ -81,7 +84,7 @@ Steps:
    | heritage | 0.5 | palaces, tombs, stepwells — mixed |
    | other | 0.3 | unknown, last resort |
 
-   `nature`, `beach` and `hill` are never suggested. Score = 0.6 × category weight + 0.25 × proximity + 0.15 × rating.
+   `nature`, `beach` and `hill` are never suggested, and neither are open-air sites filed under a covered category (names with ghat, lake, sagar, garden, bagh, park, beach, falls). Score = 0.6 × category weight + 0.25 × proximity + 0.15 × rating.
 
    **Radius:** 15 km around the city centre first (covers the old city + usual sights of the allowlisted tourist cities without sending people across a metro in the rain). If fewer than 3 hits, widen once to 30 km. Places in the same city without coordinates are kept with a null distance so a coordinate-poor catalog still yields options.
 5. The LLM ranks the top 10 candidates and writes a one-line reason + which activity it replaces. Only refs from the candidate list are accepted. Every reason is checked to mention the weather and the place type (prefixed/suffixed if the model skipped it). If the LLM is unavailable, the catalog score order is used (`ranking: "deterministic"`).
@@ -155,17 +158,30 @@ Chat history lives in the new `ai_trips.chat_history` column (last 20 turns; the
 | POST | `/api/ai/trip/weather-alternatives` | `tripAssistLimiter` (30 / 15 min) |
 | POST | `/api/ai/trip/:id/edit` | `tripAssistLimiter` |
 | GET | `/api/ai/trip/:id/chat` | — |
+| GET | `/api/places/nearby?lat=&lng=&radius_km=&limit=&category=` | `apiLimiter` |
+| GET | `/api/places/:id/nearby` | `apiLimiter` |
+| GET | `/api/cities?state=` | `apiLimiter` |
 
-`/api/ai/trip/plan` and `/api/ai/story` keep their paths and limiters; their responses only gained fields.
+`/api/places` also takes `city=`, and `GET /api/places/:id` adds `source`, `updatedAt` and `attribution`. `/api/ai/trip/plan` and `/api/ai/story` keep their paths and limiters; their responses only gained fields.
 
 ## Env flags (all optional)
 
 ```bash
-TRIP_PLANNER_GROUNDING=off      # disable catalog grounding in the planner
-TRIP_PLANNER_CATALOG_LIMIT=24   # places injected into the itinerary prompt
-TRIP_EDITOR_REGEN=off           # no itinerary-only regen for hard edits
+TRIP_PLANNER_GROUNDING=off            # disable catalog grounding in the planner
+TRIP_PLANNER_CATALOG_LIMIT=24         # places injected into the itinerary prompt
+TRIP_PLANNER_MATCH_TARGET=0.6         # share of stops that should come from the catalog
+TRIP_EDITOR_REGEN=off                 # no itinerary-only regen for hard edits
+STORY_MIN_EVIDENCE=2                  # catalog rows needed for a grounded story
+WEATHER_REROUTE_RAIN_PCT=50           # rain probability that makes a day weather-stressed
+WEATHER_REROUTE_HEAT_C=40             # daytime high that makes a day weather-stressed
+WEATHER_REROUTE_RADIUS_KM=15          # first search radius for indoor alternatives
+WEATHER_REROUTE_WIDE_RADIUS_KM=30     # widened once if fewer than 3 hits
 ```
+
+Out-of-range or non-numeric values fall back to the default.
 
 ## Tests
 
-`cd apps/backend && npm test` — unit tests (node:test) for name matching / grounding, the patch validator and applier (including the five edit intents), the weather rules and alternative builder, and story monument/source enforcement. No DB or API key needed.
+`cd apps/backend && npm test` — unit tests (node:test) for name matching / grounding / the match target, the patch validator and applier (including the five edit intents), the trip editor end to end with an in-memory store and a stub model (Spec 04 acceptance: apply + persist, schema rejection, preserved days/metadata, reload, refusals, budget cap, conflicts, owner-only access), the weather rules and alternative builder, story evidence threshold and monument/source enforcement, city assignment, class ids, aliases and attribution. No DB or API key needed.
+
+Against a real database: `npm run eval:retrieval` (13 destination queries with must-have landmarks) and `npm run eval:grounding` (planner match rate, needs `GROQ_API_KEY`). Coverage of the review PDF and measured numbers: [`CONTENT_AI_SPEC_COVERAGE.md`](./CONTENT_AI_SPEC_COVERAGE.md).

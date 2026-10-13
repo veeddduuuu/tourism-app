@@ -174,6 +174,8 @@ docker compose up --build
 
 - [Content DB ingest spec](docs/CONTENT_DB_INGEST_SPEC.md) — catalog / ingest expectations
 - [Catalog ingest ops](docs/CONTENT_INGEST.md) — how to run ingest (jobs, dry-run, env)
+- [AI specs 01–04](docs/AI_SPECS_01-04_IMPLEMENTATION.md) — grounded planner, stories, weather reroute, chat trip editor
+- [Spec coverage + measurements](docs/CONTENT_AI_SPEC_COVERAGE.md) — review PDF items mapped to code, eval results, open decisions
 - [AI feature specs](docs/ai-feature-specs/README.md) — product sheets for AI capabilities
 - [Contributing](CONTRIBUTING.md) — branch, commit, and PR conventions
 

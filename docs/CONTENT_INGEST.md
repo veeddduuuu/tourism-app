@@ -37,6 +37,12 @@ Default `npm run ingest` runs:
 
 Places need cities (with coordinates) already in the DB. History can run without place matches; `place_id` stays null until a later re-run.
 
+### How places are picked
+
+Per allowlisted city, Wikidata is asked for places of the classes in `src/ingest/category.ts` within the city radius, **most-linked first** (sitelink count = number of Wikipedia editions). The per-city cap keeps the most notable ones; the count is stored in `places.importance` and used for retrieval ranking. A place inside two overlapping radii (Pushkar/Ajmer, Rishikesh/Haridwar) goes to the nearer city.
+
+Re-running the places job on existing rows does not call Wikipedia again; it only refreshes `importance`, `category` and the city assignment. After editing the class list, run `npm run ingest:check-classes` — it compares each id with its live Wikidata label (several ids used to point at unrelated items).
+
 ## Commands
 
 From `apps/backend` (after `npm install` at repo root):
@@ -58,9 +64,22 @@ Re-running ingest is safe: rows key off `external_id` (Wikidata QID for places, 
 
 ## What “good” looks like
 
-After a successful places job you should see hundreds of places with `lat`/`lng`, non-empty `history_brief`, and many `wikipedia_url` / image URLs. Logs print `inserted` / `updated` / `skipped` / `failed` per job.
+After a successful places job you should see hundreds of places with `lat`/`lng`, non-empty `history_brief`, and many `wikipedia_url` / image URLs. Logs print `inserted` / `updated` / `skipped` / `failed` per job, plus a quality line per city:
 
-Skipped places are usually missing a usable English Wikipedia extract (by design).
+```
+[ingest] quality Jaipur: discovered=26 inRadius=26 nearerOtherCity=0 picked=18 noArticle=0 enrichFailed=0 kept=18 (100% of picked)
+```
+
+`noArticle` = Wikipedia has no usable intro (skipped by design). `enrichFailed` = the Wikipedia batch failed (429/timeout); those are counted as `failed`, listed in `apps/backend/.cache/ingest-places-report.json`, and retried on the next run because failed batches are never cached.
+
+Then check the catalog against the acceptance criteria:
+
+```bash
+npm run catalog:report          # counts, coverage, duplicates, city FKs, categories, misfiled places; exit 1 on failure
+npm run eval:retrieval          # 13 destination queries with must-have landmarks (content/eval/retrieval-cases.json)
+```
+
+Thresholds and measured numbers: [`CONTENT_AI_SPEC_COVERAGE.md`](./CONTENT_AI_SPEC_COVERAGE.md).
 
 ## Demo seed (wipe)
 
@@ -74,7 +93,7 @@ Do **not** run this against a populated ingest catalog unless you intend to dele
 
 ## Rate limits
 
-Places use the **MediaWiki Action API** in batches of 15 titles (not `rest_v1/page/summary`, which 429s quickly). On HTTP 429 the client waits for `Retry-After` (default 60s) and retries. Summaries are cached under `apps/backend/.cache/` so a restarted ingest does not re-hit Wikipedia. Places that already have a `history_brief` are skipped unless you pass `--refresh-wikipedia`.
+Places use the **MediaWiki Action API** in batches of 15 titles (not `rest_v1/page/summary`, which 429s quickly). On HTTP 429 the client waits for `Retry-After` (default 60s) and retries. Summaries are cached under `apps/backend/.cache/` (gitignored) so a restarted ingest does not re-hit Wikipedia. Places that already have a `history_brief` are skipped unless you pass `--refresh-wikipedia`.
 
 If you are already being 429'd, stop the run, wait a few minutes, then `npm run ingest -- --jobs places` — it will resume from cache + existing rows.
 
