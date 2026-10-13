@@ -86,6 +86,56 @@ export function catalogPromptLines(catalog: CatalogPlace[]): string {
 }
 
 /** Split "Jaipur, Udaipur & Jodhpur" style destinations into lookup tokens. */
+/**
+ * Old or alternate names → allowlisted catalog city names (content/cities.json).
+ * Without these, "Mysore" or "Bombay" resolved to no catalog city and the
+ * planner fell back to ungrounded output.
+ */
+const CITY_ALIASES: Record<string, string> = {
+  bombay: 'Mumbai',
+  calcutta: 'Kolkata',
+  madras: 'Chennai',
+  bangalore: 'Bengaluru',
+  mysore: 'Mysuru',
+  banaras: 'Varanasi',
+  benares: 'Varanasi',
+  kashi: 'Varanasi',
+  allahabad: 'Prayagraj',
+  cochin: 'Kochi',
+  trivandrum: 'Thiruvananthapuram',
+  pondicherry: 'Puducherry',
+  pondy: 'Puducherry',
+  simla: 'Shimla',
+  panjim: 'Panaji',
+  'old goa': 'Panaji',
+  vizag: 'Visakhapatnam',
+  alleppey: 'Alappuzha',
+  coorg: 'Madikeri',
+  kodagu: 'Madikeri',
+  bodhgaya: 'Bodh Gaya',
+  udhagamandalam: 'Ooty',
+  mamallapuram: 'Mahabalipuram',
+  tanjore: 'Thanjavur',
+  'old delhi': 'New Delhi',
+  'fatehpur sikri': 'Agra',
+  ajanta: 'Aurangabad',
+  ellora: 'Aurangabad',
+  bhubaneshwar: 'Bhubaneswar',
+  kashmir: 'Srinagar',
+  dharamsala: 'Dharamshala',
+  mcleodganj: 'Dharamshala',
+};
+
+/** Catalog city names whose alias appears as a whole word in the text. */
+export function aliasCities(text: string): string[] {
+  const hay = ` ${text.toLowerCase().replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ')} `;
+  const out = new Set<string>();
+  for (const [alias, city] of Object.entries(CITY_ALIASES)) {
+    if (hay.includes(` ${alias} `)) out.add(city);
+  }
+  return [...out];
+}
+
 export function destinationTokens(destination: string): string[] {
   const parts = destination
     .split(/,|&|\+|\/|→|->|\band\b|\bto\b/i)

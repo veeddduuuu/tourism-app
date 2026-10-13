@@ -9,6 +9,14 @@ import type {
   ItineraryPlan,
   ItineraryStop,
 } from './types';
+import { envNumber } from '../utils/envNumber';
+
+/**
+ * Spec 01 asks for "a majority" of activity stops to resolve to catalog
+ * places. 0.6 makes that a fixed pass/fail line with a little headroom over
+ * a bare majority. Tune with TRIP_PLANNER_MATCH_TARGET (0–1).
+ */
+export const CATALOG_MATCH_TARGET = envNumber('TRIP_PLANNER_MATCH_TARGET', 0.6, { min: 0, max: 1 });
 
 /**
  * Resolve a day's named places against the catalog. Refs the model returned
@@ -73,14 +81,15 @@ export function groundingStats(
 ): GroundingStats {
   const stops = plan?.days.flatMap((d) => d.stops) ?? [];
   const catalogStops = stops.filter((s) => s.from_catalog).length;
+  const ratio = stops.length ? Math.round((catalogStops / stops.length) * 100) / 100 : 0;
   return {
     enabled,
     scope,
     catalog_places: catalog.length,
     named_stops: stops.length,
     catalog_stops: catalogStops,
-    catalog_ratio: stops.length
-      ? Math.round((catalogStops / stops.length) * 100) / 100
-      : 0,
+    catalog_ratio: ratio,
+    target_ratio: CATALOG_MATCH_TARGET,
+    meets_target: enabled && catalog.length > 0 && stops.length > 0 && ratio >= CATALOG_MATCH_TARGET,
   };
 }

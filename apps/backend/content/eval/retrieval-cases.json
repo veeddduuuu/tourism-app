@@ -1,0 +1,97 @@
+[
+  {
+    "id": "jaipur-landmarks",
+    "query": "Jaipur",
+    "expectCities": ["Jaipur"],
+    "mustInclude": ["Hawa Mahal", ["Amber Fort", "Amer Fort"], "City Palace", "Jantar Mantar"],
+    "minResults": 12
+  },
+  {
+    "id": "delhi-landmarks",
+    "query": "Delhi",
+    "expectCities": ["New Delhi"],
+    "mustInclude": ["Red Fort", ["Qutb Minar", "Qutub Minar"], "Humayun's Tomb", "India Gate"],
+    "minResults": 12
+  },
+  {
+    "id": "agra-landmarks",
+    "query": "Agra",
+    "expectCities": ["Agra"],
+    "mustInclude": ["Taj Mahal", "Agra Fort"],
+    "minResults": 10
+  },
+  {
+    "id": "varanasi-free-text",
+    "query": "3 days in Varanasi with family",
+    "expectCities": ["Varanasi"],
+    "mustInclude": ["Kashi Vishwanath Temple", "Dashashwamedh Ghat"],
+    "minResults": 10
+  },
+  {
+    "id": "udaipur-landmarks",
+    "query": "Udaipur",
+    "expectCities": ["Udaipur"],
+    "mustInclude": [["City Palace, Udaipur", "City Palace"], "Lake Pichola", "Jagdish Temple"],
+    "minResults": 10
+  },
+  {
+    "id": "amritsar-landmarks",
+    "query": "Amritsar",
+    "expectCities": ["Amritsar"],
+    "mustInclude": [["Golden Temple", "Harmandir Sahib"], "Jallianwala Bagh"],
+    "minResults": 6
+  },
+  {
+    "id": "mysore-old-name",
+    "query": "Mysore",
+    "expectCities": ["Mysuru"],
+    "mustInclude": [["Mysore Palace", "Mysuru Palace"]],
+    "minResults": 6
+  },
+  {
+    "id": "madurai-landmarks",
+    "query": "Madurai",
+    "expectCities": ["Madurai"],
+    "mustInclude": [["Meenakshi Temple", "Meenakshi Amman Temple"], "Thirumalai Nayakkar Mahal"],
+    "minResults": 8
+  },
+  {
+    "id": "goa-state",
+    "query": "Goa",
+    "expectCities": ["Panaji"],
+    "mustInclude": ["Basilica of Bom Jesus"],
+    "minResults": 8
+  },
+  {
+    "id": "rajasthan-state-spread",
+    "query": "Rajasthan",
+    "expectCities": ["Jaipur", "Udaipur", "Jodhpur", "Jaisalmer"],
+    "mustInclude": ["Hawa Mahal"],
+    "minResults": 20,
+    "minDistinctCities": 4
+  },
+  {
+    "id": "multi-city",
+    "query": "Jaipur, Udaipur",
+    "expectCities": ["Jaipur", "Udaipur"],
+    "mustInclude": ["Hawa Mahal", "Lake Pichola"],
+    "minResults": 20,
+    "minDistinctCities": 2
+  },
+  {
+    "id": "unknown-destination",
+    "query": "Atlantis",
+    "expectCities": [],
+    "mustInclude": [],
+    "minResults": 0,
+    "expectEmpty": true
+  },
+  {
+    "id": "outside-india",
+    "query": "Paris, France",
+    "expectCities": [],
+    "mustInclude": [],
+    "minResults": 0,
+    "expectEmpty": true
+  }
+]

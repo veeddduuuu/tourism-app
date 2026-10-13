@@ -1,19 +1,24 @@
 import type { NearbyPlace } from './catalog';
 import type { DailyForecast } from '../tripPlanner/tools/weatherOpenMeteo';
 import type { ItineraryStop } from '../tripPlanner/types';
+import { envNumber } from '../utils/envNumber';
 
 /**
  * Pure rules for the weather reroute brain (Spec 03). See
  * docs/AI_SPECS_01-04_IMPLEMENTATION.md for why these thresholds/categories.
+ * Thresholds and radii can be tuned per deployment via the env vars below.
  */
 
 /** Open-Meteo `precipitation_probability_max` at or above this = rainy day. */
-export const RAIN_PROBABILITY_THRESHOLD = 50;
+export const RAIN_PROBABILITY_THRESHOLD = envNumber('WEATHER_REROUTE_RAIN_PCT', 50, { min: 1, max: 100 });
 /** Daytime highs at or above this make long outdoor stretches a bad idea. */
-export const HEAT_THRESHOLD_C = 40;
+export const HEAT_THRESHOLD_C = envNumber('WEATHER_REROUTE_HEAT_C', 40, { min: 25, max: 55 });
 /** First search radius around the day's city, widened once if too few hits. */
-export const REROUTE_RADIUS_KM = 15;
-export const REROUTE_WIDE_RADIUS_KM = 30;
+export const REROUTE_RADIUS_KM = envNumber('WEATHER_REROUTE_RADIUS_KM', 15, { min: 1, max: 100 });
+export const REROUTE_WIDE_RADIUS_KM = Math.max(
+  REROUTE_RADIUS_KM,
+  envNumber('WEATHER_REROUTE_WIDE_RADIUS_KM', 30, { min: 1, max: 200 })
+);
 export const ALTERNATIVE_COUNT = 3;
 
 // WMO codes: rain/drizzle-heavy, showers, thunderstorms, snow.
@@ -140,11 +145,18 @@ export interface RankedCandidate extends NearbyPlace {
   score: number;
 }
 
+/**
+ * Open-air sites that land in covered categories (ghats and garden memorials
+ * are filed as heritage): never offered as shelter from the weather.
+ */
+const OPEN_AIR_NAME = /\b(ghats?|lakes?|sarovar|sagar|gardens?|bagh|park|beach|falls|waterfalls?)\b/i;
+
 export function rankIndoorCandidates(
   candidates: NearbyPlace[],
   radiusKm: number
 ): RankedCandidate[] {
   return candidates
+    .filter((c) => !OPEN_AIR_NAME.test(c.name))
     .map((c) => {
       const weight = INDOOR_CATEGORY_WEIGHT[c.category ?? 'other'] ?? 0.3;
       const proximity =

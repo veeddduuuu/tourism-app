@@ -20,7 +20,11 @@ import {
   StoryGenerationError,
 } from '../services/groq';
 import { retrieveStoryContext } from '../services/catalog';
-import { hasStoryMaterial } from '../services/storyGrounding';
+import {
+  hasStoryMaterial,
+  storyEvidenceCount,
+  storyFallbackNotice,
+} from '../services/storyGrounding';
 import { editTrip, TripEditConflict, TripEditRejected } from '../services/tripEditor';
 import { findTripForUser } from '../services/tripStore';
 import { planWeatherReroute } from '../services/weatherReroute';
@@ -390,10 +394,6 @@ const tryOnOutfitsQuery = z.object({
   destination: z.string().max(80).optional(),
 });
 
-const STORY_FALLBACK_NOTICE =
-  'Aaroh has no catalog entries for this place yet, so this story is AI-imagined ' +
-  'and may contain inaccuracies.';
-
 // GET /ai/story?state=&city=&place= — AI narration grounded in catalog
 // places/history when available (cached by label + content version).
 router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFunction) => {
@@ -421,8 +421,9 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
       return;
     }
 
-    // Empty catalog: still narrate, but say plainly that it is not sourced.
-    const key = `story:v2:ungrounded:${label}`;
+    // Empty or too-thin catalog: still narrate, but say plainly that it is not sourced.
+    const evidence = storyEvidenceCount(context);
+    const key = `story:v2:ungrounded:${label}:${evidence}`;
     const cached = await cacheGet(key);
     if (cached) {
       res.json({ ...cached, cached: true });
@@ -435,7 +436,7 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
       ...story,
       sources: [],
       grounded: false,
-      notice: STORY_FALLBACK_NOTICE,
+      notice: storyFallbackNotice(evidence),
       audioUrl: null,
     };
 

@@ -6,6 +6,7 @@ import {
   type CatalogPlace,
 } from './catalogMatch';
 import type { StoryContext } from './catalog';
+import { envNumber } from '../utils/envNumber';
 
 /** Pure helpers for catalog-grounded stories (Spec 02). */
 
@@ -29,8 +30,32 @@ export interface GroundedStory {
   sources: StorySource[];
 }
 
-export function hasStoryMaterial(ctx: StoryContext | null): ctx is StoryContext {
-  return Boolean(ctx && (ctx.places.length || ctx.history.length));
+/**
+ * Minimum retrieved rows (places with a usable brief + history entries) before
+ * a story is generated as grounded. One short brief is not enough to narrate
+ * from without the model filling gaps, so the default is 2.
+ */
+export const STORY_MIN_EVIDENCE = envNumber('STORY_MIN_EVIDENCE', 2, { min: 1, max: 12 });
+
+export function storyEvidenceCount(ctx: StoryContext | null): number {
+  return ctx ? ctx.places.length + ctx.history.length : 0;
+}
+
+export function hasStoryMaterial(
+  ctx: StoryContext | null,
+  min: number = STORY_MIN_EVIDENCE
+): ctx is StoryContext {
+  return storyEvidenceCount(ctx) >= min;
+}
+
+/** User-facing notice for a story that could not be grounded. */
+export function storyFallbackNotice(evidence: number): string {
+  const why =
+    evidence === 0
+      ? 'Aaroh has no catalog entries for this place yet'
+      : `Aaroh has only ${evidence} catalog entr${evidence === 1 ? 'y' : 'ies'} for this place, ` +
+        'not enough to ground a story';
+  return `${why}, so this story is AI-imagined and may contain inaccuracies.`;
 }
 
 /** Build a story context from rows the place hub has already loaded. */

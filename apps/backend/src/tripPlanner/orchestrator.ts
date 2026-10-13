@@ -11,8 +11,9 @@ import { getTripPlannerLlm } from './llm';
 import { TripMemory } from './memory';
 import type { GroundingStats, TripPlanRequest, TripPlanResponse } from './types';
 import { resolveCatalogScope, retrieveCatalogPlaces } from '../services/catalog';
+import { envNumber } from '../utils/envNumber';
 
-const CATALOG_PLACE_LIMIT = Number(process.env.TRIP_PLANNER_CATALOG_LIMIT) || 24;
+const CATALOG_PLACE_LIMIT = envNumber('TRIP_PLANNER_CATALOG_LIMIT', 24, { min: 1, max: 80 });
 
 export function groundingEnabled(): boolean {
   return !/^(0|false|off)$/i.test(process.env.TRIP_PLANNER_GROUNDING ?? '');
@@ -138,7 +139,9 @@ export class Orchestrator {
     console.info(
       `[trip-planner] ${memory.trip_id} ${memory.request.destination}: ` +
         `${grounding.catalog_stops}/${grounding.named_stops} stops from catalog ` +
-        `(catalog=${grounding.catalog_places}, scope=${grounding.scope.join('/') || '-'})`
+        `(${Math.round(grounding.catalog_ratio * 100)}%, target ${Math.round(grounding.target_ratio * 100)}%` +
+        `${grounding.meets_target ? '' : ' MISSED'}; catalog=${grounding.catalog_places}, ` +
+        `scope=${grounding.scope.join('/') || '-'})`
     );
 
     memory.note('orchestrator', 'pipeline finished');

@@ -74,6 +74,19 @@ test('rankIndoorCandidates prefers museums and closer places', () => {
   assert.deepEqual(ranked.map((r) => r.ref), ['C1', 'C2', 'C3', 'C4']);
 });
 
+test('rankIndoorCandidates never offers open-air sites as shelter', () => {
+  const ranked = rankIndoorCandidates(
+    [
+      { ...near('ghat', 'heritage', 1), name: 'Dashashwamedh Ghat' },
+      { ...near('bagh', 'heritage', 1), name: 'Jallianwala Bagh' },
+      { ...near('lake', 'heritage', 1), name: 'Fateh Sagar Lake' },
+      { ...near('museum', 'museum', 3), name: 'Bharat Kala Bhavan' },
+    ],
+    15
+  );
+  assert.deepEqual(ranked.map((r) => r.id), ['museum']);
+});
+
 test('buildAlternatives: valid LLM picks first, reasons cite weather and type', () => {
   const signal = weatherSignal('d', forecast({ precipitation_chance: 85 }));
   const ranked = rankIndoorCandidates([near('a', 'museum', 1), near('b', 'temple', 3), near('c', 'fort', 6)], 15);

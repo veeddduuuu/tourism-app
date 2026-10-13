@@ -1,7 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { StoryContext } from './catalog';
-import { finalizeGroundedStory, hasStoryMaterial, storyFactsBlock } from './storyGrounding';
+import {
+  finalizeGroundedStory,
+  hasStoryMaterial,
+  storyFactsBlock,
+  storyFallbackNotice,
+} from './storyGrounding';
 
 const ctx: StoryContext = {
   places: [
@@ -60,4 +65,13 @@ test('missing narration is an error, empty catalog has no material', () => {
   assert.throws(() => finalizeGroundedStory({ title: 'x', monument: 'Amber Fort' }, ctx));
   assert.equal(hasStoryMaterial({ places: [], history: [], version: 'empty' }), false);
   assert.equal(hasStoryMaterial(null), false);
+});
+
+test('one retrieved row is below the evidence threshold', () => {
+  const thin: StoryContext = { places: [ctx.places[0]], history: [], version: 'v1' };
+  assert.equal(hasStoryMaterial(thin), false);
+  assert.equal(hasStoryMaterial(thin, 1), true);
+  assert.equal(hasStoryMaterial(ctx), true);
+  assert.match(storyFallbackNotice(1), /only 1 catalog entry/);
+  assert.match(storyFallbackNotice(0), /no catalog entries/);
 });

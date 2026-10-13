@@ -359,6 +359,10 @@ export interface GroundingStats {
   named_stops: number;
   catalog_stops: number;
   catalog_ratio: number;
+  /** Target share of named stops that should resolve to catalog places. */
+  target_ratio: number;
+  /** catalog_ratio >= target_ratio (false when grounding was off or the catalog was empty). */
+  meets_target: boolean;
 }
 
 export interface TripMeta {

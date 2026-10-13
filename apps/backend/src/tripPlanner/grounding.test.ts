@@ -78,4 +78,19 @@ test('groundingStats reports the catalog ratio', () => {
   assert.equal(stats.named_stops, 4);
   assert.equal(stats.catalog_stops, 3);
   assert.equal(stats.catalog_ratio, 0.75);
+  assert.equal(stats.target_ratio, 0.6);
+  assert.equal(stats.meets_target, true);
+});
+
+test('groundingStats misses the target below 60% or with grounding off', () => {
+  const days = [
+    groundDay(itineraryDaySchema.parse({ date: 'a', places: ['Hawa Mahal', 'Nowhere Cafe'] }), catalog),
+    groundDay(itineraryDaySchema.parse({ date: 'b', places: ['Some Dhaba', 'Old Market'] }), catalog),
+  ];
+  const low = groundingStats({ summary: '', days }, catalog, ['Jaipur'], true);
+  assert.equal(low.catalog_ratio, 0.25);
+  assert.equal(low.meets_target, false);
+
+  const off = groundingStats({ summary: '', days }, [], [], false);
+  assert.equal(off.meets_target, false);
 });

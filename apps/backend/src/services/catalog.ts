@@ -4,6 +4,7 @@ import { db } from '../db';
 import { cities, historyEntries, places, states, traditionalFoods } from '../db/schema';
 import { haversineKm } from '../ingest/geo';
 import {
+  aliasCities,
   destinationTokens,
   truncateBrief,
   type CatalogPlace,
@@ -59,10 +60,14 @@ function toCatalogCity(row: CityRow): CatalogCity {
 
 /**
  * Destination string → catalog cities. "Jaipur" and "Jaipur, Udaipur" match
- * cities by name; "Rajasthan" expands to the state's allowlisted cities.
+ * cities by name (old names like "Mysore" via aliases); "Rajasthan" expands
+ * to the state's allowlisted cities.
  */
 export async function resolveCatalogScope(destination: string): Promise<CatalogScope> {
-  const tokens = destinationTokens(destination).map((t) => t.toLowerCase());
+  const tokens = [
+    ...destinationTokens(destination),
+    ...aliasCities(destination), // "Mysore" → Mysuru, "Bombay" → Mumbai
+  ].map((t) => t.toLowerCase());
   if (!tokens.length) return { cities: [], matchedBy: 'none' };
 
   const byCity = await db
@@ -108,9 +113,10 @@ export async function resolveCatalogScope(destination: string): Promise<CatalogS
 }
 
 /**
- * Top places for the scoped cities, spread round-robin across cities so a
- * multi-city trip does not get 24 rows from the first city. Rows with a brief
- * and coordinates rank first, then rating.
+ * Top places for the scoped cities. Each city's places are ranked on their
+ * own (usable brief + coordinates first, then importance = Wikidata sitelinks,
+ * then rating), and cities are interleaved by rank so a multi-city or state
+ * scope gets every city's landmarks instead of the first N rows.
  */
 export async function retrieveCatalogPlaces(
   scope: CatalogScope,
@@ -121,46 +127,36 @@ export async function retrieveCatalogPlaces(
   const cityIds = scope.cities.map((c) => c.id);
   if (!cityIds.length || limit <= 0) return [];
 
-  const rows = await db
+  const ranked = db
     .select({
       id: places.id,
       name: places.name,
       category: places.category,
       cityId: places.cityId,
-      city: cities.name,
+      city: sql<string | null>`${cities.name}`.as('city_name'),
       lat: places.lat,
       lng: places.lng,
       rating: places.rating,
       historyBrief: places.historyBrief,
+      rank: sql<number>`row_number() over (
+        partition by ${places.cityId}
+        order by (${places.historyBrief} is null), (${places.lat} is null),
+          ${places.importance} desc nulls last, ${places.rating} desc nulls last, ${places.name}
+      )`.as('city_rank'),
     })
     .from(places)
     .leftJoin(cities, eq(places.cityId, cities.id))
     .where(inArray(places.cityId, cityIds))
-    .orderBy(
-      sql`(${places.historyBrief} is null)`,
-      sql`(${places.lat} is null)`,
-      sql`${places.rating} desc nulls last`,
-      places.name
-    )
-    .limit(Math.max(limit * 4, 60));
+    .as('ranked');
 
-  const buckets = new Map<string, typeof rows>();
-  for (const row of rows) {
-    const key = row.cityId ?? '';
-    if (!buckets.has(key)) buckets.set(key, []);
-    buckets.get(key)!.push(row);
-  }
-  const picked: typeof rows = [];
-  const queues = [...buckets.values()];
-  while (picked.length < limit && queues.some((q) => q.length)) {
-    for (const q of queues) {
-      const next = q.shift();
-      if (next) picked.push(next);
-      if (picked.length >= limit) break;
-    }
-  }
+  const rows = await db
+    .select()
+    .from(ranked)
+    .where(sql`${ranked.rank} <= ${limit}`)
+    .orderBy(ranked.rank, ranked.city)
+    .limit(limit);
 
-  return picked.map((row, i) => ({
+  return rows.map((row, i) => ({
     ref: `P${i + 1}`,
     id: row.id,
     name: row.name,

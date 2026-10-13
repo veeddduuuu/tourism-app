@@ -8,13 +8,17 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "lint": "eslint \"src/**/*.ts\"",
-    "test": "node -r ts-node/register/transpile-only --test src/tripPlanner/grounding.test.ts src/services/tripEditPatch.test.ts src/services/weatherRerouteLogic.test.ts src/services/storyGrounding.test.ts",
+    "test": "node -r ts-node/register/transpile-only --test src/tripPlanner/grounding.test.ts src/services/tripEditPatch.test.ts src/services/weatherRerouteLogic.test.ts src/services/storyGrounding.test.ts src/services/tripEditor.test.ts src/ingest/assign.test.ts src/services/attribution.test.ts src/services/catalogMatch.test.ts src/ingest/category.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:seed": "ts-node --transpile-only src/db/seed.ts",
     "ingest": "ts-node --transpile-only src/ingest/cli.ts",
-    "ingest:dry": "ts-node --transpile-only src/ingest/cli.ts --dry-run"
+    "ingest:dry": "ts-node --transpile-only src/ingest/cli.ts --dry-run",
+    "catalog:report": "ts-node --transpile-only src/ingest/report.ts",
+    "eval:retrieval": "ts-node --transpile-only src/eval/retrieval.ts",
+    "ingest:check-classes": "ts-node --transpile-only src/ingest/checkClasses.ts",
+    "eval:grounding": "ts-node --transpile-only src/eval/grounding.ts"
   },
   "dependencies": {
     "@aaroh/shared": "*",

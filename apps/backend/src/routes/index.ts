@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { apiLimiter } from '../middleware/rateLimit';
 import authRouter from './auth';
 import placesRouter from './places';
+import citiesRouter from './cities';
 import foodsRouter from './foods';
 import festivalsRouter from './festivals';
 import historyRouter from './history';
@@ -18,6 +19,7 @@ router.use(apiLimiter);
 
 router.use('/auth', authRouter);
 router.use('/places', placesRouter);
+router.use('/cities', citiesRouter);
 router.use('/foods', foodsRouter);
 router.use('/festivals', festivalsRouter);
 router.use('/history', historyRouter);

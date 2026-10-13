@@ -13,6 +13,8 @@ import { generateGroundedStory, generateStory, type StoryContent } from './groq'
 import {
   hasStoryMaterial,
   storyContextFromRows,
+  storyEvidenceCount,
+  storyFallbackNotice,
   type StorySource,
 } from './storyGrounding';
 import { outfitsForLocation, type ClothingOutfit } from './tryOn';
@@ -44,6 +46,7 @@ export interface PlaceHubPayload {
         cached: boolean;
         audioUrl: null;
         grounded?: boolean;
+        notice?: string | null;
         sources?: StorySource[];
       })
     | null;
@@ -328,7 +331,7 @@ export async function loadPlaceHub(
     const grounded = hasStoryMaterial(context);
     const storyKey = grounded
       ? `story:hub:v2:${storyLabel}:${context.version}`
-      : `story:hub:v2:ungrounded:${storyLabel}`;
+      : `story:hub:v2:ungrounded:${storyLabel}:${storyEvidenceCount(context)}`;
     type CachedStory = Omit<NonNullable<PlaceHubPayload['story']>, 'cached'>;
     const cachedStory = await cacheGet<CachedStory>(storyKey);
     if (cachedStory) {
@@ -344,6 +347,7 @@ export async function loadPlaceHub(
           ? {
               ...(await generateGroundedStory(target, context)),
               grounded: true,
+              notice: null,
               audioUrl: null,
             }
           : {
@@ -353,6 +357,7 @@ export async function loadPlaceHub(
               })),
               sources: [],
               grounded: false,
+              notice: storyFallbackNotice(storyEvidenceCount(context)),
               audioUrl: null,
             };
         await cacheSet(storyKey, payload, STORY_TTL);

@@ -13,7 +13,7 @@ import type { AiTripRow } from './tripStore';
 import { ItineraryAgent } from '../tripPlanner/agents/itinerary';
 import { enforceHardCap, reconcileBudget } from '../tripPlanner/budgetMath';
 import { groundingStats } from '../tripPlanner/grounding';
-import { getTripPlannerLlm } from '../tripPlanner/llm';
+import { getTripPlannerLlm, type TripPlannerLlm } from '../tripPlanner/llm';
 import { TripMemory } from '../tripPlanner/memory';
 import { loadCatalog } from '../tripPlanner/orchestrator';
 import {
@@ -64,6 +64,37 @@ export interface TripEditResult {
   after: Array<{ index: number; day: ItineraryDay }>;
   plan: Record<string, unknown>;
   messages: TripChatEntry[];
+}
+
+type TripRowUpdate = Partial<typeof aiTrips.$inferInsert>;
+
+/** Seams for the DB and the model, so the edit flow can be tested without either. */
+export interface TripEditorDeps {
+  llm: TripPlannerLlm;
+  loadCatalog: (memory: TripMemory) => Promise<void>;
+  /**
+   * Write `set` only if the row still holds `expected` as its itinerary.
+   * Returns false when another request changed the trip first.
+   */
+  saveTrip: (id: string, expected: Record<string, unknown>, set: TripRowUpdate) => Promise<boolean>;
+}
+
+async function saveTripGuarded(
+  id: string,
+  expected: Record<string, unknown>,
+  set: TripRowUpdate
+): Promise<boolean> {
+  const updated = await db
+    .update(aiTrips)
+    .set(set)
+    .where(
+      and(
+        eq(aiTrips.id, id),
+        sql`${aiTrips.generatedItinerary} = ${JSON.stringify(expected)}::jsonb`
+      )
+    )
+    .returning({ id: aiTrips.id });
+  return updated.length > 0;
 }
 
 const CHAT_HISTORY_LIMIT = 20;
@@ -187,7 +218,12 @@ function money(n: number, currency: string): string {
  * after the patch validates, the new itinerary re-parses, and the budget cap
  * holds; otherwise only the chat turn is saved.
  */
-export async function editTrip(row: AiTripRow, message: string): Promise<TripEditResult> {
+export async function editTrip(
+  row: AiTripRow,
+  message: string,
+  deps: Partial<TripEditorDeps> = {}
+): Promise<TripEditResult> {
+  const saveTrip = deps.saveTrip ?? saveTripGuarded;
   const stored = savedPlanSchema.safeParse(row.generatedItinerary);
   if (!stored.success) {
     throw new TripEditRejected('Saved trip has no valid itinerary to edit.');
@@ -199,9 +235,9 @@ export async function editTrip(row: AiTripRow, message: string): Promise<TripEdi
   const now = new Date().toISOString();
 
   const memory = memoryFromPlan(request, originalJson);
-  await loadCatalog(memory);
+  await (deps.loadCatalog ?? loadCatalog)(memory);
 
-  const llm = getTripPlannerLlm();
+  const llm = deps.llm ?? getTripPlannerLlm();
   let patch: TripEditPatch;
   try {
     patch = await llm.completeJson({
@@ -238,7 +274,7 @@ export async function editTrip(row: AiTripRow, message: string): Promise<TripEdi
       },
     ].slice(-CHAT_HISTORY_LIMIT);
 
-    const set: Partial<typeof aiTrips.$inferInsert> = { chatHistory: messages };
+    const set: TripRowUpdate = { chatHistory: messages };
     if (next) {
       set.generatedItinerary = next.plan;
       // The packing list was generated for the old itinerary.
@@ -246,17 +282,7 @@ export async function editTrip(row: AiTripRow, message: string): Promise<TripEdi
       set.packingListHash = null;
       set.packingListGeneratedAt = null;
     }
-    const updated = await db
-      .update(aiTrips)
-      .set(set)
-      .where(
-        and(
-          eq(aiTrips.id, row.id),
-          sql`${aiTrips.generatedItinerary} = ${JSON.stringify(originalJson)}::jsonb`
-        )
-      )
-      .returning({ id: aiTrips.id });
-    if (!updated.length) throw new TripEditConflict();
+    if (!(await saveTrip(row.id, originalJson, set))) throw new TripEditConflict();
 
     const changed = next?.changedDays ?? [];
     return {

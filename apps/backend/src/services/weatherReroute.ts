@@ -7,7 +7,9 @@ import {
 } from './catalog';
 import {
   ALTERNATIVE_COUNT,
+  HEAT_THRESHOLD_C,
   INDOOR_CATEGORIES,
+  RAIN_PROBABILITY_THRESHOLD,
   REROUTE_RADIUS_KM,
   REROUTE_WIDE_RADIUS_KM,
   buildAlternatives,
@@ -35,6 +37,8 @@ export interface RerouteResult {
   city: string;
   center: { lat: number; lng: number } | null;
   radius_km: number;
+  /** Active thresholds (env-tunable), so a client can see what triggered the swap. */
+  thresholds: { rain_pct: number; heat_c: number; radius_km: number; wide_radius_km: number };
   weather: WeatherSignal;
   outdoor_activities: OutdoorActivity[];
   alternatives: RerouteAlternative[];
@@ -163,6 +167,12 @@ export async function planWeatherReroute(opts: {
     date: day.date,
     city: catalogCity?.name ?? city,
     center,
+    thresholds: {
+      rain_pct: RAIN_PROBABILITY_THRESHOLD,
+      heat_c: HEAT_THRESHOLD_C,
+      radius_km: REROUTE_RADIUS_KM,
+      wide_radius_km: REROUTE_WIDE_RADIUS_KM,
+    },
     weather: signal,
     outdoor_activities: outdoor,
   };
@@ -197,7 +207,11 @@ export async function planWeatherReroute(opts: {
     notes.push(`catalog search failed: ${err instanceof Error ? err.message : err}`);
     return [];
   });
-  if (nearby.length < ALTERNATIVE_COUNT && (center || catalogCity)) {
+  if (
+    nearby.length < ALTERNATIVE_COUNT &&
+    (center || catalogCity) &&
+    REROUTE_WIDE_RADIUS_KM > REROUTE_RADIUS_KM
+  ) {
     radiusKm = REROUTE_WIDE_RADIUS_KM;
     nearby = await search(radiusKm).catch(() => nearby);
     notes.push(`Widened search to ${radiusKm} km (few indoor places nearby).`);
