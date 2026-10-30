@@ -324,6 +324,7 @@ test('access control: only the owner may load an owned trip', () => {
   assert.equal(canAccessTrip({ userId: OWNER }, OWNER), true);
   assert.equal(canAccessTrip({ userId: OWNER }, '33333333-3333-4333-8333-333333333333'), false);
   assert.equal(canAccessTrip({ userId: OWNER }, null), false);
-  // Anonymous plans stay reachable by id, same as GET /ai/trip/:id.
-  assert.equal(canAccessTrip({ userId: null }, null), true);
+  // Owner-only is the secure default: ownerless rows are not reachable by id.
+  assert.equal(canAccessTrip({ userId: null }, null), false);
+  assert.equal(canAccessTrip({ userId: null }, OWNER), false);
 });

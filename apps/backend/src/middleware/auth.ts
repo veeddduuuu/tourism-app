@@ -1,11 +1,13 @@
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
-import jwt from 'jsonwebtoken';
+import {
+  ClerkAuthError,
+  ClerkTokenVerifier,
+  authorizedPartiesFromEnv,
+  resolveKeySource,
+} from '../services/clerkAuth';
+import { ensureUserForClerk, type AppUser } from '../services/identity';
 
-export interface AuthUserPayload {
-  id: string;
-  email: string;
-  name?: string | null;
-}
+export type AuthUserPayload = AppUser;
 
 declare global {
   namespace Express {
@@ -15,61 +17,94 @@ declare global {
   }
 }
 
-const getJwtSecret = (): string => {
-  return process.env.JWT_SECRET || 'dev-secret-key-change-in-production';
-};
+let verifier: ClerkTokenVerifier | null | undefined;
 
-export const verifyToken = (token: string): AuthUserPayload | null => {
-  try {
-    const decoded = jwt.verify(token, getJwtSecret()) as AuthUserPayload;
-    return decoded;
-  } catch {
-    return null;
+function getVerifier(): ClerkTokenVerifier | null {
+  if (verifier === undefined) {
+    let source = null;
+    try {
+      source = resolveKeySource();
+    } catch (err) {
+      console.error('[auth] CLERK_JWT_KEY is not a valid PEM public key:', err instanceof Error ? err.message : err);
+    }
+    verifier = source
+      ? new ClerkTokenVerifier(source, { authorizedParties: authorizedPartiesFromEnv() })
+      : null;
+    if (!verifier) console.warn('[auth] Clerk keys not set; signed-in features are disabled');
   }
-};
+  return verifier;
+}
 
-export const generateToken = (payload: AuthUserPayload): string => {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: '7d' });
-};
+/** Test hook: swap the verifier (null = auth not configured). */
+export function setVerifierForTests(v: ClerkTokenVerifier | null | undefined): void {
+  verifier = v;
+}
 
-/** User id from a request that has passed auth or optionalAuth middleware. */
+export function isAuthConfigured(): boolean {
+  return getVerifier() !== null;
+}
+
+function bearerToken(req: Request): string | null {
+  const header = req.headers.authorization;
+  if (!header || !header.startsWith('Bearer ')) return null;
+  const token = header.slice(7).trim();
+  return token || null;
+}
+
+async function authenticate(token: string): Promise<AuthUserPayload> {
+  const v = getVerifier();
+  if (!v) throw new ClerkAuthError('Auth is not configured');
+  const claims = await v.verify(token);
+  return ensureUserForClerk(claims.sub);
+}
+
+/** Aaroh user id (uuid) from a request that has passed auth or optionalAuth. */
 export function getAuthUserId(req: Request): string | null {
   return req.user?.id ?? null;
 }
 
 /**
- * Required authentication middleware — rejects with 401 if missing/invalid Bearer token.
+ * Rejects with 401 unless a valid Clerk session token is sent, and with 503
+ * when the server has no Clerk keys.
  */
-export const requireAuth: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    res.status(401).json({ error: 'Unauthorized', detail: 'Missing or malformed Authorization header' });
+export const requireAuth: RequestHandler = async (req: Request, res: Response, next: NextFunction) => {
+  const token = bearerToken(req);
+  if (!token) {
+    res.status(401).json({ error: 'Unauthorized', code: 'auth_required', detail: 'Sign in to continue' });
     return;
   }
-
-  const token = authHeader.substring(7);
-  const payload = verifyToken(token);
-
-  if (!payload) {
-    res.status(401).json({ error: 'Unauthorized', detail: 'Invalid or expired token' });
+  if (!getVerifier()) {
+    res.status(503).json({ error: 'Auth is not configured', code: 'auth_not_configured' });
     return;
   }
-
-  req.user = payload;
-  next();
+  try {
+    req.user = await authenticate(token);
+    next();
+  } catch (err) {
+    if (err instanceof ClerkAuthError) {
+      res.status(401).json({ error: 'Unauthorized', code: 'invalid_token', detail: 'Invalid or expired session' });
+      return;
+    }
+    next(err);
+  }
 };
 
 /**
- * Optional authentication middleware — populates `req.user` if valid token is provided,
- * but allows anonymous requests (`req.user = null`).
+ * Populates `req.user` when a valid Clerk token is sent; otherwise continues
+ * anonymously (`req.user = null`). Key or database failures also fall back to
+ * anonymous so public catalog routes keep working.
  */
-export const optionalAuth: RequestHandler = (req: Request, res: Response, next: NextFunction) => {
-  const authHeader = req.headers.authorization;
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7);
-    req.user = verifyToken(token);
-  } else {
-    req.user = null;
+export const optionalAuth: RequestHandler = async (req: Request, _res: Response, next: NextFunction) => {
+  req.user = null;
+  const token = bearerToken(req);
+  if (token && getVerifier()) {
+    try {
+      req.user = await authenticate(token);
+    } catch (err) {
+      if (!(err instanceof ClerkAuthError)) {
+        console.warn('[auth] optional auth failed, continuing anonymously:', err instanceof Error ? err.message : err);
+      }
+    }
   }
   next();
 };

@@ -8,7 +8,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "lint": "eslint \"src/**/*.ts\"",
-    "test": "node -r ts-node/register/transpile-only --test src/tripPlanner/grounding.test.ts src/services/tripEditPatch.test.ts src/services/weatherRerouteLogic.test.ts src/services/storyGrounding.test.ts src/services/tripEditor.test.ts src/ingest/assign.test.ts src/services/attribution.test.ts src/services/catalogMatch.test.ts src/ingest/category.test.ts",
+    "test": "node -r ts-node/register/transpile-only --test src/tripPlanner/grounding.test.ts src/services/tripEditPatch.test.ts src/services/weatherRerouteLogic.test.ts src/services/storyGrounding.test.ts src/services/tripEditor.test.ts src/ingest/assign.test.ts src/services/attribution.test.ts src/services/catalogMatch.test.ts src/ingest/category.test.ts src/services/clerkAuth.test.ts src/services/passport.test.ts src/middleware/requestContext.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
@@ -23,7 +23,6 @@
   "dependencies": {
     "@aaroh/shared": "*",
     "@neondatabase/serverless": "^1.1.0",
-    "bcryptjs": "^2.4.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "drizzle-orm": "^0.45.2",
@@ -37,7 +36,6 @@
     "zod": "^3.22.4"
   },
   "devDependencies": {
-    "@types/bcryptjs": "^2.4.6",
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/jsonwebtoken": "^9.0.7",

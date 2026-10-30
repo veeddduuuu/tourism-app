@@ -29,6 +29,13 @@
       "when": 1791877274820,
       "tag": "0003_place_importance",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793341173420,
+      "tag": "0004_spec_v1_user_data",
+      "breakpoints": true
     }
   ]
 }

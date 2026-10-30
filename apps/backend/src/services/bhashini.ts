@@ -59,8 +59,13 @@ export function isSupportedLanguage(code: string): boolean {
  * Thrown when a Bhashini config/compute call fails or credentials are missing.
  * The route layer maps this to a 502 (upstream failure) rather than a 500.
  */
+export type BhashiniErrorCode = 'not_configured' | 'unsupported_language' | 'upstream';
+
 export class BhashiniError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly code: BhashiniErrorCode = 'upstream'
+  ) {
     super(message);
     this.name = 'BhashiniError';
   }
@@ -81,7 +86,8 @@ function requireCredentials(): { userID: string; ulcaApiKey: string } {
   const ulcaApiKey = process.env.BHASHINI_API_KEY;
   if (!userID || !ulcaApiKey) {
     throw new BhashiniError(
-      'Bhashini is not configured — set BHASHINI_USER_ID and BHASHINI_API_KEY'
+      'Bhashini is not configured — set BHASHINI_USER_ID and BHASHINI_API_KEY',
+      'not_configured'
     );
   }
   return { userID, ulcaApiKey };
@@ -140,7 +146,8 @@ async function resolveConfig(
 
   if (!serviceId || !callbackUrl || !authHeaderName || !authHeaderValue) {
     throw new BhashiniError(
-      `no ${task} model available for ${source}${target ? `→${target}` : ''}`
+      `no ${task} model available for ${source}${target ? `→${target}` : ''}`,
+      'unsupported_language'
     );
   }
 
@@ -196,10 +203,10 @@ export async function translate(
   target: string
 ): Promise<TranslationResult> {
   if (!isSupportedLanguage(source)) {
-    throw new BhashiniError(`unsupported source language: ${source}`);
+    throw new BhashiniError(`unsupported source language: ${source}`, 'unsupported_language');
   }
   if (!isSupportedLanguage(target)) {
-    throw new BhashiniError(`unsupported target language: ${target}`);
+    throw new BhashiniError(`unsupported target language: ${target}`, 'unsupported_language');
   }
   if (source === target) {
     return { source, target, sourceText: text, translatedText: text };
@@ -258,7 +265,7 @@ export async function transcribe(
   samplingRate: number = 16000
 ): Promise<TranscriptionResult> {
   if (!isSupportedLanguage(source)) {
-    throw new BhashiniError(`unsupported source language: ${source}`);
+    throw new BhashiniError(`unsupported source language: ${source}`, 'unsupported_language');
   }
 
   const cfg = await resolveConfig('asr', source);

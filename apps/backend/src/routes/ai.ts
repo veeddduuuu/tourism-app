@@ -10,7 +10,8 @@ import {
   tripAssistLimiter,
   tryOnLimiter,
 } from '../middleware/rateLimit';
-import { getAuthUserId, optionalAuth } from '../middleware/auth';
+import { getAuthUserId, optionalAuth, requireAuth } from '../middleware/auth';
+import { logUpstreamError } from '../middleware/errorHandler';
 import { cacheGet, cacheSet } from '../db/redis';
 import {
   generateGroundedStory,
@@ -85,6 +86,9 @@ router.post(
       const plan = await planTrip(parsed.data);
       const payload = serializePlan(plan);
 
+      // Trips are owner-only, so only signed-in plans are saved. `saved_trip_id`
+      // tells the client whether editing / weather reroute by id is possible.
+      let savedTripId: string | null = null;
       const userId = getAuthUserId(req);
       if (userId) {
         try {
@@ -94,39 +98,29 @@ router.post(
             Math.round((end.getTime() - start.getTime()) / 86_400_000),
             1
           );
-          await db.insert(aiTrips).values({
-            userId,
-            budget: Math.round(parsed.data.budget.amount),
-            duration,
-            preferences: parsed.data,
-            generatedItinerary: payload,
-          });
+          const [saved] = await db
+            .insert(aiTrips)
+            .values({
+              userId,
+              budget: Math.round(parsed.data.budget.amount),
+              duration,
+              preferences: parsed.data,
+              generatedItinerary: payload,
+            })
+            .returning({ id: aiTrips.id });
+          savedTripId = saved?.id ?? null;
         } catch (saveErr) {
-          console.error('[ai/trip/plan] failed to persist trip:', saveErr);
+          console.error(`[ai/trip/plan] rid=${req.id} failed to persist trip:`, saveErr);
         }
       }
 
-      res.json(payload);
+      res.json({ ...payload, saved_trip_id: savedTripId });
     } catch (err) {
-      if (err instanceof TripPlannerConfigError) {
-        res.status(503).json({ error: 'Trip planner unavailable', detail: err.message });
-        return;
-      }
-      if (err instanceof GroqRateLimited) {
-        const wait = Math.max(1, Math.ceil(err.retryAfterS ?? 60));
-        res.setHeader('Retry-After', String(wait));
-        res.status(429).json({
-          error: 'Groq rate limit',
-          detail:
-            `${err.message} Retry in ~${wait}s, or switch GROQ_MODEL to ` +
-            '`gpt-oss-20b` and restart.',
-        });
-        return;
-      }
-      console.error('[ai/trip/plan]', err);
+      if (sendPlannerError(req, res, err, 'Trip planner')) return;
+      logUpstreamError(req, 'ai/trip/plan', err);
       res.status(502).json({
-        error: 'Trip planning failed',
-        detail: err instanceof Error ? err.message : String(err),
+        error: 'Trip planning failed, please try again',
+        code: 'upstream_error',
       });
     }
   }
@@ -175,21 +169,12 @@ router.get(
 // GET /ai/trip/:id — a single saved trip (owner only)
 router.get(
   '/trip/:id',
-  optionalAuth,
+  requireAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { id } = req.params;
-      const userId = getAuthUserId(req);
-
-      const rows = await db.select().from(aiTrips).where(eq(aiTrips.id, id));
-      const trip = rows[0];
-
+      const id = z.string().uuid().safeParse(req.params.id);
+      const trip = id.success ? await findTripForUser(id.data, getAuthUserId(req)) : null;
       if (!trip) {
-        res.status(404).json({ error: 'Trip not found' });
-        return;
-      }
-
-      if (trip.userId && trip.userId !== userId) {
         res.status(404).json({ error: 'Trip not found' });
         return;
       }
@@ -225,15 +210,21 @@ const rerouteBodySchema = z
   })
   .refine((b) => Boolean(b.trip_id || b.day), { message: 'Provide trip_id or day' });
 
-function sendPlannerError(res: Response, err: unknown, label: string): boolean {
+function sendPlannerError(req: Request, res: Response, err: unknown, label: string): boolean {
   if (err instanceof TripPlannerConfigError) {
-    res.status(503).json({ error: `${label} unavailable`, detail: err.message });
+    logUpstreamError(req, label, err);
+    res.status(503).json({ error: `${label} unavailable`, code: 'provider_not_configured' });
     return true;
   }
   if (err instanceof GroqRateLimited) {
     const wait = Math.max(1, Math.ceil(err.retryAfterS ?? 60));
+    logUpstreamError(req, label, err);
     res.setHeader('Retry-After', String(wait));
-    res.status(429).json({ error: 'Groq rate limit', detail: err.message });
+    res.status(429).json({
+      error: 'The AI service is busy',
+      code: 'ai_rate_limited',
+      detail: `Retry in about ${wait}s.`,
+    });
     return true;
   }
   return false;
@@ -252,7 +243,12 @@ router.post(
       let destination = body.destination ?? day?.city ?? '';
 
       if (body.trip_id) {
-        const trip = await findTripForUser(body.trip_id, getAuthUserId(req));
+        const userId = getAuthUserId(req);
+        if (!userId) {
+          res.status(401).json({ error: 'Unauthorized', code: 'auth_required', detail: 'Sign in to use a saved trip' });
+          return;
+        }
+        const trip = await findTripForUser(body.trip_id, userId);
         const plan = trip?.generatedItinerary as
           | { destination?: string; itinerary?: { days?: unknown[] } }
           | null
@@ -287,7 +283,7 @@ router.post(
       });
       res.json(result);
     } catch (err) {
-      if (sendPlannerError(res, err, 'Weather reroute')) return;
+      if (sendPlannerError(req, res, err, 'Weather reroute')) return;
       next(err);
     }
   }
@@ -296,7 +292,7 @@ router.post(
 // GET /ai/trip/:id/chat — saved trip-editor conversation (owner only)
 router.get(
   '/trip/:id/chat',
-  optionalAuth,
+  requireAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);
@@ -321,7 +317,7 @@ const tripEditBodySchema = z.object({
 router.post(
   '/trip/:id/edit',
   tripAssistLimiter,
-  optionalAuth,
+  requireAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const id = z.string().uuid().safeParse(req.params.id);
@@ -342,8 +338,7 @@ router.post(
         res.status(409).json({ error: 'Edit conflict', detail: err.message });
         return;
       }
-      if (sendPlannerError(res, err, 'Trip editor')) return;
-      console.error('[ai/trip/edit]', err);
+      if (sendPlannerError(req, res, err, 'Trip editor')) return;
       next(err);
     }
   }
@@ -415,6 +410,7 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
         return;
       }
       const story = await generateGroundedStory({ state, city, place }, context);
+      console.log(`[metric] story grounded=true evidence=${storyEvidenceCount(context)} rid=${req.id}`);
       const payload = { state: subject, ...story, grounded: true, notice: null, audioUrl: null };
       await cacheSet(key, payload, STORY_CACHE_TTL);
       res.json({ ...payload, cached: false });
@@ -431,6 +427,7 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
     }
 
     const story = await generateStory(state || city || place || 'India', { city, place });
+    console.log(`[metric] story grounded=false evidence=${evidence} rid=${req.id}`);
     const payload = {
       state: subject,
       ...story,
@@ -445,7 +442,8 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
     res.json({ ...payload, cached: false });
   } catch (err) {
     if (err instanceof StoryGenerationError) {
-      res.status(502).json({ error: 'Story generation failed', detail: err.message });
+      logUpstreamError(req, 'ai/story', err);
+      res.status(502).json({ error: 'Story generation failed, please retry', code: 'upstream_error' });
       return;
     }
     next(err);
@@ -491,7 +489,8 @@ router.post(
       res.json({ reply });
     } catch (err) {
       if (err instanceof PlaceChatError) {
-        res.status(502).json({ error: 'Place chat failed', detail: err.message });
+        logUpstreamError(req, 'ai/place-chat', err);
+        res.status(502).json({ error: 'Place chat failed, please retry', code: 'upstream_error' });
         return;
       }
       next(err);

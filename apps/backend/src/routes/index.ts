@@ -11,6 +11,10 @@ import aiRouter from './ai';
 import translateRouter from './translate';
 import translationRouter from './translation';
 import tripsRouter from './trips';
+import passportRouter from './passport';
+import remindersRouter from './reminders';
+import videosRouter from './videos';
+import listingsRouter from './listings';
 
 const router = Router();
 
@@ -28,6 +32,10 @@ router.use('/ai', aiRouter);
 router.use('/translate', translateRouter);
 router.use('/translation', translationRouter);
 router.use('/trips', tripsRouter);
+router.use('/passport', passportRouter);
+router.use('/reminders', remindersRouter);
+router.use('/videos', videosRouter);
+router.use('/listings', listingsRouter);
 
 export default router;
 

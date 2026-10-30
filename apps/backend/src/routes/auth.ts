@@ -1,158 +1,81 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import bcrypt from 'bcryptjs';
-import { eq } from 'drizzle-orm';
-import { db } from '../db';
-import { users } from '../db/schema';
-import { generateToken, getAuthUserId, optionalAuth, requireAuth } from '../middleware/auth';
+import { getAuthUserId, optionalAuth, requireAuth } from '../middleware/auth';
+import { authLimiter } from '../middleware/rateLimit';
+import { ClerkApiError, createClerkUser, isClerkApiConfigured } from '../services/clerkApi';
 
+// Clerk is the identity provider. These routes only expose the backend's view
+// of the Clerk session; there is no Aaroh password store.
 const router = Router();
 
 const registerSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-  name: z.string().optional(),
+  password: z.string().min(8).max(128),
 });
 
-const loginSchema = z.object({
-  email: z.string().email(),
-  password: z.string().min(1, 'Password is required'),
-});
-
-// POST /auth/register — Register a new user
-router.post('/register', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({
-        error: 'Invalid registration request',
-        detail: parsed.error.flatten(),
-      });
-      return;
-    }
-
-    const { email, password, name } = parsed.data;
-    const normalizedEmail = email.trim().toLowerCase();
-
-    // Check if user already exists
-    const existing = await db.select().from(users).where(eq(users.email, normalizedEmail));
-    if (existing.length > 0) {
-      res.status(409).json({ error: 'User already exists with this email' });
-      return;
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const [newUser] = await db
-      .insert(users)
-      .values({
-        email: normalizedEmail,
-        passwordHash,
-        name: name ?? null,
-      })
-      .returning({
-        id: users.id,
-        email: users.email,
-        name: users.name,
-        createdAt: users.createdAt,
-      });
-
-    const token = generateToken({
-      id: newUser.id,
-      email: newUser.email,
-      name: newUser.name,
-    });
-
-    res.status(201).json({
-      token,
-      user: newUser,
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /auth/login — Authenticate an existing user
-router.post('/login', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({
-        error: 'Invalid login request',
-        detail: parsed.error.flatten(),
-      });
-      return;
-    }
-
-    const { email, password } = parsed.data;
-    const normalizedEmail = email.trim().toLowerCase();
-
-    const rows = await db.select().from(users).where(eq(users.email, normalizedEmail));
-    if (rows.length === 0) {
-      res.status(401).json({ error: 'Invalid email or password' });
-      return;
-    }
-
-    const user = rows[0];
-    const passwordMatch = await bcrypt.compare(password, user.passwordHash);
-    if (!passwordMatch) {
-      res.status(401).json({ error: 'Invalid email or password' });
-      return;
-    }
-
-    const token = generateToken({
-      id: user.id,
-      email: user.email,
-      name: user.name,
-    });
-
-    res.json({
-      token,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        createdAt: user.createdAt,
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-});
-
-// GET /auth/session — Check session status
+// GET /auth/session — whether the Bearer token is a valid Clerk session
 router.get('/session', optionalAuth, (req: Request, res: Response) => {
   const userId = getAuthUserId(req);
   res.json({
     authenticated: Boolean(userId),
     userId,
-    user: req.user ?? null,
+    clerkUserId: req.user?.clerkUserId ?? null,
   });
 });
 
-// GET /auth/me — Get profile of currently authenticated user
-router.get('/me', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
+// GET /auth/me — the Aaroh user mapped to the Clerk session
+router.get('/me', requireAuth, (req: Request, res: Response) => {
+  const user = req.user!;
+  res.json({
+    user: {
+      id: user.id,
+      clerkUserId: user.clerkUserId,
+      email: user.email,
+      name: user.name,
+    },
+  });
+});
+
+/**
+ * POST /auth/register — creates the Clerk user server-side so the app can sign
+ * in with the password straight away (no email-code step). Needs
+ * CLERK_SECRET_KEY; existing accounts answer 200 so the client just signs in.
+ */
+router.post('/register', authLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    if (!req.user) {
-      res.status(401).json({ error: 'Unauthorized' });
+    if (!isClerkApiConfigured()) {
+      res.status(503).json({ error: 'Auth is not configured', code: 'auth_not_configured' });
       return;
     }
 
-    const rows = await db.select().from(users).where(eq(users.id, req.user.id));
-    if (rows.length === 0) {
-      res.status(404).json({ error: 'User not found' });
+    const parsed = registerSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'Enter a valid email and a password of at least 8 characters',
+        code: 'validation_error',
+      });
       return;
     }
 
-    const user = rows[0];
-    res.json({
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        createdAt: user.createdAt,
-      },
-    });
+    try {
+      await createClerkUser(parsed.data.email.trim(), parsed.data.password);
+      res.status(201).json({ created: true });
+    } catch (err) {
+      if (err instanceof ClerkApiError && err.status === 422) {
+        const first = err.errors[0];
+        if (/exist|taken|already|identifier/i.test(`${first?.code ?? ''} ${first?.message ?? ''}`)) {
+          res.status(200).json({ created: false, existing: true });
+          return;
+        }
+        // Password policy, breached password, etc. Clerk's message is user-facing.
+        res.status(422).json({
+          error: first?.message ?? 'Could not create the account',
+          code: 'registration_rejected',
+        });
+        return;
+      }
+      throw err;
+    }
   } catch (err) {
     next(err);
   }
