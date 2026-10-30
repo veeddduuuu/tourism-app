@@ -40,7 +40,7 @@ export const AAROHI_GUIDE_PROFILE: GuideCharacter & { gender: Gender; ageGroup: 
   name: "Aarohi",
   role: "Travel Guide",
   totem: "🪷",
-  color: "#FF6B35",
+  color: "#E8581A",
   defaultGender: "female",
   gender: "female",
   ageGroup: "adult",
@@ -59,7 +59,7 @@ export const GUIDES: GuideCharacter[] = [
     name: "Aarohi",
     role: "Culture Guide",
     totem: "🪷",
-    color: "#FF6B35",
+    color: "#E8581A",
     defaultGender: "female",
     greeting: "Namaste! I'll show you the soul of India.",
     tips: [

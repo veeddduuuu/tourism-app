@@ -15,9 +15,22 @@ export * from "./story";
 export * from "./placeHub";
 export * from "./auth";
 export * from "./trips";
+export * from "./translation";
+export * from "./reminders";
+export * from "./passport";
+export * from "./videos";
+export * from "./listings";
 
 // Re-export the client + all contracts so callers need only one import path.
-export { ApiError, API_BASE_URL, request, apiGet, apiPost } from "../http";
+export {
+  ApiError,
+  API_BASE_URL,
+  request,
+  apiGet,
+  apiPost,
+  apiPatch,
+  apiDelete,
+} from "../http";
 export type {
   HttpMethod,
   QueryParams,

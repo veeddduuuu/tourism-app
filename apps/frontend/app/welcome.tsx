@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { isClerkConfigured } from "../lib/clerk";
+import { PREF_KEYS, setPref } from "../lib/prefs";
 import { VideoView, useVideoPlayer } from "expo-video";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -202,6 +203,7 @@ export default function WelcomeScreen() {
 
   const goNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setPref(PREF_KEYS.onboardingDone, "1");
     if (!isClerkConfigured) {
       router.replace("/state-selector" as any);
       return;
@@ -234,6 +236,12 @@ export default function WelcomeScreen() {
       else translateY.value = withSpring(0);
     });
   const tap = Gesture.Tap().onEnd(() => runOnJS(goNext)());
+
+  // Onboarding must not block: browsing needs no account or trip setup.
+  const exploreFirst = () => {
+    setPref(PREF_KEYS.onboardingDone, "1");
+    router.replace("/(tabs)" as any);
+  };
   const gesture = Gesture.Exclusive(pan, tap);
 
   return (
@@ -330,7 +338,15 @@ export default function WelcomeScreen() {
 
           {/* Premium glass CTA */}
           <GestureDetector gesture={gesture}>
-            <Animated.View style={[styles.ctaWrap, ctaStyle]}>
+            <Animated.View
+              style={[styles.ctaWrap, ctaStyle]}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel="Begin the journey"
+              accessibilityHint="Sign in and plan your first trip"
+              accessibilityActions={[{ name: "activate" }]}
+              onAccessibilityAction={goNext}
+            >
               <Animated.View style={[styles.swipeHint, chevronStyle]}>
                 <ChevronUp color={GOLD} size={26} />
               </Animated.View>
@@ -357,6 +373,16 @@ export default function WelcomeScreen() {
               </View>
             </Animated.View>
           </GestureDetector>
+
+          <Text
+            onPress={exploreFirst}
+            accessibilityRole="link"
+            accessibilityLabel="Explore first, without signing in"
+            style={styles.skip}
+            suppressHighlighting
+          >
+            Explore first
+          </Text>
         </View>
       </View>
     </GestureHandlerRootView>
@@ -365,6 +391,18 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#06101F" },
+
+  skip: {
+    alignSelf: "center",
+    marginTop: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    minHeight: 44,
+    color: CREAM,
+    opacity: 0.85,
+    fontSize: 14,
+    textDecorationLine: "underline",
+  },
 
   firefly: {
     position: "absolute",

@@ -7,6 +7,7 @@ import { MapPin } from "lucide-react-native";
 import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import PressableScale from "../common/PressableScale";
+import { CTA_BACKGROUND } from "../festivals/StatusMessage";
 import { useAvatar } from "../../hooks/useAvatar";
 
 interface Props {
@@ -14,8 +15,12 @@ interface Props {
     id: string | number;
     name: string;
     state: string;
+    /** Month name ("October"); empty when the catalog has none. */
     month: string;
+    /** Only ever a real, data-backed date — leave empty otherwise. */
     date?: string;
+    /** e.g. "Lasts 5 days", from the catalog's durationDays. */
+    duration?: string;
     description?: string;
     image: { uri: string };
   };
@@ -25,6 +30,7 @@ interface Props {
  * Full-width vertical storytelling card for festivals. Big image, month
  * badge overlapping the image edge, display-serif title, and a description
  * excerpt — reads like a magazine spread instead of a carousel strip.
+ * Opens the festival detail screen.
  */
 export default function FestivalCard({ item }: Props) {
   const avatar = useAvatar();
@@ -34,18 +40,36 @@ export default function FestivalCard({ item }: Props) {
       customMessage: `${item.name} is one of India's most vibrant celebrations! 🎉`,
     });
     router.push({
-      pathname: "/place-hub",
-      params: {
-        city: item.state,
-        place: item.name,
-        destination: item.state,
-      },
+      pathname: "/festival/[id]",
+      params: { id: String(item.id) },
     });
   };
 
+  const meta = [item.date, item.duration].filter(Boolean).join(" · ");
+  const a11yLabel = [
+    item.name,
+    item.state,
+    item.month ? `during ${item.month}` : null,
+    item.date,
+    item.duration,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
-    <PressableScale style={styles.card} onPress={handlePress}>
-      <Image source={item.image} style={styles.image} />
+    <PressableScale
+      style={styles.card}
+      onPress={handlePress}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
+      accessibilityHint="Opens festival details"
+    >
+      <Image
+        source={item.image}
+        style={styles.image}
+        accessible={false}
+        accessibilityIgnoresInvertColors
+      />
 
       <LinearGradient
         colors={["transparent", "rgba(9,9,11,0.35)", "rgba(9,9,11,0.96)"]}
@@ -53,9 +77,11 @@ export default function FestivalCard({ item }: Props) {
         style={StyleSheet.absoluteFill}
       />
 
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>{item.month}</Text>
-      </View>
+      {item.month ? (
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>During {item.month}</Text>
+        </View>
+      ) : null}
 
       <View style={styles.content}>
         <Text style={styles.title}>{item.name}</Text>
@@ -64,7 +90,7 @@ export default function FestivalCard({ item }: Props) {
           <MapPin color={COLORS.primary} size={13} />
           <Text style={styles.state}>{item.state}</Text>
 
-          {item.date ? <Text style={styles.date}> · {item.date}</Text> : null}
+          {meta ? <Text style={styles.date}> · {meta}</Text> : null}
         </View>
 
         {item.description ? (
@@ -79,7 +105,8 @@ export default function FestivalCard({ item }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    height: 240,
+    // minHeight (not height) so the card grows with large text sizes.
+    minHeight: 240,
     borderRadius: 22,
     overflow: "hidden",
     marginBottom: 18,
@@ -103,7 +130,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 20,
-    backgroundColor: COLORS.primary,
+    backgroundColor: CTA_BACKGROUND,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderBottomLeftRadius: 12,
@@ -121,6 +148,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "flex-end",
     padding: 20,
+    paddingTop: 56,
   },
 
   title: {
@@ -134,6 +162,7 @@ const styles = StyleSheet.create({
 
   row: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     marginTop: 8,
   },

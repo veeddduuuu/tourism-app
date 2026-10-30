@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
   selectedName: { color: "white", fontSize: 22, fontWeight: "800", marginTop: 6 },
   primaryBtn: {
     marginTop: 16,
-    backgroundColor: "#FF6B35",
+    backgroundColor: "#E8581A",
     paddingVertical: 14,
     borderRadius: 28,
     alignItems: "center",

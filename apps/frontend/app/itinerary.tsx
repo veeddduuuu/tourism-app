@@ -52,7 +52,7 @@ function budgetBars(budget: {
   const total = budget.total || 1;
   const pct = (n: number) => Math.max(0, Math.min(100, Math.round((n / total) * 100)));
   return [
-    { label: "Stay", pct: pct(budget.lodging), color: "#FF6B35" },
+    { label: "Stay", pct: pct(budget.lodging), color: "#E8581A" },
     { label: "Transport", pct: pct(budget.travel), color: "#22C55E" },
     { label: "Food", pct: pct(budget.food), color: "#FFB703" },
     { label: "Activities", pct: pct(budget.activities), color: "#2563EB" },
@@ -77,7 +77,7 @@ export default function ItineraryScreen() {
   const activePlan = useAppStore((s) => s.activePlan);
   const setActivePlan = useAppStore((s) => s.setActivePlan);
 
-  const accent = guide?.color ?? "#FF6B35";
+  const accent = guide?.color ?? "#E8581A";
   const state = destination ?? "India";
   const planDestination = prefs?.destination ?? state;
 
@@ -553,7 +553,7 @@ function DaySlide({
   return (
     <View style={styles.slide}>
       <LinearGradient
-        colors={["rgba(255,107,53,0.18)", "rgba(4,18,42,0.15)"]}
+        colors={["rgba(232,88,26,0.18)", "rgba(4,18,42,0.15)"]}
         style={StyleSheet.absoluteFill}
       />
       <Text style={styles.watermark}>{String(idx + 1).padStart(2, "0")}</Text>

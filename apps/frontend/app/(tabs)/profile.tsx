@@ -9,6 +9,8 @@ import {
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { UserRound } from "lucide-react-native";
+
 import PressableScale from "../../components/common/PressableScale";
 import { useAppAuth } from "../../providers/authContext";
 import { isClerkConfigured } from "../../lib/clerk";
@@ -32,12 +34,17 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Image
-          source={{
-            uri: user?.imageUrl || "https://i.pravatar.cc/250",
-          }}
-          style={styles.avatar}
-        />
+        {user?.imageUrl ? (
+          <Image
+            source={{ uri: user.imageUrl }}
+            style={styles.avatar}
+            accessibilityLabel="Profile photo"
+          />
+        ) : (
+          <View style={[styles.avatar, styles.avatarEmpty]}>
+            <UserRound color="#E8B45C" size={56} />
+          </View>
+        )}
 
         <Text style={styles.name}>{isSignedIn ? name : "Guest explorer"}</Text>
         <Text style={styles.email}>
@@ -54,8 +61,26 @@ export default function ProfileScreen() {
               <PressableScale
                 onPress={() => router.push("/trips" as any)}
                 style={styles.itemPress}
+                accessibilityRole="button"
+                accessibilityLabel="My trips"
               >
                 <Text style={styles.item}>🧳 My trips</Text>
+              </PressableScale>
+              <PressableScale
+                onPress={() => router.push("/passport" as any)}
+                style={styles.itemPress}
+                accessibilityRole="button"
+                accessibilityLabel="Cultural Passport"
+              >
+                <Text style={styles.item}>🪪 Cultural Passport</Text>
+              </PressableScale>
+              <PressableScale
+                onPress={() => router.push("/reminders" as any)}
+                style={styles.itemPress}
+                accessibilityRole="button"
+                accessibilityLabel="Festival reminders"
+              >
+                <Text style={styles.item}>🔔 Festival reminders</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/guide-selector" as any)}
@@ -120,6 +145,11 @@ const styles = StyleSheet.create({
     borderRadius: 60,
     borderWidth: 3,
     borderColor: "#E8B45C",
+  },
+  avatarEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#18181B",
   },
   name: {
     fontSize: 30,

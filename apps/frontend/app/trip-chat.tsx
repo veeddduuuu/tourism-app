@@ -71,7 +71,7 @@ export default function TripChatScreen() {
   const setActivePlan = useAppStore((s) => s.setActivePlan);
   const prefs = useAppStore((s) => s.tripPrefs);
   const guide = useAppStore((s) => s.guide);
-  const accent = guide?.color ?? "#FF6B35";
+  const accent = guide?.color ?? "#E8581A";
 
   const [tripId, setTripId] = useState<string | null>(null);
   const [messages, setMessages] = useState<TripChatMessage[]>([]);
@@ -103,7 +103,7 @@ export default function TripChatScreen() {
     try {
       let result: TripEditResult;
       try {
-        result = await editTripByChat(tripId ?? plan.trip_id, message);
+        result = await editTripByChat(tripId ?? plan.saved_trip_id ?? plan.trip_id, message);
       } catch (err) {
         if (!(err instanceof ApiError && err.status === 404 && !tripId)) throw err;
         const saved = await saveTrip(savePayload(plan, prefs));
@@ -118,7 +118,9 @@ export default function TripChatScreen() {
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
       const reply =
-        status === 422
+        status === 401
+          ? "Sign in to edit trips. Saved trips belong to your account, so edits need you signed in."
+          : status === 422
           ? "I couldn't apply that edit safely, so your plan is unchanged. Try rephrasing?"
           : status === 429
             ? "Too many edits in a short time — give it a few minutes."
@@ -300,7 +302,7 @@ const styles = StyleSheet.create({
 
   bubble: { maxWidth: "88%", borderRadius: 16, padding: 12 },
   bubbleAi: { alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.1)" },
-  bubbleUser: { alignSelf: "flex-end", backgroundColor: "rgba(255,107,53,0.35)" },
+  bubbleUser: { alignSelf: "flex-end", backgroundColor: "rgba(232,88,26,0.35)" },
   bubbleText: { color: "white", fontSize: 15, lineHeight: 22 },
   bubbleMeta: { color: "#9EC3EC", fontSize: 12, marginTop: 6, fontWeight: "700" },
 

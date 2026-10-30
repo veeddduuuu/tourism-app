@@ -14,7 +14,7 @@ export const STATS = [
     id: "1",
     number: "500+",
     title: "Destinations",
-    color: "#FF6B35",
+    color: "#E8581A",
   },
   {
     id: "2",
@@ -42,7 +42,7 @@ export const FEATURES = [
     title: "AI Trip Planner",
     subtitle: "Powered by AI",
     icon: Compass,
-    color: "#FF6B35",
+    color: "#E8581A",
     route: "/trip-preferences",
   },
   {

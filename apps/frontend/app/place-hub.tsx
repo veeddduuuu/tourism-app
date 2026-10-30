@@ -59,7 +59,7 @@ export default function PlaceHubScreen() {
     date?: string;
   }>();
   const guide = useAppStore((s) => s.guide);
-  const accent = guide?.color ?? "#FF6B35";
+  const accent = guide?.color ?? "#E8581A";
 
   const city = (params.city ?? "").trim();
   const place = (params.place ?? "").trim();
@@ -200,7 +200,7 @@ function StoryTab({
     <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
       <View style={styles.storyCard}>
         <LinearGradient
-          colors={["rgba(255,107,53,0.22)", "rgba(4,18,42,0.2)"]}
+          colors={["rgba(232,88,26,0.22)", "rgba(4,18,42,0.2)"]}
           style={StyleSheet.absoluteFill}
         />
         <Text style={styles.sectionLabel}>Safarnama</Text>
@@ -710,7 +710,7 @@ const styles = StyleSheet.create({
   chatBody: { paddingHorizontal: 20, paddingBottom: 12, gap: 10 },
   bubble: { maxWidth: "88%", borderRadius: 16, padding: 12 },
   bubbleAi: { alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.1)" },
-  bubbleUser: { alignSelf: "flex-end", backgroundColor: "rgba(255,107,53,0.35)" },
+  bubbleUser: { alignSelf: "flex-end", backgroundColor: "rgba(232,88,26,0.35)" },
   bubbleText: { color: "white", fontSize: 15, lineHeight: 22 },
   composer: {
     flexDirection: "row",

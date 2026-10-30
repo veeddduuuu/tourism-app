@@ -7,8 +7,8 @@ import { useColorScheme } from "../../hooks/use-color-scheme";
 
 export function Collapsible({ children, title }: PropsWithChildren & { title: string }) {
   const [isOpen, setIsOpen] = useState(false);
-  const theme = useColorScheme() ?? "light";
-  const iconColor = theme === "light" ? COLORS.subtitle : COLORS.text;
+  // The app is dark-only (useColorScheme always answers "dark").
+  const iconColor = useColorScheme() === "dark" ? COLORS.text : COLORS.subtitle;
 
   return (
     <View>

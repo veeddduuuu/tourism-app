@@ -1,58 +1,138 @@
-import React from "react";
-import { ActivityIndicator, FlatList, StyleSheet, Text } from "react-native";
+import React, { useMemo, useState } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { ChevronLeft } from "lucide-react-native";
 
 import FestivalCard from "../../components/cards/FestivalCard";
+import PressableScale from "../../components/common/PressableScale";
+import MonthSelector from "../../components/festivals/MonthSelector";
+import StatusMessage, { apiErrorText } from "../../components/festivals/StatusMessage";
 import {
-  FESTIVAL_FALLBACK,
-  FESTIVAL_IMAGES,
-  MONTHS,
-} from "../../constants/festivalArt";
+  durationLabel,
+  festivalImage,
+  monthName,
+  regionLabel,
+} from "../../components/festivals/festivalFormat";
 import COLORS from "../../constants/colors";
+import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { getFestivals, type Festival } from "../../services/endpoints";
 import { useApiQuery } from "../../hooks/useApiQuery";
+
+const LIMIT = 50;
 
 function toCard(f: Festival) {
   return {
     id: f.id,
     name: f.name,
-    state: f.isNational ? "Pan India" : f.stateName ?? "India",
-    month: f.month ? MONTHS[f.month - 1] : "",
-    date: "",
+    state: regionLabel(f),
+    month: monthName(f.month) ?? "",
+    duration: durationLabel(f.durationDays) ?? undefined,
     description: f.description ?? "",
-    image: { uri: FESTIVAL_IMAGES[f.name] ?? FESTIVAL_FALLBACK },
+    image: { uri: festivalImage(f.name) },
   };
 }
 
+// Calendar order: by month (unknown months last), then by name.
+function byMonthThenName(a: Festival, b: Festival) {
+  return (a.month ?? 13) - (b.month ?? 13) || a.name.localeCompare(b.name);
+}
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.navigate("/explore");
+}
+
+/**
+ * Festival calendar (§5.8). The catalog stores the month a festival usually
+ * falls in, not exact dates, so the calendar is month-based and every card
+ * says "During {Month}" instead of a made-up day.
+ */
 export default function FestivalsScreen() {
-  const { data, loading } = useApiQuery(
-    (signal) => getFestivals({ limit: 50 }, signal),
-    []
+  // Default to the current month; null means every month.
+  const [month, setMonth] = useState<number | null>(() => new Date().getMonth() + 1);
+
+  const { data, loading, error, refetch } = useApiQuery(
+    (signal) => getFestivals({ month: month ?? undefined, limit: LIMIT }, signal),
+    [month]
   );
 
-  const items = (data?.items ?? []).map(toCard);
+  const items = useMemo(
+    () => [...(data?.items ?? [])].sort(byMonthThenName).map(toCard),
+    [data]
+  );
+
+  const selectedName = monthName(month);
+  const ready = !loading && !error;
+  const total = data?.total ?? 0;
+
+  const summary = !ready || !items.length
+    ? null
+    : total > items.length
+      ? `Showing ${items.length} of ${total} festivals`
+      : `${items.length} ${items.length === 1 ? "festival" : "festivals"}`;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <FlatList
-        data={items}
+        data={ready ? items : []}
         keyExtractor={(item) => String(item.id)}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => <FestivalCard item={item} />}
         ListHeaderComponent={
           <>
-            <Text style={styles.heading}>Festivals</Text>
-            <Text style={styles.subheading}>
-              Experience India's colourful traditions.
+            <PressableScale
+              haptic={false}
+              style={styles.back}
+              onPress={goBack}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={8}
+            >
+              <ChevronLeft color={COLORS.text} size={22} />
+              <Text style={styles.backText}>Back</Text>
+            </PressableScale>
+
+            <Text style={styles.heading} accessibilityRole="header">
+              Festivals
             </Text>
+            <Text style={styles.subheading}>
+              Exact dates shift from year to year, so each festival is listed under
+              the month it usually falls in.
+            </Text>
+
+            <MonthSelector value={month} onChange={setMonth} />
+
+            <View style={styles.sectionRow}>
+              <Text style={styles.section} accessibilityRole="header">
+                {selectedName ? `During ${selectedName}` : "All months"}
+              </Text>
+              {summary ? <Text style={styles.count}>{summary}</Text> : null}
+            </View>
           </>
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
+            <StatusMessage loading title="Loading festivals…" />
+          ) : error ? (
+            <StatusMessage
+              title="Couldn’t load festivals"
+              body={apiErrorText(error, "Something went wrong on our side.")}
+              actionLabel="Retry"
+              onAction={refetch}
+            />
           ) : (
-            <Text style={styles.empty}>No festivals found.</Text>
+            <StatusMessage
+              title={
+                selectedName
+                  ? `No festivals listed for ${selectedName} yet`
+                  : "No festivals listed yet"
+              }
+              body={selectedName ? "Try another month, or browse the whole year." : undefined}
+              actionLabel={month !== null ? "See all months" : undefined}
+              onAction={month !== null ? () => setMonth(null) : undefined}
+            />
           )
         }
         contentContainerStyle={styles.list}
@@ -70,24 +150,50 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 120,
   },
+  back: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    minHeight: TOUCH_TARGET,
+    paddingRight: SPACING.sm,
+    marginLeft: -6,
+  },
+  backText: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.sansSemiBold,
+    fontSize: FONT_SIZE.body,
+  },
   heading: {
     color: COLORS.white,
     fontFamily: FONT_FAMILY.display,
     fontSize: 34,
-    marginTop: 8,
+    marginTop: 4,
   },
   subheading: {
     marginTop: 8,
-    marginBottom: 22,
+    marginBottom: 18,
     color: COLORS.subtitle,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
+    lineHeight: 22,
   },
-  empty: {
-    textAlign: "center",
+  sectionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "baseline",
+    justifyContent: "space-between",
+    gap: SPACING.sm,
+    marginTop: 20,
+    marginBottom: 14,
+  },
+  section: {
+    color: COLORS.accent,
+    fontFamily: FONT_FAMILY.sansExtraBold,
+    fontSize: FONT_SIZE.subHeading,
+  },
+  count: {
     color: COLORS.subtitle,
-    marginTop: 40,
     fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.body,
+    fontSize: FONT_SIZE.caption,
   },
 });

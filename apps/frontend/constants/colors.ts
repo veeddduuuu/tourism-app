@@ -1,17 +1,31 @@
 /**
  * Color system.
  *
- * Base palette: saffron (#FF6B35) on near-black (#09090B) with layered
- * surface elevations. On top of the flat colors sit `gradients` — reusable
- * LinearGradient color stops so cards, heroes and badges share one
- * consistent sense of depth instead of flat fills.
+ * Brand tokens come from the Aaroh technical specification (§4.2):
+ * saffron #E8581A, India green #138808, navy #1A1F5E, gold #C8922A and
+ * cream #FAF7F2. The app keeps its dark, layered surfaces; cream is the text
+ * color on them and saffron/gold/green carry accents. On top of the flat
+ * colors sit `gradients` — reusable LinearGradient stops so cards, heroes and
+ * badges share one consistent sense of depth instead of flat fills.
  */
+const BRAND = {
+  saffron: "#E8581A",
+  green: "#138808",
+  navy: "#1A1F5E",
+  gold: "#C8922A",
+  cream: "#FAF7F2",
+} as const;
+
 const COLORS = {
-  primary: "#FF6B35",
+  ...BRAND,
 
-  secondary: "#FF8C42",
+  primary: BRAND.saffron,
+  /** Fill for buttons with white text: white on brand saffron is only ~3.6:1. */
+  primaryStrong: "#C2410C",
 
-  accent: "#FFB703",
+  secondary: "#F27C3A",
+
+  accent: BRAND.gold,
 
   // Layered dark surfaces — background < surface < card < elevated
   background: "#09090B",
@@ -22,7 +36,7 @@ const COLORS = {
   white: "#FFFFFF",
   black: "#000000",
 
-  text: "#F8FAFC",
+  text: BRAND.cream,
   subtitle: "#A1A1AA",
   border: "#3F3F46",
   borderSoft: "rgba(255,255,255,0.08)",
@@ -32,7 +46,6 @@ const COLORS = {
   error: "#EF4444",
 
   blue: "#2563EB",
-  green: "#16A34A",
   pink: "#EC4899",
   purple: "#8B5CF6",
   teal: "#14B8A6",
@@ -47,25 +60,25 @@ const COLORS = {
  */
 const GRADIENTS = {
   /** Primary saffron — CTAs, hero badges, active tab pill. */
-  saffron: ["#FF8C42", "#FF6B35", "#F43F5E"],
+  saffron: ["#F27C3A", BRAND.saffron, COLORS.primaryStrong],
   /** Warm ember — festival / celebration surfaces. */
-  ember: ["#FF6B35", "#D93954"],
+  ember: [BRAND.saffron, "#B4233C"],
   /** Heritage gold — history / timeline accents. */
-  heritage: ["#FFB703", "#FF6B35"],
-  /** Royal indigo — AI / story features. */
-  royal: ["#6366F1", "#8B5CF6"],
+  heritage: [BRAND.gold, BRAND.saffron],
+  /** Royal navy — AI / story features. */
+  royal: ["#2E3592", BRAND.navy],
   /** Forest — food / freshness accents. */
-  forest: ["#10B981", "#059669"],
+  forest: ["#1FA516", BRAND.green],
   /** Deep fade over imagery — transparent → readable scrim. */
   scrimTop: ["transparent", "rgba(9,9,11,0.55)", "rgba(9,9,11,0.95)"],
   scrimBottom: ["rgba(0,0,0,0)", "rgba(0,0,0,0.85)"],
   /** Subtle surface sheen for cards sitting on the dark bg. */
   surface: ["rgba(255,255,255,0.06)", "rgba(255,255,255,0.02)"],
   /** Dusk — story card / ambient panels. */
-  dusk: ["#1E3A5F", "#122A4D"],
+  dusk: ["#232A78", BRAND.navy],
 } as const;
 
 const COLORS_WITH_GRADIENTS = { ...COLORS, gradients: GRADIENTS };
 
-export { GRADIENTS };
+export { BRAND, GRADIENTS };
 export default COLORS_WITH_GRADIENTS;

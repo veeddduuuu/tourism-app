@@ -24,7 +24,7 @@ export default function RainPlanScreen() {
   const params = useLocalSearchParams<{ day?: string }>();
   const plan = useAppStore((s) => s.activePlan);
   const guide = useAppStore((s) => s.guide);
-  const accent = guide?.color ?? "#FF6B35";
+  const accent = guide?.color ?? "#E8581A";
   const [assumeBad, setAssumeBad] = useState(false);
 
   const idx = Math.max(0, Number(params.day ?? 0) || 0);

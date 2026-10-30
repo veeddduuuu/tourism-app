@@ -11,9 +11,18 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
-import { ExternalLink, MapPin, Navigation, Star } from "lucide-react-native";
+import {
+  BedDouble,
+  Clapperboard,
+  Compass,
+  ExternalLink,
+  MapPin,
+  Navigation,
+  Star,
+} from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
+import CheckInButton from "../../components/passport/CheckInButton";
 import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { getNearbyPlaces, getPlace } from "../../services/endpoints";
@@ -66,7 +75,12 @@ export default function DestinationDetails() {
       />
 
       <SafeAreaView style={styles.overlay} edges={["top"]}>
-        <PressableScale style={styles.back} onPress={() => router.back()}>
+        <PressableScale
+          style={styles.back}
+          onPress={() => router.back()}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+        >
           <Text style={styles.backText}>← Back</Text>
         </PressableScale>
       </SafeAreaView>
@@ -134,6 +148,50 @@ export default function DestinationDetails() {
           <Text style={styles.ctaText}>Open Place Hub →</Text>
         </PressableScale>
 
+        <CheckInButton placeId={place.id} placeName={place.name} />
+
+        <View style={styles.actions}>
+          {place.lat != null && place.lng != null ? (
+            <View style={styles.actionCell}>
+              <PressableScale
+                style={styles.action}
+                onPress={() => router.push({ pathname: "/place-view", params: { id: place.id } })}
+                accessibilityRole="button"
+                accessibilityLabel="Place view: distance and direction from your location"
+              >
+                <Compass color={COLORS.gold} size={20} />
+                <Text style={styles.actionText}>Place view</Text>
+              </PressableScale>
+            </View>
+          ) : null}
+          <View style={styles.actionCell}>
+            <PressableScale
+              style={styles.action}
+              onPress={() =>
+                router.push({ pathname: "/videos", params: { placeId: place.id, placeName: place.name } })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`Videos of ${place.name}`}
+            >
+              <Clapperboard color={COLORS.gold} size={20} />
+              <Text style={styles.actionText}>Videos</Text>
+            </PressableScale>
+          </View>
+          {place.cityName ? (
+            <View style={styles.actionCell}>
+              <PressableScale
+                style={styles.action}
+                onPress={() => router.push({ pathname: "/listings", params: { city: place.cityName ?? "" } })}
+                accessibilityRole="button"
+                accessibilityLabel={`Hotels and restaurants in ${place.cityName}`}
+              >
+                <BedDouble color={COLORS.gold} size={20} />
+                <Text style={styles.actionText}>Stay & eat</Text>
+              </PressableScale>
+            </View>
+          ) : null}
+        </View>
+
         {nearby && nearby.length ? (
           <View style={styles.nearby}>
             <Text style={styles.nearbyTitle}>Nearby in Aaroh</Text>
@@ -180,7 +238,7 @@ const styles = StyleSheet.create({
     height: 140,
   },
   overlay: { position: "absolute", top: 0, left: 0, right: 0 },
-  back: { margin: 16, alignSelf: "flex-start" },
+  back: { margin: 16, alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   backText: { color: COLORS.white, fontWeight: "700" },
   sheet: { flex: 1, marginTop: -24 },
   body: { padding: 20, paddingBottom: 48 },
@@ -207,12 +265,30 @@ const styles = StyleSheet.create({
   },
   cta: {
     marginTop: 24,
+    minHeight: 48,
+    justifyContent: "center",
     backgroundColor: COLORS.primary,
     paddingVertical: 14,
     borderRadius: 28,
     alignItems: "center",
   },
   ctaText: { color: COLORS.white, fontWeight: "800" },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
+  // PressableScale's outer Animated.View is the flex child, so the cell grows.
+  actionCell: { flexGrow: 1, flexBasis: "30%" },
+  action: {
+    minHeight: 48,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    borderRadius: 16,
+    backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.borderSoft,
+  },
+  actionText: { color: COLORS.text, fontFamily: FONT_FAMILY.sansSemiBold, fontSize: FONT_SIZE.caption },
   credit: { marginTop: 14, gap: 4 },
   creditLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start" },
   creditLinkText: { color: COLORS.accent, fontSize: FONT_SIZE.caption, fontWeight: "700" },

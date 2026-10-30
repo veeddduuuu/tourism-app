@@ -2,30 +2,30 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import {
-  PlayfairDisplay_700Bold,
-  PlayfairDisplay_800ExtraBold,
-  PlayfairDisplay_600SemiBold_Italic,
-} from "@expo-google-fonts/playfair-display";
+  NotoSerifDevanagari_700Bold,
+  NotoSerifDevanagari_800ExtraBold,
+} from "@expo-google-fonts/noto-serif-devanagari";
 import {
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-  PlusJakartaSans_800ExtraBold,
-} from "@expo-google-fonts/plus-jakarta-sans";
+  NotoSans_400Regular,
+  NotoSans_500Medium,
+  NotoSans_500Medium_Italic,
+  NotoSans_600SemiBold,
+  NotoSans_700Bold,
+  NotoSans_800ExtraBold,
+} from "@expo-google-fonts/noto-sans";
 
 import { AppAuthProvider } from "../providers/AuthProvider";
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
-    PlayfairDisplay_700Bold,
-    PlayfairDisplay_800ExtraBold,
-    PlayfairDisplay_600SemiBold_Italic,
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
-    PlusJakartaSans_800ExtraBold,
+    NotoSerifDevanagari_700Bold,
+    NotoSerifDevanagari_800ExtraBold,
+    NotoSans_400Regular,
+    NotoSans_500Medium,
+    NotoSans_500Medium_Italic,
+    NotoSans_600SemiBold,
+    NotoSans_700Bold,
+    NotoSans_800ExtraBold,
   });
 
   if (!fontsLoaded) return null;
@@ -33,11 +33,13 @@ export default function RootLayout() {
   return (
     <AppAuthProvider>
       <Stack
-        initialRouteName="welcome"
+        initialRouteName="index"
         screenOptions={{
           headerShown: false,
         }}
       >
+        <Stack.Screen name="index" />
+        <Stack.Screen name="welcome" />
         <Stack.Screen name="sso-callback" />
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="guide-selector" />
@@ -52,6 +54,12 @@ export default function RootLayout() {
         <Stack.Screen name="destination/[id]" />
         <Stack.Screen name="food/[id]" />
         <Stack.Screen name="history/[id]" />
+        <Stack.Screen name="festival/[id]" />
+        <Stack.Screen name="passport" />
+        <Stack.Screen name="reminders" />
+        <Stack.Screen name="videos" />
+        <Stack.Screen name="listings" />
+        <Stack.Screen name="place-view" />
         <Stack.Screen name="(tabs)" />
       </Stack>
 

@@ -221,8 +221,12 @@ export interface HistoryRow {
 
 export type HistoryEntry = HistoryRow;
 
+/** Timeline filter; "modern" covers the colonial and post-1947 eras. */
+export type HistoryPeriod = "all" | "ancient" | "medieval" | "modern";
+
 export interface HistoryQuery {
   era?: "ancient" | "medieval" | "british" | "modern";
+  period?: HistoryPeriod;
   placeId?: string;
   page?: number;
   limit?: number;
@@ -438,6 +442,8 @@ export interface Critique {
 /** Full multi-agent response from POST /ai/trip/plan */
 export interface TripPlan {
   trip_id: string;
+  /** ai_trips row id when the plan was saved (signed-in users only). */
+  saved_trip_id?: string | null;
   destination: string;
   start_date: string;
   end_date: string;
@@ -553,17 +559,18 @@ export interface SavedTrip {
   chatHistory?: TripChatMessage[] | null;
 }
 
+/** GET /auth/me — the Aaroh user mapped to the Clerk session. */
 export interface AuthUser {
   id: string;
-  firstName: string | null;
-  lastName: string | null;
-  imageUrl: string;
+  clerkUserId: string;
   email: string | null;
+  name: string | null;
 }
 
 export interface AuthSession {
   authenticated: boolean;
   userId: string | null;
+  clerkUserId: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -675,4 +682,211 @@ export interface TryOnResult {
   gender: string;
   city: string;
   imageUrl: string;
+}
+
+// ---------------------------------------------------------------------------
+// Errors — every non-2xx body is { error, code, detail?, requestId }
+// ---------------------------------------------------------------------------
+
+export interface ApiErrorBody {
+  error: string;
+  code: string;
+  detail?: unknown;
+  requestId?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Translator (/translation)
+// ---------------------------------------------------------------------------
+
+export interface TranslationLanguage {
+  code: string;
+  name: string;
+}
+
+export interface TranslationResult {
+  source: string;
+  target: string;
+  sourceText: string;
+  translatedText: string;
+}
+
+export interface SpeechTranslationResult {
+  transcript: { language: string; text: string };
+  translation: TranslationResult;
+}
+
+export interface SavedPhrase {
+  id: string;
+  sourceLang: string;
+  targetLang: string;
+  sourceText: string;
+  translatedText: string;
+  transliteration: string | null;
+  createdAt: string;
+}
+
+export interface NewSavedPhrase {
+  sourceLang: string;
+  targetLang: string;
+  sourceText: string;
+  translatedText: string;
+  transliteration?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Festival reminders (/reminders)
+// ---------------------------------------------------------------------------
+
+export type ReminderDeliveryState = "scheduled" | "cancelled" | "sent";
+
+export interface FestivalReminder {
+  id: string;
+  festivalId: string;
+  festivalName?: string;
+  festivalMonth?: number | null;
+  remindAt: string;
+  timezone: string;
+  deliveryState: ReminderDeliveryState;
+  note: string | null;
+  updatedAt?: string;
+}
+
+/** "not_configured" until a notification provider is chosen. */
+export type ReminderDelivery = "not_configured" | string;
+
+// ---------------------------------------------------------------------------
+// Cultural Passport (/passport)
+// ---------------------------------------------------------------------------
+
+export interface PassportBadge {
+  id: string;
+  title: string;
+  description: string;
+  current: number;
+  target: number;
+  earned: boolean;
+  awardedAt: string | null;
+}
+
+export interface PassportChallenge {
+  id: string;
+  title: string;
+  current: number;
+  target: number;
+  completed: boolean;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface PassportPolicy {
+  version: string;
+  /** true while Gate 3 (verification policy) is unresolved. */
+  provisional: boolean;
+  method: "gps";
+  radiusM: number;
+  maxAccuracyM: number;
+  repeatWindowH: number;
+}
+
+export interface Passport {
+  placesVisited: number;
+  verifiedVisits: number;
+  badges: PassportBadge[];
+  challenge: PassportChallenge;
+  policy: PassportPolicy;
+}
+
+export interface PassportVisit {
+  id: string;
+  placeId: string;
+  placeName?: string;
+  status: "verified" | "rejected";
+  rejectReason: "too_far" | "low_accuracy" | null;
+  distanceM: number | null;
+  visitedAt: string;
+}
+
+export interface CheckInResult {
+  visit: PassportVisit;
+  duplicate: boolean;
+  newlyAwarded: string[];
+  passport: Passport;
+}
+
+// ---------------------------------------------------------------------------
+// Curated place videos (/videos)
+// ---------------------------------------------------------------------------
+
+export interface PlaceVideo {
+  id: string;
+  title: string;
+  description: string | null;
+  mediaUrl: string;
+  thumbnailUrl: string | null;
+  captionsUrl: string | null;
+  durationS: number | null;
+  language: string | null;
+  credit: string | null;
+  license: string | null;
+  placeId: string | null;
+  placeName: string | null;
+  stateId: string | null;
+  stateName: string | null;
+}
+
+export interface VideosQuery {
+  placeId?: string;
+  stateId?: string;
+  state?: string;
+  page?: number;
+  limit?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Hotels & restaurants (/listings) — provider pending (Gate 4)
+// ---------------------------------------------------------------------------
+
+export type ListingKind = "hotels" | "restaurants";
+
+export interface Listing {
+  id: string;
+  provider: string;
+  externalId: string;
+  kind: "hotel" | "restaurant";
+  name: string;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  distanceKm: number | null;
+  rating: number | null;
+  ratingCount: number | null;
+  priceLevel: number | null;
+  priceText: string | null;
+  openNow: boolean | null;
+  imageUrl: string | null;
+  imageCredit: string | null;
+  bookingUrl: string | null;
+}
+
+export interface ListingsResponse {
+  data: Listing[];
+  provider: string;
+  attribution: string;
+  cached: boolean;
+  fetchedAt: string;
+  ageS: number;
+  stale: boolean;
+}
+
+export interface ListingsQuery {
+  city?: string;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  openNow?: boolean;
+  minRating?: number;
+  maxPriceLevel?: number;
+  page?: number;
+  limit?: number;
 }

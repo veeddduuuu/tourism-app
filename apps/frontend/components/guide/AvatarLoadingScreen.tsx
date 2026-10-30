@@ -16,7 +16,7 @@ export interface AvatarLoadingScreenProps {
   destination?: string;
   /** Rotating status lines to indicate progress */
   statusLines?: readonly string[] | string[];
-  /** Theme accent color (defaults to Aarohi's #FF6B35) */
+  /** Theme accent color (defaults to Aarohi's #E8581A) */
   accent?: string;
   /** Mascot expression (defaults to "thinking") */
   expression?: AvatarExpression;
@@ -28,7 +28,7 @@ export interface AvatarLoadingScreenProps {
   testID?: string;
 }
 
-const DEFAULT_ACCENT = "#FF6B35";
+const DEFAULT_ACCENT = "#E8581A";
 const ROTATION_INTERVAL_MS = 2500;
 
 function AvatarLoadingScreenComponent({

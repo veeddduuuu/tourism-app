@@ -58,7 +58,7 @@ export default function StateShape({ name, d, bbox, size = 170 }: Props) {
         <Defs>
           <LinearGradient id="face" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor="#FFC79A" />
-            <Stop offset="1" stopColor="#FF6B35" />
+            <Stop offset="1" stopColor="#E8581A" />
           </LinearGradient>
         </Defs>
 
@@ -76,7 +76,7 @@ export default function StateShape({ name, d, bbox, size = 170 }: Props) {
         })}
 
         {/* Glow halo (translucent stroke layers) */}
-        <Path d={d} fill="none" stroke="#FF8C42" strokeWidth={depth * 1.8} opacity={0.18} strokeLinejoin="round" />
+        <Path d={d} fill="none" stroke="#F27C3A" strokeWidth={depth * 1.8} opacity={0.18} strokeLinejoin="round" />
         <Path d={d} fill="none" stroke="#FFB703" strokeWidth={depth} opacity={0.28} strokeLinejoin="round" />
 
         {/* Top face */}

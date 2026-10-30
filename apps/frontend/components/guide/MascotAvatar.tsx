@@ -22,7 +22,7 @@ export interface MascotAvatarProps {
   style?: StyleProp<ViewStyle>;
   /** Whether to show a colored accent ring around the avatar */
   showRing?: boolean;
-  /** Ring accent color (defaults to Aarohi's #FF6B35) */
+  /** Ring accent color (defaults to Aarohi's #E8581A) */
   ringColor?: string;
   /** Screen reader accessibility label */
   accessibilityLabel?: string;
@@ -30,7 +30,7 @@ export interface MascotAvatarProps {
   testID?: string;
 }
 
-const DEFAULT_RING_COLOR = "#FF6B35"; // Aarohi's signature saffron-coral
+const DEFAULT_RING_COLOR = "#E8581A"; // Aarohi's signature saffron-coral
 
 /** Static PNG replacement map when Reduce Motion OS preference is enabled */
 export const REDUCED_MOTION_MAP: Record<AvatarExpression, AvatarExpression> = {

@@ -28,6 +28,9 @@ export default function TimelineCard({ item }: Props) {
     <PressableScale
       style={styles.row}
       onPress={() => router.push(`/history/${item.id}` as any)}
+      accessibilityRole="button"
+      accessibilityLabel={[item.year, item.title].filter(Boolean).join(", ")}
+      accessibilityHint="Opens this event"
     >
       {/* Left rail */}
       <View style={styles.rail}>
@@ -41,17 +44,21 @@ export default function TimelineCard({ item }: Props) {
 
       {/* Content */}
       <View style={styles.card}>
-        <View style={styles.yearBadge}>
-          <Text style={styles.year}>{item.year}</Text>
-        </View>
+        {item.year ? (
+          <View style={styles.yearBadge}>
+            <Text style={styles.year}>{item.year}</Text>
+          </View>
+        ) : null}
 
-        <Text style={styles.title} numberOfLines={2}>
+        <Text style={[styles.title, !item.year && styles.titleFirst]} numberOfLines={2}>
           {item.title}
         </Text>
 
-        <Text style={styles.description} numberOfLines={3}>
-          {item.description}
-        </Text>
+        {item.description ? (
+          <Text style={styles.description} numberOfLines={3}>
+            {item.description}
+          </Text>
+        ) : null}
       </View>
     </PressableScale>
   );
@@ -126,6 +133,10 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.subHeading,
     marginTop: 12,
     lineHeight: 26,
+  },
+
+  titleFirst: {
+    marginTop: 0,
   },
 
   description: {

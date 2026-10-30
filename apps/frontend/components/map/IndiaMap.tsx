@@ -81,7 +81,7 @@ export default function IndiaMap({
             <Path
               key={s.id}
               d={s.d}
-              fill={isSel ? "#FF6B35" : "#15477E"}
+              fill={isSel ? "#E8581A" : "#15477E"}
               stroke={isSel ? "#FFE0C2" : "rgba(180,214,255,0.35)"}
               strokeWidth={(isSel ? 2.5 : 0.8) * scale}
               strokeLinejoin="round"

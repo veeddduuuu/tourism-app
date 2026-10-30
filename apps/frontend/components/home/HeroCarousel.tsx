@@ -311,8 +311,8 @@ const styles = StyleSheet.create({
 
   badge: {
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,107,53,0.18)",
-    borderColor: "rgba(255,107,53,0.5)",
+    backgroundColor: "rgba(232,88,26,0.18)",
+    borderColor: "rgba(232,88,26,0.5)",
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 5,

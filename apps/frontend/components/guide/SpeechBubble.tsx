@@ -15,7 +15,7 @@ export interface SpeechBubbleProps {
   message: string;
   /** Optional title or speaker label (e.g. "Aarohi · Travel Guide") */
   title?: string;
-  /** Accent border and title color (defaults to Aarohi's #FF6B35) */
+  /** Accent border and title color (defaults to Aarohi's #E8581A) */
   color?: string;
   /** Callback when "Next tip" or action button is tapped */
   onNext?: () => void;
@@ -33,7 +33,7 @@ export interface SpeechBubbleProps {
   testID?: string;
 }
 
-const DEFAULT_ACCENT = "#FF6B35"; // Aarohi's saffron-coral
+const DEFAULT_ACCENT = "#E8581A"; // Aarohi's saffron-coral
 
 function SpeechBubbleComponent({
   message,

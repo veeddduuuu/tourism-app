@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -70,6 +70,19 @@ function addDays(d: Date, days: number) {
   const next = new Date(d);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+/**
+ * Default trip window for a target month (e.g. from a festival): a week out if
+ * that month is under way with time left, otherwise the 1st of its next
+ * occurrence. Without a month: a week from today.
+ */
+function defaultTripStart(today: Date, month: number | null): Date {
+  const soon = addDays(today, 7);
+  if (!month) return soon;
+  if (soon.getMonth() + 1 === month) return soon;
+  const year = month > today.getMonth() + 1 ? today.getFullYear() : today.getFullYear() + 1;
+  return new Date(year, month - 1, 1);
 }
 
 function isValidISODate(value: string) {
@@ -139,12 +152,16 @@ function Field({ label, children, hint, flex }: FieldProps) {
 }
 
 export default function TripPreferences() {
+  // Optional target month (1–12), e.g. from "Plan a trip for this festival".
+  const params = useLocalSearchParams<{ month?: string }>();
+  const monthParam = Number(params.month);
+  const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
   const guide = useAppStore((s) => s.guide);
   const destinationState = useAppStore((s) => s.destinationState);
   const setTripPrefs = useAppStore((s) => s.setTripPrefs);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
 
-  const accent = guide?.color ?? "#FF6B35";
+  const accent = guide?.color ?? "#E8581A";
   const place = destinationState ?? "India";
   // Catalog cities first (busiest first) so the planner can ground the plan in
   // Aaroh's places; the static list is only an offline fallback.
@@ -162,10 +179,11 @@ export default function TripPreferences() {
   }, [catalogCities, citiesError, destinationState]);
 
   const today = useMemo(() => new Date(), []);
+  const defaultStart = useMemo(() => defaultTripStart(today, targetMonth), [today, targetMonth]);
   const [destination, setDestination] = useState(place);
   const [origin, setOrigin] = useState("Delhi");
-  const [startDate, setStartDate] = useState(toISODate(addDays(today, 7)));
-  const [endDate, setEndDate] = useState(toISODate(addDays(today, 10)));
+  const [startDate, setStartDate] = useState(toISODate(defaultStart));
+  const [endDate, setEndDate] = useState(toISODate(addDays(defaultStart, 3)));
   const [budget, setBudget] = useState("40000");
   const [travelers, setTravelers] = useState("2");
   const [pace, setPace] = useState<TripPrefs["pace"]>("moderate");

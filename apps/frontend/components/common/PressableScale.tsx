@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import Animated, {
+  useReducedMotion,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -40,6 +41,8 @@ export default function PressableScale({
 }: Props) {
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  // Honor the OS "reduce motion" setting: keep the opacity cue, skip the scale.
+  const reduceMotion = useReducedMotion();
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -58,7 +61,7 @@ export default function PressableScale({
           onPress?.(e);
         }}
         onPressIn={(e) => {
-          scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
+          if (!reduceMotion) scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
           opacity.value = withTiming(0.92, { duration: 90 });
           onPressIn?.(e);
         }}

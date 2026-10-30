@@ -28,7 +28,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow India Tourism to access your location."
+          "locationWhenInUsePermission": "Aaroh uses your location to show places near you, point the way in place view and verify Cultural Passport check-ins. It is only used while you use those features."
         }
       ],
       [
@@ -50,7 +50,13 @@
           "appleSignIn": false
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-av",
+        {
+          "microphonePermission": "Aaroh uses the microphone only when you tap the mic in the translator, to turn your speech into text."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

@@ -21,7 +21,7 @@ export interface AvatarGuideOverlayProps {
   position?: "bottom-right" | "bottom-left" | "top-right";
   /** Mascot diameter in pixels (defaults to 60) */
   size?: number;
-  /** Accent ring & bubble highlight color (defaults to Aarohi's #FF6B35) */
+  /** Accent ring & bubble highlight color (defaults to Aarohi's #E8581A) */
   accent?: string;
   /** Optional tap callback on the mascot */
   onPress?: () => void;
@@ -33,7 +33,7 @@ export interface AvatarGuideOverlayProps {
   testID?: string;
 }
 
-const DEFAULT_ACCENT = "#FF6B35"; // Aarohi's saffron-coral
+const DEFAULT_ACCENT = "#E8581A"; // Aarohi's saffron-coral
 
 function AvatarGuideOverlayComponent({
   expression = "idle",
