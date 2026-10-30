@@ -13,6 +13,7 @@ Status words: **Done** (built and checked), **Prototype** (works, but the spec s
 | API smoke test against Postgres (PGlite) with migration `0004` applied to a copy of the 567-place catalog and a stand-in Clerk signing key | 45/45 checks: Clerk token accepted and mapped, old HS256 tokens rejected, owner-only trips/phrases/reminders/passport (other users get 404, anonymous 401), passport accept/reject/duplicate/award, reminder upsert/past/time-zone validation, history periods, listings 503, error envelope with request id | throwaway script, not committed |
 | Frontend typecheck | clean (also fixed a pre-existing error in `components/ui/collapsible.tsx`) | `npx tsc --noEmit -p apps/frontend` |
 | Recipe scaling tests | 12 pass | `npm test -w frontend` |
+| Web bundle (Metro) | not completed: the run was stopped for low memory on the build machine | `npx expo export --platform web` |
 
 Nothing here has been run against a real Clerk instance, the live Neon database, Bhashini, or a physical Android/iOS device. Those runs are listed under [Still to verify](#still-to-verify).
 
