@@ -5,7 +5,6 @@ import { ItineraryAgent } from './agents/itinerary';
 import { SafetyAgent } from './agents/safety';
 import { TravelAgent } from './agents/travel';
 import { WeatherAgent } from './agents/weather';
-import { enforceHardCap, reconcileBudget } from './budgetMath';
 import { groundingStats } from './grounding';
 import { getTripPlannerLlm } from './llm';
 import { TripMemory } from './memory';
@@ -14,6 +13,8 @@ import { resolveCatalogScope, retrieveCatalogPlaces } from '../services/catalog'
 import { envNumber } from '../utils/envNumber';
 
 const CATALOG_PLACE_LIMIT = envNumber('TRIP_PLANNER_CATALOG_LIMIT', 24, { min: 1, max: 80 });
+
+export class TripBudgetUnmetError extends Error {}
 
 export function groundingEnabled(): boolean {
   return !/^(0|false|off)$/i.test(process.env.TRIP_PLANNER_GROUNDING ?? '');
@@ -49,11 +50,11 @@ export async function loadCatalog(memory: TripMemory): Promise<void> {
 /**
  * Pipeline:
  *  0) catalog retrieval (places for the destination) alongside step 1
- *  1) weather + travel + safety in parallel
- *  2) hotels → itinerary → budget
+ *  1) weather + travel + safety + hotels in parallel
+ *  2) itinerary → deterministic budget review
  *  3) if over budget → full revise pass
  *  4) if still over → itinerary-only cut pass
- *  5) deterministic hard-cap enforce
+ *  5) reject drafts still above the hard cap
  *  6) critic
  *  7) assemble response
  */
@@ -85,10 +86,10 @@ export class Orchestrator {
       this.weather.run(memory),
       this.travel.run(memory),
       this.safety.run(memory),
+      this.hotels.run(memory),
       loadCatalog(memory),
     ]);
 
-    await this.hotels.run(memory);
     await this.itinerary.run(memory);
     await this.budget.run(memory);
 
@@ -100,8 +101,7 @@ export class Orchestrator {
         pass: 'full',
       };
       memory.note('orchestrator', `over budget by ${over}; running full revise pass`);
-      await this.travel.run(memory);
-      await this.hotels.run(memory);
+      await Promise.all([this.travel.run(memory), this.hotels.run(memory)]);
       await this.itinerary.run(memory);
       await this.budget.run(memory);
     }
@@ -118,14 +118,10 @@ export class Orchestrator {
       await this.budget.run(memory);
     }
 
-    const cutNotes = enforceHardCap(memory);
-    if (cutNotes.length) {
-      memory.note('orchestrator', 'hard-cap enforce: ' + cutNotes.join('; '));
-    }
-    const prior = memory.budget?.suggestions ?? [];
-    memory.budget = reconcileBudget(memory, [...prior, ...cutNotes]);
-    if (!memory.budget.within_budget) {
-      throw new Error('hard-cap enforce must leave plan under budget');
+    if (!memory.budget?.within_budget) {
+      throw new TripBudgetUnmetError(
+        'The planner could not find a trip within your budget. Try a higher budget, shorter stay, or different travel preferences.'
+      );
     }
 
     await this.critic.run(memory);
@@ -165,7 +161,7 @@ export class Orchestrator {
       memory.weather.summary,
       memory.safety.summary,
       memory.itinerary.summary,
-      `Safety: ${memory.safety.risk_level} (safe_to_visit=${memory.safety.safe_to_visit}).`,
+      `AI safety context: ${memory.safety.risk_level}; consult official advisories.`,
       `Budget ok: ${memory.budget.within_budget}.`,
       `Critic score: ${memory.critique.overall_score}/10.`,
     ];
@@ -194,6 +190,9 @@ export class Orchestrator {
 }
 
 export async function planTrip(request: TripPlanRequest): Promise<TripPlanResponse> {
+  if (request.budget.currency.toUpperCase() === 'INR' && request.budget.amount < 5_000) {
+    throw new TripBudgetUnmetError('Enter a trip budget of at least ₹5,000.');
+  }
   const orchestrator = new Orchestrator();
   return orchestrator.plan(request);
 }

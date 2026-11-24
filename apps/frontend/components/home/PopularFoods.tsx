@@ -2,6 +2,7 @@ import React from "react";
 import { FlatList } from "react-native";
 
 import FoodCircleCard from "../cards/FoodCircleCard";
+import { QueryFeedback } from "../common/JourneyScreen";
 import SectionHeader from "../common/SectionHeader";
 
 import { getFoods, type Food } from "../../services/endpoints";
@@ -28,7 +29,7 @@ function toCircle(f: Food) {
 export default function PopularFoods() {
   const router = useRouter();
 
-  const { data } = useApiQuery((signal) => getFoods({ limit: 12 }, signal), []);
+  const { data, loading, error, refetch } = useApiQuery((signal) => getFoods({ limit: 12 }, signal), []);
   const items = (data?.items ?? []).map(toCircle);
 
   return (
@@ -39,6 +40,7 @@ export default function PopularFoods() {
         onPress={() => router.push("/(tabs)/food" as any)}
       />
 
+      <QueryFeedback loading={loading} error={error} retry={refetch} empty={!items.length ? "Food coverage is expanding soon." : undefined} />
       <FlatList
         horizontal
         data={items}

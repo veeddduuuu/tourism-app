@@ -339,8 +339,8 @@ export default function CheckInButton({ placeId, placeName }: Props) {
             precise the fix was are kept with your visit — not your coordinates.
           </Text>
           <Text style={styles.small}>
-            This shows you're near the place by GPS. It doesn't identify what
-            you're looking at.
+            This shows you&apos;re near the place by GPS. It doesn&apos;t identify what
+            you&apos;re looking at.
           </Text>
           <View style={styles.row}>
             <PrimaryButton

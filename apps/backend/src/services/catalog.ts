@@ -127,6 +127,8 @@ export async function retrieveCatalogPlaces(
   const cityIds = scope.cities.map((c) => c.id);
   if (!cityIds.length || limit <= 0) return [];
 
+  // Read optional ranking metadata through row JSON so a pending importance
+  // migration cannot silently disable all catalog grounding on older databases.
   const ranked = db
     .select({
       id: places.id,
@@ -141,7 +143,7 @@ export async function retrieveCatalogPlaces(
       rank: sql<number>`row_number() over (
         partition by ${places.cityId}
         order by (${places.historyBrief} is null), (${places.lat} is null),
-          ${places.importance} desc nulls last, ${places.rating} desc nulls last, ${places.name}
+          nullif(to_jsonb(${places})->>'importance', '')::integer desc nulls last, ${places.rating} desc nulls last, ${places.name}
       )`.as('city_rank'),
     })
     .from(places)

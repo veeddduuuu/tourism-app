@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import {
   Image,
   ScrollView,
@@ -24,6 +24,16 @@ function displayName(first: string | null, last: string | null, email: string | 
 
 export default function ProfileScreen() {
   const { isLoaded, isSignedIn, user, signOut } = useAppAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+  const signOutBusy = useRef(false);
+  const finishSignOut = async () => {
+    if (signOutBusy.current) return;
+    signOutBusy.current = true; setSigningOut(true); setSignOutError('');
+    try { await signOut(); }
+    catch { setSignOutError('Could not finish signing out. Check your connection and try again.'); }
+    finally { signOutBusy.current = false; setSigningOut(false); }
+  };
 
   const name = displayName(
     user?.firstName ?? null,
@@ -56,7 +66,9 @@ export default function ProfileScreen() {
         </Text>
 
         <View style={styles.card}>
-          {isSignedIn ? (
+          <PressableScale onPress={() => router.push("/wishlist" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>♡ Saved on this device</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/showcase" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>✦ Feature Showcase & roadmap</Text></PressableScale>
+          {!isLoaded || signingOut ? <Text accessibilityLiveRegion="polite" style={styles.item}>{signingOut ? 'Finishing sign out…' : 'Restoring your account…'}</Text> : isSignedIn ? (
             <>
               <PressableScale
                 onPress={() => router.push("/trips" as any)}
@@ -89,7 +101,7 @@ export default function ProfileScreen() {
                 <Text style={styles.item}>🪷 Meet Aarohi (Guide)</Text>
               </PressableScale>
               <PressableScale
-                onPress={() => signOut()}
+                onPress={() => void finishSignOut()}
                 style={styles.itemPress}
               >
                 <Text style={[styles.item, styles.last, styles.signOut]}>
@@ -121,6 +133,7 @@ export default function ProfileScreen() {
           )}
         </View>
 
+        {signOutError ? <Text accessibilityRole="alert" style={[styles.meta,{color:'#FCA5A5'}]}>{signOutError}</Text> : null}
         {!isLoaded ? (
           <Text style={styles.meta}>Restoring session…</Text>
         ) : null}

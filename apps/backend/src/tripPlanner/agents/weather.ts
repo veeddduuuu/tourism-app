@@ -1,6 +1,7 @@
 import { BaseAgent } from './base';
+import { mergeWeatherEvidence } from '../evidence';
 import type { TripMemory } from '../memory';
-import type { WeatherDay, WeatherReport } from '../types';
+import type { WeatherReport } from '../types';
 import { weatherReportSchema } from '../types';
 import type { WeatherToolResult } from '../tools/weatherOpenMeteo';
 import { getWeatherContext } from '../tools/weatherOpenMeteo';
@@ -61,35 +62,7 @@ export class WeatherAgent extends BaseAgent<WeatherReport> {
   }
 
   private mergeToolData(result: WeatherReport): WeatherReport {
-    const tool = this.tool;
-    if (!tool || !tool.ok || !tool.place) {
-      if (!result.source) result.source = 'llm';
-      return result;
-    }
-    const place = tool.place;
-    const resolved = [place.name, place.admin1, place.country]
-      .filter(Boolean)
-      .join(', ');
-    result.resolved_place = result.resolved_place || resolved;
-    if (tool.mode === 'forecast' && tool.daily.length) {
-      result.source = 'open-meteo';
-      const modelNotes = new Map(result.daily.map((d) => [d.date, d.notes]));
-      result.daily = tool.daily.map(
-        (d): WeatherDay => ({
-          date: d.date,
-          condition: d.condition,
-          high_c: d.high_c,
-          low_c: d.low_c,
-          precipitation_chance: d.precipitation_chance,
-          notes: modelNotes.get(d.date) ?? '',
-        })
-      );
-    } else if (tool.mode === 'seasonal_fallback') {
-      result.source = result.source || 'seasonal';
-    } else {
-      result.source = result.source || 'open-meteo';
-    }
-    return result;
+    return mergeWeatherEvidence(result, this.tool);
   }
 
   writeToMemory(memory: TripMemory, result: WeatherReport): void {

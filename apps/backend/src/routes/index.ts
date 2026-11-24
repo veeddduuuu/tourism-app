@@ -15,12 +15,18 @@ import passportRouter from './passport';
 import remindersRouter from './reminders';
 import videosRouter from './videos';
 import listingsRouter from './listings';
+import catalogRouter from './catalog';
+import weatherRouter from './weather';
+import askBharatRouter from './askBharat';
 
 const router = Router();
 
 // Apply rate limiting to all routes
 router.use(apiLimiter);
 
+router.use('/catalog', catalogRouter);
+router.use('/weather', weatherRouter);
+router.use('/ask-bharat', askBharatRouter);
 router.use('/auth', authRouter);
 router.use('/places', placesRouter);
 router.use('/cities', citiesRouter);

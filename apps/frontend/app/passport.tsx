@@ -1,4 +1,5 @@
 import React from "react";
+import ManualPassport from "../components/passport/ManualPassport";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -73,17 +74,17 @@ export default function PassportScreen() {
     content = (
       <View style={styles.card}>
         <Stamp color={COLORS.gold} size={28} />
-        <Text style={styles.cardTitle}>Collect places you visit</Text>
+        <Text style={styles.cardTitle}>Account visits and badges</Text>
         <Text style={styles.copy}>
-          Check in at places on your travels to earn badges and complete weekly
-          challenges. Sign in so your visits can be verified and saved to your
-          account.
+          Account visits and badges use a separate signed-in service. Manual
+          visits above do not sync or earn verified badges. GPS entry remains
+          deferred while permission, distance and device checks are open.
         </Text>
         <PressableScale
           style={styles.primaryBtn}
           onPress={() => router.push("/(auth)/login")}
           accessibilityRole="button"
-          accessibilityLabel="Sign in to use your passport"
+          accessibilityLabel="Sign in for account badges"
         >
           <Text style={styles.primaryText}>Sign in</Text>
         </PressableScale>
@@ -142,9 +143,10 @@ export default function PassportScreen() {
           Cultural Passport
         </Text>
         <Text style={styles.subheading}>
-          Badges come only from verified visits.
+          Manual visits stay in your browser collection. Account badges come only from verified visits.
         </Text>
 
+        <ManualPassport />
         {content}
       </ScrollView>
     </SafeAreaView>

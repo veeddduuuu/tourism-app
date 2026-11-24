@@ -43,7 +43,7 @@ export default function IndiaMap({
   zoomToSelected = false,
 }: Props) {
   const { width } = useWindowDimensions();
-  const mapWidth = Math.min(width - 32, 440);
+  const mapWidth = Math.max(1, Math.min(width - 48, 440));
   const mapHeight = (mapWidth * INDIA_HEIGHT) / INDIA_WIDTH;
 
   // Draw the selected state last so its highlight/stroke sits on top of neighbours.

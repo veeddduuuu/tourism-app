@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import type { ZodType } from 'zod';
 import type { CatalogPlace } from './catalogMatch';
-import { editTrip, TripEditConflict, TripEditRejected, type TripEditorDeps } from './tripEditor';
+import { editTrip as proposeTrip, decideTripEdit, TripEditConflict, TripEditRejected, type TripEditorDeps } from './tripEditor';
 import { canAccessTrip, type AiTripRow } from './tripStore';
 import { groundItinerary } from '../tripPlanner/grounding';
 import type { TripPlannerLlm } from '../tripPlanner/llm';
@@ -181,6 +181,17 @@ const lighterDay2 = {
   ],
 };
 
+// Legacy edit validations also verify an explicit approval before mutation.
+async function editTrip(row: AiTripRow, message: string, dependencies: Partial<TripEditorDeps>) {
+  const result = await proposeTrip(row, message, dependencies);
+  if (result.status === 'proposed') {
+    const expected = { ...row.generatedItinerary as object, edit_proposal: {id:result.proposal_id,next:result.plan,changed:result.changed_days} };
+    await decideTripEdit({...row,generatedItinerary:expected}, 'apply', result.proposal_id, dependencies);
+    return {...result,status:'applied' as const};
+  }
+  return result;
+}
+
 test('valid patch: changes only the target day and persists it', async () => {
   const row = savedTrip();
   const store = memoryStore(row);
@@ -191,7 +202,7 @@ test('valid patch: changes only the target day and persists it', async () => {
   assert.deepEqual(result.changed_days, [1]);
   assert.equal(result.before[0].day.places.length, 4);
   assert.deepEqual(result.after[0].day.places, ['Albert Hall Museum']);
-  assert.equal(store.writes(), 1);
+  assert.equal(store.writes(), 2);
 
   // Persistence after reload: the stored row carries the edit and the chat turn.
   const reloaded = store.reload();
@@ -327,4 +338,43 @@ test('access control: only the owner may load an owned trip', () => {
   // Owner-only is the secure default: ownerless rows are not reachable by id.
   assert.equal(canAccessTrip({ userId: null }, null), false);
   assert.equal(canAccessTrip({ userId: null }, OWNER), false);
+});
+
+test('proposal → inspect → apply → undo → reload, with no early itinerary mutation', async () => {
+  const row = savedTrip(), store = memoryStore(row);
+  const before = structuredClone(row.generatedItinerary) as Plan;
+  const proposal = await proposeTrip(row, 'make day two cheaper', deps(store, fakeLlm(lighterDay2)));
+  assert.equal(proposal.status, 'proposed');
+  assert.deepEqual((store.reload().generatedItinerary as Plan).itinerary, before.itinerary);
+  assert.deepEqual(store.reload().packingList, row.packingList);
+  assert.equal(proposal.before[0].day.estimated_cost,5000);
+  assert.equal(proposal.after[0].day.estimated_cost,3000);
+  await assert.rejects(decideTripEdit(store.reload(),'apply','stale',deps(store,fakeLlm(lighterDay2))),TripEditConflict);
+  await decideTripEdit(store.reload(),'apply',proposal.proposal_id,deps(store,fakeLlm(lighterDay2)));
+  assert.deepEqual((store.reload().generatedItinerary as Plan).itinerary.days[1].places,['Albert Hall Museum']);
+  await decideTripEdit(store.reload(),'undo',undefined,deps(store,fakeLlm(lighterDay2)));
+  assert.deepEqual((store.reload().generatedItinerary as Plan).itinerary,before.itinerary);
+  assert.equal((store.reload().generatedItinerary as Plan).budget.total,before.budget.total);
+});
+test('rejecting a persisted proposal leaves itinerary unchanged', async () => {
+  const row=savedTrip(),store=memoryStore(row);
+  const proposal=await proposeTrip(row,'less walking',deps(store,fakeLlm(lighterDay2)));
+  await decideTripEdit(store.reload(),'reject',proposal.proposal_id,deps(store,fakeLlm(lighterDay2)));
+  assert.deepEqual(store.reload().generatedItinerary,row.generatedItinerary);
+});
+test('a model cannot remove a locked stop', async () => {
+  const row=savedTrip();
+  const plan=row.generatedItinerary as Plan;
+  plan.itinerary.days[1].stops[0].locked=true;
+  const store=memoryStore(row);
+  await assert.rejects(proposeTrip(row,'less walking',deps(store,fakeLlm(lighterDay2))),/locked stop/);
+  assert.equal(store.writes(),0);
+});
+
+test('Apply refuses a proposal with overlapping explicit visit times', async () => {
+  const row=savedTrip(),store=memoryStore(row);
+  const proposal=await proposeTrip(row,'move visits',deps(store,fakeLlm({status:'applied',reply:'Proposed schedule',days:[{day_index:0,morning:'09:00–11:00 Amber Fort',afternoon:'10:00–12:00 Hawa Mahal'}]})));
+  assert.equal(proposal.status,'proposed');
+  await assert.rejects(decideTripEdit(store.reload(),'apply',proposal.proposal_id,deps(store,fakeLlm(lighterDay2))),/contradictions/);
+  assert.deepEqual((store.reload().generatedItinerary as Plan).itinerary,(row.generatedItinerary as Plan).itinerary);
 });

@@ -14,6 +14,8 @@ export interface PackingItem {
   quantity: string;        // e.g. "2-3", "1 pair"
   category: PackingCategory;
   reason?: string;         // e.g. "Jaipur in March — warm days, cool evenings"
+  checked?: boolean;      // persisted on the owner-only saved trip
+  custom?: boolean;       // added by the traveller
   essential: boolean;      // passport, meds, chargers, etc.
   weatherLinked?: boolean; // true if derived from forecast
 }

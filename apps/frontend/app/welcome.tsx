@@ -9,7 +9,8 @@ import {
 import { router } from "expo-router";
 import { isClerkConfigured } from "../lib/clerk";
 import { PREF_KEYS, setPref } from "../lib/prefs";
-import { VideoView, useVideoPlayer } from "expo-video";
+import { useVideoPlayer } from "expo-video";
+import BackdropVideo from "../components/welcome/BackdropVideo";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { ChevronUp, ArrowRight } from "lucide-react-native";
@@ -48,10 +49,10 @@ const SERIF = Platform.select({
 // Cycling word in the tagline, and rotating location captions.
 const WORDS = ["streets", "forests", "temples", "backwaters", "mountains"];
 const PLACES = [
-  "Munnar tea hills, Kerala",
-  "Pink streets of Jaipur",
-  "Varanasi ghats at dawn",
-  "Palm-lined Goa coast",
+  "Your next chapter starts here",
+  "Travel through living traditions",
+  "Find a place that stays with you",
+  "Explore at your own pace",
 ];
 
 // Subtle, deterministic firefly field.
@@ -249,23 +250,13 @@ export default function WelcomeScreen() {
       <View style={styles.container}>
         {/* Clip A */}
         <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
-          <VideoView
-            style={StyleSheet.absoluteFill}
-            player={playerA}
-            contentFit="cover"
-            nativeControls={false}
-          />
+          <BackdropVideo source={require("../assets/videos/india.mp4")} player={playerA} />
         </Animated.View>
 
         {/* Clip B crossfaded on top */}
         <Animated.View style={[StyleSheet.absoluteFill, clipBStyle]}>
           <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
-            <VideoView
-              style={StyleSheet.absoluteFill}
-              player={playerB}
-              contentFit="cover"
-              nativeControls={false}
-            />
+            <BackdropVideo source={require("../assets/videos/indiaa.mp4")} player={playerB} />
           </Animated.View>
         </Animated.View>
 
@@ -332,7 +323,7 @@ export default function WelcomeScreen() {
             />
             <View style={styles.mascotBubble}>
               <Text style={styles.mascotName}>Aarohi · Travel Guide</Text>
-              <Text style={styles.mascotText}>“Namaste! I'll show you the soul of India.”</Text>
+              <Text style={styles.mascotText}>“Namaste! I&apos;ll show you the soul of India.”</Text>
             </View>
           </Animated.View>
 
@@ -390,7 +381,7 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#06101F" },
+  container: { flex: 1, backgroundColor: "#06101F", overflow: 'hidden' },
 
   skip: {
     alignSelf: "center",

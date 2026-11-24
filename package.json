@@ -8,7 +8,12 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "turbo run lint"
+    "lint": "turbo run lint",
+    "test": "npm test -w backend && npm test -w frontend",
+    "typecheck": "tsc --noEmit -p apps/backend/tsconfig.json && tsc --noEmit -p apps/frontend/tsconfig.json && tsc --noEmit -p packages/shared/tsconfig.json",
+    "demo:smoke": "node scripts/demo-smoke.mjs",
+    "demo:start": "node scripts/start-demo.mjs",
+    "test:browser": "node scripts/browser-acceptance.mjs"
   },
   "devDependencies": {
     "react": "19.1.0",

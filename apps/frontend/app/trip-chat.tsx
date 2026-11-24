@@ -18,6 +18,8 @@ import { FONT_FAMILY } from "../constants/typography";
 import {
   ApiError,
   editTripByChat,
+  decideTripEdit,
+  lockTripStop,
   getTripChat,
   saveTrip,
   toTripPlanRequest,
@@ -30,7 +32,11 @@ import type {
   TripPlan,
 } from "../services/contracts";
 
+import { proposeLocalEdit, localResult, readReview, writeReview, checkItinerary, type LocalRevision } from "../lib/tripReview";
+
 const SUGGESTIONS = [
+  "Make day two cheaper",
+  "Less walking",
   "Make day 2 lighter",
   "More temples, fewer markets",
   "Cut food costs",
@@ -76,6 +82,9 @@ export default function TripChatScreen() {
   const [tripId, setTripId] = useState<string | null>(null);
   const [messages, setMessages] = useState<TripChatMessage[]>([]);
   const [lastEdit, setLastEdit] = useState<TripEditResult | null>(null);
+  const [local, setLocal] = useState<LocalRevision | null>(null);
+  const [undo, setUndo] = useState<TripPlan | null>(null);
+  const [notice, setNotice] = useState('');
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const scrollRef = useRef<ScrollView>(null);
@@ -84,15 +93,22 @@ export default function TripChatScreen() {
   const planTripId = plan?.trip_id;
   useEffect(() => {
     if (!planTripId) return;
+    const savedReview = readReview(planTripId);
+    setLocal(savedReview.pending); setUndo(savedReview.undo);
+    if (savedReview.pending) setLastEdit(localResult(savedReview.pending));
     const controller = new AbortController();
     getTripChat(planTripId, controller.signal)
       .then((r) => {
         setTripId(r.trip_id);
         setMessages(r.messages);
+        if (!savedReview.pending && !savedReview.undo) {
+          if (r.plan) setActivePlan(r.plan);
+          if (r.proposal) setLastEdit(r.proposal);
+        }
       })
       .catch(() => undefined);
     return () => controller.abort();
-  }, [planTripId]);
+  }, [planTripId, setActivePlan]);
 
   const send = async (text: string) => {
     const message = text.trim();
@@ -111,11 +127,19 @@ export default function TripChatScreen() {
       }
       setTripId(result.trip_id);
       setMessages(result.messages);
-      if (result.status === "applied") {
-        setActivePlan(result.plan);
+      if (result.status === "proposed") {
+        setLocal(null);
         setLastEdit(result);
       }
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401 && !plan.saved_trip_id && !tripId) {
+        try {
+          const revision = proposeLocalEdit(plan, message);
+          writeReview(plan.trip_id, revision, undo);
+          setLocal(revision); setLastEdit(localResult(revision)); setNotice('Browser-local proposal. Estimates are spending targets.');
+        } catch (localError) { setNotice((localError as Error).message); }
+        return;
+      }
       const status = err instanceof ApiError ? err.status : 0;
       const reply =
         status === 401
@@ -134,10 +158,52 @@ export default function TripChatScreen() {
     }
   };
 
+  const toggleLock = async (index: number, name: string, locked: boolean) => {
+    if (!plan || sending) return;
+    setSending(true);
+    try {
+      let next: TripPlan;
+      try { next = (await lockTripStop(tripId ?? plan.saved_trip_id ?? plan.trip_id,index,name,locked)).plan; }
+      catch (err) {
+        if (!(err instanceof ApiError && (err.status === 401 || (err.status === 404 && !tripId)))) throw err;
+        next = structuredClone(plan);
+        const stop = next.itinerary.days[index].stops?.find(s => s.name === name);
+        if (!stop) throw new Error('Stop unavailable.');
+        stop.locked = locked;
+      }
+      writeReview(plan.trip_id,null,null); setActivePlan(next);setLocal(null);setLastEdit(null);setUndo(null);
+      setNotice(locked ? 'Stop locked. Its slot will be preserved.' : 'Stop unlocked.');
+    } catch (err) {setNotice((err as Error).message);}
+    finally {setSending(false);}
+  };
+
+  const decide = async (action: 'apply' | 'reject' | 'undo') => {
+    if (!plan || sending) return;
+    setSending(true);
+    try {
+      if (local || (action === 'undo' && undo)) {
+        if (action === 'apply' && local) {
+          if (checkItinerary(local.after.itinerary.days,local.after.budget.total,prefs?.budget).some(c => c.status === 'conflict')) throw new Error('Resolve the displayed contradictions before applying.');
+          if (JSON.stringify(plan) !== JSON.stringify(local.before)) throw new Error('The plan changed. Request a fresh proposal.');
+          writeReview(plan.trip_id, null, plan);
+          setUndo(plan); setActivePlan(local.after);
+        } else if (action === 'undo' && undo) { writeReview(plan.trip_id, null, null); setActivePlan(undo); setUndo(null); }
+      } else {
+        const response = await decideTripEdit(tripId ?? plan.saved_trip_id ?? plan.trip_id, action, lastEdit?.proposal_id);
+        setActivePlan(response.plan);
+        setUndo(null);
+      }
+      if (action === 'reject' && local) writeReview(plan.trip_id, null, undo);
+      setLocal(null); setLastEdit(null);
+      setNotice(action === 'apply' ? 'Applied. Saved for this browser; signed-in edits are also saved to your account.' : action === 'undo' ? 'Undone and saved.' : 'Proposal rejected. Itinerary unchanged.');
+    } catch (err) { setNotice((err as Error).message); }
+    finally { setSending(false); }
+  };
+
   if (!plan) {
     return (
       <LinearGradient colors={["#04122A", "#0A2E5C"]} style={[styles.fill, styles.center]}>
-        <Text style={styles.muted}>Open an itinerary first, then edit it here.</Text>
+        <Text style={styles.muted}>Open an itinerary first, then edit it here.</Text><Pressable accessibilityRole="button" onPress={() => router.replace("/trips")} style={{ padding: 16 }}><Text style={styles.back}>Open saved trips</Text></Pressable>
       </LinearGradient>
     );
   }
@@ -148,7 +214,7 @@ export default function TripChatScreen() {
     <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace("/trips" as never)}>
             <Text style={styles.back}>← Back to itinerary</Text>
           </Pressable>
           <Text style={styles.kicker}>EDIT WITH CHAT</Text>
@@ -166,10 +232,16 @@ export default function TripChatScreen() {
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
           <ScrollView ref={scrollRef} contentContainerStyle={styles.chat}>
+            <Text style={styles.muted}>Keep stops fixed during edits and weather changes:</Text>
+            {plan.itinerary.days.map((day,index) => <View key={index} style={styles.suggestions}>
+              {(day.stops ?? []).map(stop => <Pressable key={stop.name} disabled={sending} onPress={() => toggleLock(index,stop.name,!stop.locked)} style={styles.suggestion}>
+                <Text style={styles.suggestionText}>{stop.locked ? 'Unlock' : 'Lock'} day {index+1} · {stop.name}</Text>
+              </Pressable>)}
+            </View>)}
             {!messages.length ? (
               <>
                 <Text style={styles.muted}>
-                  Tell Aarohi what to change. Only the days you mention are updated; dates
+                  Tell Aarohi what to change. Review a proposal before applying it. Dates
                   and your budget cap stay the same.
                 </Text>
                 <View style={styles.suggestions}>
@@ -199,9 +271,13 @@ export default function TripChatScreen() {
 
             {sending ? <ActivityIndicator color="white" style={{ marginTop: 12 }} /> : null}
 
+            {notice ? <Text style={styles.muted}>{notice}</Text> : null}
+            {undo || plan.edit_undo ? <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('undo')}><Text style={styles.back}>Undo last applied edit</Text></Pressable> : null}
             {lastEdit && lastEdit.after.length ? (
               <View style={styles.diff}>
-                <Text style={styles.diffTitle}>What changed</Text>
+                <Text style={styles.diffTitle}>Proposed changes · not applied</Text>
+                <Text style={styles.muted}>{lastEdit.reply}</Text>
+                <Text style={styles.muted}>Trip estimate: {money(plan.budget.total, currency)} → {money(lastEdit.plan.budget.total, currency)}</Text>
                 {lastEdit.after.map((a) => {
                   const before = lastEdit.before.find((b) => b.index === a.index)?.day;
                   return (
@@ -214,6 +290,9 @@ export default function TripChatScreen() {
                     />
                   );
                 })}
+                {checkItinerary(lastEdit.plan.itinerary.days, lastEdit.plan.budget.total, prefs?.budget).map((check,i) => <Text key={i} style={styles.muted}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
+                <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('apply')}><Text style={styles.back}>Apply proposal</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('reject')}><Text style={styles.back}>Reject proposal</Text></Pressable>
               </View>
             ) : null}
           </ScrollView>
@@ -223,6 +302,7 @@ export default function TripChatScreen() {
               style={styles.input}
               value={input}
               onChangeText={setInput}
+              accessibilityLabel="Trip edit request"
               placeholder="e.g. make day 2 more relaxed"
               placeholderTextColor="#7FA6D6"
               editable={!sending}
@@ -230,6 +310,7 @@ export default function TripChatScreen() {
               returnKeyType="send"
             />
             <Pressable
+              accessibilityRole="button"
               style={[styles.sendBtn, { backgroundColor: accent, opacity: sending ? 0.5 : 1 }]}
               onPress={() => send(input)}
               disabled={sending}

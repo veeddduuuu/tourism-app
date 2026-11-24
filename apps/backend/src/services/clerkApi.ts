@@ -8,7 +8,7 @@ export class ClerkApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
-    readonly errors: { code?: string; message?: string }[] = []
+    readonly errors: { code?: string; message?: string; long_message?: string; meta?: unknown }[] = []
   ) {
     super(message);
     this.name = 'ClerkApiError';

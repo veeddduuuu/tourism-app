@@ -9,7 +9,7 @@ import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import PressableScale from "../common/PressableScale";
 
-import { useAvatar } from "../../hooks/useAvatar";
+import { useWishlist, toggleWishlist } from "../../stores/wishlistStore";
 
 interface Props {
   item: any;
@@ -23,17 +23,13 @@ interface Props {
 
 export default function DestinationCard({ item, variant = "compact" }: Props) {
   const featured = variant === "featured";
-  const avatar = useAvatar();
-  const [saved, setSaved] = useState(false);
+  const wishlist = useWishlist();
+  const saved = wishlist.ids.includes(item.id);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleToggleFav = () => {
-    const next = !saved;
-    setSaved(next);
-    if (next) {
-      avatar.react("favourite", {
-        customMessage: `Saved ${item.title} to your wishlist! ❤️`,
-      });
-    }
+    setSaveError(null);
+    void toggleWishlist(item.id).catch(e => setSaveError(e.message));
   };
 
   return (
@@ -41,7 +37,7 @@ export default function DestinationCard({ item, variant = "compact" }: Props) {
       style={[styles.card, featured ? styles.cardFeatured : styles.cardCompact]}
       onPress={() => router.push(`/destination/${item.id}` as any)}
     >
-      <Image source={{ uri: item.image }} style={styles.image} />
+      {item.image ? <Image source={item.image} style={styles.image} /> : null}
 
       <LinearGradient
         colors={COLORS.gradients.scrimBottom}
@@ -51,7 +47,11 @@ export default function DestinationCard({ item, variant = "compact" }: Props) {
       <PressableScale
         haptic
         style={styles.heart}
-        onPress={handleToggleFav}
+        accessibilityRole="button"
+        accessibilityLabel={saved ? `Remove ${item.title} from device wishlist` : `Save ${item.title} on this device`}
+        accessibilityState={{ selected: saved, disabled: !wishlist.loaded || wishlist.busy }}
+        disabled={!wishlist.loaded || wishlist.busy}
+        onPress={(event) => { event.stopPropagation(); handleToggleFav(); }}
       >
         <Heart
           color={COLORS.primary}
@@ -61,11 +61,12 @@ export default function DestinationCard({ item, variant = "compact" }: Props) {
       </PressableScale>
 
       <View style={styles.overlay}>
+        {saveError ? <Text accessibilityLiveRegion="polite" style={{color:"#FFF",fontSize:12}}>{saveError}</Text> : null}
         <View style={styles.topRow}>
-          <View style={styles.ratingBadge}>
+          {item.rating != null ? <View style={styles.ratingBadge}>
             <Star color="#FFD43B" fill="#FFD43B" size={12} />
             <Text style={styles.ratingText}>{item.rating}</Text>
-          </View>
+          </View> : null}
         </View>
 
         <View>
@@ -76,6 +77,7 @@ export default function DestinationCard({ item, variant = "compact" }: Props) {
             {item.title}
           </Text>
 
+          {item.credit ? <Text style={{color:'#F4E7D5',fontSize:10,marginBottom:3}}>Photo: {item.credit}</Text> : null}
           <View style={styles.row}>
             <MapPin color={COLORS.primary} size={13} />
             <Text style={styles.state} numberOfLines={1}>

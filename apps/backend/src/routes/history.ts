@@ -19,8 +19,8 @@ const historyQuerySchema = z.object({
   era: z.enum(['ancient', 'medieval', 'british', 'modern']).optional(),
   period: z.enum(['ancient', 'medieval', 'modern', 'all']).optional(),
   placeId: z.string().uuid().optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 const selectedFields = {
@@ -86,7 +86,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // GET /history/:id — single history entry with joined place name
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const id = z.string().uuid().parse(req.params.id);
 
     const rows = await db
       .select(selectedFields)

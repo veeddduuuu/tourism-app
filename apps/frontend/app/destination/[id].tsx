@@ -22,7 +22,8 @@ import {
 } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
-import CheckInButton from "../../components/passport/CheckInButton";
+import SavePlaceButton from "../../components/common/SavePlaceButton";
+import { ManualCheckIn } from "../../components/passport/ManualPassport";
 import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { getNearbyPlaces, getPlace } from "../../services/endpoints";
@@ -77,7 +78,7 @@ export default function DestinationDetails() {
       <SafeAreaView style={styles.overlay} edges={["top"]}>
         <PressableScale
           style={styles.back}
-          onPress={() => router.back()}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)}
           accessibilityRole="button"
           accessibilityLabel="Back"
         >
@@ -100,6 +101,7 @@ export default function DestinationDetails() {
             </>
           ) : null}
         </View>
+        <SavePlaceButton id={place.id} />
         {place.historyBrief ? (
           <Text style={styles.copy}>{place.historyBrief}</Text>
         ) : null}
@@ -148,7 +150,7 @@ export default function DestinationDetails() {
           <Text style={styles.ctaText}>Open Place Hub →</Text>
         </PressableScale>
 
-        <CheckInButton placeId={place.id} placeName={place.name} />
+        <ManualCheckIn place={place} />
 
         <View style={styles.actions}>
           {place.lat != null && place.lng != null ? (

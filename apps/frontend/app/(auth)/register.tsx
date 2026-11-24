@@ -6,7 +6,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Link, Redirect, useLocalSearchParams } from "expo-router";
+import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
 import { useSignIn } from "@clerk/expo/legacy";
@@ -37,16 +37,42 @@ export default function RegisterScreen() {
     return (
       <AuthChrome
         title="Create account"
-        subtitle="Add EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY to enable Clerk."
+        subtitle="Clerk Authentication is not configured."
       >
         <Text style={styles.hint}>
-          Copy your publishable key from the Clerk dashboard, then restart Expo.
+          To enable user registration, add your <Text style={{ color: GOLD }}>EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY</Text> to <Text style={{ color: "#F6F1E7" }}>apps/frontend/.env</Text> and restart Expo.
         </Text>
+
+        <PressableScale
+          onPress={() => continueAfterAuth(next)}
+          style={{ marginTop: 24 }}
+        >
+          <LinearGradient
+            colors={["#F2C879", GOLD, "#C98F3C"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.primary}
+          >
+            <Text style={styles.primaryText}>Continue as Guest</Text>
+          </LinearGradient>
+        </PressableScale>
+
+        <PressableScale
+          onPress={() => router.replace("/(tabs)" as any)}
+          style={styles.ghostWrap}
+        >
+          <View style={styles.ghost}>
+            <Text style={styles.ghostText}>Explore without signing in</Text>
+          </View>
+        </PressableScale>
       </AuthChrome>
     );
   }
 
-  if (!auth.enabled || !auth.isLoaded) {
+  if (!auth.enabled) {
+    return <AuthChrome title="Create an account" subtitle="Account services could not load."><Text style={{color:'#D7D1C5',lineHeight:22}}>Check your connection and reopen the app to try again. You can still browse the public catalog.</Text><PressableScale onPress={()=>router.replace('/(tabs)' as never)} style={{marginTop:24,padding:16,borderRadius:14,backgroundColor:'#352115'}}><Text style={{color:'#F2C879',fontWeight:'700',textAlign:'center'}}>Explore without signing in</Text></PressableScale></AuthChrome>;
+  }
+  if (!auth.isLoaded) {
     return (
       <AuthChrome title="Create account" subtitle="Loading your session…">
         <ActivityIndicator color={GOLD} />
@@ -141,6 +167,7 @@ function RegisterForm({ next }: { next?: string }) {
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
+        accessibilityLabel="Email"
         placeholder="Email"
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={email}
@@ -151,7 +178,7 @@ function RegisterForm({ next }: { next?: string }) {
         autoCapitalize="none"
         autoComplete="password-new"
         secureTextEntry
-        placeholder="Password (8+ characters)"
+        placeholder="Password (15+ characters)"
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={password}
         onChangeText={setPassword}
@@ -177,6 +204,16 @@ function RegisterForm({ next }: { next?: string }) {
       <PressableScale onPress={onGoogle} disabled={busy} style={styles.ghostWrap}>
         <View style={styles.ghost}>
           <Text style={styles.ghostText}>Continue with Google</Text>
+        </View>
+      </PressableScale>
+
+      <PressableScale
+        onPress={() => continueAfterAuth(next)}
+        disabled={busy}
+        style={styles.ghostWrap}
+      >
+        <View style={styles.ghost}>
+          <Text style={styles.ghostText}>Continue as Guest</Text>
         </View>
       </PressableScale>
 

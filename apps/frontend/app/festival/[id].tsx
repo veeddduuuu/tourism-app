@@ -21,7 +21,6 @@ import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { getFestival, type Festival } from "../../services/endpoints";
-import { useAppStore } from "../../stores/appStore";
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -81,31 +80,13 @@ export default function FestivalDetail() {
 }
 
 function FestivalBody({ festival }: { festival: Festival }) {
-  const setDestinationState = useAppStore((s) => s.setDestinationState);
 
   const month = monthName(festival.month);
   const duration = durationLabel(festival.durationDays);
   const region = regionLabel(festival);
-  const statewide = !festival.isNational && Boolean(festival.stateName);
 
-  // The planner takes its destination from the store's destinationState and
-  // pre-fills dates in the festival month from the `month` param.
-  const planTrip = () => {
-    const params = festival.month ? { month: String(festival.month) } : {};
-    if (statewide && festival.stateName) {
-      setDestinationState(festival.stateName);
-      router.push({ pathname: "/trip-preferences", params });
-    } else {
-      router.push({ pathname: "/state-selector", params });
-    }
-  };
-
-  const planHint = [
-    statewide ? null : "Choose a state to celebrate in first.",
-    month ? `Dates start in ${month}; check this year's festival dates before you book.` : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+  // Recurring catalog months are browse-only until year-specific dates are sourced.
+  const planHint = "Approximate recurring month only. Year-specific occurrence dates are not verified; festival trip matching is coming soon.";
 
   return (
     <>
@@ -169,13 +150,13 @@ function FestivalBody({ festival }: { festival: Festival }) {
 
       <PressableScale
         style={styles.cta}
-        onPress={planTrip}
+        onPress={()=>router.push("/(tabs)/festivals")}
         accessibilityRole="button"
-        accessibilityLabel={`Plan a trip for ${festival.name}`}
+        accessibilityLabel="Browse festival calendar"
         accessibilityHint={planHint || undefined}
       >
         <Sparkles color={COLORS.white} size={18} />
-        <Text style={styles.ctaText}>Plan a trip for this festival</Text>
+        <Text style={styles.ctaText}>Browse festival calendar</Text>
       </PressableScale>
       {planHint ? <Text style={styles.ctaHint}>{planHint}</Text> : null}
     </>

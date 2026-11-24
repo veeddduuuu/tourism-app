@@ -1,5 +1,5 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { WifiOff } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
@@ -17,6 +17,8 @@ interface Props {
 
 /** Bundled English → Hindi phrases; selecting one never touches the network. */
 export default function QuickPhrasesSection({ phrases, activeId, onSelect }: Props) {
+  const [query, setQuery] = useState('');
+  const matches = phrases.filter(phrase => `${phrase.en} ${phrase.hi} ${phrase.translit}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return (
     <View style={styles.section}>
       <View style={styles.headingRow}>
@@ -26,12 +28,16 @@ export default function QuickPhrasesSection({ phrases, activeId, onSelect }: Pro
         </Text>
       </View>
       <Text style={styles.caption}>
-        Stored on your phone, so they work without internet. Tap one to show and
-        play it in Hindi.
+        Bundled English–Hindi phrases, with Latin reading aids. They work in an
+        already-open app without the API. Tap to show a phrase; audio needs an
+        available Hindi device voice. Independent language review remains pending.
       </Text>
+      <TextInput accessibilityLabel="Search offline phrases" value={query} onChangeText={setQuery} placeholder="Search English, Hindi or reading aid" placeholderTextColor={COLORS.subtitle} style={styles.search} />
+      <Text style={styles.caption} accessibilityLiveRegion="polite">{matches.length} of {phrases.length} bundled phrases</Text>
+      {!matches.length ? <Text style={styles.caption}>No phrases match. Try another word or clear the search.</Text> : null}
 
       <View style={styles.list}>
-        {phrases.map((phrase) => {
+        {matches.map((phrase) => {
           const active = phrase.id === activeId;
           return (
             <PressableScale
@@ -45,6 +51,7 @@ export default function QuickPhrasesSection({ phrases, activeId, onSelect }: Pro
             >
               <Text style={styles.en}>{phrase.en}</Text>
               <Text style={styles.hi}>{phrase.hi}</Text>
+              <Text style={styles.caption}>{phrase.translit}</Text>
             </PressableScale>
           );
         })}
@@ -54,6 +61,7 @@ export default function QuickPhrasesSection({ phrases, activeId, onSelect }: Pro
 }
 
 const styles = StyleSheet.create({
+  search: { color: COLORS.text, borderWidth: 1, borderColor: COLORS.borderSoft, borderRadius: 12, padding: 14, minHeight: 48, fontSize: 16, marginTop: 12 },
   section: {
     marginTop: SPACING.xl,
   },

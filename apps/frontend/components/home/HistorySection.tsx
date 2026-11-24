@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 
 import TimelineCard from "../cards/TimelineCard";
+import { QueryFeedback } from "../common/JourneyScreen";
 import SectionHeader from "../common/SectionHeader";
 
 import { getHistory, type HistoryEntry } from "../../services/endpoints";
@@ -29,7 +30,7 @@ function toCard(h: HistoryEntry) {
 export default function HistorySection() {
   const router = useRouter();
 
-  const { data } = useApiQuery(
+  const { data, loading, error, refetch } = useApiQuery(
     (signal) => getHistory({ limit: 4 }, signal),
     []
   );
@@ -44,6 +45,7 @@ export default function HistorySection() {
       />
 
       <View style={styles.timeline}>
+        <QueryFeedback loading={loading} error={error} retry={refetch} empty={!items.length ? "History coverage is expanding soon." : undefined} />
         {items.map((item, i) => (
           <TimelineCard key={item.id} item={{ ...item, isLast: i === items.length - 1 }} />
         ))}

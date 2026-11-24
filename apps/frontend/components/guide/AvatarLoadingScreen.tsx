@@ -1,15 +1,15 @@
 import React, { memo, useEffect, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, useReducedMotion } from "react-native-reanimated";
 
 import {
   type AvatarExpression,
   PLANNER_STATUS_LINES,
 } from "../../constants/avatarExpressions";
-import MascotAvatar from "./MascotAvatar";
-import SpeechBubble from "./SpeechBubble";
+import { MascotAvatar } from "./MascotAvatar";
+import { SpeechBubble } from "./SpeechBubble";
 
 export interface AvatarLoadingScreenProps {
   /** Target trip destination name (e.g. "Rajasthan", "Kerala") */
@@ -26,6 +26,9 @@ export interface AvatarLoadingScreenProps {
   speakerName?: string;
   /** Test identifier */
   testID?: string;
+  elapsedSeconds?: number;
+  onExample?: () => void;
+  onCancel?: () => void;
 }
 
 const DEFAULT_ACCENT = "#E8581A";
@@ -39,18 +42,22 @@ function AvatarLoadingScreenComponent({
   message,
   speakerName = "Aarohi · Travel Guide",
   testID = "avatar-loading-screen",
+  elapsedSeconds,
+  onExample,
+  onCancel,
 }: AvatarLoadingScreenProps) {
   const [statusIndex, setStatusIndex] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    if (!statusLines || statusLines.length <= 1) return;
+    if (reduceMotion || !statusLines || statusLines.length <= 1) return;
 
     const timer = setInterval(() => {
       setStatusIndex((prev) => (prev + 1) % statusLines.length);
     }, ROTATION_INTERVAL_MS);
 
     return () => clearInterval(timer);
-  }, [statusLines]);
+  }, [statusLines, reduceMotion]);
 
   const defaultSpeech = destination
     ? `Crafting your perfect trip to ${destination}…`
@@ -98,13 +105,17 @@ function AvatarLoadingScreenComponent({
 
             <Animated.View
               key={statusIndex}
-              entering={FadeIn.duration(300)}
-              exiting={FadeOut.duration(200)}
+              entering={reduceMotion ? undefined : FadeIn.duration(300)}
+              exiting={reduceMotion ? undefined : FadeOut.duration(200)}
               style={styles.statusLineContainer}
             >
               <Text style={styles.statusLineText}>{currentStatusLine}</Text>
             </Animated.View>
+            {elapsedSeconds !== undefined && <Text style={styles.elapsed}>Elapsed {Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, "0")} · Request still running</Text>}
+            <Text style={styles.note}>These are planning topics, not live server stages.</Text>
           </View>
+          {onExample && <Pressable accessibilityRole="button" onPress={onExample} style={styles.example}><Text style={styles.exampleTitle}>Explore a finished Jaipur example →</Text><Text style={styles.exampleNote}>Previously generated · opens instantly · dated estimates</Text></Pressable>}
+          {onCancel && <Pressable accessibilityRole="button" accessibilityLabel="Stop waiting and edit preferences" onPress={onCancel} style={styles.example}><Text style={styles.exampleTitle}>Stop waiting and edit preferences</Text><Text style={styles.exampleNote}>Inputs are kept. Server processing may continue.</Text></Pressable>}
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -181,6 +192,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 18,
   },
+  elapsed: { color: "#FFFFFF", fontSize: 13, fontWeight: "700", marginTop: 12, textAlign: "center" },
+  note: { color: "#9CB2CA", fontSize: 11, marginTop: 5, textAlign: "center" },
+  example: { backgroundColor: "#F6E8D6", borderRadius: 14, marginTop: 18, padding: 15, width: "100%" },
+  exampleTitle: { color: "#173653", fontSize: 15, fontWeight: "800", textAlign: "center" },
+  exampleNote: { color: "#546B7C", fontSize: 11, marginTop: 4, textAlign: "center" },
 });
 
 export const AvatarLoadingScreen = memo(AvatarLoadingScreenComponent);

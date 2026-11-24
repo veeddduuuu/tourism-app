@@ -19,15 +19,18 @@ import COLORS from "../../constants/colors";
 import { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { getFoods, type Food, type FoodsQuery } from "../../services/endpoints";
+import { getCatalogStates } from "../../services/endpoints/catalog";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { useAppStore } from "../../stores/appStore";
 
-type Diet = "all" | "veg" | "non-veg";
+type Diet = "all" | "veg" | "non-veg" | "vegan" | "sweet";
 
 const DIETS: { key: Diet; label: string; a11y: string }[] = [
   { key: "all", label: "All", a11y: "All dishes" },
   { key: "veg", label: "Veg", a11y: "Vegetarian dishes" },
   { key: "non-veg", label: "Non-veg", a11y: "Non-vegetarian dishes" },
+  { key: "vegan", label: "Vegan", a11y: "Vegan dishes" },
+  { key: "sweet", label: "Sweets", a11y: "Sweet dishes" },
 ];
 
 const PAGE_SIZE = 20;
@@ -94,15 +97,15 @@ export default function FoodScreen() {
     });
   }, [data]);
 
-  // State chips come from the catalogue itself — never a hard-coded list.
+  // Fetch the complete regional directory, not regions in the first 50 foods.
   const { data: stateSource } = useApiQuery(
-    (signal) => getFoods({ limit: 50 }, signal),
+    (signal) => getCatalogStates(signal),
     []
   );
 
   const stateOptions = useMemo(() => {
     const names = new Set<string>();
-    for (const f of stateSource?.items ?? []) if (f.stateName) names.add(f.stateName);
+    for (const state of stateSource ?? []) names.add(state.name);
     for (const f of list.items) if (f.stateName) names.add(f.stateName);
     if (stateName) names.add(stateName);
     return [...names].sort((a, b) => a.localeCompare(b));
@@ -165,6 +168,7 @@ export default function FoodScreen() {
             <Text style={styles.subheading}>
               Taste the authentic flavours of {place}.
             </Text>
+            <Text style={styles.count}>Filters use catalog categories. Recipes and ingredient substitutions vary; recipe availability is shown on each dish.</Text>
 
             <View style={styles.search}>
               <Search color={COLORS.subtitle} size={18} />

@@ -405,16 +405,16 @@ export default function ListingsScreen() {
         </Text>
         <View style={styles.filters}>
           {kind === "restaurants" ? (
-            <ToggleChip label="Open now" value={openNow} onChange={setOpenNow} />
+            <ToggleChip label="Listed 24/7" value={openNow} onChange={setOpenNow} />
           ) : null}
           <ChipGroup
-            label="Minimum rating"
+            label="Minimum provider rating (unknowns excluded)"
             options={RATING_OPTIONS}
             value={minRating}
             onChange={setMinRating}
           />
           <ChipGroup
-            label="Maximum price"
+            label="Maximum known price (unknowns excluded)"
             options={PRICE_OPTIONS}
             value={maxPrice}
             onChange={setMaxPrice}

@@ -37,6 +37,7 @@ import {
   VOICE_INPUT_SUPPORTED,
   VOICE_SAMPLE_RATE,
 } from "../../components/translate/useVoiceInput";
+import { apiGet } from "../../services/http";
 import COLORS from "../../constants/colors";
 import {
   QUICK_PHRASES,
@@ -84,6 +85,11 @@ function goToSignIn() {
  * online translation goes through our backend to Bhashini.
  */
 export default function TranslateScreen() {
+  const { userId, isLoaded } = useAppAuth();
+  if (!isLoaded) return <SafeAreaView style={{flex:1,backgroundColor:COLORS.background,padding:24}}><Text accessibilityLiveRegion="polite" style={{color:COLORS.text}}>Checking your phrase account…</Text></SafeAreaView>;
+  return <TranslateContent key={userId ?? 'guest'} />;
+}
+function TranslateContent() {
   const { isLoaded: authLoaded, isSignedIn } = useAppAuth();
   const reducedMotion = useReducedMotion();
 
@@ -101,6 +107,9 @@ export default function TranslateScreen() {
 
   const [source, setSource] = useState<string>(DEFAULT_SOURCE);
   const [target, setTarget] = useState<string>(DEFAULT_TARGET);
+  const capability = useApiQuery(signal => apiGet<{ supported: boolean; status: string; detail: string }>(
+    '/translation/capabilities', { source, target }, { signal, timeoutMs: 16000 }
+  ), [source, target]);
   const [picker, setPicker] = useState<"source" | "target" | null>(null);
   const [input, setInput] = useState("");
   const [result, setResult] = useState<ResultState>({ kind: "idle" });
@@ -396,7 +405,7 @@ export default function TranslateScreen() {
     voice.state.kind === "starting" ||
     voice.state.kind === "requesting" ||
     voice.state.kind === "processing";
-  const canTranslate = trimmed.length > 0 && !samePair && !translating && !voiceBusy;
+  const canTranslate = trimmed.length > 0 && !samePair && !translating && !voiceBusy && capability.data?.supported === true;
 
   const onTranslate = () => {
     if (!canTranslate) return;
@@ -424,6 +433,16 @@ export default function TranslateScreen() {
           translations by Bhashini.
         </Text>
 
+        <View style={{ padding: 16, borderRadius: 16, backgroundColor: COLORS.surface, gap: 8, marginVertical: 12 }} accessibilityLiveRegion="polite">
+          <Text style={{ color: COLORS.secondary, fontFamily: FONT_FAMILY.sansBold }}>
+            {capability.loading ? 'Checking this language pair…' : capability.data?.status ?? 'Pair availability could not be checked'}
+          </Text>
+          <Text style={{ color: COLORS.subtitle, lineHeight: 22 }}>
+            {capability.data?.detail ?? 'Check your connection and try again. The phrasebook below remains available.'}
+          </Text>
+          <Text style={{ color: COLORS.subtitle, lineHeight: 22 }}>Language choices are candidates, not a guarantee of all 22-language coverage. Device voices and speech recognition have separate availability.</Text>
+          {!capability.loading && !capability.data?.supported ? <PressableScale onPress={capability.refetch} accessibilityRole="button" style={{padding:12}}><Text style={{color:COLORS.secondary}}>Check pair again</Text></PressableScale> : null}
+        </View>
         <LanguageBar
           sourceName={sourceName}
           targetName={targetName}

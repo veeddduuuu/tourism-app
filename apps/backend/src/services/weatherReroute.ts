@@ -161,7 +161,9 @@ export async function planWeatherReroute(opts: {
     assumeBad: opts.assumeBadWeather,
     unavailableNote: note,
   });
-  const outdoor = detectOutdoorActivities(day);
+  signal.provider = signal.source === 'assumed' ? 'User-requested scenario (not live)' : 'Open-Meteo';
+  signal.fetched_at = new Date().toISOString();
+  const outdoor = detectOutdoorActivities(day).filter(a => !(day.stops ?? []).some(s => s.locked && a.text.includes(s.name)));
 
   const base = {
     date: day.date,
@@ -245,5 +247,5 @@ export async function planWeatherReroute(opts: {
     city: base.city,
     radiusKm,
   });
-  return { ...base, radius_km: radiusKm, alternatives, ranking, notes };
+  return { ...base, radius_km: radiusKm, alternatives: alternatives.filter(a => a.kind === 'place' && a.from_catalog), ranking, notes };
 }

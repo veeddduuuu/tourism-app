@@ -12,6 +12,7 @@ import {
   transcribe,
   transcribeAndTranslate,
   SUPPORTED_LANGUAGES,
+  translationCapability,
   BhashiniError,
 } from '../services/bhashini';
 
@@ -60,7 +61,15 @@ router.get('/languages', (_req: Request, res: Response) => {
     code,
     name,
   }));
-  res.json({ data: languages, total: languages.length });
+  res.json({ data: languages, total: languages.length, coverage: "candidate_languages", note: "Candidate languages only. Check /translation/capabilities for the actual selected pair." });
+});
+
+// Read-only provider configuration check, not a fabricated translation.
+router.get('/capabilities', translationLimiter, async (req, res, next) => {
+  try {
+    const { source, target } = z.object({ source: z.string().min(2).max(5), target: z.string().min(2).max(5) }).parse(req.query);
+    res.json(await translationCapability(source, target));
+  } catch (err) { next(err); }
 });
 
 // POST /translation/translate — text → text between two Indian languages

@@ -1,202 +1,129 @@
-import React, { useEffect, useState } from "react";
-import {
-  ScrollView,
-  Image,
-  StyleSheet,
-  Text,
-  View,
-  Pressable,
-} from "react-native";
-import { router } from "expo-router";
-import { Audio } from "expo-av";
-import * as Speech from "expo-speech";
+import React, { useEffect, useRef, useState } from 'react';
+import { Text, View } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Audio } from 'expo-av';
+import * as Speech from 'expo-speech';
 
-import { getStory } from "../services/endpoints";
-import { useApiQuery } from "../hooks/useApiQuery";
-import { useAppStore } from "../stores/appStore";
-
-// Bundled narration audio keyed by state (used when the API has no audioUrl).
-const LOCAL_AUDIO: Record<string, number> = {
-  Maharashtra: require("../assets/audio/maharashtra.mp3"),
-};
-
-// Backend stories carry no image, so keep the hero slot filled.
-const FALLBACK_IMAGE = {
-  uri: "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1200",
-};
+import JourneyScreen, { Action, QueryFeedback, journeyStyles as s } from '../components/common/JourneyScreen';
+import { getStory } from '../services/endpoints';
+import { useApiQuery } from '../hooks/useApiQuery';
+import { useAppStore } from '../stores/appStore';
 
 export default function StoryScreen() {
-  const destinationState = useAppStore((s: any) => s.destinationState) as
-    | string
-    | null;
-  const state = destinationState ?? "Maharashtra";
+  const params = useLocalSearchParams<{ state?: string }>();
+  const destinationState = useAppStore(store => store.destinationState);
+  const state = (typeof params.state === 'string' && params.state.trim()) || destinationState || 'Maharashtra';
+  const { data: story, loading, error, refetch } = useApiQuery(signal => getStory(state, signal), [state]);
+  const sound = useRef<Audio.Sound | null>(null);
+  const generation = useRef(0);
+  const audioStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearAudioTimer = () => {
+    if (audioStartTimer.current) clearTimeout(audioStartTimer.current);
+    audioStartTimer.current = null;
+  };
+  const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing' | 'error'>('idle');
 
-  const { data: story, loading } = useApiQuery(
-    (signal) => getStory(state, signal),
-    [state]
-  );
-
-  const [displayedText, setDisplayedText] = useState("");
-
-  // Typewriter effect — replays whenever new narration arrives.
   useEffect(() => {
-    const narration = story?.narration;
-    setDisplayedText("");
-    if (!narration) return;
-
-    let index = 0;
-    const interval = setInterval(() => {
-      if (index < narration.length) {
-        setDisplayedText(narration.substring(0, index + 1));
-        index++;
-      } else {
-        clearInterval(interval);
-      }
-    }, 35);
-
-    return () => clearInterval(interval);
-  }, [story?.narration]);
-
-  // Narration audio, in order of preference:
-  //   1. the API's hosted audioUrl (best quality),
-  //   2. a bundled clip for that state,
-  //   3. on-device text-to-speech of the narration (works for every state).
-  useEffect(() => {
-    let sound: Audio.Sound | undefined;
-    const narration = story?.narration;
-    const clip = story?.audioUrl ? { uri: story.audioUrl } : LOCAL_AUDIO[state];
-
-    (async () => {
-      try {
-        if (clip) {
-          const { sound: playback } = await Audio.Sound.createAsync(clip);
-          sound = playback;
-          await playback.playAsync();
-        } else if (narration) {
-          Speech.stop();
-          Speech.speak(narration, { rate: 0.92, pitch: 1.02 });
-        }
-      } catch (err) {
-        console.log(err);
-      }
-    })();
-
+    setAudioState('idle');
     return () => {
-      sound?.unloadAsync();
+      clearAudioTimer();
+      generation.current += 1;
       Speech.stop();
+      const current = sound.current;
+      sound.current = null;
+      if (current) void current.unloadAsync();
     };
-  }, [story?.audioUrl, story?.narration, state]);
+  }, [story?.narration, story?.audioUrl]);
 
-  const title = story?.title ?? (loading ? "Summoning the story…" : `A Story of ${state}`);
-  const monument = story?.monument ?? state;
+  const stop = async () => {
+    clearAudioTimer();
+    generation.current += 1;
+    Speech.stop();
+    const current = sound.current;
+    sound.current = null;
+    if (current) await current.unloadAsync();
+    setAudioState('idle');
+  };
 
-  return (
-    <ScrollView style={styles.container}>
-      <Image source={FALLBACK_IMAGE} style={styles.image} resizeMode="cover" />
+  const play = async () => {
+    if (!story?.narration || audioState === 'loading') return;
+    setAudioState('loading');
+    const startedIn = generation.current;
+    audioStartTimer.current = setTimeout(() => {
+      if (startedIn !== generation.current) return;
+      generation.current += 1;
+      void Speech.stop();
+      const current = sound.current;
+      sound.current = null;
+      if (current) void current.unloadAsync();
+      setAudioState('error');
+    }, 8000);
+    try {
+      if (story.audioUrl) {
+        const { sound: playback } = await Audio.Sound.createAsync({ uri: story.audioUrl });
+        if (startedIn !== generation.current) { await playback.unloadAsync(); return; }
+        sound.current = playback;
+        playback.setOnPlaybackStatusUpdate(status => {
+          if (startedIn === generation.current && status.isLoaded && status.didJustFinish) setAudioState('idle');
+        });
+        await playback.playAsync();
+        clearAudioTimer();
+        if (startedIn === generation.current) setAudioState('playing');
+      } else {
+        const voices = await Promise.race([
+          Speech.getAvailableVoicesAsync(),
+          new Promise<Speech.Voice[]>(resolve => setTimeout(() => resolve([]), 1500)),
+        ]);
+        if (startedIn !== generation.current) return;
+        const voice = voices.find(item => item.language.toLowerCase() === 'en-in')
+          ?? voices.find(item => item.language.toLowerCase().startsWith('en'));
+        if (!voice) {
+          clearAudioTimer();
+          setAudioState('error');
+          return;
+        }
+        const update = (state: 'idle' | 'playing' | 'error') => {
+          if (startedIn !== generation.current) return;
+          clearAudioTimer();
+          setAudioState(state);
+        };
+        Speech.speak(story.narration, {
+          rate: 0.92,
+          language: 'en-IN',
+          voice: voice?.identifier,
+          onStart: () => update('playing'),
+          onDone: () => update('idle'),
+          onStopped: () => update('idle'),
+          onError: () => update('error'),
+        });
+      }
+    } catch {
+      clearAudioTimer();
+      if (startedIn === generation.current) setAudioState('error');
+    }
+  };
 
-      <View style={styles.content}>
-        <Text style={styles.heading}>🎙 AI Storytelling</Text>
-
-        <Text style={styles.title}>{title}</Text>
-
-        <Text style={styles.monument}>📍 {monument}</Text>
-
-        {story?.grounded === false && story.notice ? (
-          <Text style={styles.notice}>⚠️ {story.notice}</Text>
-        ) : null}
-
-        <Text style={styles.story}>
-          {displayedText}
-          <Text style={styles.cursor}>▋</Text>
-        </Text>
-
-        {story?.sources?.length ? (
-          <Text style={styles.sources}>
-            📚 Based on Aaroh catalog: {story.sources.map((s) => s.title).join(" · ")}
-          </Text>
-        ) : null}
-
-        <Pressable style={styles.button} onPress={() => router.back()}>
-          <Text style={styles.buttonText}>Continue Exploring →</Text>
-        </Pressable>
+  return <JourneyScreen title={story?.title ?? `A story of ${state}`} intro="Listen to a cultural narration and trace the catalog sources behind it. AI storytelling may contain mistakes; check the linked records for context.">
+    {state === 'Maharashtra' && !destinationState && !params.state ? <Text style={s.muted}>Showing Maharashtra as an example. Choose a state to hear another story.</Text> : null}
+    <QueryFeedback loading={loading} error={error} retry={refetch} />
+    {!loading && !error && story ? <>
+      <View style={s.panel}>
+        <Text style={s.tag}>{story.grounded ? 'AI NARRATION · CATALOG GROUNDED' : 'AI NARRATION · UNGROUNDED'}</Text>
+        <Text style={s.heading}>{story.monument || state}</Text>
+        {story.grounded === false ? <Text style={s.muted}>{story.notice || 'No supporting catalog record was found for this narration.'}</Text> : null}
+        <Text selectable style={s.muted}>{story.narration}</Text>
+        <View style={s.row}>
+          <Action title={audioState === 'loading' ? 'Preparing audio…' : 'Read aloud'} disabled={audioState === 'loading' || audioState === 'playing'} onPress={() => { void play(); }} />
+          {audioState === 'playing' ? <Action title="Stop audio" onPress={() => { void stop(); }} /> : null}
+        </View>
+        {audioState === 'error' ? <Text accessibilityLiveRegion="polite" style={s.muted}>Audio is unavailable on this device. The story text remains available above.</Text> : null}
+        {!story.audioUrl ? <Text style={s.muted}>Read aloud uses your device voice if supported. No recorded narration is attached to this story.</Text> : null}
       </View>
-    </ScrollView>
-  );
+      <View style={s.panel}>
+        <Text style={s.heading}>Catalog sources</Text>
+        {story.sources?.length ? story.sources.map(source => <Action key={`${source.type}-${source.id}`} title={`${source.type === 'place' ? 'Place' : 'History'} · ${source.title} →`} onPress={() => router.push((source.type === 'place' ? `/destination/${source.id}` : `/history/${source.id}`) as never)} />) : <Text style={s.muted}>No catalog sources were provided. This narration is not a verified historical account.</Text>}
+      </View>
+    </> : null}
+    <Action title="Browse states" onPress={() => router.push('/states' as never)} />
+  </JourneyScreen>;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#081A34",
-  },
-
-  image: {
-    width: "100%",
-    height: 280,
-  },
-
-  content: {
-    padding: 22,
-  },
-
-  heading: {
-    color: "#FFD166",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
-  title: {
-    color: "white",
-    fontSize: 34,
-    fontWeight: "800",
-    marginTop: 10,
-  },
-
-  monument: {
-    color: "#9FD3FF",
-    marginTop: 10,
-    fontSize: 18,
-  },
-
-  story: {
-    color: "white",
-    marginTop: 25,
-    fontSize: 18,
-    lineHeight: 34,
-    letterSpacing: 0.3,
-  },
-
-  cursor: {
-    color: "#FFD166",
-    fontSize: 18,
-  },
-
-  notice: {
-    color: "#FDE68A",
-    marginTop: 16,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-
-  sources: {
-    color: "#9EC3EC",
-    marginTop: 18,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-
-  button: {
-    marginTop: 40,
-    backgroundColor: "#00B4FF",
-    borderRadius: 30,
-    paddingVertical: 16,
-    alignItems: "center",
-    marginBottom: 40,
-  },
-
-  buttonText: {
-    color: "white",
-    fontWeight: "700",
-    fontSize: 18,
-  },
-});

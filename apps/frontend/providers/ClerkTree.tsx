@@ -1,6 +1,8 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { ClerkProvider, useAuth, useClerk, useUser } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
+
+import { appStore } from "../stores/appStore";
 
 import { CLERK_PUBLISHABLE_KEY } from "../lib/clerk";
 import { setAuthTokenGetter } from "../services/http";
@@ -15,13 +17,21 @@ function ClerkBridge({ children }: { children: React.ReactNode }) {
   const { user } = useUser();
   const { signOut } = useClerk();
 
+  const previousUser = useRef(userId);
   useEffect(() => {
+    if (previousUser.current && previousUser.current !== userId) {
+      appStore.setSavedPlan(null);
+      appStore.setActivePlan(null);
+    }
+    previousUser.current = userId;
+  }, [userId]);
+  // Bind before children's passive query effects run on a cold start.
+  useLayoutEffect(() => {
     setAuthTokenGetter(async () => {
-      try {
-        return (await getToken()) ?? null;
-      } catch {
-        return null;
-      }
+      if (!isSignedIn) return null;
+      const token = await getToken();
+      if (!token) throw new Error('Session token unavailable. Sign in again.');
+      return token;
     });
     return () => setAuthTokenGetter(null);
   }, [getToken, isSignedIn]);
@@ -44,6 +54,8 @@ function ClerkBridge({ children }: { children: React.ReactNode }) {
       userId: userId ?? null,
       user: appUser,
       signOut: async () => {
+        appStore.setSavedPlan(null);
+        appStore.setActivePlan(null);
         await signOut();
       },
     };
@@ -58,6 +70,9 @@ export function ClerkTree({ children }: { children: React.ReactNode }) {
     <ClerkProvider
       publishableKey={CLERK_PUBLISHABLE_KEY}
       tokenCache={tokenCache}
+      // Aaroh uses its own auth forms; avoid fetching unused hosted UI chunks
+      // that can reject while a loaded phrasebook is used offline.
+      prefetchUI={false}
     >
       <ClerkBridge>{children}</ClerkBridge>
     </ClerkProvider>

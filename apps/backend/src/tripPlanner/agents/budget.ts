@@ -34,12 +34,12 @@ export class BudgetAgent extends BaseAgent<BudgetAdvice> {
 
   async run(memory: TripMemory): Promise<BudgetBreakdown> {
     memory.note(this.name, 'started');
-    const advice = await this.llm.completeJson({
-      system: this.systemPrompt,
-      user: this.buildUserPrompt(memory),
-      schema: this.outputSchema,
-      temperature: 0.2,
-    });
+    // Arithmetic and hard-cap enforcement are deterministic. Avoid a serial
+    // provider call that cannot change the computed total.
+    const draft = reconcileBudget(memory);
+    const advice: BudgetAdvice = { suggestions: draft.within_budget
+      ? ['Within the requested budget based on estimated costs; verify quotes before booking.']
+      : ['Estimated costs exceed the limit; reduce stay, travel or activity costs before finalizing.'] };
     this.writeToMemory(memory, advice);
     memory.markRan(this.name);
     memory.note(this.name, 'finished');

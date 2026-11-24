@@ -1,113 +1,52 @@
-// imports: React, React Native components, routing, our hook, and shared types
-import { useEffect } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, StyleSheet } from 'react-native';
-import { useLocalSearchParams, Stack } from 'expo-router';
+import { useState } from 'react';
+import { View, Text, ScrollView, ActivityIndicator, Pressable, TextInput, StyleSheet, Platform } from 'react-native';
+import { useLocalSearchParams, Stack, router } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePackingList } from '../../hooks/usePackingList';
-import type { PackingItem } from '@aaroh/shared';
 
 export default function PackingListScreen() {
-  // reads the tripId from the URL (e.g. /packing-list/ABC123)
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
-  
-  // connects to our hook which manages loading/success/error states
-  const { list, state, error, fetchList } = usePackingList(tripId ?? null);
-
-  // fetch the packing list automatically when the screen opens
-  useEffect(() => {
-    fetchList();
-  }, [fetchList]);
-
-  // groups all packing items by their category (clothing, documents etc.)
-  const grouped = list?.items.reduce((acc, item) => {
-    if (!acc[item.category]) acc[item.category] = [];
-    acc[item.category].push(item);
-    return acc;
-  }, {} as Record<string, PackingItem[]>);
-
+  const { list, loading, error, fetchList, mutate, saving, isSignedIn } = usePackingList(tripId ?? null);
+  const [name, setName] = useState('');
+  const [quantity, setQuantity] = useState('1');
   return (
-    <>
-      {/* sets the screen title in the navigation bar */}
-      <Stack.Screen options={{ title: list?.title ?? 'Packing List' }} />
-      <ScrollView style={styles.container}>
-
-        {/* shows a spinner while AI is generating */}
-        {state === 'loading' && (
-          <View style={styles.center}>
-            <ActivityIndicator size="large" color="#F97316" />
-            <Text style={styles.loadingText}>Potli is packing for your trip…</Text>
-          </View>
-        )}
-
-        {/* shows error message and retry button if something went wrong */}
-        {state === 'error' && (
-          <View style={styles.center}>
-            <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity style={styles.retryButton} onPress={fetchList}>
-              <Text style={styles.retryText}>Try Again</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* shows the full packing list when data is ready */}
-        {state === 'success' && list && (
-          <View>
-            {/* trip summary at the top */}
-            <Text style={styles.summary}>{list.summary}</Text>
-
-            {/* weather/safety warnings in a yellow box */}
-            {list.warnings.length > 0 && (
-              <View style={styles.warningsBox}>
-                {list.warnings.map((w, i) => (
-                  <Text key={i} style={styles.warningText}>⚠️ {w}</Text>
-                ))}
-              </View>
-            )}
-
-            {/* packing items grouped by category */}
-            {Object.entries(grouped ?? {}).map(([category, items]) => (
-              <View key={category} style={styles.categoryBlock}>
-                <Text style={styles.categoryTitle}>{category.toUpperCase()}</Text>
-                {items.map(item => (
-                  <View key={item.id} style={styles.itemRow}>
-                    <Text style={styles.itemName}>{item.essential ? '⭐ ' : '☐ '}{item.name}</Text>
-                    <Text style={styles.itemQty}>{item.quantity}</Text>
-                  </View>
-                ))}
-              </View>
-            ))}
-
-            {/* travel tips in a green box at the bottom */}
-            {list.tips.length > 0 && (
-              <View style={styles.tipsBox}>
-                <Text style={styles.categoryTitle}>TIPS</Text>
-                {list.tips.map((t, i) => (
-                  <Text key={i} style={styles.tipText}>💡 {t}</Text>
-                ))}
-              </View>
-            )}
-          </View>
-        )}
+    <SafeAreaView style={styles.container}>
+      <Stack.Screen options={{ title: 'Packing list' }} />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Pressable accessibilityRole="button" accessibilityLabel="Back to saved trips" style={styles.button} onPress={() => router.canGoBack() ? router.back() : router.replace('/trips')}><Text>← Back to saved trips</Text></Pressable>
+        <Text accessibilityRole="header" style={styles.title}>{list?.title ?? 'Potli packing list'}</Text>
+        {!isSignedIn && !loading ? <View><Text>Sign in to load your private packing list.</Text><Pressable accessibilityRole="button" style={styles.button} onPress={() => router.push({ pathname: '/login', params: { next: `/packing-list/${tripId}` } })}><Text>Sign in</Text></Pressable></View> : null}
+        {loading ? <View accessibilityLiveRegion="polite"><ActivityIndicator color="#9A3412" /><Text>Loading your packing list…</Text></View> : null}
+        {error ? <View accessibilityRole="alert"><Text style={styles.error}>{error}</Text><Pressable accessibilityRole="button" style={styles.button} onPress={fetchList}><Text>Reload checklist</Text></Pressable></View> : null}
+        {list ? <View>
+          <Text style={styles.body}>{list.summary}</Text>
+          <Text style={styles.body}>Weather advice uses saved trip context. Potli does not fetch a fresh forecast.</Text>
+          {list.warnings.map((warning, index) => <Text key={index} style={styles.warning}>{warning}</Text>)}
+          <Text accessibilityLiveRegion="polite" style={styles.body}>{list.items.filter(item => item.checked).length} of {list.items.length} packed{saving ? ' · Saving…' : ''}</Text>
+          {list.items.map(item => <View key={item.id} style={styles.item}>
+            <Pressable {...(Platform.OS === 'web' ? { onKeyDown: (event: { key: string; repeat: boolean; preventDefault: () => void }) => {
+              // RN Web handles Space for buttons but not role=checkbox.
+              if (event.key === ' ') { event.preventDefault(); if (!event.repeat && !saving && !loading) void mutate({ action: 'check', itemId: item.id, checked: !item.checked }); }
+            } } : {})} accessibilityRole="checkbox" aria-checked={Boolean(item.checked)} accessibilityLabel={`${item.name}, ${item.quantity}`} accessibilityState={{ checked: Boolean(item.checked), disabled: saving || loading }} disabled={saving || loading} onPress={() => void mutate({ action: 'check', itemId: item.id, checked: !item.checked })} style={styles.check}>
+              <Text style={styles.body}>{item.checked ? '☑' : '☐'} {item.name} · {item.quantity}{item.essential ? ' · Essential' : ''}{item.custom ? ' · Custom' : ''}</Text>
+            </Pressable>
+            {item.reason ? <Text style={styles.reason}>{item.reason}</Text> : null}
+          </View>)}
+          <Text accessibilityRole="header" style={styles.subtitle}>Add your own item</Text>
+          <TextInput accessibilityLabel="Custom packing item" placeholder="Item name" maxLength={120} value={name} onChangeText={setName} style={styles.input} />
+          <TextInput accessibilityLabel="Packing quantity" maxLength={40} value={quantity} onChangeText={setQuantity} style={styles.input} />
+          <Pressable accessibilityRole="button" accessibilityState={{ disabled: saving || loading || !name.trim() || !quantity.trim() }} disabled={saving || loading || !name.trim() || !quantity.trim()} style={styles.button} onPress={() => void mutate({ action: 'add', name: name.trim(), quantity: quantity.trim() })}><Text>Add item</Text></Pressable>
+          {list.tips.map((tip, index) => <Text key={index} style={styles.body}>{tip}</Text>)}
+        </View> : null}
       </ScrollView>
-    </>
+    </SafeAreaView>
   );
 }
-
-// all the visual styles for the screen
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', padding: 16 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingTop: 80 },
-  loadingText: { marginTop: 16, fontSize: 16, color: '#666' },
-  errorText: { fontSize: 16, color: '#e00', textAlign: 'center' },
-  retryButton: { marginTop: 16, backgroundColor: '#F97316', padding: 12, borderRadius: 8 },
-  retryText: { color: '#fff', fontWeight: '700' },
-  summary: { fontSize: 15, color: '#444', marginBottom: 16 },
-  warningsBox: { backgroundColor: '#FFF3CD', padding: 12, borderRadius: 8, marginBottom: 16 },
-  warningText: { fontSize: 14, color: '#856404', marginBottom: 4 },
-  categoryBlock: { marginBottom: 20 },
-  categoryTitle: { fontSize: 13, fontWeight: '800', color: '#F97316', marginBottom: 8, letterSpacing: 1 },
-  itemRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
-  itemName: { fontSize: 15, color: '#222', flex: 1 },
-  itemQty: { fontSize: 14, color: '#888' },
-  tipsBox: { backgroundColor: '#F0FDF4', padding: 12, borderRadius: 8, marginBottom: 24 },
-  tipText: { fontSize: 14, color: '#166534', marginBottom: 4 },
+  container: { flex: 1, backgroundColor: '#FFFDF8' }, content: { padding: 20, paddingBottom: 80, maxWidth: 760, width: '100%', alignSelf: 'center', gap: 16 },
+  title: { fontSize: 26, fontWeight: '800', color: '#292524' }, subtitle: { fontSize: 20, fontWeight: '700', marginTop: 20 },
+  body: { fontSize: 17, color: '#292524', marginVertical: 8, flexShrink: 1 }, warning: { color: '#713F12', backgroundColor: '#FEF3C7', padding: 12, fontSize: 16, marginVertical: 4 },
+  button: { minHeight: 48, padding: 14, backgroundColor: '#FED7AA', borderRadius: 10, marginVertical: 8, justifyContent: 'center' },
+  item: { borderBottomWidth: 1, borderColor: '#D6D3D1', paddingVertical: 6 }, check: { minHeight: 48, justifyContent: 'center' }, reason: { fontSize: 15, color: '#57534E', paddingBottom: 8 },
+  input: { borderWidth: 1, borderColor: '#78716C', borderRadius: 8, padding: 12, fontSize: 17, marginVertical: 8, minHeight: 48 }, error: { color: '#991B1B', fontSize: 17 },
 });

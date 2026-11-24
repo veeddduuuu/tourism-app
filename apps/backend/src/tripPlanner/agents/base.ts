@@ -18,13 +18,17 @@ export abstract class BaseAgent<T> {
   abstract buildUserPrompt(memory: TripMemory): string;
   abstract writeToMemory(memory: TripMemory, result: T): void;
 
+  protected schemaFor(_memory: TripMemory): ZodType<T, ZodTypeDef, unknown> {
+    return this.outputSchema;
+  }
+
   async run(memory: TripMemory): Promise<T> {
     memory.note(this.name, 'started');
     const userPrompt = this.buildUserPrompt(memory);
     const result = await this.llm.completeJson({
       system: this.systemPrompt,
       user: userPrompt,
-      schema: this.outputSchema,
+      schema: this.schemaFor(memory),
     });
     this.writeToMemory(memory, result);
     memory.markRan(this.name);

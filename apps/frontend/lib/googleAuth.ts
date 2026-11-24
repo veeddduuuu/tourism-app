@@ -23,17 +23,14 @@ export function ssoFailureMessage(
       : null;
 
   if (type === "cancel" || type === "dismiss") {
-    return (
-      "Google did not finish. In Clerk Dashboard add this Redirect URL: " +
-      clerkRedirectUrl()
-    );
+    return "Google sign-in was cancelled or the popup was closed. Please try again.";
   }
 
   if (type === "success") {
-    return "Google returned, but Clerk did not create a session. Enable Google OAuth under Clerk → Configure → SSO connections.";
+    return "Google returned, but Clerk did not create a session. Please verify Google OAuth is enabled in your Clerk Dashboard.";
   }
 
-  return "Google sign-in did not complete. Enable Google in Clerk and whitelist the Expo redirect URL.";
+  return "Google sign-in did not complete. Please check that Google OAuth is enabled in Clerk Dashboard under SSO connections.";
 }
 
 export async function runGoogleSso(
@@ -63,29 +60,30 @@ export async function runGoogleSso(
       return { ok: true };
     }
 
-    // Expo web / Expo Go often cannot complete native SSO; Account Portal works.
-    if (startHostedAuth && (Platform.OS === "web" || !result.authSessionResult)) {
-      const hosted = await startHostedAuth({ mode: "sign-in" });
-      if (hosted.createdSessionId) return { ok: true };
-    }
-
+    // On native mobile (iOS / Android), fall back to Clerk's hosted Account Portal if needed.
+    // Note: startHostedAuth is not supported on web (it requires a custom non-HTTP scheme).
     if (
+      Platform.OS !== "web" &&
       startHostedAuth &&
-      result.authSessionResult &&
-      "type" in result.authSessionResult &&
-      (result.authSessionResult.type === "cancel" ||
+      (!result.authSessionResult ||
+        result.authSessionResult.type === "cancel" ||
         result.authSessionResult.type === "dismiss")
     ) {
-      const hosted = await startHostedAuth({ mode: "sign-in" });
-      if (hosted.createdSessionId) return { ok: true };
+      try {
+        const hosted = await startHostedAuth({ mode: "sign-in" });
+        if (hosted.createdSessionId) return { ok: true };
+      } catch {
+        // Fall through to failure message
+      }
     }
 
     return {
       ok: false,
-      message: ssoFailureMessage(
-        result.authSessionResult ?? null,
-        result.createdSessionId
-      ) ?? "Google sign-in did not complete.",
+      message:
+        ssoFailureMessage(
+          result.authSessionResult ?? null,
+          result.createdSessionId
+        ) ?? "Google sign-in did not complete.",
     };
   } catch (err) {
     return { ok: false, message: clerkErrorMessage(err) };

@@ -546,6 +546,13 @@ export default function FoodDetails() {
 
         {videoUrl ? <RecipeVideo key={videoUrl} url={videoUrl} /> : null}
 
+        {food.recipe?.source?.startsWith('https://') ? (
+          <Pressable accessibilityRole="link" onPress={() => Linking.openURL(food.recipe!.source!)} style={{paddingVertical:14}}>
+            <Text style={{color:COLORS.primary,fontWeight:'700'}}>Recipe inspiration and method reference ↗</Text>
+            <Text style={styles.muted}>Adapted and condensed for Aaroh. See the original author’s detailed method.</Text>
+          </Pressable>
+        ) : null}
+
         {food.stateName ? (
           <PressableScale
             style={styles.cta}

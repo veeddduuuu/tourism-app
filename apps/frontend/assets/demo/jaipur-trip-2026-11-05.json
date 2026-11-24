@@ -1,0 +1,393 @@
+{
+  "trip_id": "e723d731-b96a-4c2c-b628-3f514576d810",
+  "destination": "Jaipur",
+  "start_date": "2026-11-12",
+  "end_date": "2026-11-14",
+  "summary": "Clear skies with mild temperatures in Jaipur from 12‑14 Nov. Ideal for heritage walks and food tours. AI safety context, not a verified safety clearance. Jaipur is a popular heritage destination with generally good tourist infrastructure. No recent major incidents reported, but lack of live data means uncertainty remains. Jaipur 3‑day moderate heritage & food itinerary within 20,000 INR AI safety context: unknown; consult official advisories. Budget ok: true. Critic score: 7/10.",
+  "weather": {
+    "summary": "Clear skies with mild temperatures in Jaipur from 12‑14 Nov. Ideal for heritage walks and food tours.",
+    "daily": [
+      {
+        "date": "2026-11-12",
+        "condition": "overcast",
+        "high_c": 30,
+        "low_c": 18.1,
+        "precipitation_chance": 0,
+        "notes": "Light breeze, comfortable for walking."
+      },
+      {
+        "date": "2026-11-13",
+        "condition": "clear sky",
+        "high_c": 30.5,
+        "low_c": 18.6,
+        "precipitation_chance": 0,
+        "notes": "Sunny, best for early morning visits."
+      },
+      {
+        "date": "2026-11-14",
+        "condition": "clear sky",
+        "high_c": 31.7,
+        "low_c": 20.1,
+        "precipitation_chance": 0,
+        "notes": "Warm afternoon, stay hydrated."
+      }
+    ],
+    "alerts": [],
+    "packing_tips": [
+      "Light cotton clothing",
+      "Sunscreen SPF 30+",
+      "Hat and sunglasses",
+      "Comfortable walking shoes",
+      "Reusable water bottle",
+      "Light jacket for evenings"
+    ],
+    "source": "open-meteo",
+    "resolved_place": "Jaipur, Rajasthan, India"
+  },
+  "safety": {
+    "summary": "AI safety context, not a verified safety clearance. Jaipur is a popular heritage destination with generally good tourist infrastructure. No recent major incidents reported, but lack of live data means uncertainty remains.",
+    "risk_level": "unknown",
+    "safe_to_visit": null,
+    "concerns": [
+      "No real‑time safety updates; potential for local political protests or civil unrest",
+      "Seasonal weather can bring heat and occasional dust storms",
+      "Standard health risks (food safety, water quality)",
+      "Limited medical facilities in rural outskirts"
+    ],
+    "recommendations": [
+      "Check local news and government advisories before departure",
+      "Stay in well‑reviewed hotels and use registered taxis or app‑based rides",
+      "Carry bottled water and avoid raw street food",
+      "Register with embassy or consulate",
+      "Keep emergency contacts and local emergency numbers handy",
+      "Travel insurance covering medical evacuation"
+    ],
+    "headlines": [],
+    "sources_note": "No live safety headlines were verified. AI context only; consult official local advisories."
+  },
+  "travel": {
+    "summary": "Delhi to Jaipur 2 days, 2 travelers, total budget 20000 INR. Cheapest viable plan: overnight train (ICF) + budget hotel + local buses. All costs within envelope.",
+    "to_destination": [
+      {
+        "mode": "train",
+        "from": "Delhi",
+        "to": "Jaipur",
+        "from_place": "Delhi",
+        "to_place": "Jaipur",
+        "duration_hours": 4.5,
+        "estimated_cost": 2000,
+        "notes": "ICF 2AC, 2 seats, 2 days round trip"
+      },
+      {
+        "mode": "train",
+        "from": "Delhi",
+        "to": "Jaipur",
+        "from_place": "Delhi",
+        "to_place": "Jaipur",
+        "duration_hours": 4.5,
+        "estimated_cost": 2500,
+        "notes": "Express 3AC, 2 seats, 2 days round trip"
+      },
+      {
+        "mode": "bus",
+        "from": "Delhi",
+        "to": "Jaipur",
+        "from_place": "Delhi",
+        "to_place": "Jaipur",
+        "duration_hours": 6,
+        "estimated_cost": 1200,
+        "notes": "Non-AC Volvo, 2 seats, 2 days round trip"
+      }
+    ],
+    "local_transport": [
+      "City bus",
+      "Auto-rickshaw",
+      "Shared taxi"
+    ],
+    "tips": [
+      "Book train tickets early to lock lower fares",
+      "Choose 2AC for best value",
+      "Use local buses for heritage sites to save money",
+      "Try street food for authentic taste and low cost"
+    ]
+  },
+  "hotels": {
+    "summary": "Two nights in Jaipur (12‑14 Nov) for 2 travelers. All options stay within the 7000 INR lodging cap. Prices are per room and include basic amenities. All estimates are approximate.",
+    "recommendations": [
+      {
+        "name": "Shivani Guest House",
+        "area": "Johari Bazaar",
+        "type": "guesthouse",
+        "nights": 2,
+        "price_per_night": 3000,
+        "total_estimate": 6000,
+        "why": "Affordable, central location, good reviews",
+        "pros": [
+          "Budget friendly",
+          "Close to heritage sites",
+          "Free Wi‑Fi"
+        ],
+        "cons": [
+          "Limited parking",
+          "Basic furnishings"
+        ]
+      },
+      {
+        "name": "Hotel Shree Palace",
+        "area": "Bapu Bazaar",
+        "type": "budget hotel",
+        "nights": 2,
+        "price_per_night": 3200,
+        "total_estimate": 6400,
+        "why": "Comfortable stay, free breakfast",
+        "pros": [
+          "Breakfast included",
+          "Clean rooms",
+          "Easy access to food stalls"
+        ],
+        "cons": [
+          "No air conditioning in some rooms"
+        ]
+      },
+      {
+        "name": "Rajasthan Heritage Inn",
+        "area": "Hawa Mahal",
+        "type": "guesthouse",
+        "nights": 2,
+        "price_per_night": 2800,
+        "total_estimate": 5600,
+        "why": "Very close to major attractions",
+        "pros": [
+          "Great location",
+          "Friendly staff",
+          "Free Wi‑Fi"
+        ],
+        "cons": [
+          "Small rooms",
+          "No parking"
+        ]
+      },
+      {
+        "name": "Hotel Jodhpur House",
+        "area": "Ram Niwas Garden",
+        "type": "budget hotel",
+        "nights": 2,
+        "price_per_night": 3500,
+        "total_estimate": 7000,
+        "why": "Highest price within cap, includes breakfast",
+        "pros": [
+          "Breakfast included",
+          "Good service",
+          "Near gardens"
+        ],
+        "cons": [
+          "Higher price, no free parking"
+        ]
+      }
+    ]
+  },
+  "itinerary": {
+    "summary": "Jaipur 3‑day moderate heritage & food itinerary within 20,000 INR",
+    "days": [
+      {
+        "date": "2026-11-12",
+        "theme": "arrival",
+        "city": "Jaipur",
+        "morning": "Train from Delhi",
+        "afternoon": "Check‑in at Shivani Guest House",
+        "evening": "Evening stroll in Johari Bazaar, light dinner",
+        "meals": [
+          "Breakfast at hotel",
+          "Lunch at local dhaba",
+          "Dinner at street food stall"
+        ],
+        "places": [
+          "Johari Bazaar"
+        ],
+        "stops": [
+          {
+            "name": "Johari Bazaar",
+            "place_id": null,
+            "from_catalog": false,
+            "category": null,
+            "lat": null,
+            "lng": null
+          }
+        ],
+        "estimated_cost": 800,
+        "weather_note": "Overcast, mild"
+      },
+      {
+        "date": "2026-11-13",
+        "theme": "heritage & food",
+        "city": "Jaipur",
+        "morning": "Visit P1 Hawa Mahal",
+        "afternoon": "Lunch at local Rajasthani restaurant, then P4 City Palace",
+        "evening": "Dinner at a heritage‑theme café",
+        "meals": [
+          "Breakfast at hotel",
+          "Lunch at Rajasthani restaurant",
+          "Dinner at heritage café"
+        ],
+        "places": [
+          "Hawa Mahal",
+          "City Palace"
+        ],
+        "stops": [
+          {
+            "name": "Hawa Mahal",
+            "place_id": "dc74ef89-3076-44ec-9c3d-961ffc6373ff",
+            "from_catalog": true,
+            "category": "heritage",
+            "lat": 26.924,
+            "lng": 75.82672
+          },
+          {
+            "name": "City Palace",
+            "place_id": "0a541521-5cec-44be-9831-7438bf81882e",
+            "from_catalog": true,
+            "category": "museum",
+            "lat": 26.9255,
+            "lng": 75.8236
+          }
+        ],
+        "estimated_cost": 4000,
+        "weather_note": "Clear sky, comfortable"
+      },
+      {
+        "date": "2026-11-14",
+        "theme": "culture & nature",
+        "city": "Jaipur",
+        "morning": "Visit P12 Man Sagar Lake, P16 Ram Niwas Garden",
+        "afternoon": "Lunch at lakeside shacks, then P9 Jal Mahal",
+        "evening": "Return to hotel, dinner at local restaurant",
+        "meals": [
+          "Breakfast at hotel",
+          "Lunch at lake shacks",
+          "Dinner at local restaurant"
+        ],
+        "places": [
+          "Man Sagar Lake",
+          "Ram Niwas Garden",
+          "Jal Mahal"
+        ],
+        "stops": [
+          {
+            "name": "Man Sagar Lake",
+            "place_id": "a1bc2fd0-9cf0-4a48-871a-48137271b3e1",
+            "from_catalog": true,
+            "category": "nature",
+            "lat": 26.956111,
+            "lng": 75.846111
+          },
+          {
+            "name": "Ram Niwas Garden",
+            "place_id": "193c8e09-c7ee-4b5e-bf49-51dfd9efeb85",
+            "from_catalog": true,
+            "category": "nature",
+            "lat": 26.9153,
+            "lng": 75.8187
+          },
+          {
+            "name": "Jal Mahal",
+            "place_id": "a2617fa9-e80c-40c0-9147-9072f0c1a1ed",
+            "from_catalog": true,
+            "category": "heritage",
+            "lat": 26.953333,
+            "lng": 75.846111
+          }
+        ],
+        "estimated_cost": 4000,
+        "weather_note": "Clear sky, mild"
+      }
+    ]
+  },
+  "budget": {
+    "travel": 1200,
+    "lodging": 5600,
+    "food": 4400,
+    "activities": 4400,
+    "misc": 0,
+    "total": 15600,
+    "currency": "INR",
+    "within_budget": true,
+    "variance": -4400,
+    "suggestions": [
+      "Within the requested budget based on estimated costs; verify quotes before booking."
+    ]
+  },
+  "critique": {
+    "overall_score": 7,
+    "strengths": [
+      "Clear weather forecast aligns with heritage activities",
+      "Budget breakdown shows realistic allocation",
+      "Travel mode choice (train) is cost‑effective",
+      "Lodging options are within budget and centrally located"
+    ],
+    "issues": [
+      {
+        "severity": "medium",
+        "area": "timing",
+        "message": "Arrival day includes train travel and immediate check‑in; no buffer for travel delays",
+        "suggestion": "Add 1‑hour buffer after train arrival for luggage and transport to hotel"
+      },
+      {
+        "severity": "medium",
+        "area": "budget",
+        "message": "Food budget 4400 INR for 3 days may be tight for two travelers in Jaipur",
+        "suggestion": "Allocate at least 6000 INR for meals to avoid compromising on quality"
+      },
+      {
+        "severity": "low",
+        "area": "activities",
+        "message": "Heritage sites listed as P1, P4, etc. without actual names may cause confusion",
+        "suggestion": "Replace placeholders with official site names and include entry fees"
+      },
+      {
+        "severity": "high",
+        "area": "safety",
+        "message": "Risk level unknown and safe_to_visit null; potential for political unrest and heat stress",
+        "suggestion": "Add contingency plan: check local news, carry water, avoid peak heat hours"
+      },
+      {
+        "severity": "medium",
+        "area": "lodging",
+        "message": "Guesthouses may lack basic amenities (Wi‑Fi, air‑conditioning) for comfort",
+        "suggestion": "Verify amenities before booking or consider a budget hotel with better facilities"
+      }
+    ],
+    "revised_priorities": [
+      "Add travel delay buffer",
+      "Increase food budget",
+      "Clarify activity names and fees",
+      "Implement safety contingency plan",
+      "Confirm lodging amenities"
+    ]
+  },
+  "meta": {
+    "model": "openai/gpt-oss-20b",
+    "agents": [
+      "travel",
+      "safety",
+      "hotels",
+      "weather",
+      "itinerary",
+      "budget",
+      "critic"
+    ],
+    "generated_at": "2026-11-05T15:21:46.387Z",
+    "grounding": {
+      "enabled": true,
+      "scope": [
+        "Jaipur"
+      ],
+      "catalog_places": 19,
+      "named_stops": 6,
+      "catalog_stops": 5,
+      "catalog_ratio": 0.83,
+      "target_ratio": 0.6,
+      "meets_target": true
+    }
+  },
+  "saved_trip_id": null
+}

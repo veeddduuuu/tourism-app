@@ -7,6 +7,7 @@
 
 import { createHash } from 'crypto';
 import { envNumber } from '../utils/envNumber';
+import { osmProvider } from './osmProvider';
 
 export type ListingKind = 'hotel' | 'restaurant';
 
@@ -60,6 +61,11 @@ const providers: ListingProvider[] = [];
 
 export function registerListingProvider(provider: ListingProvider): void {
   if (!providers.some((p) => p.id === provider.id)) providers.push(provider);
+}
+
+// Default provider: OpenStreetMap unless explicitly disabled via LISTINGS_PROVIDER=none
+if (process.env.LISTINGS_PROVIDER !== 'none') {
+  registerListingProvider(osmProvider);
 }
 
 export function providerFor(kind: ListingKind): ListingProvider | null {

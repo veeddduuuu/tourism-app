@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 
 import PressableScale from "../components/common/PressableScale";
 import { FONT_FAMILY } from "../constants/typography";
+import { proposeWeatherSwap, readReview, writeReview, type LocalRevision } from "../lib/tripReview";
 import { getWeatherAlternatives } from "../services/endpoints";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { useAppStore } from "../stores/appStore";
@@ -26,6 +28,35 @@ export default function RainPlanScreen() {
   const guide = useAppStore((s) => s.guide);
   const accent = guide?.color ?? "#E8581A";
   const [assumeBad, setAssumeBad] = useState(false);
+  const [proposal, setProposal] = useState<LocalRevision | null>(null);
+  const [notice, setNotice] = useState('');
+  const setActivePlan = useAppStore(s => s.setActivePlan);
+  const propose = (alt: WeatherAlternative) => {
+    try { if (plan) { setProposal(proposeWeatherSwap(plan, idx, alt)); setNotice('Review before accepting. No changes applied.'); } }
+    catch (err) { setNotice((err as Error).message); }
+  };
+  const accept = () => {
+    if (!plan || !proposal) return;
+    if (JSON.stringify(plan) !== JSON.stringify(proposal.before)) { setNotice('Plan changed. Request a fresh proposal.'); setProposal(null); return; }
+    try { writeReview(plan.trip_id, null, plan); setActivePlan(proposal.after); setProposal(null);
+      let saved = false;
+      try { saved = Platform.OS === 'web' && typeof localStorage !== 'undefined' && localStorage.getItem('aaroh.active-trip.v1') === JSON.stringify(proposal.after); } catch { /* Session state remains usable if storage is blocked. */ }
+      setNotice(saved ? 'Weather change accepted and saved in this browser.' : 'Weather change applied for this session. Persistent storage is unavailable; the saved itinerary was not updated.');
+    }
+    catch (err) { setNotice((err as Error).message); }
+  };
+
+  const undoWeather = () => {
+    if (!plan) return;
+    try {
+      const undo = readReview(plan.trip_id).undo;
+      if (!undo) { setNotice('No saved weather change is available to undo.'); return; }
+      writeReview(plan.trip_id, null, null); setActivePlan(undo);
+      let saved = false;
+      try { saved = Platform.OS === 'web' && typeof localStorage !== 'undefined' && localStorage.getItem('aaroh.active-trip.v1') === JSON.stringify(undo); } catch { /* Session state remains usable. */ }
+      setNotice(saved ? 'Weather change undone and saved in this browser.' : 'Weather change undone for this session; persistent storage is unavailable.');
+    } catch (err) { setNotice(`Could not undo: ${(err as Error).message}`); }
+  };
 
   const idx = Math.max(0, Number(params.day ?? 0) || 0);
   const day = plan?.itinerary.days[idx] ?? null;
@@ -39,11 +70,15 @@ export default function RainPlanScreen() {
             signal
           )
         : Promise.reject(new Error("No itinerary day selected")),
-    [plan?.trip_id, idx, assumeBad, day?.date]
+    [plan?.trip_id, plan?.destination, idx, assumeBad, day]
   );
 
   const openPlace = (alt: WeatherAlternative) => {
     if (alt.kind !== "place") return;
+    if (alt.from_catalog && alt.place_id) {
+      router.push({ pathname: "/destination/[id]", params: { id: alt.place_id } });
+      return;
+    }
     router.push({
       pathname: "/place-hub",
       params: { city, place: alt.name, destination: plan?.destination ?? "", date: day?.date ?? "" },
@@ -54,7 +89,7 @@ export default function RainPlanScreen() {
     <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <View style={styles.header}>
-          <Pressable onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back from rain plan" onPress={() => router.canGoBack() ? router.back() : router.replace("/trips" as never)}>
             <Text style={styles.back}>← Back</Text>
           </Pressable>
           <Text style={styles.kicker}>RAIN PLAN · DAY {idx + 1}</Text>
@@ -65,6 +100,17 @@ export default function RainPlanScreen() {
         </View>
 
         <ScrollView contentContainerStyle={styles.body}>
+          <Text style={styles.muted}>Weather swaps require your approval. Locked stops are preserved. Accepted swaps use browser-local storage when available; native persistence is pending.</Text>
+          {notice ? <Text style={styles.muted}>{notice}</Text> : null}
+          {proposal ? <View style={styles.card}>
+            <Text style={styles.cardTitle}>Proposed weather change</Text>
+            <Text style={styles.reason}>Before: {(proposal.before.itinerary.days[idx].places ?? []).join(', ')} · {proposal.before.itinerary.days[idx].estimated_cost} {plan?.budget.currency}</Text>
+            <Text style={styles.reason}>After: {(proposal.after.itinerary.days[idx].places ?? []).join(', ')} · {proposal.after.itinerary.days[idx].estimated_cost} {plan?.budget.currency}</Text>
+            <Text style={styles.reason}>{proposal.reply}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Accept weather change" onPress={accept}><Text style={styles.back}>Accept weather change</Text></Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Reject weather change" onPress={() => {setProposal(null);setNotice('Rejected. Itinerary unchanged.');}}><Text style={styles.back}>Reject weather change</Text></Pressable>
+          </View> : null}
+          <Pressable accessibilityRole="button" accessibilityLabel="Undo last applied weather change" onPress={undoWeather}><Text style={styles.back}>Undo last applied change</Text></Pressable>
           {!day ? (
             <Text style={styles.muted}>Open a plan first, then pick a day.</Text>
           ) : loading ? (
@@ -94,6 +140,9 @@ export default function RainPlanScreen() {
                     <Pressable
                       key={`${alt.rank}-${alt.name}`}
                       style={styles.card}
+                      accessibilityRole={alt.kind === 'place' ? 'button' : undefined}
+                      accessibilityLabel={`Explore alternative ${alt.name}`}
+                      disabled={alt.kind !== 'place'}
                       onPress={() => openPlace(alt)}
                     >
                       <View style={styles.cardTop}>
@@ -125,6 +174,7 @@ export default function RainPlanScreen() {
                         </Text>
                       </View>
                       <Text style={styles.reason}>{alt.reason}</Text>
+                      {alt.kind === 'place' && alt.from_catalog && alt.category === 'museum' ? <Pressable accessibilityRole="button" accessibilityLabel={`Review swap to ${alt.name}`} onPress={(event) => {event.stopPropagation();propose(alt);}}><Text style={styles.back}>Review this swap</Text></Pressable> : null}
                       {alt.replaces ? (
                         <Text style={styles.replaces}>Replaces → {alt.replaces}</Text>
                       ) : null}
@@ -182,6 +232,7 @@ function WeatherCard({ signal }: { signal: WeatherSignal }) {
             .join(" · ")}
         </Text>
       ) : null}
+      <Text style={styles.weatherLine}>{signal.provider ?? 'Provider unavailable'} · Checked {signal.fetched_at ?? 'timestamp unavailable'}</Text>
       {signal.reasons.map((r) => (
         <Text key={r} style={styles.weatherLine}>
           • {r}

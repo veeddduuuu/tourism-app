@@ -6,7 +6,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Link, Redirect, useLocalSearchParams } from "expo-router";
+import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
 import { useSignIn } from "@clerk/expo";
@@ -35,16 +35,42 @@ export default function LoginScreen() {
     return (
       <AuthChrome
         title="Sign in"
-        subtitle="Add EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY to enable Clerk."
+        subtitle="Clerk Authentication is not configured."
       >
         <Text style={styles.hint}>
-          Copy your publishable key from the Clerk dashboard, then restart Expo.
+          To enable Clerk sign-in, add your <Text style={{ color: GOLD }}>EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY</Text> to <Text style={{ color: "#F6F1E7" }}>apps/frontend/.env</Text> and restart Expo.
         </Text>
+
+        <PressableScale
+          onPress={() => continueAfterAuth(next)}
+          style={{ marginTop: 24 }}
+        >
+          <LinearGradient
+            colors={["#F2C879", GOLD, "#C98F3C"]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.primary}
+          >
+            <Text style={styles.primaryText}>Continue as Guest</Text>
+          </LinearGradient>
+        </PressableScale>
+
+        <PressableScale
+          onPress={() => router.replace("/(tabs)" as any)}
+          style={styles.ghostWrap}
+        >
+          <View style={styles.ghost}>
+            <Text style={styles.ghostText}>Explore without signing in</Text>
+          </View>
+        </PressableScale>
       </AuthChrome>
     );
   }
 
-  if (!auth.enabled || !auth.isLoaded) {
+  if (!auth.enabled) {
+    return <AuthChrome title="Sign in" subtitle="Account services could not load."><Text style={{color:'#D7D1C5',lineHeight:22}}>Check your connection and reopen the app to try again. You can still browse the public catalog.</Text><PressableScale onPress={()=>router.replace('/(tabs)' as never)} style={{marginTop:24,padding:16,borderRadius:14,backgroundColor:'#352115'}}><Text style={{color:'#F2C879',fontWeight:'700',textAlign:'center'}}>Explore without signing in</Text></PressableScale></AuthChrome>;
+  }
+  if (!auth.isLoaded) {
     return (
       <AuthChrome title="Sign in" subtitle="Loading your session…">
         <ActivityIndicator color={GOLD} />
@@ -73,7 +99,21 @@ function LoginForm({ next }: { next?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [needsCode, setNeedsCode] = useState(false);
+  const [code, setCode] = useState('');
   const goIn = () => continueAfterAuth(next);
+  const verifyCode = async () => {
+    if (!signIn || busy) return;
+    setBusy(true); setError(null);
+    try {
+      const result = await signIn.mfa.verifyEmailCode({ code });
+      if (result.error) { setError(clerkErrorMessage(result.error)); return; }
+      if (signIn.status !== 'complete') { setError('Further verification is required. Please use the available account sign-in options.'); return; }
+      const final = await signIn.finalize({ navigate: async () => goIn() });
+      if (final.error) setError(clerkErrorMessage(final.error));
+    } catch (err) { setError(clerkErrorMessage(err)); }
+    finally { setBusy(false); }
+  };
 
   const onPasswordSignIn = async () => {
     if (!signIn) return;
@@ -103,6 +143,13 @@ function LoginForm({ next }: { next?: string }) {
         return;
       }
 
+      if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
+        if (!signIn.supportedSecondFactors?.some(factor => factor.strategy === 'email_code')) { setError('This account requires a verification method unavailable here. Use Google or your account portal.'); return; }
+        const sent = await signIn.mfa.sendEmailCode();
+        if (sent.error) setError(clerkErrorMessage(sent.error));
+        else setNeedsCode(true);
+        return;
+      }
       setError("Additional verification is required. Try Google instead.");
     } catch (err) {
       setError(clerkErrorMessage(err));
@@ -136,6 +183,7 @@ function LoginForm({ next }: { next?: string }) {
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
+        accessibilityLabel="Email"
         placeholder="Email"
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={email}
@@ -146,13 +194,15 @@ function LoginForm({ next }: { next?: string }) {
         autoCapitalize="none"
         autoComplete="password"
         secureTextEntry
+        accessibilityLabel="Password"
         placeholder="Password"
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={password}
         onChangeText={setPassword}
       />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {needsCode ? <View><Text style={styles.hint}>Verify this device with the email code from Clerk.</Text><TextInput accessibilityLabel="Email verification code" autoComplete="one-time-code" keyboardType="number-pad" value={code} onChangeText={setCode} style={styles.input} /><PressableScale disabled={busy || !code.trim()} onPress={verifyCode}><Text style={styles.primaryText}>Verify and sign in</Text></PressableScale></View> : null}
+      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
       <PressableScale onPress={onPasswordSignIn} disabled={busy}>
         <LinearGradient
@@ -172,6 +222,16 @@ function LoginForm({ next }: { next?: string }) {
       <PressableScale onPress={onGoogle} disabled={busy} style={styles.ghostWrap}>
         <View style={styles.ghost}>
           <Text style={styles.ghostText}>Continue with Google</Text>
+        </View>
+      </PressableScale>
+
+      <PressableScale
+        onPress={() => continueAfterAuth(next)}
+        disabled={busy}
+        style={styles.ghostWrap}
+      >
+        <View style={styles.ghost}>
+          <Text style={styles.ghostText}>Continue as Guest</Text>
         </View>
       </PressableScale>
 

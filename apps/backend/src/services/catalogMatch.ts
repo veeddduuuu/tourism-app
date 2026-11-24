@@ -39,7 +39,7 @@ function specificEnough(normalized: string): boolean {
 
 /**
  * Best catalog row for a free-text place name: exact normalized match first,
- * then containment ("City Palace" ↔ "City Palace, Jaipur"), longest wins.
+ * then the longest containment match. Equally strong matches are ambiguous.
  */
 export function matchCatalogPlace(
   name: string,
@@ -49,20 +49,24 @@ export function matchCatalogPlace(
   if (!target) return null;
 
   let best: CatalogPlace | null = null;
-  let bestLen = 0;
+  let bestScore = 0;
+  let ambiguous = false;
   for (const place of catalog) {
     const candidate = normalizeName(place.name);
-    if (!candidate) continue;
-    if (candidate === target) return place;
     const shorter = candidate.length <= target.length ? candidate : target;
     const longer = shorter === candidate ? target : candidate;
-    if (!specificEnough(shorter)) continue;
-    if (` ${longer} `.includes(` ${shorter} `) && shorter.length > bestLen) {
+    const score = candidate === target
+      ? Infinity
+      : specificEnough(shorter) && ` ${longer} `.includes(` ${shorter} `) ? shorter.length : 0;
+    if (score > bestScore) {
       best = place;
-      bestLen = shorter.length;
+      bestScore = score;
+      ambiguous = false;
+    } else if (score === bestScore && best && place.id !== best.id) {
+      ambiguous = true;
     }
   }
-  return best;
+  return ambiguous ? null : best;
 }
 
 /** First sentence(s) of a brief, cut to `max` chars on a word boundary. */

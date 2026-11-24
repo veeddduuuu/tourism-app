@@ -45,7 +45,7 @@ export default function VoiceInputPanel({
           <MicOff color={COLORS.subtitle} size={22} />
           <View style={styles.flex}>
             <Text style={styles.title}>
-              Voice input isn't supported on this device yet
+              Voice input isn&apos;t supported on this device yet
             </Text>
             <Text style={styles.body}>You can type your phrase above instead.</Text>
           </View>

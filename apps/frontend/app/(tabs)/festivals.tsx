@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
 
+import { Action } from "../../components/common/JourneyScreen";
 import FestivalCard from "../../components/cards/FestivalCard";
 import PressableScale from "../../components/common/PressableScale";
 import MonthSelector from "../../components/festivals/MonthSelector";
@@ -50,16 +51,28 @@ function goBack() {
  * says "During {Month}" instead of a made-up day.
  */
 export default function FestivalsScreen() {
+  const params = useLocalSearchParams<{state?:string}>();
+  const state = typeof params.state === 'string' ? params.state : undefined;
   // Default to the current month; null means every month.
-  const [month, setMonth] = useState<number | null>(() => new Date().getMonth() + 1);
+  const [month, setMonth] = useState<number | null>(() => state ? null : new Date().getMonth() + 1);
 
   const { data, loading, error, refetch } = useApiQuery(
-    (signal) => getFestivals({ month: month ?? undefined, limit: LIMIT }, signal),
-    [month]
+    (signal) => getFestivals({ month: month ?? undefined, state, limit: LIMIT }, signal),
+    [month, state]
   );
 
   const items = useMemo(
-    () => [...(data?.items ?? [])].sort(byMonthThenName).map(toCard),
+    () => {
+      // Legacy seed rows can repeat a curated national celebration. Group only
+      // identical names and regions in this view, keeping all database rows.
+      const unique = new Map<string, Festival>();
+      for (const festival of data?.items ?? []) {
+        const key = `${festival.name.trim().toLowerCase()}|${festival.stateId ?? 'national'}`;
+        const prior = unique.get(key);
+        if (!prior || (festival.description?.length ?? 0) > (prior.description?.length ?? 0)) unique.set(key, festival);
+      }
+      return [...unique.values()].sort(byMonthThenName).map(toCard);
+    },
     [data]
   );
 
@@ -69,8 +82,9 @@ export default function FestivalsScreen() {
 
   const summary = !ready || !items.length
     ? null
-    : total > items.length
-      ? `Showing ${items.length} of ${total} festivals`
+    : total > (data?.items.length ?? 0)
+      ? `${items.length} celebrations from ${data?.items.length} of ${total} catalog records`
+      : total > items.length ? `${items.length} celebrations · ${total} catalog records (repeated entries grouped)`
       : `${items.length} ${items.length === 1 ? "festival" : "festivals"}`;
 
   return (
@@ -102,6 +116,7 @@ export default function FestivalsScreen() {
               the month it usually falls in.
             </Text>
 
+            {state ? <View style={{marginVertical:12,gap:8}}><Text style={styles.subheading}>Regional festivals: {state}</Text><Action title="Show all regions" onPress={() => router.replace('/(tabs)/festivals')} /></View> : null}
             <MonthSelector value={month} onChange={setMonth} />
 
             <View style={styles.sectionRow}>

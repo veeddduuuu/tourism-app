@@ -13,8 +13,8 @@ const listQuerySchema = z.object({
   placeId: z.string().uuid().optional(),
   stateId: z.string().uuid().optional(),
   state: z.string().max(80).optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 const videoColumns = {
@@ -65,6 +65,11 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 
     res.json({ data: rows, total: countRows[0]?.count ?? 0, page: q.page, limit: q.limit });
   } catch (err) {
+    const cause = err && typeof err === 'object' ? (err as {cause?: {code?: string}}).cause : null;
+    if (cause?.code === '42P01' || cause?.code === '42703') {
+      res.status(503).json({error:'The approved video catalog is not configured yet.',code:'video_catalog_not_ready'});
+      return;
+    }
     next(err);
   }
 });
@@ -88,6 +93,11 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
     }
     res.json(rows[0]);
   } catch (err) {
+    const cause = err && typeof err === 'object' ? (err as {cause?: {code?: string}}).cause : null;
+    if (cause?.code === '42P01' || cause?.code === '42703') {
+      res.status(503).json({error:'The approved video catalog is not configured yet.',code:'video_catalog_not_ready'});
+      return;
+    }
     next(err);
   }
 });

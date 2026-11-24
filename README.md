@@ -64,11 +64,11 @@ aaroh/
 | `/api/reminders` | Festival reminders (owner only) |
 | `/api/passport` | Cultural Passport: GPS check-ins, badges, weekly challenge (owner only) |
 | `/api/videos` | Curated, approved place videos |
-| `/api/listings/hotels`, `/api/listings/restaurants` | Provider adapter (no provider approved yet → 503 `provider_not_configured`) |
+| `/api/listings/hotels`, `/api/listings/restaurants` | OpenStreetMap place discovery; prices and booking availability are not live inventory |
 
 Error bodies share one shape: `{ error, code, detail?, requestId }`; the request id is also in the `X-Request-Id` header and the access log.
 
-Trip planner pipeline (in `apps/backend/src/tripPlanner/`): weather ∥ travel ∥ safety → hotels → itinerary → budget (revise if needed) → critic.
+Trip planner pipeline (in `apps/backend/src/tripPlanner/`): weather ∥ travel ∥ safety ∥ hotels → itinerary → deterministic budget (revise if needed) → critic.
 
 ### Frontend entry points
 
@@ -198,3 +198,9 @@ docker compose up --build
 ## License
 
 Private / unpublished unless noted otherwise.
+
+## Professor demonstration
+
+Run `npm run demo:start` and open `http://localhost:8082/demo`. The runner matches the API port to the existing frontend configuration. See [the seven-minute guide](project-tracking/DEMO_GUIDE.md) for verified journeys and honest preview limits. Actual browser results are in [TEST_RESULTS.md](project-tracking/TEST_RESULTS.md).
+
+`npm run test:browser` uses an optional isolated Playwright installation; setup and live-AI switches are documented in the demo guide. No deployment is performed.

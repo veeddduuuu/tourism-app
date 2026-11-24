@@ -161,10 +161,10 @@ export function getEventMessage(
 
 /** Multi-agent planner status lines that cycle on AvatarLoadingScreen every 2.5s. */
 export const PLANNER_STATUS_LINES: readonly string[] = [
-  "Analyzing destination weather & seasons…",
-  "Scanning transit routes & timing…",
-  "Locating hand-picked heritage stays…",
-  "Designing day-by-day itinerary…",
-  "Balancing travel pacing & local spots…",
-  "AI critic reviewing your plan for perfection…",
+  "Weather, seasons and packing considerations",
+  "Transport options and journey timing",
+  "Estimated accommodation and budget choices",
+  "Day-by-day experiences from the catalog",
+  "Travel pace and time between stops",
+  "AI review of potential itinerary issues",
 ] as const;

@@ -50,7 +50,7 @@ export async function planTrip(
   const body = toTripPlanRequest(params);
   return apiPost<TripPlan>("/ai/trip/plan", body, {
     signal,
-    timeoutMs: 90_000,
+    timeoutMs: 180_000,
   });
 }
 
@@ -108,14 +108,14 @@ export async function editTripByChat(
   return apiPost<TripEditResult>(
     `/ai/trip/${tripId}/edit`,
     { message },
-    { signal, timeoutMs: 90_000 }
+    { signal, timeoutMs: 180_000 }
   );
 }
 
 export async function getTripChat(
   tripId: string,
   signal?: AbortSignal
-): Promise<{ trip_id: string; messages: TripChatMessage[] }> {
+): Promise<{ trip_id: string; messages: TripChatMessage[]; plan?: TripPlan; proposal?: TripEditResult }> {
   return apiGet(`/ai/trip/${tripId}/chat`, undefined, { signal });
 }
 
@@ -125,4 +125,12 @@ export async function planTripItinerary(
   signal?: AbortSignal
 ): Promise<TripPlan> {
   return planTrip(params, signal);
+}
+
+export async function decideTripEdit(tripId: string, action: 'apply' | 'reject' | 'undo', proposal_id?: string): Promise<{plan: TripPlan}> {
+  return apiPost(`/ai/trip/${tripId}/edit-decision`, {action, proposal_id});
+}
+
+export async function lockTripStop(tripId: string, day: number, name: string, locked: boolean): Promise<{plan: TripPlan}> {
+  return apiPost(`/ai/trip/${tripId}/edit-lock`, {day,name,locked});
 }

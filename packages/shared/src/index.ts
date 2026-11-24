@@ -45,3 +45,6 @@ export type TripPlanResponse = TripPlan;
 export * from './trip';
 
 // Add shared API contracts and types here
+
+export * from "./tripReview";
+export * from './askBharat';

@@ -127,7 +127,7 @@ export default function HistoryScreen() {
               History
             </Text>
             <Text style={styles.subheading}>
-              A timeline of India's glorious past.
+              A timeline of India&apos;s glorious past.
             </Text>
 
             <ScrollView

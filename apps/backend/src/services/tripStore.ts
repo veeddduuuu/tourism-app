@@ -1,4 +1,4 @@
-import { eq, or, sql } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import { db } from '../db';
 import { aiTrips } from '../db/schema';
 
@@ -31,7 +31,7 @@ export async function findTripForUser(
   const rows = await db
     .select()
     .from(aiTrips)
-    .where(UUID_RE.test(id) ? or(eq(aiTrips.id, id), byPlannerId) : byPlannerId)
+    .where(and(eq(aiTrips.userId, userId), UUID_RE.test(id) ? or(eq(aiTrips.id, id), byPlannerId) : byPlannerId))
     .limit(1);
   const trip = rows[0];
   if (!trip || !canAccessTrip(trip, userId)) return null;

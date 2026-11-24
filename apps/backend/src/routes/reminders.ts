@@ -12,7 +12,9 @@ const router = Router();
 
 router.use(requireAuth);
 
-const DELIVERY = process.env.REMINDER_DELIVERY_PROVIDER?.trim() || 'not_configured';
+// No sender/scheduler adapter exists yet. A provider name in the environment
+// cannot establish that notifications are operational.
+const DELIVERY = 'not_configured';
 
 function isTimeZone(tz: string): boolean {
   try {

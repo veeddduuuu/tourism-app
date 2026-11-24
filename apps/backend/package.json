@@ -8,7 +8,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "lint": "eslint \"src/**/*.ts\"",
-    "test": "node -r ts-node/register/transpile-only --test src/tripPlanner/grounding.test.ts src/services/tripEditPatch.test.ts src/services/weatherRerouteLogic.test.ts src/services/storyGrounding.test.ts src/services/tripEditor.test.ts src/ingest/assign.test.ts src/services/attribution.test.ts src/services/catalogMatch.test.ts src/ingest/category.test.ts src/services/clerkAuth.test.ts src/services/passport.test.ts src/middleware/requestContext.test.ts",
+    "test": "node -r ts-node/register/transpile-only --test src/tripPlanner/grounding.test.ts src/services/tripEditPatch.test.ts src/services/weatherRerouteLogic.test.ts src/services/storyGrounding.test.ts src/services/tripEditor.test.ts src/ingest/assign.test.ts src/services/attribution.test.ts src/services/catalogMatch.test.ts src/ingest/category.test.ts src/services/clerkAuth.test.ts src/services/passport.test.ts src/middleware/requestContext.test.ts src/services/osmProvider.test.ts src/services/forecast.test.ts src/tripPlanner/evidence.test.ts src/services/packingChecklist.test.ts src/services/askBharat.test.ts",
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
@@ -18,7 +18,8 @@
     "catalog:report": "ts-node --transpile-only src/ingest/report.ts",
     "eval:retrieval": "ts-node --transpile-only src/eval/retrieval.ts",
     "ingest:check-classes": "ts-node --transpile-only src/ingest/checkClasses.ts",
-    "eval:grounding": "ts-node --transpile-only src/eval/grounding.ts"
+    "eval:grounding": "ts-node --transpile-only src/eval/grounding.ts",
+    "eval:ask-bharat": "ts-node --transpile-only src/eval/askBharat.ts"
   },
   "dependencies": {
     "@aaroh/shared": "*",

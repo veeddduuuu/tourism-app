@@ -42,6 +42,7 @@ function goBack() {
 }
 
 function listErrorText(error: ApiError): string {
+  if (error.code === "video_catalog_not_ready") return "Integration Pending — approved videos are not available in this catalog yet. AI Video Generation — Coming Soon.";
   if (error.code === "rate_limited") {
     return "Too many requests right now. Please wait a few minutes and try again.";
   }
@@ -152,6 +153,7 @@ export default function VideosScreen() {
         </Text>
         <Text style={styles.sub}>Hand-picked, hosted videos reviewed by our curators.</Text>
 
+        <View style={styles.card}><Text style={styles.cardText}>AI Video Generation — Coming Soon. Only approved playable assets belong in this gallery; posters and existing background clips are not generated landmark films.</Text><PressableScale onPress={() => router.push('/feature/cinema' as never)} style={styles.btn}><Text style={styles.btnText}>Explore the cinematic roadmap</Text></PressableScale></View>
         {loading ? (
           <ActivityIndicator
             color={COLORS.primary}

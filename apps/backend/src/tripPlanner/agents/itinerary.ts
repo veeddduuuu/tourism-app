@@ -3,7 +3,7 @@ import { envelopeHint, remainingDailyHint, tripNights } from '../budgetMath';
 import { groundItinerary } from '../grounding';
 import type { TripMemory } from '../memory';
 import type { ItineraryPlan } from '../types';
-import { itineraryPlanSchema } from '../types';
+import { itineraryPlanSchema, itineraryScheduleSchema } from '../types';
 import { catalogPromptLines } from '../../services/catalogMatch';
 
 export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
@@ -16,6 +16,7 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
     'STRICT RULE: sum(estimated_cost) across all days MUST fit the remaining ' +
     'budget after lodging + travel. Skip expensive add-ons ' +
     '(golf, spa packages, private guides) unless they fit the remaining money. ' +
+    'If the budget cannot cover the plan, return realistic estimates above the limit. ' +
     'Respect safety concerns (avoid flooded zones, protest areas, landslide roads). ' +
     'estimated_cost = food + activities for that day for the whole group. ' +
     'JSON keys: summary, days[{date,theme,city,morning,afternoon,evening,meals[],' +
@@ -27,6 +28,11 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
     '(e.g. "P3") in place_refs[]. Only add a place that is not in the catalog ' +
     'when the catalog lacks something essential; such names go in places[] ' +
     'but never in place_refs[]. Never invent refs.';
+
+  protected schemaFor(memory: TripMemory) {
+    // Saved trips can predate schedule validation. The editor preserves their dates.
+    return memory.scratch.edit_instruction ? this.outputSchema : itineraryScheduleSchema(memory.request);
+  }
 
   buildUserPrompt(memory: TripMemory): string {
     const r = memory.request;
@@ -50,6 +56,7 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
     }
     return (
       `Build itinerary for ${r.destination} (${r.start_date} → ${r.end_date}).\n` +
+      (edit ? '' : 'Return one day per calendar date, including both endpoints, in chronological order using YYYY-MM-DD.\n') +
       `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers)}\n` +
       `${remainingDailyHint(memory)}\n` +
       `Pace=${r.preferences.pace}, interests=${r.preferences.interests}\n` +

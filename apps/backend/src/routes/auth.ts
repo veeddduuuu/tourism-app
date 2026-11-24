@@ -67,10 +67,13 @@ router.post('/register', authLimiter, async (req: Request, res: Response, next: 
           res.status(200).json({ created: false, existing: true });
           return;
         }
-        // Password policy, breached password, etc. Clerk's message is user-facing.
+        let msg = first?.long_message || first?.message || 'Could not create the account';
+        if (/phone_number/i.test(msg) || /phone_number/i.test(JSON.stringify(err.errors))) {
+          msg = 'Your Clerk project requires phone numbers for sign-up. In Clerk Dashboard → User & Authentication → Email, Phone, Username, please disable Phone number or make it Optional.';
+        }
         res.status(422).json({
-          error: first?.message ?? 'Could not create the account',
-          code: 'registration_rejected',
+          error: msg,
+          code: first?.code || 'registration_rejected',
         });
         return;
       }

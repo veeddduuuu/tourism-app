@@ -137,6 +137,16 @@ function makeSignal(
   };
 }
 
+/** Reject promptly even if an account provider does not support cancellation. */
+function withinSignal<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(new Error("Request aborted"));
+    if (signal.aborted) { work.catch(() => {}); abort(); return; }
+    signal.addEventListener("abort", abort, { once: true });
+    work.then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+  });
+}
+
 /**
  * Performs an HTTP request and returns the parsed JSON body as `T`.
  * Throws {@link ApiError} for non-2xx responses, timeouts, aborts and network
@@ -158,57 +168,45 @@ export async function request<T>(
   const url = buildUrl(path, params);
   const { signal, cleanup, timedOut } = makeSignal(externalSignal, timeoutMs);
 
-  const mergedHeaders: Record<string, string> = { ...headers };
-  if (!mergedHeaders.Authorization && authTokenGetter) {
-    const token = await authTokenGetter();
-    if (token) mergedHeaders.Authorization = `Bearer ${token}`;
-  }
-
-  const init: RequestInit = { method, signal, headers: mergedHeaders };
-
-  if (body !== undefined && body !== null) {
-    init.body = typeof body === "string" ? body : JSON.stringify(body);
-    (init.headers as Record<string, string>)["Content-Type"] = "application/json";
-  }
-
-  let res: Response;
   try {
-    res = await fetch(url, init);
+    const mergedHeaders: Record<string, string> = { ...headers };
+    if (!mergedHeaders.Authorization && authTokenGetter) {
+      // Token providers may stall during account startup. The request deadline
+      // includes that wait as well as fetching headers and reading the body.
+      const token = await withinSignal(authTokenGetter(), signal);
+      if (token) mergedHeaders.Authorization = `Bearer ${token}`;
+    }
+    const init: RequestInit = { method, signal, headers: mergedHeaders };
+    if (body !== undefined && body !== null) {
+      init.body = typeof body === "string" ? body : JSON.stringify(body);
+      mergedHeaders["Content-Type"] = "application/json";
+    }
+    const res = await withinSignal(fetch(url, init), signal);
+    const text = await withinSignal(res.text(), signal);
+    const data = text ? safeJsonParse(text) : null;
+    if (!res.ok) {
+      const message =
+        (isRecord(data) && typeof data.error === "string" && data.error) ||
+        `Request to ${path} failed with ${res.status}`;
+      throw new ApiError(message, res.status, {
+        detail: isRecord(data) ? data.detail ?? data : data,
+        code: isRecord(data) && typeof data.code === "string" ? data.code : null,
+        requestId:
+          (isRecord(data) && typeof data.requestId === "string" && data.requestId) ||
+          res.headers.get("x-request-id"),
+      });
+    }
+    return data as T;
   } catch (err) {
-    cleanup();
-    if (timedOut()) {
-      throw new ApiError(`Request to ${path} timed out`, 0, { isTimeout: true });
-    }
-    if (externalSignal?.aborted) {
-      throw new ApiError(`Request to ${path} was cancelled`, 0, { isAbort: true });
-    }
-    throw new ApiError(
-      `Network request to ${path} failed`,
-      0,
-      { detail: err instanceof Error ? err.message : err }
-    );
+    if (timedOut()) throw new ApiError(`Request to ${path} timed out`, 0, { isTimeout: true });
+    if (externalSignal?.aborted) throw new ApiError(`Request to ${path} was cancelled`, 0, { isAbort: true });
+    if (err instanceof ApiError) throw err;
+    throw new ApiError(`Network request to ${path} failed`, 0, {
+      detail: err instanceof Error ? err.message : err,
+    });
   } finally {
     cleanup();
   }
-
-  // Parse the body once — some endpoints return empty responses.
-  const text = await res.text();
-  const data = text ? safeJsonParse(text) : null;
-
-  if (!res.ok) {
-    const message =
-      (isRecord(data) && typeof data.error === "string" && data.error) ||
-      `Request to ${path} failed with ${res.status}`;
-    throw new ApiError(message, res.status, {
-      detail: isRecord(data) ? data.detail ?? data : data,
-      code: isRecord(data) && typeof data.code === "string" ? data.code : null,
-      requestId:
-        (isRecord(data) && typeof data.requestId === "string" && data.requestId) ||
-        res.headers.get("x-request-id"),
-    });
-  }
-
-  return data as T;
 }
 
 /** Convenience GET returning JSON as `T`. */

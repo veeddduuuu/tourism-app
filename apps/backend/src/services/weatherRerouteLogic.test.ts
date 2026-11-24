@@ -70,8 +70,8 @@ test('rankIndoorCandidates prefers museums and closer places', () => {
     [near('a', 'heritage', 2), near('b', 'museum', 10), near('c', 'museum', 1), near('d', 'other', 0.5)],
     15
   );
-  assert.deepEqual(ranked.map((r) => r.id), ['c', 'b', 'a', 'd']);
-  assert.deepEqual(ranked.map((r) => r.ref), ['C1', 'C2', 'C3', 'C4']);
+  assert.deepEqual(ranked.map((r) => r.id), ['c', 'b']);
+  assert.deepEqual(ranked.map((r) => r.ref), ['C1', 'C2']);
 });
 
 test('rankIndoorCandidates never offers open-air sites as shelter', () => {
@@ -89,7 +89,7 @@ test('rankIndoorCandidates never offers open-air sites as shelter', () => {
 
 test('buildAlternatives: valid LLM picks first, reasons cite weather and type', () => {
   const signal = weatherSignal('d', forecast({ precipitation_chance: 85 }));
-  const ranked = rankIndoorCandidates([near('a', 'museum', 1), near('b', 'temple', 3), near('c', 'fort', 6)], 15);
+  const ranked = rankIndoorCandidates([near('a', 'museum', 1), near('b', 'museum', 3), near('c', 'museum', 6)], 15);
   const alts = buildAlternatives({
     ranked,
     picks: [
@@ -105,7 +105,7 @@ test('buildAlternatives: valid LLM picks first, reasons cite weather and type', 
   assert.equal(alts.length, ALTERNATIVE_COUNT);
   assert.equal(alts[0].place_id, 'c');
   assert.match(alts[0].reason, /85% chance of rain/);
-  assert.match(alts[0].reason, /fort/);
+  assert.match(alts[0].reason, /museum/);
   assert.ok(alts.every((a) => a.from_catalog && a.lat != null));
   assert.equal(alts[1].replaces, 'morning: Boat ride');
 });

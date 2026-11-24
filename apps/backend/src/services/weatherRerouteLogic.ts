@@ -41,6 +41,8 @@ const OUTDOOR_WORDS =
 
 export interface WeatherSignal {
   source: 'open-meteo' | 'assumed' | 'unavailable';
+  provider?: string;
+  fetched_at?: string;
   date: string;
   condition: string;
   precipitation_chance: number | null;
@@ -156,7 +158,7 @@ export function rankIndoorCandidates(
   radiusKm: number
 ): RankedCandidate[] {
   return candidates
-    .filter((c) => !OPEN_AIR_NAME.test(c.name))
+    .filter((c) => c.category === 'museum' && !OPEN_AIR_NAME.test(c.name))
     .map((c) => {
       const weight = INDOOR_CATEGORY_WEIGHT[c.category ?? 'other'] ?? 0.3;
       const proximity =
@@ -190,7 +192,7 @@ export interface RerouteAlternative {
 }
 
 const CATEGORY_WHY: Record<string, string> = {
-  museum: 'museum galleries are fully indoors',
+  museum: 'museum galleries are likely indoors; confirm access and hours',
   temple: 'temple halls and courtyards are mostly covered',
   fort: 'palace halls and fort interiors are covered',
   heritage: 'its interiors give shelter between showers',

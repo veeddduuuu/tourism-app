@@ -19,9 +19,8 @@ import { envNumber } from '../utils/envNumber';
 export const CATALOG_MATCH_TARGET = envNumber('TRIP_PLANNER_MATCH_TARGET', 0.6, { min: 0, max: 1 });
 
 /**
- * Resolve a day's named places against the catalog. Refs the model returned
- * (P3…) win; remaining names are matched by normalized name. Matched stops
- * take the catalog's canonical name so the UI can deep-link by name or id.
+ * Resolve named places in itinerary order. Prefer the explicit catalog refs
+ * when they match a name, then append any remaining valid refs.
  */
 export function groundDay(day: ItineraryDay, catalog: CatalogPlace[]): ItineraryDay {
   const byRef = new Map(catalog.map((p) => [p.ref.toUpperCase(), p]));
@@ -54,12 +53,22 @@ export function groundDay(day: ItineraryDay, catalog: CatalogPlace[]): Itinerary
     );
   };
 
-  for (const ref of day.place_refs ?? []) {
+  const referenced = (day.place_refs ?? []).flatMap(ref => {
     const place = byRef.get(ref.trim().toUpperCase());
-    if (place) add(place, place.name);
-  }
+    return place ? [place] : [];
+  });
+  const dayCity = normalizeName(day.city);
+  const local = dayCity ? catalog.filter(place => normalizeName(place.city ?? '') === dayCity) : [];
   for (const name of day.places) {
-    add(matchCatalogPlace(name, catalog), name);
+    add(
+      matchCatalogPlace(name, referenced) ??
+        matchCatalogPlace(name, local) ??
+        matchCatalogPlace(name, catalog),
+      name
+    );
+  }
+  for (const place of referenced) {
+    add(place, place.name);
   }
 
   const { place_refs: _refs, ...rest } = day;

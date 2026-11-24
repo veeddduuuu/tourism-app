@@ -26,7 +26,7 @@ import {
   storyEvidenceCount,
   storyFallbackNotice,
 } from '../services/storyGrounding';
-import { editTrip, TripEditConflict, TripEditRejected } from '../services/tripEditor';
+import { lockTripStop, decideTripEdit, editTrip, TripEditConflict, TripEditRejected } from '../services/tripEditor';
 import { findTripForUser } from '../services/tripStore';
 import { planWeatherReroute } from '../services/weatherReroute';
 import { itineraryDaySchema } from '../tripPlanner/types';
@@ -39,6 +39,8 @@ import {
   GroqRateLimited,
   TripPlannerConfigError,
 } from '../tripPlanner';
+import { TripBudgetUnmetError } from '../tripPlanner/orchestrator';
+import { TripTransportUnmetError } from '../tripPlanner/agents/travel';
 
 const router = Router();
 
@@ -92,12 +94,8 @@ router.post(
       const userId = getAuthUserId(req);
       if (userId) {
         try {
-          const start = new Date(parsed.data.start_date + 'T00:00:00Z');
-          const end = new Date(parsed.data.end_date + 'T00:00:00Z');
-          const duration = Math.max(
-            Math.round((end.getTime() - start.getTime()) / 86_400_000),
-            1
-          );
+          // The itinerary already contains the inclusive set of travel days.
+          const duration = Math.max(plan.itinerary.days.length, 1);
           const [saved] = await db
             .insert(aiTrips)
             .values({
@@ -116,6 +114,14 @@ router.post(
 
       res.json({ ...payload, saved_trip_id: savedTripId });
     } catch (err) {
+      if (err instanceof TripBudgetUnmetError) {
+        res.status(422).json({ error: err.message, code: 'budget_unmet' });
+        return;
+      }
+      if (err instanceof TripTransportUnmetError) {
+        res.status(422).json({ error: err.message, code: 'transport_unmet' });
+        return;
+      }
       if (sendPlannerError(req, res, err, 'Trip planner')) return;
       logUpstreamError(req, 'ai/trip/plan', err);
       res.status(502).json({
@@ -126,10 +132,10 @@ router.post(
   }
 );
 
-// GET /ai/trip/history — the caller's saved trips (empty for anonymous users)
+// GET /ai/trip/history — the authenticated caller's saved trips
 router.get(
   '/trip/history',
-  optionalAuth,
+  requireAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const parsed = parseQuery(historyQuerySchema, req.query);
@@ -301,7 +307,15 @@ router.get(
         res.status(404).json({ error: 'Trip not found' });
         return;
       }
-      res.json({ trip_id: trip.id, messages: trip.chatHistory ?? [] });
+      const plan = trip.generatedItinerary as any;
+      const pending = plan?.edit_proposal;
+      res.json({ trip_id: trip.id, messages: trip.chatHistory ?? [], plan, proposal: pending ? {
+        trip_id: trip.id, status: 'proposed', mode: 'patch', proposal_id: pending.id,
+        reply: 'Saved proposal. Review before applying.', changed_days: pending.changed,
+        before: pending.changed.map((index: number) => ({index,day:plan.itinerary.days[index]})),
+        after: pending.changed.map((index: number) => ({index,day:pending.next.itinerary.days[index]})),
+        plan: pending.next, messages: trip.chatHistory ?? [],
+      } : null });
     } catch (err) {
       next(err);
     }
@@ -343,6 +357,32 @@ router.post(
     }
   }
 );
+
+router.post('/trip/:id/edit-decision', tripAssistLimiter, requireAuth, async (req, res, next) => {
+  try {
+    const body = z.object({ action: z.enum(['apply','reject','undo']), proposal_id: z.string().optional() }).parse(req.body);
+    const trip = await findTripForUser(req.params.id, getAuthUserId(req));
+    if (!trip) { res.status(404).json({ error: 'Trip not found' }); return; }
+    res.json({ plan: await decideTripEdit(trip, body.action, body.proposal_id) });
+  } catch (err) {
+    if (err instanceof TripEditConflict) { res.status(409).json({ error: err.message }); return; }
+    if (err instanceof TripEditRejected) { res.status(422).json({ error: err.message }); return; }
+    next(err);
+  }
+});
+
+router.post('/trip/:id/edit-lock', requireAuth, async (req, res, next) => {
+  try {
+    const body = z.object({day: z.number().int().nonnegative(), name: z.string().min(1), locked: z.boolean()}).parse(req.body);
+    const trip = await findTripForUser(req.params.id, getAuthUserId(req));
+    if (!trip) { res.status(404).json({error:'Trip not found'}); return; }
+    res.json({plan:await lockTripStop(trip,body.day,body.name,body.locked)});
+  } catch (err) {
+    if (err instanceof TripEditConflict) {res.status(409).json({error:err.message});return;}
+    if (err instanceof TripEditRejected) {res.status(422).json({error:err.message});return;}
+    next(err);
+  }
+});
 
 const STORY_CACHE_TTL = 604800; // 7 days
 
@@ -523,6 +563,8 @@ router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: N
       gender: body.gender,
       city: body.city,
       imageUrl,
+      mode: "concept_illustration",
+      disclosure: "External AI illustration of a fictional person. No camera, uploaded photo, fit simulation or AR.",
     });
   } catch (err) {
     next(err);

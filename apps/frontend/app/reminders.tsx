@@ -32,6 +32,10 @@ function whenLabel(r: FestivalReminder): string {
 
 /** The signed-in user's festival reminders (owner-only on the server). */
 export default function RemindersScreen() {
+  const { userId } = useAppAuth();
+  return <RemindersContent key={userId ?? 'guest'} />;
+}
+function RemindersContent() {
   const { isLoaded, isSignedIn } = useAppAuth();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -58,7 +62,7 @@ export default function RemindersScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <PressableScale
-          onPress={() => router.back()}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/profile" as never)}
           style={styles.back}
           accessibilityRole="button"
           accessibilityLabel="Back"

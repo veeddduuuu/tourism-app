@@ -60,10 +60,20 @@ let state = {
   activePlan: null as TripPlan | null,
 };
 
+// Browser-local plans survive reloads. Account persistence is handled by the API.
+try {
+  if (typeof localStorage !== 'undefined') {
+    const saved = JSON.parse(localStorage.getItem('aaroh.active-trip.v1') || 'null');
+    if (saved?.itinerary?.days?.length && saved?.budget && saved?.trip_id) state = { ...state, activePlan: saved, savedPlan: saved };
+  }
+} catch { /* Keep the current session usable when storage is unavailable. */ }
 const listeners = new Set<() => void>();
 
 function setState(partial: Partial<typeof state>) {
   state = { ...state, ...partial };
+  if ('activePlan' in partial) {
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem('aaroh.active-trip.v1', JSON.stringify(state.activePlan)); } catch { /* UI exposes browser persistence scope. */ }
+  }
   listeners.forEach((l) => l());
 }
 

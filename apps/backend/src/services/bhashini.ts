@@ -120,6 +120,7 @@ async function resolveConfig(
   try {
     const res = await fetch(CONFIG_ENDPOINT, {
       method: 'POST',
+      signal: AbortSignal.timeout(12_000),
       headers: {
         'Content-Type': 'application/json',
         userID,
@@ -168,6 +169,7 @@ async function compute(cfg: ResolvedConfig, payload: unknown): Promise<any> {
   try {
     const res = await fetch(cfg.callbackUrl, {
       method: 'POST',
+      signal: AbortSignal.timeout(12_000),
       headers: {
         'Content-Type': 'application/json',
         [cfg.authHeaderName]: cfg.authHeaderValue,
@@ -310,4 +312,20 @@ export async function transcribeAndTranslate(
   const transcript = await transcribe(audioBase64, source, audioFormat, samplingRate);
   const translation = await translate(transcript.text, source, target);
   return { transcript, translation };
+}
+
+/** Probe the actual configured pipeline for this pair; candidate names are not coverage proof. */
+export async function translationCapability(source: string, target: string) {
+  const configured = Boolean(process.env.BHASHINI_USER_ID && process.env.BHASHINI_API_KEY);
+  if (!configured) return { provider: 'Bhashini', configured, supported: false, status: 'Integration Pending', detail: 'Provider credentials are not configured.' };
+  if (!isSupportedLanguage(source) || !isSupportedLanguage(target) || source === target)
+    return { provider: 'Bhashini', configured, supported: false, status: 'Support Coming Soon', detail: 'Choose two different candidate languages.' };
+  try {
+    await resolveConfig('translation', source, target);
+    return { provider: 'Bhashini', configured, supported: true, status: 'Model Available', detail: 'Provider configuration resolved for this pair. Actual translation still depends on inference availability.' };
+  } catch (err) {
+    return { provider: 'Bhashini', configured, supported: false,
+      status: err instanceof BhashiniError && err.code === 'unsupported_language' ? 'Support Coming Soon' : 'Integration Pending',
+      detail: 'A model could not be verified for this pair. Retry later or choose another pair.' };
+  }
 }

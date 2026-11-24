@@ -47,13 +47,13 @@ test('groundDay: refs + names resolve, improvised stops flagged non-catalog', ()
   assert.deepEqual(
     grounded.stops.map((s) => [s.name, s.from_catalog]),
     [
-      ['Amber Fort', true],
       ['Hawa Mahal', true],
       ['Johari Bazaar', false],
       ['City Palace, Jaipur', true],
+      ['Amber Fort', true],
     ]
   );
-  assert.equal(grounded.stops[0].place_id, 'id-P2');
+  assert.equal(grounded.stops[3].place_id, 'id-P2');
   assert.deepEqual(grounded.places, grounded.stops.map((s) => s.name));
   assert.equal('place_refs' in grounded, false);
   // Still valid against the planner schema.
@@ -93,4 +93,14 @@ test('groundingStats misses the target below 60% or with grounding off', () => {
 
   const off = groundingStats({ summary: '', days }, [], [], false);
   assert.equal(off.meets_target, false);
+});
+
+test('groundDay resolves an ambiguous landmark by the day city or leaves it unlinked', () => {
+  const candidates = [
+    place('P1', 'City Palace, Jaipur'),
+    { ...place('P2', 'City Palace, Udaipur'), city: 'Udaipur' },
+  ];
+  const day = itineraryDaySchema.parse({ date: '2026-11-12', places: ['City Palace'] });
+  assert.equal(groundDay(day, candidates).stops[0].place_id, null);
+  assert.equal(groundDay({ ...day, city: 'Udaipur' }, candidates).stops[0].place_id, 'id-P2');
 });

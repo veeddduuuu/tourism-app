@@ -1,6 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { eq, and, sql, SQL } from 'drizzle-orm';
+import { eq, and, inArray, sql, SQL } from 'drizzle-orm';
 import { db } from '../db';
 import { places, cities, states } from '../db/schema';
 import { haversineKm } from '../ingest/geo';
@@ -10,11 +10,12 @@ import { parseQuery } from '../utils/parseQuery';
 const router = Router();
 
 const placesQuerySchema = z.object({
+  ids: z.string().max(1900).transform(value => value.split(',')).pipe(z.array(z.string().uuid()).min(1).max(50)).optional(),
   state: z.string().optional(),
   city: z.string().optional(),
   category: z.string().optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
   search: z.string().optional(),
 });
 
@@ -30,6 +31,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
     const limit = parsed.limit ?? 20;
 
     const conditions: SQL[] = [];
+    if (parsed.ids) conditions.push(inArray(places.id, parsed.ids));
 
     if (state) {
       conditions.push(eq(states.name, state));
@@ -74,6 +76,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
         .leftJoin(cities, eq(places.cityId, cities.id))
         .leftJoin(states, eq(cities.stateId, states.id))
         .where(whereClause)
+        .orderBy(places.name, places.id)
         .limit(limit)
         .offset((page - 1) * limit),
 
@@ -187,7 +190,7 @@ router.get('/:id/nearby', async (req: Request, res: Response, next: NextFunction
 // GET /places/:id — single place with city + state
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const id = z.string().uuid().parse(req.params.id);
 
     const rows = await db
       .select({

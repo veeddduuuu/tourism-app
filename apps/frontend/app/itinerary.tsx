@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -9,15 +8,15 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 
+import { checkItinerary } from "../lib/tripReview";
 import PressableScale from "../components/common/PressableScale";
 import DeckSlideshow from "../components/common/DeckSlideshow";
-import GuideAvatar from "../components/guide/GuideAvatar";
-import AvatarLoadingScreen from "../components/guide/AvatarLoadingScreen";
-import MascotAvatar from "../components/guide/MascotAvatar";
-import SpeechBubble from "../components/guide/SpeechBubble";
+import { AvatarLoadingScreen } from "../components/guide/AvatarLoadingScreen";
+import { MascotAvatar } from "../components/guide/MascotAvatar";
+import { SpeechBubble } from "../components/guide/SpeechBubble";
 import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
 import { planTrip, type TripParams } from "../services/endpoints";
 import { useApiQuery } from "../hooks/useApiQuery";
@@ -25,6 +24,9 @@ import { useAvatar } from "../hooks/useAvatar";
 import { useAppStore } from "../stores/appStore";
 import { cityForDay, placesForDay } from "../lib/itineraryStops";
 import type { ItineraryDay, TripPlan } from "../services/contracts";
+
+import { getTrip, saveTrip } from "../services/endpoints/trips";
+import { useAppAuth } from "../providers/authContext";
 
 function money(amount: number, currency = "INR") {
   if (currency.toUpperCase() === "INR") {
@@ -70,9 +72,16 @@ type Slide =
   | { kind: "critic" };
 
 export default function ItineraryScreen() {
-  const guide = useAppStore((s: any) => s.guide);
-  const destination = useAppStore((s: any) => s.destinationState) as string | null;
-  const prefs = useAppStore((s: any) => s.tripPrefs);
+  const { userId } = useAppAuth();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return <ItineraryContent key={`${userId ?? 'guest'}:${id ?? 'draft'}`} />;
+}
+function ItineraryContent() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const auth = useAppAuth();
+  const guide = useAppStore((s) => s.guide);
+  const destination = useAppStore((s) => s.destinationState) as string | null;
+  const prefs = useAppStore((s) => s.tripPrefs);
   const savedPlan = useAppStore((s) => s.savedPlan);
   const activePlan = useAppStore((s) => s.activePlan);
   const setActivePlan = useAppStore((s) => s.setActivePlan);
@@ -115,13 +124,14 @@ export default function ItineraryScreen() {
     prefs?.pace,
     prefs?.stayType,
     prefs?.transportMode,
-    (prefs?.interests ?? []).join(","),
+    prefs?.interests,
   ]);
 
   const { data: fetchedPlan, loading, error, refetch } = useApiQuery(
     (signal) =>
-      savedPlan ? Promise.resolve(savedPlan) : planTrip(params, signal),
-    savedPlan
+      id ? (auth.isLoaded && auth.isSignedIn ? getTrip(id, signal).then(row => ({ ...row.generatedItinerary, saved_trip_id: row.id } as TripPlan)) : Promise.resolve(null))
+        : savedPlan ? Promise.resolve(savedPlan) : prefs ? planTrip(params, signal) : Promise.resolve(null),
+    id ? ["private", id, auth.isLoaded, auth.userId] : savedPlan
       ? ["saved", savedPlan.trip_id]
       : [
           params.destination,
@@ -139,16 +149,26 @@ export default function ItineraryScreen() {
   );
 
   const avatar = useAvatar();
+  const { react, setExpression, speak } = avatar;
   const [celebrationStage, setCelebrationStage] = useState<"idle" | "celebrating" | "proud">("idle");
   const prevLoadingRef = useRef(loading);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
-  const basePlan = savedPlan ?? fetchedPlan;
+  const basePlan = id ? fetchedPlan : savedPlan ?? fetchedPlan;
   // Chat edits (trip-chat screen) replace the plan on screen without re-planning.
   const plan =
     activePlan && basePlan && activePlan.trip_id === basePlan.trip_id
-      ? activePlan
+      ? { ...activePlan, saved_trip_id: basePlan.saved_trip_id ?? activePlan.saved_trip_id }
       : basePlan;
-  const loadingPlan = savedPlan ? false : loading;
+  const loadingPlan = id ? loading || !auth.isLoaded : savedPlan ? false : loading;
+
+  useEffect(() => {
+    if (!loadingPlan) return;
+    setElapsedSeconds(0);
+    const started = Date.now();
+    const ticker = setInterval(() => setElapsedSeconds(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(ticker);
+  }, [loadingPlan]);
 
   useEffect(() => {
     if (basePlan && activePlan?.trip_id !== basePlan.trip_id) {
@@ -162,27 +182,27 @@ export default function ItineraryScreen() {
     let timeout10s: ReturnType<typeof setTimeout> | null = null;
 
     if (loadingPlan) {
-      avatar.react("planStart", { destination: planDestination });
+      react("planStart", { destination: planDestination });
       // If generation takes >10s, switch from thinking.gif to nervous.png
       timeout10s = setTimeout(() => {
-        avatar.setExpression("nervous");
-        avatar.speak("Taking a little longer than usual — finalizing all the details!");
+        setExpression("nervous");
+        speak("Your request is still running. The saved Jaipur example is available while you wait.");
       }, 10000);
     } else if (error) {
-      avatar.react("planError", { rateLimited: error.status === 429 });
+      react("planError", { rateLimited: error.status === 429 });
     } else if (prevLoadingRef.current && fetchedPlan) {
       // Transition through celebration sequence: celebrating -> proud -> idle
       setCelebrationStage("celebrating");
-      avatar.react("planSuccess");
+      react("planSuccess");
 
       timer1 = setTimeout(() => {
         setCelebrationStage("proud");
-        avatar.setExpression("proud");
-        avatar.speak("Crafted with care. Here's your journey!");
+        setExpression("proud");
+        speak("Crafted with care. Here's your journey!");
 
         timer2 = setTimeout(() => {
           setCelebrationStage("idle");
-          avatar.setExpression("idle");
+          setExpression("idle");
         }, 2000);
       }, 2500);
     }
@@ -194,8 +214,11 @@ export default function ItineraryScreen() {
       if (timer1) clearTimeout(timer1);
       if (timer2) clearTimeout(timer2);
     };
-  }, [loadingPlan, error, fetchedPlan, planDestination]);
+  }, [loadingPlan, error, fetchedPlan, planDestination, react, setExpression, speak]);
 
+  if ((id && auth.isLoaded && !auth.isSignedIn) || (!id && !prefs && !savedPlan)) {
+    return <SafeAreaView style={{ flex: 1, padding: 24, backgroundColor: '#FFFDF8', gap: 20 }}><Text style={{ fontSize: 22 }}>{id ? 'Sign in to load this private trip.' : 'Choose your trip preferences to begin.'}</Text><PressableScale onPress={() => router.replace(id ? { pathname: '/login', params: { next: `/itinerary?id=${encodeURIComponent(id)}` } } : '/trip-preferences')}><Text>{id ? 'Sign in' : 'Choose trip preferences'}</Text></PressableScale><PressableScale onPress={() => router.replace('/trips')}><Text>Back to saved trips</Text></PressableScale></SafeAreaView>;
+  }
   if (loadingPlan) {
     return (
       <AvatarLoadingScreen
@@ -203,6 +226,9 @@ export default function ItineraryScreen() {
         accent={accent}
         expression={avatar.expression === "nervous" ? "nervous" : "thinking"}
         message={avatar.message ?? undefined}
+        elapsedSeconds={elapsedSeconds}
+        onExample={() => router.push("/example-trip" as never)}
+        onCancel={() => router.replace({ pathname: "/trip-preferences", params: { resume: "1" } })}
       />
     );
   }
@@ -224,6 +250,7 @@ export default function ItineraryScreen() {
 
   if (error || !plan) {
     const rateLimited = error?.status === 429;
+    const needsPreferences = error?.code === "budget_unmet" || error?.code === "transport_unmet";
     const errorMessage = rateLimited
       ? "AI request limit reached. Please try again in a few minutes."
       : error?.message ?? "Couldn't plan your trip right now. Is the backend running?";
@@ -252,9 +279,18 @@ export default function ItineraryScreen() {
         </View>
         <PressableScale
           style={[styles.primaryBtn, { backgroundColor: accent, marginTop: 24 }]}
-          onPress={handleRetry}
+          onPress={needsPreferences
+            ? () => router.replace({ pathname: "/trip-preferences", params: { resume: "1" } })
+            : handleRetry}
         >
-          <Text style={styles.primaryText}>Try Again</Text>
+          <Text style={styles.primaryText}>{needsPreferences ? "Edit Trip Preferences" : "Try Again"}</Text>
+        </PressableScale>
+        <PressableScale
+          style={styles.ghostBtn}
+          haptic={false}
+          onPress={() => router.push("/example-trip" as never)}
+        >
+          <Text style={styles.ghostText}>View previously generated Jaipur example →</Text>
         </PressableScale>
         <PressableScale
           style={styles.ghostBtn}
@@ -280,6 +316,21 @@ function ItineraryDeck({
   state: string;
 }) {
   const { height: windowHeight } = useWindowDimensions();
+  const auth = useAppAuth();
+  const prefs = useAppStore(s => s.tripPrefs);
+  const setSavedPlan = useAppStore(s => s.setSavedPlan);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const save = async () => {
+    if (saving) return;
+    setSaving(true); setSaveError('');
+    try {
+      const row = await saveTrip({ budget: Math.round(plan.budget.total), duration: plan.itinerary.days.length, preferences: prefs ?? { destination: plan.destination, start_date: plan.start_date, end_date: plan.end_date }, itinerary: plan });
+      setSavedPlan({ ...plan, saved_trip_id: row.id });
+      router.replace({ pathname: '/itinerary', params: { id: row.id } });
+    } catch (err) { setSaveError(err instanceof Error ? err.message : 'Could not save. Try again.'); }
+    finally { setSaving(false); }
+  };
   const deckHeight = Math.min(520, Math.max(360, windowHeight - 230));
   const bars = budgetBars(plan.budget);
   const currency = plan.budget.currency || "INR";
@@ -313,12 +364,15 @@ function ItineraryDeck({
   return (
     <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
+        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <PressableScale accessibilityLabel="Back to saved trips" style={styles.ghostBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/trips")}><Text style={styles.ghostText}>← Back</Text></PressableScale>
         <View style={styles.header}>
           <Text style={styles.kicker}>YOUR AI ITINERARY</Text>
           <Text style={styles.title} numberOfLines={1}>
             {plan.destination}
           </Text>
           <Text style={styles.swipeHint}>Swipe the deck · {slides.length} cards</Text>
+          <Text style={styles.swipeHint}>AI suggestions · costs, hotels and safety need independent confirmation</Text>
         </View>
 
         <View style={styles.deckArea}>
@@ -334,6 +388,7 @@ function ItineraryDeck({
                   <SlideShell>
                     <Text style={styles.slideKicker}>Overview</Text>
                     <Text style={styles.slideTitle}>{plan.destination}</Text>
+                    {!plan.meta.grounding?.meets_target ? <View style={styles.warning}><Text style={styles.warningText}>Catalog grounding is incomplete. Unlinked names and claims are unverified suggestions; confirm entry fees, opening hours and availability before travel.</Text></View> : null}
                     <Text style={styles.summary} numberOfLines={6}>
                       {plan.summary}
                     </Text>
@@ -383,6 +438,8 @@ function ItineraryDeck({
                   <SlideShell>
                     <Text style={styles.slideKicker}>Weather</Text>
                     <Text style={styles.slideTitle}>Pack for the sky</Text>
+                    <Text style={styles.body}>{plan.weather.source === 'open-meteo' ? 'Open-Meteo forecast with AI interpretation' : 'Live forecast unavailable for these dates'}</Text>
+                    {plan.weather.source !== 'open-meteo' ? <Text style={styles.note}>Seasonal / AI background · not a forecast</Text> : null}
                     <Text style={styles.body}>{plan.weather.summary}</Text>
                     {plan.weather.packing_tips?.slice(0, 4).map((t, i) => (
                       <Text key={i} style={styles.activity}>
@@ -482,7 +539,9 @@ function ItineraryDeck({
                   <Text style={styles.slideKicker}>
                     Critic · {plan.critique.overall_score}/10
                   </Text>
-                  <Text style={styles.slideTitle}>Notes</Text>
+                  <Text style={styles.slideTitle}>Checks and unknowns</Text>
+                  {checkItinerary(plan.itinerary.days,plan.budget.total,prefs?.budget).map((check,i) => <Text key={`check-${i}`} style={styles.note}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
+                  <Text style={styles.note}>Other saved advice below may be AI generated; it is not verified evidence.</Text>
                   {plan.critique.strengths?.slice(0, 3).map((item, i) => (
                     <Text key={`s${i}`} style={styles.note}>
                       ✓  {item}
@@ -499,6 +558,9 @@ function ItineraryDeck({
           />
         </View>
 
+        {saveError ? <Text accessibilityRole="alert" style={{ color: '#FCA5A5', padding: 12 }}>{saveError}</Text> : null}
+        <PressableScale accessibilityRole="button" style={styles.editBtn} onPress={() => router.push("/budget" as never)}><Text style={styles.editText}>Track actual spending</Text></PressableScale>
+        {!plan.saved_trip_id ? <PressableScale disabled={saving} style={styles.editBtn} onPress={() => { if (auth.isSignedIn) void save(); else { setSavedPlan(plan); router.push({ pathname: '/login', params: { next: '/itinerary' } }); } }}><Text style={styles.editText}>{saving ? 'Saving…' : auth.isSignedIn ? 'Save trip to my account' : 'Sign in to save trip'}</Text></PressableScale> : <PressableScale style={styles.editBtn} onPress={() => router.push(`/packing-list/${plan.saved_trip_id}`)}><Text style={styles.editText}>Open Potli packing list</Text></PressableScale>}
         <PressableScale
           style={styles.editBtn}
           haptic={false}
@@ -512,6 +574,7 @@ function ItineraryDeck({
         >
           <Text style={styles.primaryText}>Start Exploring {state} →</Text>
         </PressableScale>
+        </ScrollView>
       </SafeAreaView>
     </LinearGradient>
   );
@@ -546,8 +609,8 @@ function DaySlide({
 }) {
   const city = cityForDay(day, destination);
   const places = placesForDay(day);
-  const fromCatalog = new Set(
-    (day.stops ?? []).filter((s) => s.from_catalog).map((s) => s.name)
+  const catalogIds = new Map(
+    (day.stops ?? []).filter((s) => s.from_catalog && s.place_id).map((s) => [s.name, s.place_id])
   );
 
   return (
@@ -584,18 +647,22 @@ function DaySlide({
 
         {places.length ? (
           <View style={styles.placeRow}>
-            {places.map((p) => (
-              <Pressable
-                key={p}
-                style={styles.placeChip}
-                onPress={() => onOpenHub(city, p, day.date)}
-              >
-                <Text style={styles.placeChipText}>
-                  {fromCatalog.has(p) ? "✓ " : ""}
-                  {p}
-                </Text>
-              </Pressable>
-            ))}
+            {places.map((place) => {
+              const id = catalogIds.get(place);
+              return (
+                <Pressable
+                  key={place}
+                  accessibilityRole="link"
+                  accessibilityLabel={id ? `View catalog details for ${place}` : `Explore ${place} in the place hub`}
+                  style={styles.placeChip}
+                  onPress={() => id
+                    ? router.push({ pathname: "/destination/[id]", params: { id } })
+                    : onOpenHub(city, place, day.date)}
+                >
+                  <Text style={styles.placeChipText}>{id ? "✓ " : ""}{place}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         ) : null}
 

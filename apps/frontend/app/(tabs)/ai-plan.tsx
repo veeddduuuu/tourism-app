@@ -1,12 +1,13 @@
 import React from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ImageBackground, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { router, type Href } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { CloudRain, Luggage, MessageSquareText, Sparkles } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
-import COLORS, { GRADIENTS } from "../../constants/colors";
+import COLORS from "../../constants/colors";
+import { CURATED_MEDIA } from "../../constants/curatedMedia";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { useApiQuery } from "../../hooks/useApiQuery";
@@ -24,6 +25,7 @@ function tripTitle(trip: SavedTrip): string {
  * a plan (weather alternatives, chat editing) and the user's saved trips.
  */
 export default function AiPlanScreen() {
+  const { width } = useWindowDimensions();
   const { isLoaded, isSignedIn } = useAppAuth();
   const activePlan = useAppStore((s) => s.activePlan);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
@@ -62,18 +64,14 @@ export default function AiPlanScreen() {
           AI Plan
         </Text>
 
-        <LinearGradient
-          colors={GRADIENTS.royal}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.hero}
-        >
+        <View style={[styles.hero, { minHeight: width >= 800 ? 470 : 480 }]}>
+          <ImageBackground source={CURATED_MEDIA[1].image} resizeMode="cover" imageStyle={{width:'100%',height:'100%'}} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={['#071523EE','#071523B0','#07152330']} start={{x:0,y:0.5}} end={{x:1,y:0.5}} style={StyleSheet.absoluteFill}/>
+          <Text style={styles.eyebrow}>YOUR NEXT CHAPTER / AI TRIP PLANNER</Text>
           <Sparkles color={COLORS.gold} size={26} />
-          <Text style={styles.heroTitle}>Plan a trip with Aaroh</Text>
+          <Text style={[styles.heroTitle, { fontSize: width >= 800 ? 46 : 32, lineHeight: width >= 800 ? 57 : 42 }]}>A little wonder.{'\n'}A journey of your own.</Text>
           <Text style={styles.heroBody}>
-            Our planning agents build a day-by-day itinerary from real places in
-            the Aaroh catalog, with weather, safety and budget checks. Stops that
-            are not in the catalog are marked.
+            Tell Aaroh where you want to go. Get a day-by-day journey with catalog-linked places, an estimated budget and weather context.
           </Text>
           <PressableScale
             style={styles.primaryBtn}
@@ -86,10 +84,16 @@ export default function AiPlanScreen() {
           >
             <Text style={styles.primaryText}>Plan a new trip</Text>
           </PressableScale>
+          <PressableScale style={styles.secondaryBtn} onPress={() => router.push('/example-trip')} accessibilityRole="button" accessibilityLabel="View previously generated Jaipur example">
+            <Text style={styles.secondaryText}>Explore a finished Jaipur example →</Text>
+          </PressableScale>
           {activePlan ? (
             <PressableScale
               style={styles.secondaryBtn}
-              onPress={() => router.push("/itinerary")}
+              onPress={() => {
+                setSavedPlan(activePlan);
+                router.push("/itinerary");
+              }}
               accessibilityRole="button"
               accessibilityLabel={`Continue your ${activePlan.destination} plan`}
             >
@@ -98,7 +102,9 @@ export default function AiPlanScreen() {
               </Text>
             </PressableScale>
           ) : null}
-        </LinearGradient>
+          <Text style={styles.photoCredit}>Photo: Donvikro · CC BY-SA 4.0 · Sources in Explore / Photo credits</Text>
+        </View>
+        <Text style={styles.note}>Live AI generation can take time. The example is a clearly dated earlier response. Costs and stays are estimates; verify them before travelling.</Text>
 
         <Text style={styles.section} accessibilityRole="header">
           Plan tools
@@ -207,6 +213,9 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: SPACING.lg - 4,
     paddingBottom: 120,
+    width: '100%',
+    maxWidth: 1200,
+    alignSelf: 'center',
   },
   heading: {
     color: COLORS.text,
@@ -219,7 +228,12 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: SPACING.lg - 4,
     gap: SPACING.sm + 2,
+    overflow: 'hidden',
+    justifyContent: 'center',
+    marginBottom: 14,
   },
+  eyebrow: {color:'#EBC687',fontFamily:FONT_FAMILY.sansBold,fontSize:11,letterSpacing:1.5},
+  photoCredit: {color:'#CCCFD2',fontSize:10,marginTop:10},
   heroTitle: {
     color: COLORS.text,
     fontFamily: FONT_FAMILY.display,
@@ -230,6 +244,7 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
     lineHeight: 22,
+    maxWidth: 540,
   },
   primaryBtn: {
     marginTop: SPACING.sm,
@@ -239,6 +254,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: SPACING.md,
+    alignSelf: 'flex-start',
   },
   primaryText: {
     color: COLORS.white,
@@ -253,6 +269,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: SPACING.md,
+    alignSelf: 'flex-start',
+    backgroundColor: '#06152380',
   },
   secondaryText: {
     color: COLORS.text,

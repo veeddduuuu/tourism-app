@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 
 import FestivalCard from "../cards/FestivalCard";
+import { QueryFeedback } from "../common/JourneyScreen";
 import SectionHeader from "../common/SectionHeader";
 
 import {
@@ -32,7 +33,7 @@ function toCard(f: Festival) {
 export default function FestivalSection() {
   const router = useRouter();
 
-  const { data } = useApiQuery(
+  const { data, loading, error, refetch } = useApiQuery(
     (signal) => getFestivals({ limit: 3 }, signal),
     []
   );
@@ -41,12 +42,13 @@ export default function FestivalSection() {
   return (
     <>
       <SectionHeader
-        title="Upcoming Festivals"
+        title="Festival Traditions"
         showViewAll
         onPress={() => router.push("/(tabs)/festivals" as any)}
       />
 
       <View style={styles.list}>
+        <QueryFeedback loading={loading} error={error} retry={refetch} empty={!items.length ? "Festival coverage is expanding soon." : undefined} />
         {items.map((item) => (
           <FestivalCard key={item.id} item={item} />
         ))}

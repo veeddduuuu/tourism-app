@@ -1,3 +1,4 @@
+import { ActivityIndicator, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
@@ -17,7 +18,7 @@ import {
 import { AppAuthProvider } from "../providers/AuthProvider";
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [fontsLoaded, fontError] = useFonts({
     NotoSerifDevanagari_700Bold,
     NotoSerifDevanagari_800ExtraBold,
     NotoSans_400Regular,
@@ -28,7 +29,7 @@ export default function RootLayout() {
     NotoSans_800ExtraBold,
   });
 
-  if (!fontsLoaded) return null;
+  if (!fontsLoaded && !fontError) return <View style={{flex:1,backgroundColor:'#09090B',alignItems:'center',justifyContent:'center',gap:16}}><ActivityIndicator color="#E8581A" accessibilityLabel="Loading Aaroh"/><Text style={{color:'#FAF7F2',fontSize:18}}>Preparing your journey…</Text></View>;
 
   return (
     <AppAuthProvider>
@@ -58,6 +59,21 @@ export default function RootLayout() {
         <Stack.Screen name="passport" />
         <Stack.Screen name="reminders" />
         <Stack.Screen name="videos" />
+        <Stack.Screen name="search" />
+        <Stack.Screen name="states" />
+        <Stack.Screen name="state" />
+        <Stack.Screen name="weather" />
+        <Stack.Screen name="budget" />
+        <Stack.Screen name="route-order" />
+        <Stack.Screen name="showcase" />
+        <Stack.Screen name="credits" />
+        <Stack.Screen name="demo" />
+        <Stack.Screen name="monument-time" />
+        <Stack.Screen name="cinema" />
+        <Stack.Screen name="example-trip" />
+        <Stack.Screen name="wishlist" />
+        <Stack.Screen name="offline" />
+        <Stack.Screen name="feature/[id]" />
         <Stack.Screen name="listings" />
         <Stack.Screen name="place-view" />
         <Stack.Screen name="(tabs)" />

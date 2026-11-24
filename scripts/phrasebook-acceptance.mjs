@@ -1,0 +1,15 @@
+/** Existing bundled phrasebook acceptance in an already-loaded offline Chromium tab. */
+import {createRequire} from 'node:module';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH||'/tmp/aaroh-browser-tools/node_modules/playwright');
+const out='project-tracking/evidence/m21/phrasebook';mkdirSync(out,{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const c=await browser.newContext({viewport:{width:390,height:844}});const p=await c.newPage();p.setDefaultTimeout(15000);const errors=[],results=[];p.on('pageerror',e=>errors.push(e.message));
+const search=()=>p.getByRole('textbox',{name:'Search offline phrases',exact:true});
+try{
+ await p.goto((process.env.DEMO_WEB_URL||'http://localhost:8082')+'/translate');await search().waitFor();await c.setOffline(true);
+ const requests=[];p.on('request',r=>{if(r.url().includes('/api/'))requests.push(r.url());});
+ await search().fill('railway');await p.getByText('1 of 12 bundled phrases',{exact:true}).waitFor();await p.getByRole('button',{name:'Where is the railway station?. In Hindi: Railway station kahaan hai?',exact:true}).click();await p.getByText('Offline phrase',{exact:true}).waitFor();await p.getByText('रेलवे स्टेशन कहाँ है?',{exact:true}).first().waitFor();assert.equal(requests.length,0);results.push({name:'English search and selected Hindi phrase work with network disconnected and zero API requests',status:'PASS'});
+ await search().fill('paani');await p.getByText('1 of 12 bundled phrases',{exact:true}).waitFor();await p.getByText('Kripya paani dijiye',{exact:true}).waitFor();await search().fill('धन्यवाद');await p.getByText('1 of 12 bundled phrases',{exact:true}).waitFor();await search().fill('zz-no-match');await p.getByText('No phrases match. Try another word or clear the search.',{exact:true}).waitFor();await search().fill('');await p.getByText('12 of 12 bundled phrases',{exact:true}).waitFor();results.push({name:'Hindi and Latin reading aid search, empty state and clear work offline',status:'PASS'});
+ await p.setViewportSize({width:320,height:844});await search().fill('water');await p.addStyleTag({content:'[dir="auto"]{font-size:200% !important;line-height:1.5 !important;}'});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth)<=320);await search().scrollIntoViewIfNeeded();await p.screenshot({path:out+'/phrasebook-mobile.png'});assert.equal(errors.length,0);results.push({name:'320px enlarged-text phrasebook layout fits viewport',status:'PASS'});
+}catch(e){results.push({name:'Phrasebook acceptance',status:'FAIL',error:e.message});console.error(e.message);await p.screenshot({path:out+'/failure.png'}).catch(()=>{});process.exitCode=1;}finally{writeFileSync(out+'/results.json',JSON.stringify({at:new Date().toISOString(),results,runtimeErrors:errors,note:'No native cold launch, physical Hindi voice listening or independent linguistic review claim.'},null,2));console.log(JSON.stringify(results));await browser.close();}

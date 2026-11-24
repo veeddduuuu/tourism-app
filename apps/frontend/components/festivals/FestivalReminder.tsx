@@ -67,7 +67,11 @@ function saveErrorText(err: unknown): string {
  * notification provider that isn't chosen yet — when the server says
  * `delivery: "not_configured"` we say so plainly instead of promising a push.
  */
-export default function FestivalReminder({ festivalId, festivalName, month }: Props) {
+export default function FestivalReminder(props: Props) {
+  const { userId } = useAppAuth();
+  return <ReminderContent key={userId ?? 'guest'} {...props} />;
+}
+function ReminderContent({ festivalId, festivalName, month }: Props) {
   const { isLoaded, isSignedIn } = useAppAuth();
 
   const remindersQ = useApiQuery(

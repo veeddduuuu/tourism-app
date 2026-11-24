@@ -62,6 +62,7 @@ export interface FoodPackRow {
   description: string;
   imageUrl?: string;
   mealDbName?: string;
+  recipeSource?: string;
   ingredients?: Ingredient[];
   steps?: RecipeStep[];
 }

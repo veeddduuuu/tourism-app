@@ -121,6 +121,7 @@ export interface CatalogCity {
 }
 
 export interface PlacesQuery {
+  ids?: string;
   state?: string;
   city?: string;
   category?: string;
@@ -146,6 +147,7 @@ export interface FoodRow {
 }
 
 export interface RecipeRow {
+  source?: string | null;
   ingredients: unknown;
   steps: unknown;
   nutritionalInfo: unknown;
@@ -340,7 +342,7 @@ export interface SafetyHeadline {
 export interface SafetyReport {
   summary: string;
   risk_level: "low" | "moderate" | "high" | "unknown";
-  safe_to_visit: boolean;
+  safe_to_visit: boolean | null;
   concerns: string[];
   recommendations: string[];
   headlines: SafetyHeadline[];
@@ -384,6 +386,7 @@ export interface HotelsPlan {
 
 /** A named stop resolved against the places catalog (from_catalog = real Aaroh place). */
 export interface ItineraryStop {
+  locked?: boolean;
   name: string;
   place_id: string | null;
   from_catalog: boolean;
@@ -441,6 +444,7 @@ export interface Critique {
 
 /** Full multi-agent response from POST /ai/trip/plan */
 export interface TripPlan {
+  edit_undo?: TripPlan;
   trip_id: string;
   /** ai_trips row id when the plan was saved (signed-in users only). */
   saved_trip_id?: string | null;
@@ -482,6 +486,8 @@ export interface GroundingStats {
 // ---------------------------------------------------------------------------
 
 export interface WeatherSignal {
+  provider?: string;
+  fetched_at?: string;
   source: "open-meteo" | "assumed" | "unavailable";
   date: string;
   condition: string;
@@ -534,7 +540,8 @@ export interface TripChatMessage {
 
 export interface TripEditResult {
   trip_id: string;
-  status: "applied" | "clarify" | "refuse";
+  status: "proposed" | "applied" | "clarify" | "refuse";
+  proposal_id?: string;
   mode: "patch" | "itinerary_regen" | "none";
   reply: string;
   changed_days: number[];

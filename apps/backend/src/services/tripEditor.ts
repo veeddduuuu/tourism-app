@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import { checkItinerary } from '@aaroh/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db';
@@ -56,7 +58,8 @@ export interface TripChatEntry {
 
 export interface TripEditResult {
   trip_id: string;
-  status: 'applied' | 'clarify' | 'refuse';
+  status: 'proposed' | 'applied' | 'clarify' | 'refuse';
+  proposal_id?: string;
   mode: 'patch' | 'itinerary_regen' | 'none';
   reply: string;
   changed_days: number[];
@@ -276,11 +279,8 @@ export async function editTrip(
 
     const set: TripRowUpdate = { chatHistory: messages };
     if (next) {
-      set.generatedItinerary = next.plan;
-      // The packing list was generated for the old itinerary.
-      set.packingList = null;
-      set.packingListHash = null;
-      set.packingListGeneratedAt = null;
+      set.generatedItinerary = { ...originalJson, edit_proposal: { id: randomUUID(), next: next.plan, changed: next.changedDays } };
+
     }
     if (!(await saveTrip(row.id, originalJson, set))) throw new TripEditConflict();
 
@@ -293,6 +293,7 @@ export async function editTrip(
       changed_days: changed,
       before: changed.map((i) => ({ index: i, day: plan.itinerary.days[i] })),
       after: next ? changed.map((i) => ({ index: i, day: next.itinerary.days[i] })) : [],
+      proposal_id: next ? (set.generatedItinerary as any).edit_proposal.id : undefined,
       plan: next?.plan ?? originalJson,
       messages,
     };
@@ -361,14 +362,25 @@ export async function editTrip(
     }
   }
 
+  for (const [i, day] of plan.itinerary.days.entries()) {
+    for (const stop of day.stops.filter(s => s.locked)) {
+      const next = itinerary.days[i];
+      if (!next.stops.some(s => s.name === stop.name && s.place_id === stop.place_id) ||
+          ['morning', 'afternoon', 'evening'].some(slot => (day as any)[slot].includes(stop.name) && (next as any)[slot] !== (day as any)[slot]))
+        throw new TripEditRejected(`Day ${i+1}: locked stop ${stop.name} must be preserved.`);
+      next.stops = next.stops.map(s => s.name === stop.name ? { ...s, locked: true } : s);
+    }
+  }
   memory.itinerary = itinerary;
   const suggestions = [...plan.budget.suggestions, ...budgetNotes].slice(-8);
   const budget = budgetBreakdownSchema.parse(reconcileBudget(memory, suggestions));
   const prevMeta = (originalJson.meta ?? {}) as Record<string, unknown>;
+  const { edit_proposal: _pending, edit_undo: _undo, ...basePlan } = originalJson;
   const nextPlan: Record<string, unknown> = {
-    ...originalJson,
+    ...basePlan,
     itinerary,
     budget,
+    checks: checkItinerary(itinerary.days, budget.total, request.budget.amount),
     meta: {
       ...prevMeta,
       grounding: groundingStats(
@@ -381,5 +393,42 @@ export async function editTrip(
       last_edited_at: now,
     },
   };
-  return respond('applied', mode, reply, { plan: nextPlan, itinerary, changedDays });
+  return respond('proposed', mode, `Proposed: ${reply} Review the estimates before applying.`, { plan: nextPlan, itinerary, changedDays });
+}
+
+/** The pending server-generated candidate is the only payload Apply accepts. */
+export async function decideTripEdit(row: AiTripRow, action: 'apply' | 'reject' | 'undo', proposalId?: string, deps: Partial<TripEditorDeps> = {}): Promise<Record<string, unknown>> {
+  const original = row.generatedItinerary as Record<string, any>;
+  if (!original) throw new TripEditRejected('No saved plan.');
+  let next: Record<string, any>;
+  if (action === 'undo') {
+    if (!original.edit_undo) throw new TripEditConflict();
+    next = original.edit_undo;
+  } else {
+    const pending = original.edit_proposal;
+    if (!pending || pending.id !== proposalId) throw new TripEditConflict();
+    if (action === 'apply') {
+      const candidate = savedPlanSchema.parse(pending.next);
+      const cap = requestFromTrip(row, candidate).budget.amount;
+      if (checkItinerary(candidate.itinerary.days, candidate.budget.total, cap).some(c => c.status === 'conflict'))
+        throw new TripEditRejected('Resolve the deterministic contradictions before applying this proposal.');
+    }
+    const { edit_proposal: _proposal, edit_undo, ...base } = original;
+    next = action === 'apply' ? { ...pending.next, edit_undo: base } : { ...base, ...(edit_undo ? { edit_undo } : {}) };
+  }
+  if (!await (deps.saveTrip ?? saveTripGuarded)(row.id, original, {
+    generatedItinerary: next, packingList: null, packingListHash: null, packingListGeneratedAt: null,
+  })) throw new TripEditConflict();
+  return next;
+}
+
+export async function lockTripStop(row: AiTripRow, dayIndex: number, name: string, locked: boolean): Promise<Record<string, unknown>> {
+  const original = row.generatedItinerary as Record<string, any>;
+  const next = structuredClone(original);
+  const stop = next?.itinerary?.days[dayIndex]?.stops?.find((s: any) => s.name === name);
+  if (!stop) throw new TripEditRejected('Stop not found.');
+  stop.locked = locked;
+  delete next.edit_proposal; delete next.edit_undo;
+  if (!await saveTripGuarded(row.id, original, {generatedItinerary:next})) throw new TripEditConflict();
+  return next;
 }

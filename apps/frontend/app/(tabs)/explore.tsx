@@ -4,9 +4,12 @@ import { router, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   BedDouble,
+  Compass,
+  CloudSun,
   CalendarDays,
   Clapperboard,
   Landmark,
+  Images,
   Map as MapIcon,
   ScrollText,
   Search,
@@ -16,6 +19,7 @@ import {
 } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
+import ExploreEditorial from "../../components/home/ExploreEditorial";
 import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
@@ -30,6 +34,15 @@ interface Module {
 
 // Discovery modules from the spec's screen list, all reachable from one tab.
 const MODULES: Module[] = [
+  { title: "Seven-minute demo", blurb: "A guided tour of Aaroh", href: "/demo" as Href, Icon: Compass, tint: COLORS.gold },
+  { title: "Route order", blurb: "Compare catalog stops and lock positions", href: "/route-order" as Href, Icon: Compass, tint: COLORS.gold },
+  { title: "Travel Budget", blurb: "Track actual INR spending on this browser", href: "/budget" as Href, Icon: Compass, tint: COLORS.gold },
+  { title: "Photo credits", blurb: "Creators, licenses and sources", href: "/credits" as Href, Icon: Images, tint: COLORS.gold },
+  { title: "Offline snapshots", blurb: "Download regional text for this browser", href: "/offline" as Href, Icon: MapIcon, tint: COLORS.teal },
+  { title: "Device wishlist", blurb: "Places saved in this browser or device", href: "/wishlist" as Href, Icon: Landmark, tint: COLORS.pink },
+  { title: "Feature Showcase", blurb: "Working journeys, previews & roadmap", href: "/showcase" as Href, Icon: Compass, tint: COLORS.primary },
+  { title: "States & regions", blurb: "Discover India, one region at a time", href: "/states" as Href, Icon: Landmark, tint: COLORS.green },
+  { title: "Weather intelligence", blurb: "Seven-day forecasts from Open-Meteo", href: "/weather" as Href, Icon: CloudSun, tint: COLORS.gold },
   {
     title: "History timeline",
     blurb: "Ancient, medieval and modern India",
@@ -60,7 +73,7 @@ const MODULES: Module[] = [
   },
   {
     title: "Place videos",
-    blurb: "Curated films of India's places",
+    blurb: "Video catalog · integration pending",
     href: "/videos",
     Icon: Clapperboard,
     tint: COLORS.purple,
@@ -94,7 +107,7 @@ export default function ExploreScreen() {
   const submit = () => {
     const q = query.trim();
     if (!q) return;
-    router.push({ pathname: "/map", params: { q } });
+    router.push({ pathname: "/search", params: { q } } as never);
   };
 
   return (
@@ -107,17 +120,19 @@ export default function ExploreScreen() {
           Discover India&apos;s places, food, festivals and history.
         </Text>
 
+        <ExploreEditorial />
+
         <View style={styles.search}>
           <Search color={COLORS.subtitle} size={18} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={submit}
-            placeholder="Search places on the map"
+            placeholder="Search places, food and festivals"
             placeholderTextColor={COLORS.subtitle}
             returnKeyType="search"
             style={styles.input}
-            accessibilityLabel="Search places on the map"
+            accessibilityLabel="Search places, food and festivals"
           />
         </View>
 
@@ -155,6 +170,9 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: SPACING.lg - 4,
     paddingBottom: 120,
+    width: "100%",
+    maxWidth: 1200,
+    alignSelf: "center",
   },
   heading: {
     color: COLORS.text,

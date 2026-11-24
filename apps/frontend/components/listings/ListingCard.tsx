@@ -26,8 +26,8 @@ export default function ListingCard({ listing, providerName }: Props) {
   const price = priceLabel(listing);
   const distance = distanceLabel(listing.distanceKm);
   const hours =
-    listing.openNow == null ? "Hours unknown" : listing.openNow ? "Open now" : "Closed";
-  const action = listing.kind === "hotel" ? "Book" : "View";
+    listing.openNow == null ? "Hours unknown" : listing.openNow ? "Listed 24/7 · confirm locally" : "Listed closed · confirm locally";
+  const action = "View details";
   const bookingUrl = isWebUrl(listing.bookingUrl) ? listing.bookingUrl : null;
 
   const openBooking = async () => {
@@ -94,6 +94,7 @@ export default function ListingCard({ listing, providerName }: Props) {
           ) : null}
         </View>
 
+        {listing.provider === "open_street_map" ? <Text style={styles.metaText}>Community listing · prices and availability unverified. Any rating is an OSM tag, not a verified review score.</Text> : null}
         {listing.address ? <Text style={styles.address}>{listing.address}</Text> : null}
 
         {bookingUrl ? (

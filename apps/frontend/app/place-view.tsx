@@ -129,7 +129,7 @@ export default function PlaceViewScreen() {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <PressableScale
         style={styles.back}
-        onPress={() => router.back()}
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)}
         accessibilityRole="button"
         accessibilityLabel="Back"
       >
