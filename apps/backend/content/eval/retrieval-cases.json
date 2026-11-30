@@ -2,79 +2,158 @@
   {
     "id": "jaipur-landmarks",
     "query": "Jaipur",
-    "expectCities": ["Jaipur"],
-    "mustInclude": ["Hawa Mahal", ["Amber Fort", "Amer Fort"], "City Palace", "Jantar Mantar"],
+    "expectCities": [
+      "Jaipur"
+    ],
+    "mustInclude": [
+      "Hawa Mahal",
+      [
+        "Amber Fort",
+        "Amer Fort"
+      ],
+      "City Palace",
+      "Jantar Mantar"
+    ],
     "minResults": 12
   },
   {
     "id": "delhi-landmarks",
     "query": "Delhi",
-    "expectCities": ["New Delhi"],
-    "mustInclude": ["Red Fort", ["Qutb Minar", "Qutub Minar"], "Humayun's Tomb", "India Gate"],
+    "expectCities": [
+      "New Delhi"
+    ],
+    "mustInclude": [
+      "Red Fort",
+      [
+        "Qutb Minar",
+        "Qutub Minar"
+      ],
+      "Humayun's Tomb",
+      "India Gate"
+    ],
     "minResults": 12
   },
   {
     "id": "agra-landmarks",
     "query": "Agra",
-    "expectCities": ["Agra"],
-    "mustInclude": ["Taj Mahal", "Agra Fort"],
+    "expectCities": [
+      "Agra"
+    ],
+    "mustInclude": [
+      "Taj Mahal",
+      "Agra Fort"
+    ],
     "minResults": 10
   },
   {
     "id": "varanasi-free-text",
     "query": "3 days in Varanasi with family",
-    "expectCities": ["Varanasi"],
-    "mustInclude": ["Kashi Vishwanath Temple", "Dashashwamedh Ghat"],
+    "expectCities": [
+      "Varanasi"
+    ],
+    "mustInclude": [
+      "Kashi Vishwanath Temple",
+      "Dashashwamedh Ghat"
+    ],
     "minResults": 10
   },
   {
     "id": "udaipur-landmarks",
     "query": "Udaipur",
-    "expectCities": ["Udaipur"],
-    "mustInclude": [["City Palace, Udaipur", "City Palace"], "Lake Pichola", "Jagdish Temple"],
+    "expectCities": [
+      "Udaipur"
+    ],
+    "mustInclude": [
+      [
+        "City Palace, Udaipur",
+        "City Palace"
+      ],
+      "Lake Pichola",
+      "Jagdish Temple"
+    ],
     "minResults": 10
   },
   {
     "id": "amritsar-landmarks",
     "query": "Amritsar",
-    "expectCities": ["Amritsar"],
-    "mustInclude": [["Golden Temple", "Harmandir Sahib"], "Jallianwala Bagh"],
+    "expectCities": [
+      "Amritsar"
+    ],
+    "mustInclude": [
+      [
+        "Golden Temple",
+        "Harmandir Sahib"
+      ],
+      "Jallianwala Bagh"
+    ],
     "minResults": 6
   },
   {
     "id": "mysore-old-name",
     "query": "Mysore",
-    "expectCities": ["Mysuru"],
-    "mustInclude": [["Mysore Palace", "Mysuru Palace"]],
+    "expectCities": [
+      "Mysuru"
+    ],
+    "mustInclude": [
+      [
+        "Mysore Palace",
+        "Mysuru Palace"
+      ]
+    ],
     "minResults": 6
   },
   {
     "id": "madurai-landmarks",
     "query": "Madurai",
-    "expectCities": ["Madurai"],
-    "mustInclude": [["Meenakshi Temple", "Meenakshi Amman Temple"], "Thirumalai Nayakkar Mahal"],
+    "expectCities": [
+      "Madurai"
+    ],
+    "mustInclude": [
+      [
+        "Meenakshi Temple",
+        "Meenakshi Amman Temple"
+      ],
+      "Thirumalai Nayakkar Mahal"
+    ],
     "minResults": 8
   },
   {
     "id": "goa-state",
     "query": "Goa",
-    "expectCities": ["Panaji"],
-    "mustInclude": ["Basilica of Bom Jesus"],
+    "expectCities": [
+      "Panaji"
+    ],
+    "mustInclude": [
+      "Basilica of Bom Jesus"
+    ],
     "minResults": 8
   },
   {
     "id": "rajasthan-state-spread",
     "query": "Rajasthan",
-    "expectCities": ["Jaipur", "Udaipur", "Jodhpur", "Jaisalmer"],
-    "mustInclude": ["Hawa Mahal"],
+    "expectCities": [
+      "Jaipur",
+      "Udaipur",
+      "Jodhpur",
+      "Jaisalmer"
+    ],
+    "mustInclude": [
+      "Hawa Mahal"
+    ],
     "minResults": 20,
     "minDistinctCities": 4
   },
   {
     "id": "multi-city",
     "query": "Jaipur, Udaipur",
-    "expectCities": ["Jaipur", "Udaipur"],
-    "mustInclude": ["Hawa Mahal", "Lake Pichola"],
+    "expectCities": [
+      "Jaipur",
+      "Udaipur"
+    ],
+    "mustInclude": [
+      "Hawa Mahal",
+      "Lake Pichola"
+    ],
     "minResults": 20,
     "minDistinctCities": 2
   },
@@ -89,6 +168,238 @@
   {
     "id": "outside-india",
     "query": "Paris, France",
+    "expectCities": [],
+    "mustInclude": [],
+    "minResults": 0,
+    "expectEmpty": true
+  },
+  {
+    "id": "kolkata-old-name",
+    "query": "Calcutta",
+    "expectCities": [
+      "Kolkata"
+    ],
+    "mustInclude": [
+      "Victoria Memorial",
+      "Howrah Bridge",
+      [
+        "Dakshineswar Kali Temple",
+        "Dakshineswar Temple"
+      ]
+    ],
+    "minResults": 10
+  },
+  {
+    "id": "chennai-old-name",
+    "query": "Madras",
+    "expectCities": [
+      "Chennai"
+    ],
+    "mustInclude": [
+      [
+        "Kapaleeshwarar Temple",
+        "Kapaleeswarar Temple"
+      ],
+      [
+        "Fort St. George",
+        "Fort St George"
+      ]
+    ],
+    "minResults": 8
+  },
+  {
+    "id": "kochi-old-name",
+    "query": "Cochin",
+    "expectCities": [
+      "Kochi"
+    ],
+    "mustInclude": [
+      [
+        "Mattancherry Palace",
+        "Dutch Palace"
+      ],
+      [
+        "St. Francis Church",
+        "St Francis Church"
+      ]
+    ],
+    "minResults": 8
+  },
+  {
+    "id": "thanjavur-old-name",
+    "query": "Tanjore",
+    "expectCities": [
+      "Thanjavur"
+    ],
+    "mustInclude": [
+      [
+        "Brihadeeswarar Temple",
+        "Brihadisvara Temple",
+        "Brihadeeswara Temple"
+      ]
+    ],
+    "minResults": 6
+  },
+  {
+    "id": "bodh-gaya-alias",
+    "query": "Bodhgaya",
+    "expectCities": [
+      "Bodh Gaya"
+    ],
+    "mustInclude": [
+      "Mahabodhi Temple"
+    ],
+    "minResults": 6
+  },
+  {
+    "id": "ellora-alias",
+    "query": "Ellora caves",
+    "expectCities": [
+      "Aurangabad"
+    ],
+    "mustInclude": [
+      "Ellora Caves",
+      "Bibi Ka Maqbara"
+    ],
+    "minResults": 8
+  },
+  {
+    "id": "mumbai-landmarks",
+    "query": "Mumbai",
+    "expectCities": [
+      "Mumbai"
+    ],
+    "mustInclude": [
+      "Gateway of India",
+      [
+        "Chhatrapati Shivaji Maharaj Terminus",
+        "Chhatrapati Shivaji Terminus"
+      ],
+      "Haji Ali Dargah"
+    ],
+    "minResults": 12
+  },
+  {
+    "id": "hyderabad-landmarks",
+    "query": "Hyderabad",
+    "expectCities": [
+      "Hyderabad"
+    ],
+    "mustInclude": [
+      "Charminar",
+      "Golconda Fort"
+    ],
+    "minResults": 10
+  },
+  {
+    "id": "hampi-ruins",
+    "query": "Hampi",
+    "expectCities": [
+      "Hampi"
+    ],
+    "mustInclude": [
+      "Virupaksha Temple",
+      [
+        "Vittala Temple",
+        "Vijaya Vittala Temple"
+      ]
+    ],
+    "minResults": 10
+  },
+  {
+    "id": "khajuraho-temples",
+    "query": "Khajuraho",
+    "expectCities": [
+      "Khajuraho"
+    ],
+    "mustInclude": [
+      [
+        "Kandariya Mahadeva Temple",
+        "Kandariya Mahadev Temple"
+      ],
+      "Lakshmana Temple"
+    ],
+    "minResults": 8
+  },
+  {
+    "id": "jaisalmer-landmarks",
+    "query": "Jaisalmer",
+    "expectCities": [
+      "Jaisalmer"
+    ],
+    "mustInclude": [
+      [
+        "Jaisalmer Fort",
+        "Sonar Quila"
+      ],
+      [
+        "Patwon Ki Haveli",
+        "Patwon ki Haveli"
+      ]
+    ],
+    "minResults": 8
+  },
+  {
+    "id": "jodhpur-landmarks",
+    "query": "Jodhpur",
+    "expectCities": [
+      "Jodhpur"
+    ],
+    "mustInclude": [
+      [
+        "Mehrangarh",
+        "Mehrangarh Fort"
+      ],
+      "Umaid Bhawan Palace"
+    ],
+    "minResults": 8
+  },
+  {
+    "id": "rishikesh-free-text",
+    "query": "weekend yoga trip to Rishikesh",
+    "expectCities": [
+      "Rishikesh"
+    ],
+    "mustInclude": [
+      "Lakshman Jhula",
+      "Ram Jhula"
+    ],
+    "minResults": 8
+  },
+  {
+    "id": "kerala-state-spread",
+    "query": "Kerala",
+    "expectCities": [
+      "Kochi",
+      "Alappuzha",
+      "Munnar",
+      "Thiruvananthapuram"
+    ],
+    "mustInclude": [
+      [
+        "Mattancherry Palace",
+        "Dutch Palace"
+      ]
+    ],
+    "minResults": 20,
+    "minDistinctCities": 3
+  },
+  {
+    "id": "east-multi-city",
+    "query": "Kolkata to Darjeeling",
+    "expectCities": [
+      "Kolkata",
+      "Darjeeling"
+    ],
+    "mustInclude": [
+      "Victoria Memorial"
+    ],
+    "minResults": 14,
+    "minDistinctCities": 2
+  },
+  {
+    "id": "neighbour-country",
+    "query": "Kathmandu, Nepal",
     "expectCities": [],
     "mustInclude": [],
     "minResults": 0,
