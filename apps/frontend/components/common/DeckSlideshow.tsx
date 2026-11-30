@@ -5,9 +5,12 @@ import {
   StyleSheet,
   useWindowDimensions,
   View,
+  Text,
+  Pressable,
 } from "react-native";
 import Animated, {
   Extrapolation,
+  useReducedMotion,
   interpolate,
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -36,7 +39,10 @@ export default function DeckSlideshow<T>({
   height,
   autoPlayMs,
 }: Props<T>) {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
+  const [readAll, setReadAll] = useState(false);
+  const readable = readAll || width < 700 || fontScale > 1 || reduceMotion;
   const cardWidth = Math.min(width * 0.86, width - 48);
   const gap = 14;
   const interval = cardWidth + gap;
@@ -65,7 +71,7 @@ export default function DeckSlideshow<T>({
   };
 
   useEffect(() => {
-    if (!autoPlayMs || data.length < 2) return;
+    if (readable || !autoPlayMs || data.length < 2) return;
     const id = setInterval(() => {
       if (dragging.value) return;
       setIndex((prev) => {
@@ -78,7 +84,7 @@ export default function DeckSlideshow<T>({
       });
     }, autoPlayMs);
     return () => clearInterval(id);
-  }, [autoPlayMs, data.length, dragging, interval]);
+  }, [autoPlayMs, data.length, dragging, interval, readable]);
 
   const renderItem = useCallback(
     ({ item, index: i }: { item: T; index: number }) => (
@@ -98,8 +104,15 @@ export default function DeckSlideshow<T>({
 
   if (data.length === 0) return null;
 
+  const go = (next: number) => { setIndex(next); listRef.current?.scrollToOffset({ offset: next * interval, animated: !reduceMotion }); };
+  if (readable) return <View style={{ gap: 16, padding: 16 }}>{data.map((item, i) => <View key={keyExtractor(item, i)}>{renderSlide(item, i)}</View>)}</View>;
   return (
     <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
+        <Pressable accessibilityRole="button" disabled={index === 0} accessibilityState={{ disabled: index === 0 }} onPress={() => go(index - 1)} style={{ padding: 12, minHeight: 44 }}><Text style={{ color: '#FFD166' }}>Previous card</Text></Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setReadAll(true)} style={{ padding: 12, minHeight: 44 }}><Text style={{ color: '#FFD166' }}>Read all cards</Text></Pressable>
+        <Pressable accessibilityRole="button" disabled={index === data.length - 1} accessibilityState={{ disabled: index === data.length - 1 }} onPress={() => go(index + 1)} style={{ padding: 12, minHeight: 44 }}><Text style={{ color: '#FFD166' }}>Next card</Text></Pressable>
+      </View>
       <Animated.FlatList
         ref={listRef}
         horizontal

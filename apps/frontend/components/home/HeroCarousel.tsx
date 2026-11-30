@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
-  Dimensions,
+  useWindowDimensions,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  type ImageSourcePropType,
   StyleSheet,
   Text,
   View,
@@ -10,6 +11,8 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
   Easing,
+  cancelAnimation,
+  useReducedMotion,
   Extrapolation,
   interpolate,
   interpolateColor,
@@ -24,26 +27,23 @@ import Animated, {
 } from "react-native-reanimated";
 import { router } from "expo-router";
 
+import { QueryFeedback } from "../common/JourneyScreen";
 import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import PressableScale from "../common/PressableScale";
 import { getPlaces, type Place } from "../../services/endpoints";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { useAppStore } from "../../stores/appStore";
-
-const { width } = Dimensions.get("window");
-const CARD_WIDTH = width * 0.9;
-const SPACING = (width - CARD_WIDTH) / 2;
-
-const PLACEHOLDER_IMAGE =
-  "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1200";
+import { CURATED_BY_ID, CURATED_MEDIA, CURATED_PLACE_IDS } from "../../constants/curatedMedia";
 
 function toHero(p: Place) {
+  const curated = CURATED_BY_ID.get(p.id);
   return {
     id: p.id,
     title: p.name,
-    subtitle: p.historyBrief ?? p.stateName ?? "",
-    image: { uri: p.images[0] ?? PLACEHOLDER_IMAGE },
+    subtitle: curated ? `${curated.state} · Discover the places, people and stories behind the view.` : p.historyBrief ?? p.stateName ?? '',
+    image: curated?.image ?? (p.images[0] ? { uri: p.images[0] } : undefined),
+    credit: curated ? `${curated.author} · ${curated.license}` : null,
     placeId: p.id,
   };
 }
@@ -55,6 +55,10 @@ function toHero(p: Place) {
  * Auto-advance pauses while the user is dragging.
  */
 export default function HeroCarousel() {
+  const { width } = useWindowDimensions();
+  const CARD_WIDTH = Math.min(width, 1200) * 0.9;
+  const SPACING = (Math.min(width, 1200) - CARD_WIDTH) / 2;
+  const reduceMotion = useReducedMotion();
   const scrollX = useSharedValue(0);
   const isDragging = useSharedValue(false);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -63,19 +67,22 @@ export default function HeroCarousel() {
     | string
     | null;
 
-  const { data } = useApiQuery(
+  const { data, loading, error, refetch } = useApiQuery(
     (signal) =>
       getPlaces(
-        destinationState ? { state: destinationState, limit: 8 } : { limit: 8 },
+        destinationState ? { state: destinationState, limit: 50 } : { ids: CURATED_PLACE_IDS, limit: CURATED_MEDIA.length },
         signal
       ),
     [destinationState]
   );
-  const items = useMemo(() => (data?.items ?? []).map(toHero), [data]);
+  const items = useMemo(() => {
+    const rows = data?.items ?? [];
+    return (destinationState ? rows.filter(p => p.images.length > 0).slice(0, 8) : CURATED_MEDIA.map(m => rows.find(p => p.id === m.id)).filter((p): p is Place => Boolean(p))).map(toHero);
+  }, [data, destinationState]);
 
   // Auto-advance only when not dragging
   useEffect(() => {
-    if (items.length < 2) return;
+    if (items.length < 2 || reduceMotion) return;
 
     const timer = setInterval(() => {
       if (isDragging.value) return;
@@ -84,7 +91,7 @@ export default function HeroCarousel() {
     }, 5000);
 
     return () => clearInterval(timer);
-  }, [items.length, isDragging]);
+  }, [items.length, isDragging, reduceMotion]);
 
   const listRef = useRef<Animated.FlatList<any>>(null);
 
@@ -94,7 +101,7 @@ export default function HeroCarousel() {
       offset: activeIndex * CARD_WIDTH,
       animated: true,
     });
-  }, [activeIndex, items.length]);
+  }, [activeIndex, items.length, CARD_WIDTH]);
 
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (e) => {
@@ -113,7 +120,7 @@ export default function HeroCarousel() {
     setActiveIndex(Math.min(index, Math.max(items.length - 1, 0)));
   };
 
-  if (items.length === 0) return null;
+  if (loading || error || items.length === 0) return <View style={{margin:20}}><QueryFeedback loading={loading} error={error} retry={refetch} empty="This region is waiting for more featured places. Browse the states to keep exploring." /></View>;
 
   return (
     <View>
@@ -137,6 +144,7 @@ export default function HeroCarousel() {
             index={index}
             scrollX={scrollX}
             placeId={item.placeId}
+            cardWidth={CARD_WIDTH}
           />
         )}
       />
@@ -144,7 +152,7 @@ export default function HeroCarousel() {
       {/* Progress pagination — segments fill up as slides pass */}
       <View style={styles.dots}>
         {items.map((_, i) => (
-          <Segment key={i} index={i} scrollX={scrollX} count={items.length} />
+          <Segment key={i} index={i} scrollX={scrollX} count={items.length} cardWidth={CARD_WIDTH} />
         ))}
       </View>
     </View>
@@ -156,15 +164,17 @@ function HeroSlide({
   index,
   scrollX,
   placeId,
+  cardWidth,
 }: {
-  item: { id: string; title: string; subtitle: string; image: { uri: string } };
+  item: { id: string; title: string; subtitle: string; image: ImageSourcePropType | undefined; credit: string | null };
   index: number;
   scrollX: SharedValue<number>;
   placeId: string;
+  cardWidth: number;
 }) {
   const position = useDerivedValue(() => {
-    const center = index * CARD_WIDTH;
-    return (scrollX.value - center) / CARD_WIDTH; // 0 = centered
+    const center = index * cardWidth;
+    return (scrollX.value - center) / cardWidth; // 0 = centered
   });
 
   // Parallax: image pans at half the scroll speed
@@ -194,7 +204,9 @@ function HeroSlide({
 
   // Breathing "Explore" pulse
   const pulse = useSharedValue(1);
+  const reduceMotion = useReducedMotion();
   useEffect(() => {
+    if (reduceMotion) return;
     pulse.value = withDelay(
       1200,
       withRepeat(
@@ -203,18 +215,19 @@ function HeroSlide({
         true
       )
     );
-  }, [pulse]);
+    return () => cancelAnimation(pulse);
+  }, [pulse, reduceMotion]);
 
   const pulseStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
 
   return (
-    <Animated.View style={[styles.slideWrap, cardStyle]}>
-      <View style={styles.card}>
+    <Animated.View style={[styles.slideWrap, {width:cardWidth}, cardStyle]}>
+      <View style={[styles.card, { height: cardWidth >= 700 ? 510 : 390 }]}>
         <Animated.View style={[StyleSheet.absoluteFill, imageStyle]}>
-          <Animated.Image
+          {item.image ? <Animated.Image
             source={item.image}
             style={[StyleSheet.absoluteFill, styles.image]}
-          />
+          /> : null}
         </Animated.View>
 
         <LinearGradient
@@ -234,6 +247,7 @@ function HeroSlide({
             {item.subtitle}
           </Text>
 
+          {item.credit ? <Text style={{color:'#F4E7D5',fontSize:11,marginBottom:8}}>Photo: {item.credit} · Credits in Explore</Text> : null}
           <PressableScale
             style={[styles.button, pulseStyle]}
             onPress={() => router.push(`/destination/${placeId}` as any)}
@@ -250,14 +264,16 @@ function Segment({
   index,
   scrollX,
   count,
+  cardWidth,
 }: {
   index: number;
   scrollX: SharedValue<number>;
   count: number;
+  cardWidth: number;
 }) {
   const style = useAnimatedStyle(() => {
     const progress = interpolate(
-      scrollX.value / CARD_WIDTH,
+      scrollX.value / cardWidth,
       [index - 1, index, index + 1],
       [0, 1, 0],
       Extrapolation.CLAMP
@@ -281,7 +297,6 @@ function Segment({
 
 const styles = StyleSheet.create({
   slideWrap: {
-    width: CARD_WIDTH,
     marginRight: 0,
   },
 
@@ -311,8 +326,8 @@ const styles = StyleSheet.create({
 
   badge: {
     alignSelf: "flex-start",
-    backgroundColor: "rgba(255,107,53,0.18)",
-    borderColor: "rgba(255,107,53,0.5)",
+    backgroundColor: "rgba(232,88,26,0.18)",
+    borderColor: "rgba(232,88,26,0.5)",
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 5,

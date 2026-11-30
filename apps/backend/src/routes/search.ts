@@ -8,9 +8,9 @@ import { parseQuery } from '../utils/parseQuery';
 const router = Router();
 
 const searchQuerySchema = z.object({
-  q: z.string().min(2),
+  q: z.string().trim().min(2).max(200),
   types: z.string().default('places,foods,festivals'),
-  limit: z.coerce.number().min(1).max(20).default(5),
+  limit: z.coerce.number().int().min(1).max(20).default(5),
 });
 
 // GET /search — run parallel queries across places, foods, and festivals

@@ -59,7 +59,7 @@ export default function PlaceHubScreen() {
     date?: string;
   }>();
   const guide = useAppStore((s) => s.guide);
-  const accent = guide?.color ?? "#FF6B35";
+  const accent = guide?.color ?? "#E8581A";
 
   const city = (params.city ?? "").trim();
   const place = (params.place ?? "").trim();
@@ -93,7 +93,7 @@ export default function PlaceHubScreen() {
     <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <View style={styles.header}>
-          <PressableScale style={styles.backBtn} onPress={() => router.back()}>
+          <PressableScale style={styles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)}>
             <Text style={styles.backText}>← Back</Text>
           </PressableScale>
           <Text style={styles.kicker}>PLACE HUB</Text>
@@ -200,7 +200,7 @@ function StoryTab({
     <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
       <View style={styles.storyCard}>
         <LinearGradient
-          colors={["rgba(255,107,53,0.22)", "rgba(4,18,42,0.2)"]}
+          colors={["rgba(232,88,26,0.22)", "rgba(4,18,42,0.2)"]}
           style={StyleSheet.absoluteFill}
         />
         <Text style={styles.sectionLabel}>Safarnama</Text>
@@ -212,6 +212,14 @@ function StoryTab({
           {story?.narration ??
             "We don’t have a narration cached yet. Ask the local guide in Chat for history and culture."}
         </Text>
+        {story?.grounded === false && story.notice ? (
+          <Text style={styles.storyNotice}>⚠️ {story.notice}</Text>
+        ) : null}
+        {story?.sources?.length ? (
+          <Text style={styles.storySources}>
+            Sources: {story.sources.map((s) => s.title).join(" · ")}
+          </Text>
+        ) : null}
       </View>
     </ScrollView>
   );
@@ -501,6 +509,7 @@ function TryOnTab({
 
   const run = async (outfitId: string) => {
     setSelected(outfitId);
+    setImageUrl(null);
     setBusy(true);
     setErr(null);
     try {
@@ -520,9 +529,9 @@ function TryOnTab({
 
   return (
     <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-      <Text style={styles.sectionLabel}>Traditional clothes</Text>
+      <Text style={styles.sectionLabel}>Traditional clothes · concept illustration</Text>
       <Text style={styles.bodyText}>
-        Pick an outfit from this region. We’ll generate a look so you can see how it wears.
+        Choose a regional outfit for an optional AI concept illustration of a fictional traveller. This does not use your photo, open a camera, simulate fit or provide live AR.
       </Text>
       <View style={styles.genderRow}>
         {(["anyone", "women", "men"] as const).map((g) => (
@@ -551,7 +560,7 @@ function TryOnTab({
       {busy ? <ActivityIndicator color={accent} style={{ marginTop: 16 }} /> : null}
       {err ? <Text style={styles.errorSub}>{err}</Text> : null}
       {imageUrl ? (
-        <Image source={{ uri: imageUrl }} style={styles.tryOnImage} resizeMode="cover" />
+        <View><Text style={styles.bodyText}>External AI illustration · fictional person · not a try-on</Text><Image source={{ uri: imageUrl }} style={styles.tryOnImage} resizeMode="cover" onError={() => {setImageUrl(null);setErr("The illustration provider could not load this image. Outfit descriptions remain available.");}} /></View>
       ) : null}
     </ScrollView>
   );
@@ -625,6 +634,8 @@ const styles = StyleSheet.create({
   cardTitle: { color: "white", fontSize: 18, fontWeight: "800" },
   monument: { color: "#9FD3FF", marginTop: 8, fontSize: 16 },
   narration: { color: "white", marginTop: 16, fontSize: 17, lineHeight: 30 },
+  storyNotice: { color: "#FDE68A", marginTop: 14, fontSize: 13, lineHeight: 19 },
+  storySources: { color: "#9EC3EC", marginTop: 12, fontSize: 12, lineHeight: 18 },
   empty: { color: "#9EC3EC", fontSize: 14, lineHeight: 21, textAlign: "center" },
   storyCard: {
     borderRadius: 24,
@@ -700,7 +711,7 @@ const styles = StyleSheet.create({
   chatBody: { paddingHorizontal: 20, paddingBottom: 12, gap: 10 },
   bubble: { maxWidth: "88%", borderRadius: 16, padding: 12 },
   bubbleAi: { alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.1)" },
-  bubbleUser: { alignSelf: "flex-end", backgroundColor: "rgba(255,107,53,0.35)" },
+  bubbleUser: { alignSelf: "flex-end", backgroundColor: "rgba(232,88,26,0.35)" },
   bubbleText: { color: "white", fontSize: 15, lineHeight: 22 },
   composer: {
     flexDirection: "row",

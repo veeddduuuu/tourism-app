@@ -1,6 +1,9 @@
+import fs from 'fs';
+import path from 'path';
 import { and, eq } from 'drizzle-orm';
 import { db } from '../../db';
 import { cities, places, states } from '../../db/schema';
+import { owningCity, type CityCircle } from '../assign';
 import { categoryFromClassIds } from '../category';
 import { discoverPlacesAround } from '../clients/wikidata';
 import {
@@ -14,6 +17,33 @@ import { fmtCoord, haversineKm } from '../geo';
 import { loadCitiesPack } from '../packs';
 import { IngestStats } from '../stats';
 import type { IngestOptions, WikidataPlace } from '../types';
+
+/** Per-city quality funnel: how many discovered records survive each check. */
+interface CityFunnel {
+  city: string;
+  discovered: number;
+  inRadius: number;
+  nearerOtherCity: number;
+  picked: number;
+  noArticle: number;
+  enrichFailed: number;
+  kept: number;
+}
+
+interface RetryEntry {
+  qid: string;
+  name: string;
+  city: string;
+  title: string;
+}
+
+function reportFile(): string {
+  return path.resolve(__dirname, '../../../.cache/ingest-places-report.json');
+}
+
+function pct(n: number, d: number): string {
+  return d ? `${Math.round((n / d) * 100)}%` : '-';
+}
 
 function mergeImages(...urls: (string | null | undefined)[]): string[] {
   const seen = new Set<string>();
@@ -38,6 +68,7 @@ async function upsertPlace(
     historyBrief: string | null;
     images: string[];
     wikipediaUrl: string | null;
+    importance: number;
     externalId: string;
     source: string;
   }
@@ -66,10 +97,13 @@ async function upsertPlace(
     historyBrief: row.historyBrief,
     images: row.images,
     wikipediaUrl: row.wikipediaUrl,
+    importance: row.importance,
     externalId: row.externalId,
     source: row.source,
     updatedAt: now,
-    cityId: byExt[0]?.cityId ?? row.cityId,
+    // row.cityId is the nearest allowlisted city (see owningCity), so it also
+    // corrects rows first filed under an overlapping neighbour.
+    cityId: row.cityId,
   };
 
   if (dryRun) return existing ? 'updated' : 'inserted';
@@ -79,7 +113,7 @@ async function upsertPlace(
     return 'updated';
   }
 
-  await db.insert(places).values({ ...values, cityId: row.cityId });
+  await db.insert(places).values(values);
   return 'inserted';
 }
 
@@ -102,13 +136,29 @@ export async function ingestPlaces(opts: IngestOptions): Promise<IngestStats> {
 
   const cityByName = new Map(cityRows.map((c) => [c.name.toLowerCase(), c]));
 
+  // Every allowlisted city (not just --city) so overlap checks see neighbours.
+  const circles: CityCircle[] = loadCitiesPack().flatMap((spec) => {
+    const row = cityByName.get(spec.name.toLowerCase());
+    if (!row?.lat || !row.lng) return [];
+    return [{ name: spec.name, lat: Number(row.lat), lng: Number(row.lng), radiusKm: spec.radiusKm ?? 25 }];
+  });
+  const funnels: CityFunnel[] = [];
+  const retry: RetryEntry[] = [];
+
   loadWikipediaCache();
   const existingPlaceRows = await db
     .select({
+      id: places.id,
       externalId: places.externalId,
       historyBrief: places.historyBrief,
+      cityId: places.cityId,
+      importance: places.importance,
+      category: places.category,
     })
     .from(places);
+  const existingByQid = new Map(
+    existingPlaceRows.filter((p) => p.externalId).map((p) => [p.externalId as string, p])
+  );
   const alreadyEnriched = new Set(
     existingPlaceRows
       .filter((p) => p.externalId && p.historyBrief && !opts.refreshWikipedia)
@@ -133,6 +183,17 @@ export async function ingestPlaces(opts: IngestOptions): Promise<IngestStats> {
     const fetchLimit = Math.max(cap * 2, 24);
 
     console.log(`[ingest] places around ${spec.name} (${lat},${lng}) r=${radius}km cap=${cap}`);
+    const funnel: CityFunnel = {
+      city: spec.name,
+      discovered: 0,
+      inRadius: 0,
+      nearerOtherCity: 0,
+      picked: 0,
+      noArticle: 0,
+      enrichFailed: 0,
+      kept: 0,
+    };
+    funnels.push(funnel);
 
     let discovered: WikidataPlace[] = [];
     try {
@@ -143,10 +204,21 @@ export async function ingestPlaces(opts: IngestOptions): Promise<IngestStats> {
       continue;
     }
 
-    const ranked = discovered
+    funnel.discovered = discovered.length;
+    const inRadius = discovered
       .map((p) => ({ ...p, dist: haversineKm(lat, lng, p.lat, p.lng) }))
-      .filter((p) => p.dist <= radius + 1)
-      .sort((a, b) => a.dist - b.dist);
+      .filter((p) => p.dist <= radius + 1);
+    funnel.inRadius = inRadius.length;
+    // Drop places that sit nearer another allowlisted city's centre; that
+    // city's own run picks them up. Most notable first (sitelinks), so the
+    // per-city cap keeps the landmarks; distance breaks ties.
+    const ranked = inRadius
+      .filter((p) => {
+        const owner = owningCity(p, circles);
+        return !owner || owner.name === spec.name;
+      })
+      .sort((a, b) => b.sitelinks - a.sitelinks || a.dist - b.dist);
+    funnel.nearerOtherCity = inRadius.length - ranked.length;
 
     const seen = new Set<string>();
     const picked: typeof ranked = [];
@@ -159,6 +231,7 @@ export async function ingestPlaces(opts: IngestOptions): Promise<IngestStats> {
       picked.push(p);
       if (picked.length >= cap) break;
     }
+    funnel.picked = picked.length;
 
     const needWiki = picked.filter((p) => !opts.skipWikipedia && !alreadyEnriched.has(p.qid));
     if (needWiki.length > 0) {
@@ -169,7 +242,30 @@ export async function ingestPlaces(opts: IngestOptions): Promise<IngestStats> {
     for (const p of picked) {
       try {
         if (alreadyEnriched.has(p.qid)) {
-          stats.record('skipped');
+          // No Wikipedia call needed; only fix the city (enriched earlier under
+          // an overlapping neighbour) and backfill/refresh importance.
+          const existing = existingByQid.get(p.qid);
+          const category = categoryFromClassIds(p.classIds);
+          const moveCity = Boolean(existing && existing.cityId !== city.id);
+          const changed =
+            moveCity ||
+            Boolean(existing && (existing.importance !== p.sitelinks || existing.category !== category));
+          if (existing && changed) {
+            if (!opts.dryRun) {
+              await db
+                .update(places)
+                .set({ cityId: city.id, importance: p.sitelinks, category, updatedAt: new Date() })
+                .where(eq(places.id, existing.id));
+              existing.cityId = city.id;
+              existing.importance = p.sitelinks;
+              existing.category = category;
+            }
+            if (moveCity) console.log(`[ingest] reassigned ${p.name} to ${spec.name} (nearest city)`);
+            stats.record('updated');
+          } else {
+            stats.record('skipped');
+          }
+          funnel.kept += 1;
           continue;
         }
 
@@ -178,13 +274,24 @@ export async function ingestPlaces(opts: IngestOptions): Promise<IngestStats> {
         let thumb = p.imageUrl ?? null;
 
         if (!opts.skipWikipedia) {
-          const summary = lookupWikipediaSummary(p.wikipediaUrl || p.name);
-          if (summary?.extract) brief = clipBrief(summary.extract);
-          if (summary?.url) wikiUrl = summary.url;
-          if (summary?.thumbnail) thumb = thumb ?? summary.thumbnail;
+          const title = p.wikipediaUrl || p.name;
+          const summary = lookupWikipediaSummary(title);
+          if (!summary) {
+            // Not in the cache = the batch failed (429/timeout). Failed batches
+            // are never cached, so the next run retries exactly these.
+            funnel.enrichFailed += 1;
+            retry.push({ qid: p.qid, name: p.name, city: spec.name, title });
+            stats.record('failed');
+            continue;
+          }
+          if (summary.extract) brief = clipBrief(summary.extract);
+          if (summary.url) wikiUrl = summary.url;
+          if (summary.thumbnail) thumb = thumb ?? summary.thumbnail;
         }
 
         if (!brief) {
+          // Wikipedia answered but has no usable intro: skipped by design.
+          funnel.noArticle += 1;
           stats.record('skipped');
           continue;
         }
@@ -198,16 +305,55 @@ export async function ingestPlaces(opts: IngestOptions): Promise<IngestStats> {
           historyBrief: brief,
           images: mergeImages(thumb, p.imageUrl),
           wikipediaUrl: wikiUrl,
+          importance: p.sitelinks,
           externalId: p.qid,
           source: 'wikidata+wikipedia',
         });
         stats.record(action);
+        funnel.kept += 1;
         alreadyEnriched.add(p.qid);
       } catch (err) {
-        console.warn(`[ingest] place failed ${p.name}: ${String(err)}`);
+        // drizzle wraps the driver error; the cause has the actual Postgres message.
+        const cause = err instanceof Error && err.cause ? ` (cause: ${String(err.cause)})` : '';
+        console.warn(`[ingest] place failed ${p.name}: ${String(err).split('\n')[0]}${cause}`);
         stats.record('failed');
       }
     }
+  }
+
+  for (const f of funnels) {
+    console.log(
+      `[ingest] quality ${f.city}: discovered=${f.discovered} inRadius=${f.inRadius} ` +
+        `nearerOtherCity=${f.nearerOtherCity} picked=${f.picked} noArticle=${f.noArticle} ` +
+        `enrichFailed=${f.enrichFailed} kept=${f.kept} (${pct(f.kept, f.picked)} of picked)`
+    );
+  }
+  const totals = funnels.reduce(
+    (t, f) => ({
+      discovered: t.discovered + f.discovered,
+      picked: t.picked + f.picked,
+      kept: t.kept + f.kept,
+    }),
+    { discovered: 0, picked: 0, kept: 0 }
+  );
+  console.log(
+    `[ingest] quality overall: kept ${totals.kept}/${totals.picked} picked (${pct(totals.kept, totals.picked)}), ` +
+      `${totals.discovered} discovered across ${funnels.length} cities`
+  );
+  if (retry.length) {
+    console.warn(
+      `[ingest] ${retry.length} places failed Wikipedia enrichment; re-run the places job to retry them ` +
+        '(listed in .cache/ingest-places-report.json)'
+    );
+  }
+  try {
+    fs.mkdirSync(path.dirname(reportFile()), { recursive: true });
+    fs.writeFileSync(
+      reportFile(),
+      JSON.stringify({ at: new Date().toISOString(), dryRun: opts.dryRun, totals, funnels, retry }, null, 2)
+    );
+  } catch (err) {
+    console.warn(`[ingest] could not write places report: ${String(err)}`);
   }
 
   stats.print('places');

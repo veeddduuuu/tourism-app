@@ -2,10 +2,12 @@
   "name": "@aaroh/shared",
   "version": "1.0.0",
   "private": true,
-  "main": "src/index.ts",
+  "main": "dist/index.js",
   "types": "src/index.ts",
   "scripts": {
-    "lint": "eslint \"**/*.ts*\""
+    "lint": "eslint \"**/*.ts*\"",
+    "build": "tsc --outDir dist --rootDir src",
+    "prepare": "npm run build"
   },
   "devDependencies": {
     "typescript": "^5.0.0"

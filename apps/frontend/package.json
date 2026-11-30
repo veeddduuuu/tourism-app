@@ -9,10 +9,15 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "test": "node -r ts-node/register/transpile-only --test utils/recipeScale.test.ts lib/offlinePacks.test.ts lib/journal.test.ts lib/culture.test.ts services/http.test.ts lib/tripReview.test.ts lib/expenses.test.ts lib/routeOrder.test.ts",
+    "build": "expo export --platform web",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@clerk/expo": "^4.3.0",
+    "@expo-google-fonts/noto-sans": "^0.4.2",
+    "@expo-google-fonts/noto-serif-devanagari": "^0.4.1",
     "@expo-google-fonts/playfair-display": "^0.4.2",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
     "@expo/vector-icons": "^15.0.3",

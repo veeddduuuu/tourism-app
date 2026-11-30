@@ -1,72 +1,75 @@
 import rateLimit from 'express-rate-limit';
 
-// Standard API limiter (e.g., 100 requests / 15 mins)
-export const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 100, // Limit each IP to 100 requests per `window`
-  standardHeaders: 'draft-7', // draft-6: `RateLimit-*` headers; draft-7: combined `RateLimit` header
-  legacyHeaders: false, // Disable the `X-RateLimit-*` headers
-  message: {
-    status: 429,
-    message: 'Too many requests from this IP, please try again after 15 minutes'
-  }
-});
+/** Same error envelope as every other route: { error, code }. */
+function limiter(windowMs: number, limit: number, error: string) {
+  return rateLimit({
+    windowMs,
+    limit,
+    standardHeaders: 'draft-7', // combined `RateLimit` header
+    legacyHeaders: false,
+    message: { error, code: 'rate_limited' },
+  });
+}
 
-// Stricter AI limiter (e.g., 10 requests / hr)
-export const aiLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000, // 1 hour
-  limit: 10, // Limit each IP to 10 requests per `window`
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    status: 429,
-    message: 'Too many AI requests from this IP, please try again after an hour'
-  }
-});
+// Standard API limiter: 100 requests / 15 min per IP
+export const apiLimiter = limiter(
+  15 * 60 * 1000,
+  100,
+  'Too many requests from this IP, please try again after 15 minutes'
+);
+
+// Full trip planning: 10 requests / hour per IP
+export const aiLimiter = limiter(
+  60 * 60 * 1000,
+  10,
+  'Too many AI requests from this IP, please try again after an hour'
+);
 
 // Place hub (story + catalog) — cached story, but first open per place hits Groq.
-export const placeHubLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 30,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    status: 429,
-    message: 'Too many place hub requests. Please try again later.',
-  },
-});
+export const placeHubLimiter = limiter(
+  60 * 60 * 1000,
+  30,
+  'Too many place hub requests. Please try again later.'
+);
 
 // Place hub chat — conversational, so more generous than trip planning.
-export const placeChatLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 40,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    status: 429,
-    message: 'Too many place chat requests. Please try again in a few minutes.',
-  },
-});
+export const placeChatLimiter = limiter(
+  15 * 60 * 1000,
+  40,
+  'Too many place chat requests. Please try again in a few minutes.'
+);
+
+// Trip editor chat + weather reroute — one small LLM call each, so looser
+// than full trip planning.
+export const tripAssistLimiter = limiter(
+  15 * 60 * 1000,
+  30,
+  'Too many trip edit requests. Please try again in a few minutes.'
+);
 
 // Clothing try-on image generation.
-export const tryOnLimiter = rateLimit({
-  windowMs: 60 * 60 * 1000,
-  limit: 20,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    status: 429,
-    message: 'Too many try-on requests. Please try again later.',
-  },
-});
+export const tryOnLimiter = limiter(
+  60 * 60 * 1000,
+  20,
+  'Too many try-on requests. Please try again later.'
+);
 
-export const translationLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 60, // Limit each IP to 60 translation/ASR requests per `window`
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: {
-    status: 429,
-    message: 'Too many translation requests from this IP, please try again after 15 minutes'
-  }
-});
+export const translationLimiter = limiter(
+  15 * 60 * 1000,
+  60,
+  'Too many translation requests from this IP, please try again after 15 minutes'
+);
+
+// Account creation through the Clerk Backend API.
+export const authLimiter = limiter(
+  15 * 60 * 1000,
+  10,
+  'Too many sign-up attempts. Please try again later.'
+);
+
+// Passport visit check-ins — a few per place visit is plenty.
+export const passportLimiter = limiter(
+  15 * 60 * 1000,
+  30,
+  'Too many check-ins. Please try again in a few minutes.'
+);

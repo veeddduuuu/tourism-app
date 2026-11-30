@@ -12,22 +12,24 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import PressableScale from "../components/common/PressableScale";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { getTripHistory } from "../services/endpoints";
-import { useAppStore } from "../stores/appStore";
 import { useAppAuth } from "../providers/authContext";
 
 export default function TripsScreen() {
+  const { userId } = useAppAuth();
+  return <TripsContent key={userId ?? 'guest'} />;
+}
+function TripsContent() {
   const { isSignedIn, isLoaded } = useAppAuth();
-  const setSavedPlan = useAppStore((s) => s.setSavedPlan);
 
   const { data, loading, error, refetch } = useApiQuery(
-    (signal) => getTripHistory(1, 30, signal),
-    [isSignedIn]
+    (signal) => isLoaded && isSignedIn ? getTripHistory(1, 30, signal) : Promise.resolve(null),
+    [isLoaded, isSignedIn]
   );
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <View style={styles.header}>
-        <PressableScale onPress={() => router.back()}>
+        <PressableScale onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/profile" as never)}>
           <Text style={styles.back}>‹ Back</Text>
         </PressableScale>
         <Text style={styles.title}>My trips</Text>
@@ -86,8 +88,7 @@ export default function TripsScreen() {
                 style={styles.card}
                 onPress={() => {
                   if (!plan) return;
-                  setSavedPlan(plan);
-                  router.push("/itinerary" as any);
+                  router.push({ pathname: "/itinerary", params: { id: trip.id } });
                 }}
               >
                 <Text style={styles.cardTitle}>{destination}</Text>

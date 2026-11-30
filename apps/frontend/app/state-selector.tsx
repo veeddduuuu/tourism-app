@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { Audio } from "expo-av";
 import * as Haptics from "expo-haptics";
@@ -67,6 +67,8 @@ const GREETINGS: Record<string, string> = {
 };
 
 export default function StateSelector() {
+  // Forwarded to the planner (e.g. a festival's month) to pre-fill dates.
+  const { month } = useLocalSearchParams<{ month?: string }>();
   const { width } = useWindowDimensions();
   const guide = useAppStore((s: any) => s.guide);
   const setDestinationState = useAppStore((s: any) => s.setDestinationState);
@@ -173,7 +175,7 @@ export default function StateSelector() {
                     expression={avatar.expression}
                     size={46}
                     showRing={true}
-                    ringColor="#FF6B35"
+                    ringColor="#E8581A"
                   />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -182,7 +184,7 @@ export default function StateSelector() {
                       avatar.message ??
                       `🙏 Namaste! I'm ${guideName}, your travel guide. Which state are you visiting? Tap it on the map below 👇`
                     }
-                    color="#FF6B35"
+                    color="#E8581A"
                     position="bottom-left"
                   />
                 </View>
@@ -274,7 +276,10 @@ export default function StateSelector() {
                     setDestinationState(selected);
                     avatar.setExpression("happy");
                     avatar.speak(`Great choice! Let's plan your trip to ${selected}.`);
-                    router.replace("/trip-preferences" as any);
+                    router.replace({
+                      pathname: "/trip-preferences",
+                      params: month ? { month } : {},
+                    } as any);
                   }}
                 >
                   <Text style={styles.primaryText}>Explore {selected} →</Text>
@@ -379,7 +384,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingVertical: 15,
     borderRadius: 30,
-    backgroundColor: "#FF6B35",
+    backgroundColor: "#E8581A",
   },
   primaryText: { color: "white", fontWeight: "800", fontSize: 15 },
 });

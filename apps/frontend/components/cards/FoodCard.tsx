@@ -19,10 +19,22 @@ interface Props {
  * two lists don't feel like the same component twice.
  */
 export default function FoodCard({ item }: Props) {
+  const label = [
+    item.name,
+    item.category,
+    item.stateName,
+    item.prepTime ? `${item.prepTime} minutes` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   return (
     <PressableScale
       style={styles.card}
       onPress={() => router.push(`/food/${item.id}` as any)}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityHint="Opens the recipe"
     >
       <View style={styles.imageWrap}>
         <Image source={{ uri: item.image ?? item.imageUrl }} style={styles.image} />

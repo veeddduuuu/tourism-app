@@ -8,16 +8,19 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 
 import PressableScale from "../components/common/PressableScale";
-import MascotAvatar from "../components/guide/MascotAvatar";
-import SpeechBubble from "../components/guide/SpeechBubble";
+import { MascotAvatar } from "../components/guide/MascotAvatar";
+import { SpeechBubble } from "../components/guide/SpeechBubble";
 import { citiesForState, ORIGIN_CITIES } from "../constants/tripCities";
+import { useApiQuery } from "../hooks/useApiQuery";
+import { getCities } from "../services/endpoints";
 import { useAppStore } from "../stores/appStore";
+import { useSuvidha } from "../stores/suvidhaStore";
 import type { TripPrefs } from "../stores/appStore";
 import { useAvatar } from "../hooks/useAvatar";
 
@@ -68,6 +71,19 @@ function addDays(d: Date, days: number) {
   const next = new Date(d);
   next.setDate(next.getDate() + days);
   return next;
+}
+
+/**
+ * Default trip window for a target month (e.g. from a festival): a week out if
+ * that month is under way with time left, otherwise the 1st of its next
+ * occurrence. Without a month: a week from today.
+ */
+function defaultTripStart(today: Date, month: number | null): Date {
+  const soon = addDays(today, 7);
+  if (!month) return soon;
+  if (soon.getMonth() + 1 === month) return soon;
+  const year = month > today.getMonth() + 1 ? today.getFullYear() : today.getFullYear() + 1;
+  return new Date(year, month - 1, 1);
 }
 
 function isValidISODate(value: string) {
@@ -137,27 +153,48 @@ function Field({ label, children, hint, flex }: FieldProps) {
 }
 
 export default function TripPreferences() {
+  const suvidha = useSuvidha();
+  // Optional target month (1–12), e.g. from "Plan a trip for this festival".
+  const params = useLocalSearchParams<{ month?: string; pace?: string; resume?: string }>();
+  const monthParam = Number(params.month);
+  const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
   const guide = useAppStore((s) => s.guide);
   const destinationState = useAppStore((s) => s.destinationState);
+  const tripPrefs = useAppStore((s) => s.tripPrefs);
+  const previous = params.resume === "1" ? tripPrefs : null;
   const setTripPrefs = useAppStore((s) => s.setTripPrefs);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
 
-  const accent = guide?.color ?? "#FF6B35";
+  const accent = guide?.color ?? "#E8581A";
   const place = destinationState ?? "India";
-  const focusCities = useMemo(() => citiesForState(destinationState), [destinationState]);
+  // Catalog cities first (busiest first) so the planner can ground the plan in
+  // Aaroh's places; the static list is only an offline fallback.
+  const { data: catalogCities, error: citiesError } = useApiQuery(
+    (signal) =>
+      destinationState ? getCities(destinationState, signal) : Promise.resolve([]),
+    [destinationState]
+  );
+  const focusCities = useMemo(() => {
+    const fromCatalog = (catalogCities ?? [])
+      .filter((c) => c.placeCount > 0)
+      .map((c) => c.name);
+    if (fromCatalog.length) return fromCatalog;
+    return citiesError || catalogCities ? citiesForState(destinationState) : [];
+  }, [catalogCities, citiesError, destinationState]);
 
   const today = useMemo(() => new Date(), []);
-  const [destination, setDestination] = useState(place);
-  const [origin, setOrigin] = useState("Delhi");
-  const [startDate, setStartDate] = useState(toISODate(addDays(today, 7)));
-  const [endDate, setEndDate] = useState(toISODate(addDays(today, 10)));
-  const [budget, setBudget] = useState("40000");
-  const [travelers, setTravelers] = useState("2");
-  const [pace, setPace] = useState<TripPrefs["pace"]>("moderate");
-  const [stayType, setStayType] = useState<NonNullable<TripPrefs["stayType"]>>("budget");
+  const defaultStart = useMemo(() => defaultTripStart(today, targetMonth), [today, targetMonth]);
+  const [destination, setDestination] = useState(previous?.destination ?? place);
+  const [origin, setOrigin] = useState(previous?.origin ?? "Delhi");
+  const [startDate, setStartDate] = useState(previous?.startDate ?? toISODate(defaultStart));
+  const [endDate, setEndDate] = useState(previous?.endDate ?? toISODate(addDays(defaultStart, 3)));
+  const [budget, setBudget] = useState(String(previous?.budget ?? 40000));
+  const [travelers, setTravelers] = useState(String(previous?.travelers ?? 2));
+  const [pace, setPace] = useState<TripPrefs["pace"]>(previous?.pace ?? ((params.pace === "relaxed" || suvidha.relaxedPace) ? "relaxed" : "moderate"));
+  const [stayType, setStayType] = useState<NonNullable<TripPrefs["stayType"]>>(previous?.stayType ?? "budget");
   const [transportMode, setTransportMode] =
-    useState<TripPrefs["transportMode"]>("any");
-  const [interests, setInterests] = useState<string[]>([]);
+    useState<TripPrefs["transportMode"]>(previous?.transportMode ?? "any");
+  const [interests, setInterests] = useState<string[]>(previous?.interests ?? []);
   const [interestDraft, setInterestDraft] = useState("");
 
   const budgetNum = Number(budget.replace(/,/g, ""));
@@ -173,7 +210,7 @@ export default function TripPreferences() {
     datesOk &&
     Number.isFinite(budgetNum) &&
     budgetNum > 0 &&
-    Number.isFinite(travelersNum) &&
+    Number.isSafeInteger(travelersNum) &&
     travelersNum >= 1;
 
   const addInterest = (raw: string) => {
@@ -195,10 +232,11 @@ export default function TripPreferences() {
   };
 
   const avatar = useAvatar();
+  const { react } = avatar;
 
   useEffect(() => {
-    avatar.react("onboardingPrefs");
-  }, []);
+    react("onboardingPrefs");
+  }, [react]);
 
   const submit = () => {
     if (!canSubmit) return;
@@ -211,7 +249,7 @@ export default function TripPreferences() {
       endDate,
       budget: budgetNum,
       currency: "INR",
-      travelers: Math.floor(travelersNum),
+      travelers: travelersNum,
       pace,
       interests,
       stayType,
@@ -229,7 +267,7 @@ export default function TripPreferences() {
   return (
     <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
-        <Animated.View entering={FadeInDown.springify().damping(18)} style={styles.header}>
+        <Animated.View entering={suvidha.reducedMotion ? undefined : FadeInDown.springify().damping(18)} style={styles.header}>
           <View style={styles.avatar}>
             <MascotAvatar
               expression="encouraging"
@@ -240,6 +278,7 @@ export default function TripPreferences() {
           </View>
           <View style={styles.headerText}>
             <Text style={styles.title}>Plan your trip</Text>
+            {suvidha.relaxedPace && <Text style={styles.fieldHint}>Suvidha relaxed pace is your default. You can change it below.</Text>}
             <Text style={styles.subtitle}>Dates, budget, stay & travel — all editable</Text>
           </View>
         </Animated.View>
@@ -269,6 +308,7 @@ export default function TripPreferences() {
                   style={styles.input}
                   value={destination}
                   onChangeText={setDestination}
+                  accessibilityLabel="Destination"
                   placeholder="City or region"
                   placeholderTextColor="#6F8FB0"
                   autoCapitalize="words"
@@ -279,6 +319,7 @@ export default function TripPreferences() {
                   style={styles.input}
                   value={origin}
                   onChangeText={setOrigin}
+                  accessibilityLabel="Origin"
                   placeholder="Departure city"
                   placeholderTextColor="#6F8FB0"
                   autoCapitalize="words"
@@ -342,6 +383,7 @@ export default function TripPreferences() {
                   style={styles.input}
                   value={startDate}
                   onChangeText={setStartDate}
+                  accessibilityLabel="Start date"
                   placeholder="2026-09-10"
                   placeholderTextColor="#6F8FB0"
                   {...webDateProps}
@@ -352,6 +394,7 @@ export default function TripPreferences() {
                   style={styles.input}
                   value={endDate}
                   onChangeText={setEndDate}
+                  accessibilityLabel="End date"
                   placeholder="2026-09-14"
                   placeholderTextColor="#6F8FB0"
                   {...webDateProps}
@@ -359,7 +402,7 @@ export default function TripPreferences() {
               </Field>
             </View>
             {!datesOk ? (
-              <Text style={styles.errorHint}>End date must be on or after start date</Text>
+              <Text style={styles.errorHint}>Enter real dates; end date must be on or after start date</Text>
             ) : null}
           </View>
 
@@ -371,6 +414,7 @@ export default function TripPreferences() {
                   style={styles.input}
                   value={budget}
                   onChangeText={setBudget}
+                  accessibilityLabel="Budget in INR"
                   placeholder="40000"
                   placeholderTextColor="#6F8FB0"
                   keyboardType="numeric"
@@ -381,6 +425,7 @@ export default function TripPreferences() {
                   style={styles.input}
                   value={travelers}
                   onChangeText={setTravelers}
+                  accessibilityLabel="Travelers"
                   placeholder="2"
                   placeholderTextColor="#6F8FB0"
                   keyboardType="number-pad"
@@ -389,6 +434,8 @@ export default function TripPreferences() {
             </View>
           </View>
 
+          {!Number.isFinite(budgetNum) || budgetNum <= 0 ? <Text accessibilityLiveRegion="polite" style={styles.errorHint}>Enter a budget greater than zero.</Text> : null}
+          {!Number.isSafeInteger(travelersNum) || travelersNum < 1 ? <Text accessibilityLiveRegion="polite" style={styles.errorHint}>Travelers must be a whole number of at least 1.</Text> : null}
           <View style={styles.card}>
             <Text style={styles.section}>Preferences</Text>
 
@@ -466,16 +513,24 @@ export default function TripPreferences() {
               })}
             </View>
           </View>
+          <PressableScale haptic={false} style={{backgroundColor:'#F5E6D2',borderRadius:18,padding:18,marginTop:18}} onPress={()=>router.push('/example-trip' as never)}>
+            <Text style={{color:'#8B441D',fontSize:11,fontWeight:'800',letterSpacing:1}}>PRESENTATION READY · PREVIOUSLY GENERATED</Text>
+            <Text style={{color:'#16344C',fontSize:19,fontWeight:'800',marginTop:6}}>See a finished Jaipur journey →</Text>
+            <Text style={{color:'#536878',fontSize:13,marginTop:5,lineHeight:20}}>Explore a real, earlier AI response instantly while your own plan is generated. Dates and estimates are clearly labeled.</Text>
+          </PressableScale>
         </ScrollView>
 
-        <Animated.View entering={FadeIn} style={styles.actions}>
-          <PressableScale haptic={false} style={styles.backBtn} onPress={() => router.back()}>
-            <Text style={styles.backText}>← Map</Text>
+        <Animated.View entering={suvidha.reducedMotion ? undefined : FadeIn} style={styles.actions}>
+          <PressableScale haptic={false} style={styles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)}>
+            <Text style={styles.backText}>← Back</Text>
           </PressableScale>
           <PressableScale
             style={[styles.nextBtn, { backgroundColor: accent, opacity: canSubmit ? 1 : 0.45 }]}
             onPress={submit}
             disabled={!canSubmit}
+            accessibilityRole="button"
+            accessibilityLabel="Plan My Trip"
+            accessibilityState={{ disabled: !canSubmit }}
           >
             <Text style={styles.nextText}>Plan My Trip ✨</Text>
           </PressableScale>

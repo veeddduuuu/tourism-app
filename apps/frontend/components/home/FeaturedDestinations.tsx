@@ -1,25 +1,25 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
 
+import { QueryFeedback } from "../common/JourneyScreen";
 import DestinationCard from "../cards/DestinationCard";
 import SectionHeader from "../common/SectionHeader";
 
 import { getPlaces, type Place } from "../../services/endpoints";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { useRouter } from "expo-router";
-
-// Fallback artwork if a place has no image.
-const PLACEHOLDER_IMAGE =
-  "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1200";
+import { CURATED_BY_ID, CURATED_MEDIA, CURATED_PLACE_IDS } from "../../constants/curatedMedia";
 
 function toCard(p: Place) {
+  const curated = CURATED_BY_ID.get(p.id);
   return {
     id: p.id,
     title: p.name,
-    state: p.stateName ?? "India",
-    rating: p.rating ?? 0,
-    price: p.entryFee == null ? "" : p.entryFee === 0 ? "Free" : `₹${p.entryFee}`,
-    image: p.images[0] ?? PLACEHOLDER_IMAGE,
+    state: p.stateName ?? 'India',
+    rating: p.rating,
+    price: p.entryFee == null ? '' : p.entryFee === 0 ? 'Free' : `₹${p.entryFee}`,
+    image: curated?.image ?? (p.images[0] ? {uri:p.images[0]} : undefined),
+    credit: curated ? `${curated.author} · ${curated.license}` : null,
   };
 }
 
@@ -32,13 +32,13 @@ function toCard(p: Place) {
 export default function FeaturedDestinations() {
   const router = useRouter();
 
-  const { data } = useApiQuery(
-    (signal) => getPlaces({ limit: 20 }, signal),
+  const { data, loading, error, refetch } = useApiQuery(
+    (signal) => getPlaces({ ids: CURATED_PLACE_IDS, limit: CURATED_MEDIA.length }, signal),
     []
   );
 
-  const items = (data?.items ?? []).slice(0, 7).map(toCard);
-  if (items.length === 0) return null;
+  const items = CURATED_MEDIA.map(m => data?.items.find(p => p.id === m.id)).filter((p): p is Place => Boolean(p)).map(toCard);
+  if (loading || error || items.length === 0) return <View style={{margin:20}}><QueryFeedback loading={loading} error={error} retry={refetch} empty="Featured destination coverage is expanding soon." /></View>;
 
   const [featured, ...rest] = items;
 
@@ -47,7 +47,7 @@ export default function FeaturedDestinations() {
       <SectionHeader
         title="Featured Destinations"
         showViewAll
-        onPress={() => router.push("/state-selector" as any)}
+        onPress={() => router.push("/states" as never)}
       />
 
       <View style={styles.container}>

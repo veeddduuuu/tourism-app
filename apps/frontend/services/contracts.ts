@@ -50,6 +50,18 @@ export interface PlaceRow {
   cityName: string | null;
   stateId: string | null;
   stateName: string | null;
+  /** Detail only: provenance + credit for the brief/images. */
+  source?: string | null;
+  updatedAt?: string | null;
+  attribution?: PlaceAttribution | null;
+}
+
+export interface PlaceAttribution {
+  text: string;
+  url: string | null;
+  license: string | null;
+  licenseUrl: string | null;
+  imageCredit: string | null;
 }
 
 export interface Place {
@@ -68,10 +80,50 @@ export interface Place {
   cityName: string | null;
   stateId: string | null;
   stateName: string | null;
+  source?: string | null;
+  updatedAt?: string | null;
+  attribution?: PlaceAttribution | null;
+}
+
+/** GET /places/nearby and /places/:id/nearby rows. */
+export interface NearbyPlaceRow {
+  id: string;
+  name: string;
+  category: string | null;
+  lat: string;
+  lng: string;
+  rating: string | null;
+  images: string[] | null;
+  cityName: string | null;
+  distanceKm: number;
+}
+
+export interface NearbyPlace {
+  id: string;
+  name: string;
+  category: string | null;
+  lat: number;
+  lng: number;
+  rating: number | null;
+  images: string[];
+  cityName: string | null;
+  distanceKm: number;
+}
+
+/** GET /cities — allowlisted catalog cities. */
+export interface CatalogCity {
+  id: string;
+  name: string;
+  stateName: string | null;
+  lat: string | null;
+  lng: string | null;
+  placeCount: number;
 }
 
 export interface PlacesQuery {
+  ids?: string;
   state?: string;
+  city?: string;
   category?: string;
   search?: string;
   page?: number;
@@ -95,6 +147,7 @@ export interface FoodRow {
 }
 
 export interface RecipeRow {
+  source?: string | null;
   ingredients: unknown;
   steps: unknown;
   nutritionalInfo: unknown;
@@ -170,8 +223,12 @@ export interface HistoryRow {
 
 export type HistoryEntry = HistoryRow;
 
+/** Timeline filter; "modern" covers the colonial and post-1947 eras. */
+export type HistoryPeriod = "all" | "ancient" | "medieval" | "modern";
+
 export interface HistoryQuery {
   era?: "ancient" | "medieval" | "british" | "modern";
+  period?: HistoryPeriod;
   placeId?: string;
   page?: number;
   limit?: number;
@@ -285,7 +342,7 @@ export interface SafetyHeadline {
 export interface SafetyReport {
   summary: string;
   risk_level: "low" | "moderate" | "high" | "unknown";
-  safe_to_visit: boolean;
+  safe_to_visit: boolean | null;
   concerns: string[];
   recommendations: string[];
   headlines: SafetyHeadline[];
@@ -327,6 +384,17 @@ export interface HotelsPlan {
   recommendations: HotelOption[];
 }
 
+/** A named stop resolved against the places catalog (from_catalog = real Aaroh place). */
+export interface ItineraryStop {
+  locked?: boolean;
+  name: string;
+  place_id: string | null;
+  from_catalog: boolean;
+  category: string | null;
+  lat: number | null;
+  lng: number | null;
+}
+
 export interface ItineraryDay {
   date: string;
   theme: string;
@@ -336,6 +404,8 @@ export interface ItineraryDay {
   evening: string;
   meals: string[];
   places?: string[];
+  /** Present on plans from the grounded planner; absent on older saved trips. */
+  stops?: ItineraryStop[];
   estimated_cost: number;
   weather_note: string;
 }
@@ -374,7 +444,10 @@ export interface Critique {
 
 /** Full multi-agent response from POST /ai/trip/plan */
 export interface TripPlan {
+  edit_undo?: TripPlan;
   trip_id: string;
+  /** ai_trips row id when the plan was saved (signed-in users only). */
+  saved_trip_id?: string | null;
   destination: string;
   start_date: string;
   end_date: string;
@@ -390,7 +463,92 @@ export interface TripPlan {
     model: string;
     agents: string[];
     generated_at: string;
+    grounding?: GroundingStats;
+    edit_count?: number;
+    last_edited_at?: string;
   };
+}
+
+export interface GroundingStats {
+  enabled: boolean;
+  scope: string[];
+  catalog_places: number;
+  named_stops: number;
+  catalog_stops: number;
+  catalog_ratio: number;
+  /** Target share of catalog stops (Spec 01 "majority"); absent on older plans. */
+  target_ratio?: number;
+  meets_target?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Weather reroute (POST /ai/trip/weather-alternatives)
+// ---------------------------------------------------------------------------
+
+export interface WeatherSignal {
+  provider?: string;
+  fetched_at?: string;
+  source: "open-meteo" | "assumed" | "unavailable";
+  date: string;
+  condition: string;
+  precipitation_chance: number | null;
+  high_c: number | null;
+  weather_code: number | null;
+  stressed: boolean;
+  reasons: string[];
+}
+
+export interface WeatherAlternative {
+  rank: number;
+  kind: "place" | "food" | "fallback";
+  from_catalog: boolean;
+  place_id: string | null;
+  food_id: string | null;
+  name: string;
+  category: string | null;
+  lat: number | null;
+  lng: number | null;
+  distance_km: number | null;
+  reason: string;
+  replaces: string;
+}
+
+export interface WeatherReroute {
+  date: string;
+  city: string;
+  center: { lat: number; lng: number } | null;
+  radius_km: number;
+  weather: WeatherSignal;
+  outdoor_activities: { slot: string; text: string; signals: string[] }[];
+  alternatives: WeatherAlternative[];
+  ranking: "llm" | "deterministic" | "none";
+  notes: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Conversational trip editor (POST /ai/trip/:id/edit)
+// ---------------------------------------------------------------------------
+
+export interface TripChatMessage {
+  role: "user" | "assistant";
+  content: string;
+  at: string;
+  status?: TripEditResult["status"];
+  mode?: TripEditResult["mode"];
+  changed_days?: number[];
+}
+
+export interface TripEditResult {
+  trip_id: string;
+  status: "proposed" | "applied" | "clarify" | "refuse";
+  proposal_id?: string;
+  mode: "patch" | "itinerary_regen" | "none";
+  reply: string;
+  changed_days: number[];
+  before: { index: number; day: ItineraryDay }[];
+  after: { index: number; day: ItineraryDay }[];
+  plan: TripPlan;
+  messages: TripChatMessage[];
 }
 
 /** @deprecated Old Aaroh backend shape — use TripPlan */
@@ -405,24 +563,32 @@ export interface SavedTrip {
   preferences: unknown;
   generatedItinerary: TripPlan | null;
   createdAt: string | null;
+  chatHistory?: TripChatMessage[] | null;
 }
 
+/** GET /auth/me — the Aaroh user mapped to the Clerk session. */
 export interface AuthUser {
   id: string;
-  firstName: string | null;
-  lastName: string | null;
-  imageUrl: string;
+  clerkUserId: string;
   email: string | null;
+  name: string | null;
 }
 
 export interface AuthSession {
   authenticated: boolean;
   userId: string | null;
+  clerkUserId: string | null;
 }
 
 // ---------------------------------------------------------------------------
 // AI Story (GET /ai/story)
 // ---------------------------------------------------------------------------
+
+export interface StorySource {
+  type: "place" | "history";
+  id: string;
+  title: string;
+}
 
 export interface Story {
   state: string;
@@ -431,6 +597,11 @@ export interface Story {
   narration: string;
   /** Hosted audio narration, or null when none is available. */
   audioUrl: string | null;
+  /** Catalog rows the narration was built from (grounded stories). */
+  sources?: StorySource[];
+  /** false = no catalog material; the story is AI-imagined (see notice). */
+  grounded?: boolean;
+  notice?: string | null;
 }
 
 export interface PlaceHubFood {
@@ -496,6 +667,10 @@ export interface PlaceHub {
   };
   story: (Pick<Story, "title" | "monument" | "narration" | "audioUrl"> & {
     cached: boolean;
+    /** false = not enough catalog material; narration is AI-imagined (see notice). */
+    grounded?: boolean;
+    notice?: string | null;
+    sources?: Story["sources"];
   }) | null;
   foods: PlaceHubFood[];
   relatedPlaces: PlaceHubPlace[];
@@ -514,4 +689,211 @@ export interface TryOnResult {
   gender: string;
   city: string;
   imageUrl: string;
+}
+
+// ---------------------------------------------------------------------------
+// Errors — every non-2xx body is { error, code, detail?, requestId }
+// ---------------------------------------------------------------------------
+
+export interface ApiErrorBody {
+  error: string;
+  code: string;
+  detail?: unknown;
+  requestId?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Translator (/translation)
+// ---------------------------------------------------------------------------
+
+export interface TranslationLanguage {
+  code: string;
+  name: string;
+}
+
+export interface TranslationResult {
+  source: string;
+  target: string;
+  sourceText: string;
+  translatedText: string;
+}
+
+export interface SpeechTranslationResult {
+  transcript: { language: string; text: string };
+  translation: TranslationResult;
+}
+
+export interface SavedPhrase {
+  id: string;
+  sourceLang: string;
+  targetLang: string;
+  sourceText: string;
+  translatedText: string;
+  transliteration: string | null;
+  createdAt: string;
+}
+
+export interface NewSavedPhrase {
+  sourceLang: string;
+  targetLang: string;
+  sourceText: string;
+  translatedText: string;
+  transliteration?: string | null;
+}
+
+// ---------------------------------------------------------------------------
+// Festival reminders (/reminders)
+// ---------------------------------------------------------------------------
+
+export type ReminderDeliveryState = "scheduled" | "cancelled" | "sent";
+
+export interface FestivalReminder {
+  id: string;
+  festivalId: string;
+  festivalName?: string;
+  festivalMonth?: number | null;
+  remindAt: string;
+  timezone: string;
+  deliveryState: ReminderDeliveryState;
+  note: string | null;
+  updatedAt?: string;
+}
+
+/** "not_configured" until a notification provider is chosen. */
+export type ReminderDelivery = "not_configured" | string;
+
+// ---------------------------------------------------------------------------
+// Cultural Passport (/passport)
+// ---------------------------------------------------------------------------
+
+export interface PassportBadge {
+  id: string;
+  title: string;
+  description: string;
+  current: number;
+  target: number;
+  earned: boolean;
+  awardedAt: string | null;
+}
+
+export interface PassportChallenge {
+  id: string;
+  title: string;
+  current: number;
+  target: number;
+  completed: boolean;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface PassportPolicy {
+  version: string;
+  /** true while Gate 3 (verification policy) is unresolved. */
+  provisional: boolean;
+  method: "gps";
+  radiusM: number;
+  maxAccuracyM: number;
+  repeatWindowH: number;
+}
+
+export interface Passport {
+  placesVisited: number;
+  verifiedVisits: number;
+  badges: PassportBadge[];
+  challenge: PassportChallenge;
+  policy: PassportPolicy;
+}
+
+export interface PassportVisit {
+  id: string;
+  placeId: string;
+  placeName?: string;
+  status: "verified" | "rejected";
+  rejectReason: "too_far" | "low_accuracy" | null;
+  distanceM: number | null;
+  visitedAt: string;
+}
+
+export interface CheckInResult {
+  visit: PassportVisit;
+  duplicate: boolean;
+  newlyAwarded: string[];
+  passport: Passport;
+}
+
+// ---------------------------------------------------------------------------
+// Curated place videos (/videos)
+// ---------------------------------------------------------------------------
+
+export interface PlaceVideo {
+  id: string;
+  title: string;
+  description: string | null;
+  mediaUrl: string;
+  thumbnailUrl: string | null;
+  captionsUrl: string | null;
+  durationS: number | null;
+  language: string | null;
+  credit: string | null;
+  license: string | null;
+  placeId: string | null;
+  placeName: string | null;
+  stateId: string | null;
+  stateName: string | null;
+}
+
+export interface VideosQuery {
+  placeId?: string;
+  stateId?: string;
+  state?: string;
+  page?: number;
+  limit?: number;
+}
+
+// ---------------------------------------------------------------------------
+// Hotels & restaurants (/listings) — provider pending (Gate 4)
+// ---------------------------------------------------------------------------
+
+export type ListingKind = "hotels" | "restaurants";
+
+export interface Listing {
+  id: string;
+  provider: string;
+  externalId: string;
+  kind: "hotel" | "restaurant";
+  name: string;
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  distanceKm: number | null;
+  rating: number | null;
+  ratingCount: number | null;
+  priceLevel: number | null;
+  priceText: string | null;
+  openNow: boolean | null;
+  imageUrl: string | null;
+  imageCredit: string | null;
+  bookingUrl: string | null;
+}
+
+export interface ListingsResponse {
+  data: Listing[];
+  provider: string;
+  attribution: string;
+  cached: boolean;
+  fetchedAt: string;
+  ageS: number;
+  stale: boolean;
+}
+
+export interface ListingsQuery {
+  city?: string;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  openNow?: boolean;
+  minRating?: number;
+  maxPriceLevel?: number;
+  page?: number;
+  limit?: number;
 }

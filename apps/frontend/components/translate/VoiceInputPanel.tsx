@@ -1,0 +1,275 @@
+import React from "react";
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from "react-native";
+import { Mic, MicOff, Square } from "lucide-react-native";
+
+import PressableScale from "../common/PressableScale";
+import COLORS from "../../constants/colors";
+import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
+import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
+import { MAX_RECORDING_MS, type VoiceState } from "./useVoiceInput";
+
+interface Props {
+  supported: boolean;
+  state: VoiceState;
+  /** Name of the language the user will speak, e.g. "English". */
+  sourceName: string;
+  /** A translation is in flight or the pair is invalid — mic can't start. */
+  disabled: boolean;
+  onToggle: () => void;
+  onAllow: () => void;
+  onDismiss: () => void;
+}
+
+function formatClock(ms: number): string {
+  const total = Math.floor(ms / 1000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Voice input card. Permission is explained before the OS prompt and every
+ * refusal leaves a way forward (Settings, retry, or typing instead).
+ */
+export default function VoiceInputPanel({
+  supported,
+  state,
+  sourceName,
+  disabled,
+  onToggle,
+  onAllow,
+  onDismiss,
+}: Props) {
+  if (!supported) {
+    return (
+      <View style={styles.card}>
+        <View style={styles.infoRow} accessible>
+          <MicOff color={COLORS.subtitle} size={22} />
+          <View style={styles.flex}>
+            <Text style={styles.title}>
+              Voice input isn&apos;t supported on this device yet
+            </Text>
+            <Text style={styles.body}>You can type your phrase above instead.</Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (state.kind === "primer") {
+    return (
+      <View style={styles.card}>
+        <Text style={styles.title} accessibilityRole="header">
+          Use your microphone?
+        </Text>
+        <Text style={styles.body}>
+          Aaroh only listens while you are recording. Your clip (up to{" "}
+          {MAX_RECORDING_MS / 1000} seconds) is sent to our translation service to turn
+          your {sourceName} speech into text.
+        </Text>
+        <View style={styles.buttonRow}>
+          <PressableScale
+            style={styles.primary}
+            onPress={onAllow}
+            accessibilityRole="button"
+            accessibilityLabel="Continue"
+            accessibilityHint="Shows the system prompt for microphone access"
+          >
+            <Text style={styles.primaryText}>Continue</Text>
+          </PressableScale>
+          <PressableScale
+            style={styles.secondary}
+            onPress={onDismiss}
+            accessibilityRole="button"
+            accessibilityLabel="Not now"
+          >
+            <Text style={styles.secondaryText}>Not now</Text>
+          </PressableScale>
+        </View>
+      </View>
+    );
+  }
+
+  if (
+    state.kind === "requesting" ||
+    state.kind === "starting" ||
+    state.kind === "processing"
+  ) {
+    const label =
+      state.kind === "requesting"
+        ? "Waiting for microphone access…"
+        : state.kind === "starting"
+          ? "Starting the microphone…"
+          : "Preparing your recording…";
+    return (
+      <View style={styles.card}>
+        <View style={styles.infoRow} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={COLORS.primary} />
+          <Text style={[styles.body, styles.flex]}>{label}</Text>
+        </View>
+      </View>
+    );
+  }
+
+  if (state.kind === "recording") {
+    return (
+      <View style={styles.card}>
+        <View style={styles.micRow}>
+          <PressableScale
+            style={[styles.mic, styles.micRecording]}
+            onPress={onToggle}
+            accessibilityRole="button"
+            accessibilityLabel="Stop recording"
+            accessibilityHint="Stops recording and translates what you said"
+          >
+            <Square color={COLORS.white} size={24} fill={COLORS.white} />
+          </PressableScale>
+          <View style={styles.flex}>
+            <Text style={styles.title}>
+              Listening… {formatClock(state.durationMs)} /{" "}
+              {formatClock(MAX_RECORDING_MS)}
+            </Text>
+            <Text style={styles.body}>
+              Speak in {sourceName}, then tap stop.
+            </Text>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  // idle, denied and error all keep the mic available so there is no dead end.
+  return (
+    <View style={styles.card}>
+      {state.kind === "denied" ? (
+        <View style={styles.notice} accessibilityLiveRegion="polite">
+          <Text style={styles.body}>
+            {state.canAskAgain
+              ? "Aaroh needs microphone access to hear your phrase. Tap the mic to try again, or type your phrase above."
+              : "Microphone access is turned off for Aaroh. Turn it on in Settings to speak, or type your phrase above."}
+          </Text>
+          {state.canAskAgain ? null : (
+            <PressableScale
+              style={styles.secondary}
+              onPress={() => {
+                Linking.openSettings().catch(() => {});
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Open Settings"
+              accessibilityHint="Opens this app's settings so you can allow the microphone"
+            >
+              <Text style={styles.secondaryText}>Open Settings</Text>
+            </PressableScale>
+          )}
+        </View>
+      ) : null}
+
+      {state.kind === "error" ? (
+        <View style={styles.notice} accessibilityLiveRegion="polite">
+          <Text style={styles.body}>{state.message}</Text>
+        </View>
+      ) : null}
+
+      <View style={styles.micRow}>
+        <PressableScale
+          style={[styles.mic, disabled && styles.micDisabled]}
+          onPress={onToggle}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={`Speak in ${sourceName}`}
+          accessibilityHint="Records your voice and translates it"
+          accessibilityState={{ disabled }}
+        >
+          <Mic color={COLORS.background} size={26} />
+        </PressableScale>
+        <View style={styles.flex}>
+          <Text style={styles.title}>Speak instead</Text>
+          <Text style={styles.body}>Tap the mic and talk in {sourceName}.</Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    backgroundColor: COLORS.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.borderSoft,
+    padding: SPACING.md,
+    gap: SPACING.sm + SPACING.xs,
+  },
+  flex: {
+    flex: 1,
+  },
+  infoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm + SPACING.xs,
+  },
+  micRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.md,
+  },
+  mic: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: COLORS.primary,
+  },
+  micRecording: {
+    backgroundColor: COLORS.error,
+  },
+  micDisabled: {
+    opacity: 0.4,
+  },
+  notice: {
+    gap: SPACING.sm,
+  },
+  title: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.sansBold,
+    fontSize: FONT_SIZE.body,
+    lineHeight: 22,
+  },
+  body: {
+    color: COLORS.subtitle,
+    fontFamily: FONT_FAMILY.sans,
+    fontSize: FONT_SIZE.caption + 1,
+    lineHeight: 20,
+  },
+  buttonRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACING.sm,
+  },
+  primary: {
+    minHeight: TOUCH_TARGET,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.lg - SPACING.xs,
+    borderRadius: 22,
+    backgroundColor: COLORS.primary,
+  },
+  // Near-black on saffron is ~5.5:1; white would fail AA for body text.
+  primaryText: {
+    color: COLORS.background,
+    fontFamily: FONT_FAMILY.sansBold,
+    fontSize: FONT_SIZE.body,
+  },
+  secondary: {
+    alignSelf: "flex-start",
+    minHeight: TOUCH_TARGET,
+    justifyContent: "center",
+    paddingHorizontal: SPACING.lg - SPACING.xs,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  secondaryText: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.sansSemiBold,
+    fontSize: FONT_SIZE.body,
+  },
+});

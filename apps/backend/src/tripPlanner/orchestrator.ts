@@ -5,18 +5,56 @@ import { ItineraryAgent } from './agents/itinerary';
 import { SafetyAgent } from './agents/safety';
 import { TravelAgent } from './agents/travel';
 import { WeatherAgent } from './agents/weather';
-import { enforceHardCap, reconcileBudget } from './budgetMath';
+import { groundingStats } from './grounding';
 import { getTripPlannerLlm } from './llm';
 import { TripMemory } from './memory';
-import type { TripPlanRequest, TripPlanResponse } from './types';
+import type { GroundingStats, TripPlanRequest, TripPlanResponse } from './types';
+import { resolveCatalogScope, retrieveCatalogPlaces } from '../services/catalog';
+import { envNumber } from '../utils/envNumber';
+
+const CATALOG_PLACE_LIMIT = envNumber('TRIP_PLANNER_CATALOG_LIMIT', 24, { min: 1, max: 80 });
+
+export class TripBudgetUnmetError extends Error {}
+
+export function groundingEnabled(): boolean {
+  return !/^(0|false|off)$/i.test(process.env.TRIP_PLANNER_GROUNDING ?? '');
+}
+
+/**
+ * Retrieve destination places into memory for the itinerary agent. A DB
+ * failure only disables grounding for this run; it never fails the plan.
+ */
+export async function loadCatalog(memory: TripMemory): Promise<void> {
+  if (!groundingEnabled()) {
+    memory.note('catalog', 'grounding disabled (TRIP_PLANNER_GROUNDING)');
+    return;
+  }
+  try {
+    const scope = await resolveCatalogScope(memory.request.destination);
+    memory.catalog = await retrieveCatalogPlaces(scope, { limit: CATALOG_PLACE_LIMIT });
+    memory.catalogScope = scope.cities.map((c) => c.name);
+    memory.groundingEnabled = true;
+    memory.note(
+      'catalog',
+      `scope=${scope.matchedBy}:${memory.catalogScope.join('/') || '-'}; ` +
+        `places=${memory.catalog.length}`
+    );
+  } catch (err) {
+    memory.note(
+      'catalog',
+      `retrieval failed, planning ungrounded: ${err instanceof Error ? err.message : err}`
+    );
+  }
+}
 
 /**
  * Pipeline:
- *  1) weather + travel + safety in parallel
- *  2) hotels → itinerary → budget
+ *  0) catalog retrieval (places for the destination) alongside step 1
+ *  1) weather + travel + safety + hotels in parallel
+ *  2) itinerary → deterministic budget review
  *  3) if over budget → full revise pass
  *  4) if still over → itinerary-only cut pass
- *  5) deterministic hard-cap enforce
+ *  5) reject drafts still above the hard cap
  *  6) critic
  *  7) assemble response
  */
@@ -48,9 +86,10 @@ export class Orchestrator {
       this.weather.run(memory),
       this.travel.run(memory),
       this.safety.run(memory),
+      this.hotels.run(memory),
+      loadCatalog(memory),
     ]);
 
-    await this.hotels.run(memory);
     await this.itinerary.run(memory);
     await this.budget.run(memory);
 
@@ -62,8 +101,7 @@ export class Orchestrator {
         pass: 'full',
       };
       memory.note('orchestrator', `over budget by ${over}; running full revise pass`);
-      await this.travel.run(memory);
-      await this.hotels.run(memory);
+      await Promise.all([this.travel.run(memory), this.hotels.run(memory)]);
       await this.itinerary.run(memory);
       await this.budget.run(memory);
     }
@@ -80,23 +118,33 @@ export class Orchestrator {
       await this.budget.run(memory);
     }
 
-    const cutNotes = enforceHardCap(memory);
-    if (cutNotes.length) {
-      memory.note('orchestrator', 'hard-cap enforce: ' + cutNotes.join('; '));
-    }
-    const prior = memory.budget?.suggestions ?? [];
-    memory.budget = reconcileBudget(memory, [...prior, ...cutNotes]);
-    if (!memory.budget.within_budget) {
-      throw new Error('hard-cap enforce must leave plan under budget');
+    if (!memory.budget?.within_budget) {
+      throw new TripBudgetUnmetError(
+        'The planner could not find a trip within your budget. Try a higher budget, shorter stay, or different travel preferences.'
+      );
     }
 
     await this.critic.run(memory);
 
+    const grounding = groundingStats(
+      memory.itinerary,
+      memory.catalog,
+      memory.catalogScope,
+      memory.groundingEnabled
+    );
+    console.info(
+      `[trip-planner] ${memory.trip_id} ${memory.request.destination}: ` +
+        `${grounding.catalog_stops}/${grounding.named_stops} stops from catalog ` +
+        `(${Math.round(grounding.catalog_ratio * 100)}%, target ${Math.round(grounding.target_ratio * 100)}%` +
+        `${grounding.meets_target ? '' : ' MISSED'}; catalog=${grounding.catalog_places}, ` +
+        `scope=${grounding.scope.join('/') || '-'})`
+    );
+
     memory.note('orchestrator', 'pipeline finished');
-    return this.toResponse(memory);
+    return this.toResponse(memory, grounding);
   }
 
-  private toResponse(memory: TripMemory): TripPlanResponse {
+  private toResponse(memory: TripMemory, grounding: GroundingStats): TripPlanResponse {
     if (
       !memory.weather ||
       !memory.safety ||
@@ -113,7 +161,7 @@ export class Orchestrator {
       memory.weather.summary,
       memory.safety.summary,
       memory.itinerary.summary,
-      `Safety: ${memory.safety.risk_level} (safe_to_visit=${memory.safety.safe_to_visit}).`,
+      `AI safety context: ${memory.safety.risk_level}; consult official advisories.`,
       `Budget ok: ${memory.budget.within_budget}.`,
       `Critic score: ${memory.critique.overall_score}/10.`,
     ];
@@ -135,12 +183,16 @@ export class Orchestrator {
         model: getTripPlannerLlm().model,
         agents: memory.agents_run,
         generated_at: new Date().toISOString(),
+        grounding,
       },
     };
   }
 }
 
 export async function planTrip(request: TripPlanRequest): Promise<TripPlanResponse> {
+  if (request.budget.currency.toUpperCase() === 'INR' && request.budget.amount < 5_000) {
+    throw new TripBudgetUnmetError('Enter a trip budget of at least ₹5,000.');
+  }
   const orchestrator = new Orchestrator();
   return orchestrator.plan(request);
 }

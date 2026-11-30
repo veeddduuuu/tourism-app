@@ -1,4 +1,5 @@
 import React from "react";
+import { useSuvidha } from "../../stores/suvidhaStore";
 import {
   Platform,
   Pressable,
@@ -8,6 +9,7 @@ import {
 } from "react-native";
 import * as Haptics from "expo-haptics";
 import Animated, {
+  useReducedMotion,
   useSharedValue,
   useAnimatedStyle,
   withSpring,
@@ -23,10 +25,11 @@ interface Props extends PressableProps {
   haptic?: boolean;
 }
 
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
 /**
- * Drop-in for TouchableOpacity with a spring scale on press.
- * The Pressable keeps layout styles; the outer Animated.View only
- * applies transform so RN Web never sees native responder props.
+ * Animate the pressable itself so flex, position and dimensions belong to
+ * the element its parent lays out. An extra wrapper breaks card grids.
  */
 export default function PressableScale({
   children,
@@ -40,6 +43,9 @@ export default function PressableScale({
 }: Props) {
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  // Honor the OS "reduce motion" setting: keep the opacity cue, skip the scale.
+  const osReduceMotion = useReducedMotion();
+  const reduceMotion = useSuvidha().reducedMotion || osReduceMotion;
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
@@ -47,10 +53,11 @@ export default function PressableScale({
   }));
 
   return (
-    <Animated.View style={animatedStyle}>
-      <Pressable
+      <AnimatedPressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: Boolean(rest.disabled) }}
         {...rest}
-        style={style}
+        style={[style, animatedStyle]}
         onPress={(e) => {
           if (haptic && Platform.OS !== "web") {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -58,18 +65,17 @@ export default function PressableScale({
           onPress?.(e);
         }}
         onPressIn={(e) => {
-          scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
+          if (!reduceMotion) scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
           opacity.value = withTiming(0.92, { duration: 90 });
           onPressIn?.(e);
         }}
         onPressOut={(e) => {
-          scale.value = withSpring(1, { damping: 15, stiffness: 260 });
+          scale.value = reduceMotion ? 1 : withSpring(1, { damping: 15, stiffness: 260 });
           opacity.value = withTiming(1, { duration: 120 });
           onPressOut?.(e);
         }}
       >
         {children}
-      </Pressable>
-    </Animated.View>
+      </AnimatedPressable>
   );
 }

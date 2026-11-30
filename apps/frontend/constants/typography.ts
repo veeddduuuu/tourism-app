@@ -1,28 +1,30 @@
 /**
  * Typography tokens.
  *
- * The app uses two Google Fonts, loaded once in app/_layout.tsx via
- * `useFonts` from the @expo-google-fonts packages:
+ * Spec §4.2 typography: Noto Sans and Noto Serif Devanagari, loaded once in
+ * app/_layout.tsx via `useFonts` from the @expo-google-fonts packages:
  *
- *  - Playfair Display — high-contrast display serif for hero titles and
- *    section headings (gives the heritage/editorial character).
- *  - Plus Jakarta Sans — geometric sans for all body/UI text.
+ *  - Noto Serif Devanagari — display serif for hero titles and section
+ *    headings. Covers Latin and Devanagari, so Hindi headings render in the
+ *    same face.
+ *  - Noto Sans — sans for all body/UI text.
  *
  * Every token falls back to the system font until fonts finish loading,
  * so components never crash or render blank text.
  */
 const FONT_FAMILY = {
   /** Display serif — hero slides, screen headings, year badges. */
-  display: "PlayfairDisplay_700Bold",
-  displayBold: "PlayfairDisplay_800ExtraBold",
-  displayItalic: "PlayfairDisplay_600SemiBoldItalic",
+  display: "NotoSerifDevanagari_700Bold",
+  displayBold: "NotoSerifDevanagari_800ExtraBold",
+  /** Noto Serif Devanagari has no italic; quotes use the sans italic. */
+  displayItalic: "NotoSans_500Medium_Italic",
 
   /** Workhorse sans — body copy, labels, buttons. */
-  sans: "PlusJakartaSans_400Regular",
-  sansMedium: "PlusJakartaSans_500Medium",
-  sansSemiBold: "PlusJakartaSans_600SemiBold",
-  sansBold: "PlusJakartaSans_700Bold",
-  sansExtraBold: "PlusJakartaSans_800ExtraBold",
+  sans: "NotoSans_400Regular",
+  sansMedium: "NotoSans_500Medium",
+  sansSemiBold: "NotoSans_600SemiBold",
+  sansBold: "NotoSans_700Bold",
+  sansExtraBold: "NotoSans_800ExtraBold",
 
   /** System fallback (used before fonts load / on web). */
   system: undefined,

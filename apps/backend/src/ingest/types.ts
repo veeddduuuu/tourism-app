@@ -62,6 +62,7 @@ export interface FoodPackRow {
   description: string;
   imageUrl?: string;
   mealDbName?: string;
+  recipeSource?: string;
   ingredients?: Ingredient[];
   steps?: RecipeStep[];
 }
@@ -96,6 +97,8 @@ export interface WikidataPlace {
   wikipediaUrl?: string;
   imageUrl?: string;
   classIds: string[];
+  /** Wikidata sitelink count (number of Wikipedia editions) — notability proxy. */
+  sitelinks: number;
 }
 
 export interface WikipediaSummary {

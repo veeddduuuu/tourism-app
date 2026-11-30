@@ -46,6 +46,8 @@ export const places = pgTable('places', {
   historyBrief: text('history_brief'),
   images: jsonb('images'),
   wikipediaUrl: text('wikipedia_url'),
+  // Notability for ranking: Wikidata sitelink count (Wikipedia language editions).
+  importance: integer('importance'),
   externalId: text('external_id'),
   source: text('source'),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
@@ -130,12 +132,17 @@ export const hotels = pgTable('hotels', {
   source: text('source'), // 'osm' | 'opentripmap' | 'manual'
 });
 
+// Identity lives in Clerk; a row maps the Clerk user id to Aaroh-owned data.
 export const users = pgTable('users', {
   id: uuid('id').defaultRandom().primaryKey(),
-  email: text('email').notNull().unique(),
-  passwordHash: text('password_hash').notNull(),
+  clerkUserId: text('clerk_user_id').unique(),
+  // Verified primary email from Clerk when known (null until looked up).
+  email: text('email').unique(),
+  // Legacy email/password accounts only; never written since the Clerk switch.
+  passwordHash: text('password_hash'),
   name: text('name'),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
 });
 
 export const aiTrips = pgTable('ai_trips', {
@@ -149,5 +156,93 @@ export const aiTrips = pgTable('ai_trips', {
   packingList:jsonb('packing_list'),
   packingListHash: text('packing_list_hash'),
   packingListGeneratedAt: timestamp('packing_list_generated_at', { withTimezone: true }),
-
+  // Conversational trip editor turns: [{ role, content, at, mode?, changed_days? }]
+  chatHistory: jsonb('chat_history'),
 });
+
+// Translator phrases a user chose to keep.
+export const savedPhrases = pgTable('saved_phrases', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  sourceLang: text('source_lang').notNull(),
+  targetLang: text('target_lang').notNull(),
+  sourceText: text('source_text').notNull(),
+  translatedText: text('translated_text').notNull(),
+  transliteration: text('transliteration'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  userCreatedIdx: index('saved_phrases_user_created_idx').on(table.userId, table.createdAt),
+}));
+
+export const festivalReminders = pgTable('festival_reminders', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  festivalId: uuid('festival_id').notNull().references(() => festivals.id, { onDelete: 'cascade' }),
+  remindAt: timestamp('remind_at', { withTimezone: true }).notNull(),
+  // IANA zone the user picked the time in; remind_at itself is UTC.
+  timezone: text('timezone').notNull().default('Asia/Kolkata'),
+  // scheduled | cancelled | sent. Nothing sends yet: no notification provider is chosen.
+  deliveryState: text('delivery_state').notNull().default('scheduled'),
+  note: text('note'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  userFestivalUid: uniqueIndex('festival_reminders_user_festival_uidx').on(table.userId, table.festivalId),
+}));
+
+// Curated, hosted place videos. Only `approved` rows are ever served.
+export const curatedVideos = pgTable('curated_videos', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  placeId: uuid('place_id').references(() => places.id, { onDelete: 'set null' }),
+  stateId: uuid('state_id').references(() => states.id, { onDelete: 'set null' }),
+  title: text('title').notNull(),
+  description: text('description'),
+  mediaUrl: text('media_url').notNull(),
+  thumbnailUrl: text('thumbnail_url'),
+  captionsUrl: text('captions_url'),
+  durationS: integer('duration_s'),
+  language: text('language'),
+  credit: text('credit'),
+  license: text('license'),
+  // draft | approved | rejected
+  moderationState: text('moderation_state').notNull().default('draft'),
+  sortOrder: integer('sort_order').notNull().default(0),
+  externalId: text('external_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  placeIdx: index('curated_videos_place_idx').on(table.placeId),
+  stateIdx: index('curated_videos_state_idx').on(table.stateId),
+  externalUid: uniqueIndex('curated_videos_external_id_uidx').on(table.externalId),
+}));
+
+// Cultural Passport check-ins. Raw coordinates are not stored: only the
+// server-computed distance and the device-reported accuracy (retention policy
+// is still open under Gate 3).
+export const passportVisits = pgTable('passport_visits', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  placeId: uuid('place_id').notNull().references(() => places.id, { onDelete: 'cascade' }),
+  // gps (only method implemented so far)
+  method: text('method').notNull(),
+  // verified | rejected
+  status: text('status').notNull(),
+  rejectReason: text('reject_reason'),
+  distanceM: integer('distance_m'),
+  accuracyM: integer('accuracy_m'),
+  ruleVersion: text('rule_version').notNull(),
+  visitedAt: timestamp('visited_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  userPlaceIdx: index('passport_visits_user_place_idx').on(table.userId, table.placeId, table.visitedAt),
+  userVisitedIdx: index('passport_visits_user_visited_idx').on(table.userId, table.visitedAt),
+}));
+
+export const userBadges = pgTable('user_badges', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  badgeId: text('badge_id').notNull(),
+  ruleVersion: text('rule_version').notNull(),
+  awardedAt: timestamp('awarded_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => ({
+  userBadgeUid: uniqueIndex('user_badges_user_badge_uidx').on(table.userId, table.badgeId),
+}));

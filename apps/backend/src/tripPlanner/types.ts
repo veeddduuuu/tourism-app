@@ -77,17 +77,24 @@ const preferencesSchema = z.object({
     .default('any'),
 });
 
+const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
+  const parsed = new Date(value + 'T00:00:00Z');
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}, 'Enter a real calendar date');
+
 export const tripPlanRequestSchema = z.object({
   destination: z.string().min(1),
   origin: z.string().nullable().optional().default(null),
-  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  start_date: calendarDate,
+  end_date: calendarDate,
   budget: z.object({
     amount: z.number().positive(),
     currency: z.string().min(1).default('USD'),
   }),
   travelers: z.number().int().min(1).default(1),
   preferences: preferencesSchema.default({}),
+}).refine(value => value.end_date >= value.start_date, {
+  message: 'End date must be on or after start date', path: ['end_date'],
 });
 
 export type TripPlanRequest = z.infer<typeof tripPlanRequestSchema>;
@@ -205,7 +212,7 @@ export const safetyReportSchema = z.preprocess((raw) => {
   const allowed = new Set(['low', 'moderate', 'high', 'unknown']);
   data.risk_level = aliases[level] ?? (allowed.has(level) ? level : 'unknown');
   if (!('safe_to_visit' in data)) {
-    data.safe_to_visit = ['low', 'moderate', 'unknown'].includes(
+    data.safe_to_visit = data.risk_level === 'unknown' ? null : ['low', 'moderate'].includes(
       String(data.risk_level)
     );
   }
@@ -213,7 +220,7 @@ export const safetyReportSchema = z.preprocess((raw) => {
 }, z.object({
   summary: z.string(),
   risk_level: z.enum(['low', 'moderate', 'high', 'unknown']).default('unknown'),
-  safe_to_visit: z.boolean().default(true),
+  safe_to_visit: z.boolean().nullable().default(null),
   concerns: z.preprocess(coerceStrList, z.array(z.string())).default([]),
   recommendations: z.preprocess(coerceStrList, z.array(z.string())).default([]),
   headlines: z.array(safetyHeadlineSchema).default([]),
@@ -275,6 +282,17 @@ export const hotelsPlanSchema = z.preprocess(
 export type HotelOption = z.infer<typeof hotelOptionSchema>;
 export type HotelsPlan = z.infer<typeof hotelsPlanSchema>;
 
+/** A named stop on a day, resolved against the places catalog server-side. */
+export const itineraryStopSchema = z.object({
+  locked: z.boolean().optional(),
+  name: z.string(),
+  place_id: z.string().nullable().default(null),
+  from_catalog: z.boolean().default(false),
+  category: z.string().nullable().default(null),
+  lat: z.number().nullable().default(null),
+  lng: z.number().nullable().default(null),
+});
+
 export const itineraryDaySchema = z.object({
   date: z.string(),
   theme: z.preprocess(asStr, z.string()).default(''),
@@ -284,6 +302,9 @@ export const itineraryDaySchema = z.object({
   evening: z.preprocess(asStr, z.string()).default(''),
   meals: z.preprocess(coerceStrList, z.array(z.string())).default([]),
   places: z.preprocess(coerceStrList, z.array(z.string())).default([]),
+  /** Catalog refs (P1, P2…) the model used; consumed by grounding, not returned. */
+  place_refs: z.preprocess(coerceStrList, z.array(z.string())).optional(),
+  stops: z.array(itineraryStopSchema).default([]),
   estimated_cost: z.coerce.number().default(0),
   weather_note: z.preprocess(asStr, z.string()).default(''),
 });
@@ -296,6 +317,27 @@ export const itineraryPlanSchema = z.preprocess(
   })
 );
 
+export function itineraryScheduleSchema(request: Pick<TripPlanRequest, 'start_date' | 'end_date'>) {
+  const start = Date.parse(request.start_date + 'T00:00:00Z');
+  const end = Date.parse(request.end_date + 'T00:00:00Z');
+  const dayMs = 86_400_000;
+  const count = (end - start) / dayMs + 1;
+
+  return itineraryPlanSchema.refine(
+    ({ days }) => days.every(day => Number.isFinite(day.estimated_cost) && day.estimated_cost >= 0),
+    { path: ['days'], message: 'Daily estimates must be finite and nonnegative.' }
+  ).refine(
+    ({ days }) => days.length === count && days.every(
+      (day, index) => day.date === new Date(start + index * dayMs).toISOString().slice(0, 10)
+    ),
+    {
+      path: ['days'],
+      message: `Return exactly ${count} days in order, one per calendar date from ${request.start_date} through ${request.end_date}, inclusive.`,
+    }
+  );
+}
+
+export type ItineraryStop = z.infer<typeof itineraryStopSchema>;
 export type ItineraryDay = z.infer<typeof itineraryDaySchema>;
 export type ItineraryPlan = z.infer<typeof itineraryPlanSchema>;
 
@@ -337,10 +379,27 @@ export const critiqueSchema = z.object({
 export type CritiqueIssue = z.infer<typeof critiqueIssueSchema>;
 export type Critique = z.infer<typeof critiqueSchema>;
 
+/** How much of the plan resolves to catalog places (Spec 01 metric). */
+export interface GroundingStats {
+  enabled: boolean;
+  scope: string[];
+  catalog_places: number;
+  named_stops: number;
+  catalog_stops: number;
+  catalog_ratio: number;
+  /** Target share of named stops that should resolve to catalog places. */
+  target_ratio: number;
+  /** catalog_ratio >= target_ratio (false when grounding was off or the catalog was empty). */
+  meets_target: boolean;
+}
+
 export interface TripMeta {
   model: string;
   agents: string[];
   generated_at: string;
+  grounding?: GroundingStats;
+  edit_count?: number;
+  last_edited_at?: string;
 }
 
 export interface TripPlanResponse {

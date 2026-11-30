@@ -8,15 +8,15 @@ import { parseQuery } from '../utils/parseQuery';
 const router = Router();
 
 const festivalsQuerySchema = z.object({
-  month: z.coerce.number().min(1).max(12).optional(),
+  month: z.coerce.number().int().min(1).max(12).optional(),
   state: z.string().optional(),
   isNational: z
     .enum(['true', 'false'])
     .transform((v) => v === 'true')
     .optional(),
   search: z.string().optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 // GET /festivals — paginated list with optional month/state/isNational/search filters
@@ -63,6 +63,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
         .from(festivals)
         .leftJoin(states, eq(festivals.stateId, states.id))
         .where(whereClause)
+        .orderBy(festivals.name, festivals.id)
         .limit(limit)
         .offset((page - 1) * limit),
 
@@ -84,7 +85,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // GET /festivals/:id — single festival with joined state name
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const id = z.string().uuid().parse(req.params.id);
 
     const rows = await db
       .select({

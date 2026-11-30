@@ -1,6 +1,6 @@
 // Frontend API client to communicate with our new backend trips and packing list routes
 
-import { apiGet, apiPost } from '../http';
+import { apiGet, apiPost, apiPatch, ApiError } from '../http';
 import type { PackingList } from '@aaroh/shared';
 
 export interface SaveTripPayload {
@@ -29,7 +29,13 @@ export async function getPackingList(tripId: string, signal?: AbortSignal): Prom
   try {
     const response = await apiGet<any>(`/trips/${tripId}/packing-list`, undefined, { signal });
     return response.data;
-  } catch {
-    return null;
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404 && err.code === "not_generated") return null;
+    throw err;
   }
+}
+export type PackingMutation = { action: 'check'; itemId: string; checked: boolean } | { action: 'add'; name: string; quantity?: string };
+export async function updatePackingList(tripId: string, mutation: PackingMutation): Promise<PackingList> {
+  const response = await apiPatch<{ data: PackingList }>(`/trips/${encodeURIComponent(tripId)}/packing-list`, mutation);
+  return response.data;
 }

@@ -1,0 +1,3 @@
+/** Default read-only dry run for the existing owner-only saved-phrase workflow. */
+import {ensureTableStorage} from './lib/ensure-table-storage.mjs';
+await ensureTableStorage({table:'saved_phrases',columns:['id','user_id','source_lang','target_lang','source_text','translated_text','transliteration','created_at'],indexes:['saved_phrases_user_created_idx'],sqlFile:new URL('../apps/backend/src/scripts/sql/ensure-saved-phrases.sql',import.meta.url),scope:'Only saved_phrases and its user/created index. Existing data unchanged; broad 0004 remains unapplied. No live translation provider is enabled.'});

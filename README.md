@@ -26,7 +26,7 @@ aaroh/
 │   │       ├── services/        # Groq stories, Bhashini, translation
 │   │       ├── db/              # Drizzle schema, Redis, demo seed
 │   │       ├── ingest/          # Idempotent catalog ingest CLI
-│   │       └── middleware/      # Custom JWT Auth, rate limit, errors
+│   │       └── middleware/      # Clerk auth, request ids, rate limit, errors
 │   └── frontend/                # Expo Router app (React Native)
 │       ├── app/                 # Screens (file-based routes)
 │       ├── services/            # API client + endpoint modules
@@ -49,29 +49,41 @@ aaroh/
 | Prefix | Role |
 |--------|------|
 | `GET /health` | Liveness |
-| `/api/auth` | User registration, login, profile (`/register`, `/login`, `/me`) |
+| `/api/auth` | Clerk session check, mapped user, backend-assisted sign-up (`/session`, `/me`, `/register`) |
 | `/api/places` | Places catalog |
 | `/api/foods` | Foods |
 | `/api/festivals` | Festivals |
 | `/api/history` | History entries |
 | `/api/search` | Full-text search |
 | `/api/ai/trip/plan` | Multi-agent trip planner |
-| `/api/ai/trip/history` | Saved trips (authenticated user) |
-| `/api/ai/story` | State storytelling |
-| `/api/translate`, `/api/translation` | Bhashini translation / ASR |
+| `/api/ai/trip/history`, `/api/ai/trip/:id` | Saved trips (owner only) |
+| `/api/ai/trip/weather-alternatives`, `/api/ai/trip/:id/edit` | Weather reroute, chat trip editor |
+| `/api/ai/story` | Catalog-grounded state story |
+| `/api/translate`, `/api/translation` | Bhashini translation / ASR; `/translation/phrases` saved phrases (owner only) |
+| `/api/trips` | Save trip, packing list (owner only) |
+| `/api/reminders` | Festival reminders (owner only) |
+| `/api/passport` | Cultural Passport: GPS check-ins, badges, weekly challenge (owner only) |
+| `/api/videos` | Curated, approved place videos |
+| `/api/listings/hotels`, `/api/listings/restaurants` | OpenStreetMap place discovery; prices and booking availability are not live inventory |
 
-Trip planner pipeline (in `apps/backend/src/tripPlanner/`): weather ∥ travel ∥ safety → hotels → itinerary → budget (revise if needed) → critic.
+Error bodies share one shape: `{ error, code, detail?, requestId }`; the request id is also in the `X-Request-Id` header and the access log.
+
+Trip planner pipeline (in `apps/backend/src/tripPlanner/`): weather ∥ travel ∥ safety ∥ hotels → itinerary → deterministic budget (revise if needed) → critic.
 
 ### Frontend entry points
 
 | Path | Screen |
 |------|--------|
-| `app/(auth)/login.tsx`, `register.tsx` | JWT sign-in / sign-up |
-| `app/welcome.tsx`, `app/state-selector.tsx` | Onboarding / destination |
+| `app/(auth)/login.tsx`, `register.tsx` | Clerk sign-in / sign-up |
+| `app/index.tsx`, `app/welcome.tsx` | First launch → onboarding, returning launch → Home |
+| `app/state-selector.tsx` | Destination |
 | `app/trip-preferences.tsx` | Trip prefs → planner |
 | `app/itinerary.tsx` | Rendered multi-agent plan |
 | `app/story.tsx` | State story |
-| `app/(tabs)/` | Home, food, festivals, history, profile |
+| `app/(tabs)/` | Tabs: Home, Explore, AI Plan, Translate, Profile (food, festivals, history are Explore pages) |
+| `app/destination/[id].tsx`, `app/place-view.tsx` | Place detail, Passport check-in, GPS place view |
+| `app/passport.tsx`, `app/reminders.tsx`, `app/festival/[id].tsx` | Passport, reminders, festival detail |
+| `app/videos.tsx`, `app/listings.tsx` | Curated videos, hotels & restaurants |
 | `services/http.ts` + `services/endpoints/` | Backend client |
 
 Point the app at the API with `EXPO_PUBLIC_API_URL` (default `http://localhost:3000/api`).
@@ -94,8 +106,11 @@ DATABASE_URL="postgresql://…"
 GROQ_API_KEY=…
 REDIS_URL=redis://localhost:6379   # local Redis; use redis://redis:6379 inside Compose
 EXPO_PUBLIC_API_URL=http://localhost:3000/api
-JWT_SECRET=your-secure-jwt-secret-key
+CLERK_SECRET_KEY=sk_test_…          # backend verifies Clerk session tokens
+EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_…
 ```
+
+Apply migrations after pulling (`0004` adds the Clerk id mapping and the phrases, reminders, videos and passport tables): `npm run db:push -w backend`.
 
 Signed-in trip plans are saved on `POST /api/ai/trip/plan` and listed from Profile → My trips.
 
@@ -174,9 +189,18 @@ docker compose up --build
 
 - [Content DB ingest spec](docs/CONTENT_DB_INGEST_SPEC.md) — catalog / ingest expectations
 - [Catalog ingest ops](docs/CONTENT_INGEST.md) — how to run ingest (jobs, dry-run, env)
+- [AI specs 01–04](docs/AI_SPECS_01-04_IMPLEMENTATION.md) — grounded planner, stories, weather reroute, chat trip editor
+- [Spec coverage + measurements](docs/CONTENT_AI_SPEC_COVERAGE.md) — review PDF items mapped to code, eval results, open decisions
+- [Technical spec v1.0 coverage](docs/TECH_SPEC_V1_COVERAGE.md) — Detailed Technical Specification v1.0 mapped to code, tests and the open decision gates
 - [AI feature specs](docs/ai-feature-specs/README.md) — product sheets for AI capabilities
 - [Contributing](CONTRIBUTING.md) — branch, commit, and PR conventions
 
 ## License
 
 Private / unpublished unless noted otherwise.
+
+## Professor demonstration
+
+Run `npm run demo:start` and open `http://localhost:8082/demo`. The runner matches the API port to the existing frontend configuration. See [the seven-minute guide](project-tracking/DEMO_GUIDE.md) for verified journeys and honest preview limits. Actual browser results are in [TEST_RESULTS.md](project-tracking/TEST_RESULTS.md).
+
+`npm run test:browser` uses an optional isolated Playwright installation; setup and live-AI switches are documented in the demo guide. No deployment is performed.

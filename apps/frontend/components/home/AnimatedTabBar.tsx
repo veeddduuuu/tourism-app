@@ -14,6 +14,9 @@ import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 const SPRING = { damping: 18, stiffness: 220 };
 const BAR_HEIGHT = 58;
 
+/** The five primary tabs (spec §4.1). Other (tabs) routes are Explore pages. */
+const PRIMARY_TABS = ["index", "explore", "ai-plan", "translate", "profile"];
+
 /**
  * Compact bottom tabs. Height is fixed so the bar cannot stretch, and
  * Pressable stays un-animated so RN Web does not receive responder props.
@@ -24,6 +27,9 @@ export default function AnimatedTabBar({
   navigation,
 }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const activeName = state.routes[state.index]?.name;
+  // Food, festivals and history live under Explore, so Explore stays lit there.
+  const activeTab = PRIMARY_TABS.includes(activeName) ? activeName : "explore";
 
   return (
     <View
@@ -33,9 +39,11 @@ export default function AnimatedTabBar({
       ]}
     >
       <View style={styles.bar}>
-        {state.routes.map((route, index) => {
+        {state.routes.map((route) => {
+          if (!PRIMARY_TABS.includes(route.name)) return null;
           const { options } = descriptors[route.key];
-          const focused = state.index === index;
+          const focused = route.name === activeTab;
+          const isCurrent = route.name === activeName;
 
           const label =
             options.tabBarLabel !== undefined
@@ -49,7 +57,7 @@ export default function AnimatedTabBar({
               canPreventDefault: true,
             });
 
-            if (!focused && !event.defaultPrevented) {
+            if (!isCurrent && !event.defaultPrevented) {
               navigation.navigate(route.name as never);
             }
           };
@@ -96,14 +104,19 @@ function TabItem({
 
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="tab"
+      accessibilityLabel={label}
       accessibilityState={{ selected: focused }}
       onPress={onPress}
       style={styles.tab}
     >
       <Animated.View style={[styles.pill, pillStyle]} />
       <Animated.View style={iconStyle}>{children}</Animated.View>
-      <Text style={[styles.label, focused && styles.labelActive]} numberOfLines={1}>
+      <Text
+        style={[styles.label, focused && styles.labelActive]}
+        numberOfLines={1}
+        maxFontSizeMultiplier={2}
+      >
         {label}
       </Text>
     </Pressable>
@@ -122,13 +135,13 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: "row",
     alignItems: "center",
-    height: BAR_HEIGHT,
+    minHeight: BAR_HEIGHT,
     paddingHorizontal: 4,
   },
 
   tab: {
     flex: 1,
-    height: BAR_HEIGHT,
+    minHeight: BAR_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     gap: 2,
@@ -140,13 +153,13 @@ const styles = StyleSheet.create({
     width: 40,
     height: 26,
     borderRadius: 13,
-    backgroundColor: "rgba(255,107,53,0.16)",
+    backgroundColor: "rgba(232,88,26,0.16)",
     borderWidth: 1,
-    borderColor: "rgba(255,107,53,0.4)",
+    borderColor: "rgba(232,88,26,0.4)",
   },
 
   label: {
-    color: "#8E8E93",
+    color: "#A1A1AA",
     fontFamily: FONT_FAMILY.sansSemiBold,
     fontSize: FONT_SIZE.tiny,
     letterSpacing: 0.2,

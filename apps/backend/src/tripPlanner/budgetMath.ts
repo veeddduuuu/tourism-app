@@ -12,7 +12,7 @@ export function envelopeHint(
   const travel = cap * 0.25;
   const dailyPool = cap * 0.4;
   const perNight = lodging / Math.max(nights, 1);
-  const perDay = dailyPool / Math.max(nights, 1);
+  const perDay = dailyPool / (nights + 1);
   return (
     `STRICT HARD CAP: total spend MUST be ≤ ${cap.toFixed(0)} ${currency} ` +
     `for ${travelers} traveler(s). Never exceed this. Suggested split: ` +
@@ -29,10 +29,7 @@ export function remainingDailyHint(memory: TripMemory): string {
   const travel = selectedTravelCost(memory);
   const lodging = selectedLodgingCost(memory);
   const remaining = Math.max(cap - travel - lodging, 0);
-  const days =
-    memory.itinerary?.days?.length
-      ? memory.itinerary.days.length
-      : Math.max(nights(memory), 1);
+  const days = tripNights(memory) + 1;
   const perDay = remaining / Math.max(days, 1);
   return (
     `REMAINING for food+activities after travel+lodging: ` +
@@ -43,14 +40,9 @@ export function remainingDailyHint(memory: TripMemory): string {
 
 function nights(memory: TripMemory): number {
   const r = memory.request;
-  try {
-    const start = new Date(r.start_date + 'T00:00:00Z');
-    const end = new Date(r.end_date + 'T00:00:00Z');
-    const days = Math.round((end.getTime() - start.getTime()) / 86_400_000);
-    return Math.max(days, 1);
-  } catch {
-    return 3;
-  }
+  const start = Date.parse(r.start_date + 'T00:00:00Z');
+  const end = Date.parse(r.end_date + 'T00:00:00Z');
+  return Math.max((end - start) / 86_400_000, 0);
 }
 
 export function selectedTravelCost(memory: TripMemory): number {

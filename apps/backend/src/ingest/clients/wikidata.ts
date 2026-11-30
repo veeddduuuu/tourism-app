@@ -12,6 +12,7 @@ interface SparqlBinding {
   article?: { value: string };
   classes?: { value: string };
   image?: { value: string };
+  sitelinks?: { value: string };
 }
 
 interface SparqlResponse {
@@ -30,10 +31,12 @@ function commonsThumb(fileUrl: string): string {
   return fileUrl;
 }
 
+// Most-linked first: without an ORDER BY, LIMIT returns an arbitrary sample
+// of the matches, which in dense cities (Delhi) skipped Red Fort for minor tombs.
 function aroundQuery(lat: number, lng: number, radiusKm: number, limit: number): string {
   const values = PLACE_CLASS_QIDS.map((id) => `wd:${id}`).join(' ');
   return `
-SELECT ?place ?placeLabel ?lat ?lon ?article (GROUP_CONCAT(DISTINCT ?classId; separator=",") AS ?classes) ?image WHERE {
+SELECT ?place ?placeLabel ?lat ?lon ?article ?sitelinks (GROUP_CONCAT(DISTINCT ?classId; separator=",") AS ?classes) ?image WHERE {
   SERVICE wikibase:around {
     ?place wdt:P625 ?location .
     bd:serviceParam wikibase:center "Point(${lng} ${lat})"^^geo:wktLiteral .
@@ -47,10 +50,12 @@ SELECT ?place ?placeLabel ?lat ?lon ?article (GROUP_CONCAT(DISTINCT ?classId; se
   BIND(geof:longitude(?coords) AS ?lon)
   ?article schema:about ?place ;
            schema:isPartOf <https://en.wikipedia.org/> .
+  ?place wikibase:sitelinks ?sitelinks .
   OPTIONAL { ?place wdt:P18 ?image }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en" }
 }
-GROUP BY ?place ?placeLabel ?lat ?lon ?article ?image
+GROUP BY ?place ?placeLabel ?lat ?lon ?article ?sitelinks ?image
+ORDER BY DESC(?sitelinks)
 LIMIT ${limit}
 `.trim();
 }
@@ -71,6 +76,7 @@ function parseBindings(bindings: SparqlBinding[]): WikidataPlace[] {
       lng: lon,
       wikipediaUrl: b.article?.value,
       imageUrl: b.image?.value ? commonsThumb(b.image.value) : undefined,
+      sitelinks: Number(b.sitelinks?.value) || 0,
       classIds: (b.classes?.value ?? '')
         .split(',')
         .map((s) => s.trim())

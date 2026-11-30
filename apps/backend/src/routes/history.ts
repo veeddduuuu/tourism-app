@@ -1,17 +1,26 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
-import { eq, and, asc, sql, SQL } from 'drizzle-orm';
+import { eq, and, inArray, sql, SQL } from 'drizzle-orm';
 import { db } from '../db';
 import { historyEntries, places } from '../db/schema';
 import { parseQuery } from '../utils/parseQuery';
 
 const router = Router();
 
+// Timeline filter periods shown in the app. "Modern" spans the colonial era
+// (stored as `british`) and post-independence entries.
+export const PERIOD_ERAS = {
+  ancient: ['ancient'],
+  medieval: ['medieval'],
+  modern: ['british', 'modern'],
+} as const;
+
 const historyQuerySchema = z.object({
   era: z.enum(['ancient', 'medieval', 'british', 'modern']).optional(),
+  period: z.enum(['ancient', 'medieval', 'modern', 'all']).optional(),
   placeId: z.string().uuid().optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 const selectedFields = {
@@ -29,7 +38,7 @@ const selectedFields = {
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const parsed = parseQuery(historyQuerySchema as any, req.query) as z.infer<typeof historyQuerySchema>;
-    const { era, placeId } = parsed;
+    const { era, period, placeId } = parsed;
     const page = parsed.page ?? 1;
     const limit = parsed.limit ?? 20;
 
@@ -37,6 +46,10 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 
     if (era !== undefined) {
       conditions.push(eq(historyEntries.era, era));
+    }
+
+    if (period !== undefined && period !== 'all') {
+      conditions.push(inArray(historyEntries.era, [...PERIOD_ERAS[period]]));
     }
 
     if (placeId !== undefined) {
@@ -73,7 +86,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // GET /history/:id — single history entry with joined place name
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const id = z.string().uuid().parse(req.params.id);
 
     const rows = await db
       .select(selectedFields)

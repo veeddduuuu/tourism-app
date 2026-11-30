@@ -1,26 +1,49 @@
 import React from "react";
 import { View, useWindowDimensions } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import {
   INDIA_STATES,
   INDIA_WIDTH,
   INDIA_HEIGHT,
+  projectLatLng,
 } from "../../constants/indiaMap";
+
+export interface MapMarker {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
 
 interface Props {
   selected?: string | null;
   onSelect: (name: string) => void;
+  /** Catalog places drawn at their real coordinates. */
+  markers?: MapMarker[];
+  activeMarker?: string | null;
+  onMarkerPress?: (marker: MapMarker) => void;
+  /** Zoom the viewBox to the selected state's outline. */
+  zoomToSelected?: boolean;
 }
 
 /**
  * Real, tappable map of India built from per-state SVG paths (generated from
  * assets/map/india.geojson). Each state is an individual <Path> — tapping it
  * reports the state name to the parent, and the selected state is highlighted.
+ * Markers use the same equirectangular projection, so catalog places land at
+ * their real lat/lng.
  */
-export default function IndiaMap({ selected, onSelect }: Props) {
+export default function IndiaMap({
+  selected,
+  onSelect,
+  markers = [],
+  activeMarker,
+  onMarkerPress,
+  zoomToSelected = false,
+}: Props) {
   const { width } = useWindowDimensions();
-  const mapWidth = Math.min(width - 32, 440);
+  const mapWidth = Math.max(1, Math.min(width - 48, 440));
   const mapHeight = (mapWidth * INDIA_HEIGHT) / INDIA_WIDTH;
 
   // Draw the selected state last so its highlight/stroke sits on top of neighbours.
@@ -31,24 +54,54 @@ export default function IndiaMap({ selected, onSelect }: Props) {
       ]
     : INDIA_STATES;
 
+  const focus = zoomToSelected ? INDIA_STATES.find((s) => s.name === selected) : undefined;
+  let viewBox = `0 0 ${INDIA_WIDTH} ${INDIA_HEIGHT}`;
+  let span = INDIA_WIDTH;
+  if (focus) {
+    const [x, y, w, h] = focus.bbox;
+    // Pad and keep the map's aspect ratio so the state fills the frame.
+    const pad = Math.max(w, h) * 0.12 + 6;
+    let vw = w + pad * 2;
+    let vh = h + pad * 2;
+    const aspect = INDIA_WIDTH / INDIA_HEIGHT;
+    if (vw / vh > aspect) vh = vw / aspect;
+    else vw = vh * aspect;
+    viewBox = `${x + w / 2 - vw / 2} ${y + h / 2 - vh / 2} ${vw} ${vh}`;
+    span = vw;
+  }
+  const scale = span / INDIA_WIDTH; // keeps strokes and dots the same on-screen size
+  const dot = Math.max(1.2, 7 * scale);
+
   return (
     <View style={{ width: mapWidth, height: mapHeight }}>
-      <Svg
-        width={mapWidth}
-        height={mapHeight}
-        viewBox={`0 0 ${INDIA_WIDTH} ${INDIA_HEIGHT}`}
-      >
+      <Svg width={mapWidth} height={mapHeight} viewBox={viewBox}>
         {ordered.map((s) => {
           const isSel = selected === s.name;
           return (
             <Path
               key={s.id}
               d={s.d}
-              fill={isSel ? "#FF6B35" : "#15477E"}
+              fill={isSel ? "#E8581A" : "#15477E"}
               stroke={isSel ? "#FFE0C2" : "rgba(180,214,255,0.35)"}
-              strokeWidth={isSel ? 2.5 : 0.8}
+              strokeWidth={(isSel ? 2.5 : 0.8) * scale}
               strokeLinejoin="round"
               onPress={() => onSelect(s.name)}
+            />
+          );
+        })}
+        {markers.map((m) => {
+          const [cx, cy] = projectLatLng(m.lat, m.lng);
+          const isActive = activeMarker === m.id;
+          return (
+            <Circle
+              key={m.id}
+              cx={cx}
+              cy={cy}
+              r={isActive ? dot * 1.6 : dot}
+              fill={isActive ? "#FFE66D" : "#FFFFFF"}
+              stroke="#04122A"
+              strokeWidth={dot * 0.35}
+              onPress={() => onMarkerPress?.(m)}
             />
           );
         })}

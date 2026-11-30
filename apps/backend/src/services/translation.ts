@@ -1,4 +1,5 @@
 import { groq } from './groq';
+import { DEFAULT_GROQ_MODEL, reasoningParams } from '../utils/groqParams';
 
 export class TranslationError extends Error {
   constructor(message: string) {
@@ -14,8 +15,10 @@ export async function translateText(text: string, sourceLang: string, targetLang
   try {
     const prompt = `Translate the following text from ${sourceLang} to ${targetLang}. Return ONLY the translated text, with no markdown, no quotes, and no preamble:\n\n${text}`;
     
+    const model = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
     const completion = await groq.chat.completions.create({
-      model: process.env.GROQ_MODEL || 'gpt-oss-20b',
+      model,
+      ...reasoningParams(model),
       messages: [{ role: 'user', content: prompt }],
       max_tokens: 1024,
       temperature: 0.1,

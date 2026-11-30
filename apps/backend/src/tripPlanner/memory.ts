@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import type { CatalogPlace } from '../services/catalogMatch';
 import type {
   BudgetBreakdown,
   Critique,
@@ -26,6 +27,11 @@ export class TripMemory {
   itinerary: ItineraryPlan | null = null;
   budget: BudgetBreakdown | null = null;
   critique: Critique | null = null;
+
+  /** Catalog places retrieved for this destination (Spec 01 grounding). */
+  catalog: CatalogPlace[] = [];
+  catalogScope: string[] = [];
+  groundingEnabled = false;
 
   log: string[] = [];
   scratch: Record<string, unknown> = {};

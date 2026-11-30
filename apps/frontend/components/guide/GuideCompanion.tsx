@@ -28,7 +28,7 @@ export default function GuideCompanion({ tips }: { tips?: string[] }) {
 
   const showBubble = open || Boolean(avatar.message);
   const message = avatar.message ?? (idx < 0 ? guide.greeting : list[idx % list.length]);
-  const accent = guide.color ?? "#FF6B35";
+  const accent = guide.color ?? "#E8581A";
   const totem = guide.totem ?? "🪷";
 
   // Auto-dismiss the bubble after 4 seconds of inactivity when opened

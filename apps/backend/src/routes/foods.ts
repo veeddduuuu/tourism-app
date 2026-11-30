@@ -10,8 +10,8 @@ const router = Router();
 const foodsQuerySchema = z.object({
   state: z.string().optional(),
   category: z.enum(['veg', 'non-veg', 'vegan', 'sweet']).optional(),
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
   search: z.string().optional(),
 });
 
@@ -57,6 +57,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
         .from(traditionalFoods)
         .leftJoin(states, eq(traditionalFoods.stateId, states.id))
         .where(whereClause)
+        .orderBy(traditionalFoods.name, traditionalFoods.id)
         .limit(limit)
         .offset((page - 1) * limit),
 
@@ -78,7 +79,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 // GET /foods/:id — single food with joined recipe and state
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { id } = req.params;
+    const id = z.string().uuid().parse(req.params.id);
 
     const rows = await db
       .select({
@@ -96,6 +97,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
         steps: recipes.steps,
         nutritionalInfo: recipes.nutritionalInfo,
         videoUrl: recipes.videoUrl,
+        recipeSource: recipes.source,
       })
       .from(traditionalFoods)
       .leftJoin(recipes, eq(recipes.foodId, traditionalFoods.id))
@@ -108,12 +110,12 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
     }
 
     const row = rows[0];
-    const { recipeId, ingredients, steps, nutritionalInfo, videoUrl, ...food } = row;
+    const { recipeId, ingredients, steps, nutritionalInfo, videoUrl, recipeSource, ...food } = row;
 
     res.json({
       ...food,
       recipe: recipeId
-        ? { ingredients, steps, nutritionalInfo, videoUrl }
+        ? { ingredients, steps, nutritionalInfo, videoUrl, source: recipeSource }
         : null,
     });
   } catch (err) {

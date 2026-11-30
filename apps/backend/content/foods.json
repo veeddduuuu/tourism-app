@@ -9,18 +9,54 @@
     "description": "Tandoori chicken simmered in a tomato-butter gravy — a Delhi-Punjab restaurant classic.",
     "mealDbName": "Butter Chicken",
     "ingredients": [
-      { "name": "chicken thighs", "qty": "500", "unit": "g" },
-      { "name": "yogurt", "qty": "100", "unit": "g" },
-      { "name": "tomato puree", "qty": "400", "unit": "g" },
-      { "name": "butter", "qty": "50", "unit": "g" },
-      { "name": "cream", "qty": "80", "unit": "ml" },
-      { "name": "garam masala", "qty": "1", "unit": "tsp" }
+      {
+        "name": "chicken thighs",
+        "qty": "500",
+        "unit": "g"
+      },
+      {
+        "name": "yogurt",
+        "qty": "100",
+        "unit": "g"
+      },
+      {
+        "name": "tomato puree",
+        "qty": "400",
+        "unit": "g"
+      },
+      {
+        "name": "butter",
+        "qty": "50",
+        "unit": "g"
+      },
+      {
+        "name": "cream",
+        "qty": "80",
+        "unit": "ml"
+      },
+      {
+        "name": "garam masala",
+        "qty": "1",
+        "unit": "tsp"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Marinate chicken in yogurt, ginger-garlic, chilli, and salt for at least 30 minutes." },
-      { "step_no": 2, "instruction": "Grill or pan-sear until lightly charred." },
-      { "step_no": 3, "instruction": "Cook tomato puree with butter, kasuri methi, and spices until thick." },
-      { "step_no": 4, "instruction": "Add chicken and cream; simmer 10 minutes and finish with a knob of butter." }
+      {
+        "step_no": 1,
+        "instruction": "Marinate chicken in yogurt, ginger-garlic, chilli, and salt for at least 30 minutes."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Grill or pan-sear until lightly charred."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Cook tomato puree with butter, kasuri methi, and spices until thick."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Add chicken and cream; simmer 10 minutes and finish with a knob of butter."
+      }
     ]
   },
   {
@@ -32,14 +68,35 @@
     "difficulty": "Medium",
     "description": "Leavened stuffed bread baked in a tandoor, eaten with chole in Amritsar.",
     "ingredients": [
-      { "name": "maida", "qty": "300", "unit": "g" },
-      { "name": "yogurt", "qty": "50", "unit": "g" },
-      { "name": "potato filling", "qty": "200", "unit": "g" }
+      {
+        "name": "maida",
+        "qty": "300",
+        "unit": "g"
+      },
+      {
+        "name": "yogurt",
+        "qty": "50",
+        "unit": "g"
+      },
+      {
+        "name": "potato filling",
+        "qty": "200",
+        "unit": "g"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Knead a soft dough with flour, yogurt, oil, and a pinch of baking soda." },
-      { "step_no": 2, "instruction": "Stuff with spiced mashed potato, onion, and coriander." },
-      { "step_no": 3, "instruction": "Roll, brush with ghee, and bake until blistered." }
+      {
+        "step_no": 1,
+        "instruction": "Knead a soft dough with flour, yogurt, oil, and a pinch of baking soda."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Stuff with spiced mashed potato, onion, and coriander."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Roll, brush with ghee, and bake until blistered."
+      }
     ]
   },
   {
@@ -51,13 +108,31 @@
     "difficulty": "Medium",
     "description": "Spiced chickpea curry with puffed fried bread, a north Indian breakfast staple.",
     "ingredients": [
-      { "name": "chickpeas", "qty": "250", "unit": "g" },
-      { "name": "maida", "qty": "250", "unit": "g" },
-      { "name": "yogurt", "qty": "80", "unit": "g" }
+      {
+        "name": "chickpeas",
+        "qty": "250",
+        "unit": "g"
+      },
+      {
+        "name": "maida",
+        "qty": "250",
+        "unit": "g"
+      },
+      {
+        "name": "yogurt",
+        "qty": "80",
+        "unit": "g"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Soak and boil chickpeas; cook in onion-tomato masala with chole spice." },
-      { "step_no": 2, "instruction": "Ferment a yogurt dough, roll discs, and deep-fry until they balloon." }
+      {
+        "step_no": 1,
+        "instruction": "Soak and boil chickpeas; cook in onion-tomato masala with chole spice."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Ferment a yogurt dough, roll discs, and deep-fry until they balloon."
+      }
     ]
   },
   {
@@ -69,15 +144,40 @@
     "difficulty": "Hard",
     "description": "Kashmiri lamb curry coloured with ratan jot or Kashmiri chilli, fragrant with fennel and ginger.",
     "ingredients": [
-      { "name": "lamb", "qty": "700", "unit": "g" },
-      { "name": "yogurt", "qty": "150", "unit": "g" },
-      { "name": "Kashmiri chilli", "qty": "2", "unit": "tsp" },
-      { "name": "fennel powder", "qty": "1", "unit": "tsp" }
+      {
+        "name": "lamb",
+        "qty": "700",
+        "unit": "g"
+      },
+      {
+        "name": "yogurt",
+        "qty": "150",
+        "unit": "g"
+      },
+      {
+        "name": "Kashmiri chilli",
+        "qty": "2",
+        "unit": "tsp"
+      },
+      {
+        "name": "fennel powder",
+        "qty": "1",
+        "unit": "tsp"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Brown lamb in ghee with whole spices." },
-      { "step_no": 2, "instruction": "Stir in yogurt off the heat so it does not split." },
-      { "step_no": 3, "instruction": "Add chilli, fennel, and ginger; slow-cook until the meat is tender." }
+      {
+        "step_no": 1,
+        "instruction": "Brown lamb in ghee with whole spices."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Stir in yogurt off the heat so it does not split."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Add chilli, fennel, and ginger; slow-cook until the meat is tender."
+      }
     ]
   },
   {
@@ -89,13 +189,31 @@
     "difficulty": "Medium",
     "description": "Aromatic rice cooked in a mild yogurt-mutton stock, a Kashmiri festive pulao.",
     "ingredients": [
-      { "name": "basmati rice", "qty": "300", "unit": "g" },
-      { "name": "mutton", "qty": "400", "unit": "g" },
-      { "name": "yogurt", "qty": "100", "unit": "g" }
+      {
+        "name": "basmati rice",
+        "qty": "300",
+        "unit": "g"
+      },
+      {
+        "name": "mutton",
+        "qty": "400",
+        "unit": "g"
+      },
+      {
+        "name": "yogurt",
+        "qty": "100",
+        "unit": "g"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Simmer mutton with whole spices to make yakhni stock." },
-      { "step_no": 2, "instruction": "Cook soaked rice in the strained stock until fluffy." }
+      {
+        "step_no": 1,
+        "instruction": "Simmer mutton with whole spices to make yakhni stock."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Cook soaked rice in the strained stock until fluffy."
+      }
     ]
   },
   {
@@ -107,13 +225,31 @@
     "difficulty": "Medium",
     "description": "Baby potatoes in a yogurt-chilli gravy without onion or garlic, in the Kashmiri pandit style.",
     "ingredients": [
-      { "name": "baby potatoes", "qty": "500", "unit": "g" },
-      { "name": "yogurt", "qty": "200", "unit": "g" },
-      { "name": "Kashmiri chilli", "qty": "2", "unit": "tsp" }
+      {
+        "name": "baby potatoes",
+        "qty": "500",
+        "unit": "g"
+      },
+      {
+        "name": "yogurt",
+        "qty": "200",
+        "unit": "g"
+      },
+      {
+        "name": "Kashmiri chilli",
+        "qty": "2",
+        "unit": "tsp"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Prick, fry, or bake baby potatoes until golden." },
-      { "step_no": 2, "instruction": "Cook yogurt gravy with chilli, fennel, and ginger; add potatoes and dum-cook." }
+      {
+        "step_no": 1,
+        "instruction": "Prick, fry, or bake baby potatoes until golden."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Cook yogurt gravy with chilli, fennel, and ginger; add potatoes and dum-cook."
+      }
     ]
   },
   {
@@ -125,13 +261,31 @@
     "difficulty": "Medium",
     "description": "Baked wheat baatis served with panchmel dal and sweet crushed churma — Rajasthan's signature thali.",
     "ingredients": [
-      { "name": "whole wheat flour", "qty": "300", "unit": "g" },
-      { "name": "mixed dals", "qty": "200", "unit": "g" },
-      { "name": "ghee", "qty": "80", "unit": "g" }
+      {
+        "name": "whole wheat flour",
+        "qty": "300",
+        "unit": "g"
+      },
+      {
+        "name": "mixed dals",
+        "qty": "200",
+        "unit": "g"
+      },
+      {
+        "name": "ghee",
+        "qty": "80",
+        "unit": "g"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Shape stiff wheat dough into baatis and bake until cracked and brown." },
-      { "step_no": 2, "instruction": "Soak hot baatis in ghee; serve with spicy mixed dal and sweet churma." }
+      {
+        "step_no": 1,
+        "instruction": "Shape stiff wheat dough into baatis and bake until cracked and brown."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Soak hot baatis in ghee; serve with spicy mixed dal and sweet churma."
+      }
     ]
   },
   {
@@ -162,15 +316,40 @@
     "description": "Awadhi pakki/kacchi layered rice and marinated meat steamed under a sealed dough lid.",
     "mealDbName": "Biryani",
     "ingredients": [
-      { "name": "basmati rice", "qty": "400", "unit": "g" },
-      { "name": "mutton or chicken", "qty": "500", "unit": "g" },
-      { "name": "yogurt", "qty": "150", "unit": "g" },
-      { "name": "saffron milk", "qty": "4", "unit": "tbsp" }
+      {
+        "name": "basmati rice",
+        "qty": "400",
+        "unit": "g"
+      },
+      {
+        "name": "mutton or chicken",
+        "qty": "500",
+        "unit": "g"
+      },
+      {
+        "name": "yogurt",
+        "qty": "150",
+        "unit": "g"
+      },
+      {
+        "name": "saffron milk",
+        "qty": "4",
+        "unit": "tbsp"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Marinate meat with yogurt and whole spices." },
-      { "step_no": 2, "instruction": "Parboil fragrant basmati; layer with meat and saffron." },
-      { "step_no": 3, "instruction": "Seal the pot and dum-cook on low heat until steam-cooked through." }
+      {
+        "step_no": 1,
+        "instruction": "Marinate meat with yogurt and whole spices."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Parboil fragrant basmati; layer with meat and saffron."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Seal the pot and dum-cook on low heat until steam-cooked through."
+      }
     ]
   },
   {
@@ -198,7 +377,83 @@
     "category": "veg",
     "prepTime": 50,
     "difficulty": "Medium",
-    "description": "Roasted sattu-stuffed wheat balls with mashed spiced potato, eggplant, and tomato."
+    "description": "Roasted sattu-stuffed wheat balls with mashed spiced potato, eggplant, and tomato.",
+    "recipeSource": "https://www.vegrecipesofindia.com/litti-chokha-recipe/",
+    "ingredients": [
+      {
+        "name": "whole wheat flour",
+        "qty": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "sattu roasted gram flour",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "ghee",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "mustard oil",
+        "qty": "2",
+        "unit": "tsp"
+      },
+      {
+        "name": "lemon juice",
+        "qty": "2",
+        "unit": "tsp"
+      },
+      {
+        "name": "eggplant",
+        "qty": "1",
+        "unit": "large"
+      },
+      {
+        "name": "tomatoes",
+        "qty": "2",
+        "unit": "medium"
+      },
+      {
+        "name": "onion",
+        "qty": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "green chilli",
+        "qty": "1",
+        "unit": "piece"
+      },
+      {
+        "name": "coriander leaves",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Knead whole wheat flour with water, a little ghee and salt; rest the dough."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Mix sattu with mustard oil, lemon juice, chopped chilli, coriander and spices; add a little water so the filling holds together."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Enclose portions of filling in dough balls and roast or bake, turning, until cooked through and browned."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Roast eggplant and tomatoes until soft, peel and mash with onion, chilli, salt and mustard oil; serve beside ghee-brushed litti."
+      }
+    ]
   },
   {
     "externalId": "food:sattu-paratha",
@@ -252,7 +507,93 @@
     "category": "veg",
     "prepTime": 40,
     "difficulty": "Easy",
-    "description": "Toor dal cooked with native vegetables and tempered with ghee and cumin — temple-style Odia comfort food."
+    "description": "Toor dal cooked with native vegetables and tempered with ghee and cumin — temple-style Odia comfort food.",
+    "recipeSource": "https://odiarecipes.com/details.php?htid=1",
+    "ingredients": [
+      {
+        "name": "toor dal",
+        "qty": "100",
+        "unit": "g"
+      },
+      {
+        "name": "raw papaya",
+        "qty": "50",
+        "unit": "g"
+      },
+      {
+        "name": "parwal",
+        "qty": "50",
+        "unit": "g"
+      },
+      {
+        "name": "potato",
+        "qty": "50",
+        "unit": "g"
+      },
+      {
+        "name": "onion",
+        "qty": "1",
+        "unit": "large"
+      },
+      {
+        "name": "mustard seeds",
+        "qty": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "cumin seeds",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "dry red chillies",
+        "qty": "3",
+        "unit": "pieces"
+      },
+      {
+        "name": "bay leaves",
+        "qty": "2",
+        "unit": "leaves"
+      },
+      {
+        "name": "turmeric",
+        "qty": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "cumin powder",
+        "qty": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "oil",
+        "qty": "3",
+        "unit": "tsp"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Wash the dal and cut the vegetables into small, even pieces."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Cook dal and vegetables with turmeric, salt and enough water until tender; add water to keep a spoonable consistency."
+      },
+      {
+        "step_no": 3,
+        "instruction": "In a small pan, temper mustard and cumin with bay leaves and dried chilli, then soften chopped onion."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Stir the tempering into the cooked dal and vegetables with a pinch of roasted cumin powder; simmer briefly and serve hot with rice."
+      }
+    ]
   },
   {
     "externalId": "food:chena-poda",
@@ -273,12 +614,26 @@
     "description": "Crisp fermented rice-lentil crepe filled with spiced potato, served with chutney and sambar.",
     "mealDbName": "Masala Dosa",
     "ingredients": [
-      { "name": "dosa batter", "qty": "400", "unit": "ml" },
-      { "name": "potato masala", "qty": "250", "unit": "g" }
+      {
+        "name": "dosa batter",
+        "qty": "400",
+        "unit": "ml"
+      },
+      {
+        "name": "potato masala",
+        "qty": "250",
+        "unit": "g"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Spread fermented batter thin on a hot tava." },
-      { "step_no": 2, "instruction": "Add potato masala, fold, and serve with coconut chutney and sambar." }
+      {
+        "step_no": 1,
+        "instruction": "Spread fermented batter thin on a hot tava."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Add potato masala, fold, and serve with coconut chutney and sambar."
+      }
     ]
   },
   {
@@ -288,7 +643,73 @@
     "category": "veg",
     "prepTime": 45,
     "difficulty": "Medium",
-    "description": "Hot lentil-rice with vegetables and a distinctive spice blend from Karnataka."
+    "description": "Hot lentil-rice with vegetables and a distinctive spice blend from Karnataka.",
+    "recipeSource": "https://www.vegrecipesofindia.com/bisi-bele-bath-recipe/",
+    "ingredients": [
+      {
+        "name": "rice",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "toor dal",
+        "qty": "3/4",
+        "unit": "cup"
+      },
+      {
+        "name": "mixed vegetables",
+        "qty": "3",
+        "unit": "cups"
+      },
+      {
+        "name": "tamarind pulp",
+        "qty": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "bisi bele bath powder",
+        "qty": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "mustard seeds",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "curry leaves",
+        "qty": "12",
+        "unit": "leaves"
+      },
+      {
+        "name": "ghee",
+        "qty": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Cook the rice and toor dal separately until soft; cook chopped vegetables until tender."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Combine rice, dal and vegetables with tamarind water and bisi bele bath powder."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Add water to reach a soft, spoonable consistency; simmer, stirring regularly, until the raw tamarind aroma fades."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Temper mustard seeds and curry leaves in ghee and fold through; serve hot."
+      }
+    ]
   },
   {
     "externalId": "food:mysore-pak",
@@ -352,7 +773,68 @@
     "category": "veg",
     "prepTime": 40,
     "difficulty": "Easy",
-    "description": "Coconut-yogurt mixed vegetable dish essential to the Onam sadya."
+    "description": "Coconut-yogurt mixed vegetable dish essential to the Onam sadya.",
+    "recipeSource": "https://www.vegrecipesofindia.com/avial-recipe-kerala-avial-recipe/",
+    "ingredients": [
+      {
+        "name": "mixed firm vegetables",
+        "qty": "4",
+        "unit": "cups"
+      },
+      {
+        "name": "fresh grated coconut",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "green chillies",
+        "qty": "2",
+        "unit": "pieces"
+      },
+      {
+        "name": "cumin seeds",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "plain yogurt",
+        "qty": "1/2",
+        "unit": "cup"
+      },
+      {
+        "name": "curry leaves",
+        "qty": "1",
+        "unit": "sprig"
+      },
+      {
+        "name": "coconut oil",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Cut the vegetables into even batons and cook gently with salt and a little water until just tender."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Grind coconut, green chillies and cumin with minimal water to a coarse paste."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Fold the coconut paste through the vegetables and heat gently for a few minutes."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Turn off the heat, stir in whisked yogurt, then finish with curry leaves and coconut oil; do not boil the yogurt."
+      }
+    ]
   },
   {
     "externalId": "food:chettinad-chicken",
@@ -390,13 +872,30 @@
     "difficulty": "Easy",
     "description": "Mumbai's street sandwich: spiced potato fritter in a pav with chutneys.",
     "ingredients": [
-      { "name": "potatoes", "qty": "400", "unit": "g" },
-      { "name": "besan", "qty": "120", "unit": "g" },
-      { "name": "pav buns", "qty": "4" }
+      {
+        "name": "potatoes",
+        "qty": "400",
+        "unit": "g"
+      },
+      {
+        "name": "besan",
+        "qty": "120",
+        "unit": "g"
+      },
+      {
+        "name": "pav buns",
+        "qty": "4"
+      }
     ],
     "steps": [
-      { "step_no": 1, "instruction": "Mash spiced potato, shape, dip in gram-flour batter, and fry." },
-      { "step_no": 2, "instruction": "Tuck into pav with garlic and green chutney." }
+      {
+        "step_no": 1,
+        "instruction": "Mash spiced potato, shape, dip in gram-flour batter, and fry."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Tuck into pav with garlic and green chutney."
+      }
     ]
   },
   {
@@ -406,7 +905,83 @@
     "category": "veg",
     "prepTime": 35,
     "difficulty": "Easy",
-    "description": "Mashed vegetable curry cooked on a tava, served with buttered pav."
+    "description": "Mashed vegetable curry cooked on a tava, served with buttered pav.",
+    "recipeSource": "https://www.vegrecipesofindia.com/pav-bhaji-recipe-mumbai-pav-bhaji-a-fastfood-recipe-from-mumbai/",
+    "ingredients": [
+      {
+        "name": "potatoes",
+        "qty": "250",
+        "unit": "g"
+      },
+      {
+        "name": "cauliflower",
+        "qty": "120",
+        "unit": "g"
+      },
+      {
+        "name": "carrot",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "green peas",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "onion",
+        "qty": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "tomatoes",
+        "qty": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "pav bhaji masala",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "butter",
+        "qty": "3",
+        "unit": "tbsp"
+      },
+      {
+        "name": "pav bread rolls",
+        "qty": "10",
+        "unit": "rolls"
+      },
+      {
+        "name": "coriander leaves",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "lemon",
+        "qty": "1",
+        "unit": "piece"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Boil the potatoes, cauliflower, carrot and peas until tender; mash roughly."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Melt butter and cook chopped onion, then tomato until soft; stir in pav bhaji masala."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Fold in the mashed vegetables with a little cooking water and simmer until thick; season to taste."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Toast the pav with a little butter and serve with chopped onion, coriander and lemon."
+      }
+    ]
   },
   {
     "externalId": "food:puran-poli",
@@ -415,7 +990,68 @@
     "category": "sweet",
     "prepTime": 50,
     "difficulty": "Medium",
-    "description": "Festive flatbread stuffed with sweet chana dal and jaggery."
+    "description": "Festive flatbread stuffed with sweet chana dal and jaggery.",
+    "recipeSource": "https://www.vegrecipesofindia.com/puran-poli-recipe/",
+    "ingredients": [
+      {
+        "name": "chana dal",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "jaggery",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "whole wheat flour",
+        "qty": "1.5",
+        "unit": "cups"
+      },
+      {
+        "name": "all-purpose flour",
+        "qty": "0.5",
+        "unit": "cup"
+      },
+      {
+        "name": "ghee",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "cardamom powder",
+        "qty": "0.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "nutmeg powder",
+        "qty": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Cook chana dal until soft, then drain very well."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Cook the dal with jaggery, ghee and spices over low heat until thick and fairly dry; mash smooth and cool."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Knead flours with water and a little ghee to a soft dough; rest, divide and stuff each piece with the cooled dal filling."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Roll gently and cook on a hot tawa, turning and brushing lightly with ghee until golden on both sides."
+      }
+    ]
   },
   {
     "externalId": "food:misal-pav",
@@ -424,7 +1060,83 @@
     "category": "veg",
     "prepTime": 40,
     "difficulty": "Medium",
-    "description": "Sprouted-bean curry with farsan and pav, a fiery Pune–Kolhapur breakfast."
+    "description": "Sprouted-bean curry with farsan and pav, a fiery Pune–Kolhapur breakfast.",
+    "recipeSource": "https://www.vegrecipesofindia.com/misal-pav-recipe-misal-pav/",
+    "ingredients": [
+      {
+        "name": "moth bean sprouts",
+        "qty": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "potatoes",
+        "qty": "2",
+        "unit": "small"
+      },
+      {
+        "name": "onion",
+        "qty": "1",
+        "unit": "medium"
+      },
+      {
+        "name": "goda masala",
+        "qty": "1",
+        "unit": "tbsp"
+      },
+      {
+        "name": "tamarind",
+        "qty": "1.5",
+        "unit": "tsp"
+      },
+      {
+        "name": "mustard seeds",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "farsan",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "pav bread rolls",
+        "qty": "8",
+        "unit": "rolls"
+      },
+      {
+        "name": "coriander leaves",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "lemon",
+        "qty": "1",
+        "unit": "piece"
+      },
+      {
+        "name": "green chilli",
+        "qty": "1",
+        "unit": "piece"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Cook sprouts and cubed potatoes in water until tender."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Temper mustard seeds, then soften chopped onion; add goda masala and tamarind water."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Add cooked sprouts and potato with enough water for a ladleable curry; simmer and season."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Serve over pav with farsan, chopped onion, coriander and lemon."
+      }
+    ]
   },
   {
     "externalId": "food:goan-fish-curry",
@@ -451,7 +1163,78 @@
     "category": "veg",
     "prepTime": 35,
     "difficulty": "Easy",
-    "description": "Steamed fermented gram-flour cake tempered with mustard and curry leaf."
+    "description": "Steamed gram-flour cake with mustard and curry-leaf tempering; this quick khaman-style variation uses fruit salt.",
+    "recipeSource": "https://www.vegrecipesofindia.com/khaman-dhokla-microwave-recipe/",
+    "ingredients": [
+      {
+        "name": "gram flour",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "yogurt",
+        "qty": "1/4",
+        "unit": "cup"
+      },
+      {
+        "name": "ginger-green chilli paste",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "turmeric",
+        "qty": "1/4",
+        "unit": "tsp"
+      },
+      {
+        "name": "fruit salt",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "mustard seeds",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "curry leaves",
+        "qty": "8",
+        "unit": "leaves"
+      },
+      {
+        "name": "oil",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      },
+      {
+        "name": "water",
+        "qty": "",
+        "unit": "as needed"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Mix gram flour, yogurt, ginger-chilli paste, turmeric and enough water for a pourable batter."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Prepare a steamer and lightly oil a tray; stir fruit salt into the batter immediately before pouring."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Steam until a skewer comes out clean, then cool slightly and cut into squares."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Temper mustard seeds and curry leaves in oil and pour over the squares; serve with chutney."
+      }
+    ]
   },
   {
     "externalId": "food:thepla",
@@ -460,7 +1243,68 @@
     "category": "veg",
     "prepTime": 25,
     "difficulty": "Easy",
-    "description": "Fenugreek flatbread that travels well — a Gujarati journey food."
+    "description": "Fenugreek flatbread that travels well — a Gujarati journey food.",
+    "recipeSource": "https://www.vegrecipesofindia.com/methi-thepla-gujarati-methi-thepla/",
+    "ingredients": [
+      {
+        "name": "whole wheat flour",
+        "qty": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "gram flour",
+        "qty": "1/4",
+        "unit": "cup"
+      },
+      {
+        "name": "fresh fenugreek leaves",
+        "qty": "1",
+        "unit": "cup"
+      },
+      {
+        "name": "yogurt",
+        "qty": "1/4",
+        "unit": "cup"
+      },
+      {
+        "name": "turmeric",
+        "qty": "1/4",
+        "unit": "tsp"
+      },
+      {
+        "name": "red chilli powder",
+        "qty": "1/2",
+        "unit": "tsp"
+      },
+      {
+        "name": "oil",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Wash and finely chop the fenugreek leaves."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Mix flours, fenugreek, yogurt, spices and oil; add water little by little to make a soft dough."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Rest briefly, divide and roll into thin rounds."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Cook each round on a hot tawa, turning and brushing lightly with oil until browned on both sides."
+      }
+    ]
   },
   {
     "externalId": "food:undhiyu",
@@ -478,7 +1322,93 @@
     "category": "veg",
     "prepTime": 20,
     "difficulty": "Easy",
-    "description": "Flattened rice with jeeravan masala, sev, and pomegranate — Indore's breakfast."
+    "description": "Flattened rice with jeeravan masala, sev, and pomegranate — Indore's breakfast.",
+    "recipeSource": "https://www.vegrecipesofindia.com/indori-poha-recipe/",
+    "ingredients": [
+      {
+        "name": "thick poha",
+        "qty": "2",
+        "unit": "cups"
+      },
+      {
+        "name": "mustard seeds",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "fennel seeds",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "turmeric",
+        "qty": "0.25",
+        "unit": "tsp"
+      },
+      {
+        "name": "green chilli",
+        "qty": "1",
+        "unit": "piece"
+      },
+      {
+        "name": "sugar",
+        "qty": "2",
+        "unit": "tsp"
+      },
+      {
+        "name": "Indori sev",
+        "qty": "0.25",
+        "unit": "cup"
+      },
+      {
+        "name": "jeeravan masala",
+        "qty": "1",
+        "unit": "tsp"
+      },
+      {
+        "name": "oil",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "onion",
+        "qty": "1",
+        "unit": "small"
+      },
+      {
+        "name": "coriander leaves",
+        "qty": "2",
+        "unit": "tbsp"
+      },
+      {
+        "name": "lemon",
+        "qty": "1",
+        "unit": "piece"
+      },
+      {
+        "name": "salt",
+        "qty": "",
+        "unit": "to taste"
+      }
+    ],
+    "steps": [
+      {
+        "step_no": 1,
+        "instruction": "Rinse poha briefly and drain until soft but separate; gently mix with turmeric, sugar and salt."
+      },
+      {
+        "step_no": 2,
+        "instruction": "Heat oil and crackle mustard and fennel seeds; briefly cook chopped green chilli."
+      },
+      {
+        "step_no": 3,
+        "instruction": "Fold in poha and warm covered over low heat for a few minutes without crushing the flakes."
+      },
+      {
+        "step_no": 4,
+        "instruction": "Top with chopped onion, coriander, Indori sev, jeeravan masala and lemon; serve promptly."
+      }
+    ]
   },
   {
     "externalId": "food:poha-jalebi",

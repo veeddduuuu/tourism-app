@@ -51,3 +51,6 @@ coverage/
 
 # ingest Wikipedia summary cache
 apps/backend/.cache/
+
+project-tracking
+docs

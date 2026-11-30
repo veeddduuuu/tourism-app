@@ -86,7 +86,7 @@ export async function ingestFoods(opts: IngestOptions): Promise<IngestStats> {
         ingredients,
         steps,
         videoUrl: meal?.videoUrl ?? null,
-        source,
+        source: row.recipeSource ?? source,
         updatedAt: now,
       };
 

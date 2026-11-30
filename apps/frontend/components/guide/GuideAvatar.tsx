@@ -24,7 +24,7 @@ export interface GuideAvatarProps {
  * This component acts as a backward-compatible facade forwarding calls to MascotAvatar.
  */
 export default function GuideAvatar({
-  color = "#FF6B35",
+  color = "#E8581A",
   size = 96,
   background = true,
   expression = "idle",

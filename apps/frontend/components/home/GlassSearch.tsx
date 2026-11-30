@@ -32,7 +32,7 @@ export default function GlassSearch() {
               avatar.react("emptyResults", {
                 customMessage: `Searching for "${q}" across states... 🚀`,
               });
-              router.push({ pathname: "/map", params: { q } } as any);
+              router.push({ pathname: "/search", params: { q } } as any);
             }
           }}
         />

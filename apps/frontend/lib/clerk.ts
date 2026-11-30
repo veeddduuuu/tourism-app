@@ -12,6 +12,14 @@ export function continueAfterAuth(next?: string | string[]) {
     router.replace("/guide-selector" as any);
     return;
   }
+  if (dest === "state-selector") {
+    router.replace("/state-selector" as any);
+    return;
+  }
+  if (dest && dest.startsWith("/")) {
+    router.replace(dest as any);
+    return;
+  }
   router.replace("/(tabs)" as any);
 }
 

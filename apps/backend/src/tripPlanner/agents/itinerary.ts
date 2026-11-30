@@ -1,8 +1,10 @@
 import { BaseAgent } from './base';
 import { envelopeHint, remainingDailyHint, tripNights } from '../budgetMath';
+import { groundItinerary } from '../grounding';
 import type { TripMemory } from '../memory';
 import type { ItineraryPlan } from '../types';
-import { itineraryPlanSchema } from '../types';
+import { itineraryPlanSchema, itineraryScheduleSchema } from '../types';
+import { catalogPromptLines } from '../../services/catalogMatch';
 
 export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
   readonly name = 'itinerary';
@@ -14,12 +16,23 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
     'STRICT RULE: sum(estimated_cost) across all days MUST fit the remaining ' +
     'budget after lodging + travel. Skip expensive add-ons ' +
     '(golf, spa packages, private guides) unless they fit the remaining money. ' +
+    'If the budget cannot cover the plan, return realistic estimates above the limit. ' +
     'Respect safety concerns (avoid flooded zones, protest areas, landslide roads). ' +
     'estimated_cost = food + activities for that day for the whole group. ' +
     'JSON keys: summary, days[{date,theme,city,morning,afternoon,evening,meals[],' +
-    'places[],estimated_cost,weather_note}]. ' +
+    'places[],place_refs[],estimated_cost,weather_note}]. ' +
     'city is the city or town for that day. places is 2–5 named sights or ' +
-    'neighborhoods visited that day (proper nouns only, no full sentences).';
+    'neighborhoods visited that day (proper nouns only, no full sentences). ' +
+    'CATALOG RULE: when a CATALOG block is given, build days mainly from those ' +
+    'places — copy their names exactly into places[] and put their refs ' +
+    '(e.g. "P3") in place_refs[]. Only add a place that is not in the catalog ' +
+    'when the catalog lacks something essential; such names go in places[] ' +
+    'but never in place_refs[]. Never invent refs.';
+
+  protected schemaFor(memory: TripMemory) {
+    // Saved trips can predate schedule validation. The editor preserves their dates.
+    return memory.scratch.edit_instruction ? this.outputSchema : itineraryScheduleSchema(memory.request);
+  }
 
   buildUserPrompt(memory: TripMemory): string {
     const r = memory.request;
@@ -35,17 +48,33 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
         `${r.budget.currency}. Prefer free/cheap sights, local food. ` +
         'Sum of daily estimated_cost must fit the remaining pool.\n';
     }
+    const edit = memory.scratch.edit_instruction as string | undefined;
+    if (edit) {
+      extra +=
+        `\nUSER EDIT REQUEST (rework the existing plan, keep the same dates ` +
+        `and day count): ${edit}\n`;
+    }
     return (
       `Build itinerary for ${r.destination} (${r.start_date} → ${r.end_date}).\n` +
+      (edit ? '' : 'Return one day per calendar date, including both endpoints, in chronological order using YYYY-MM-DD.\n') +
       `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers)}\n` +
       `${remainingDailyHint(memory)}\n` +
       `Pace=${r.preferences.pace}, interests=${r.preferences.interests}\n` +
       `${extra}` +
+      `${this.catalogBlock(memory)}` +
       `Context:\n${this.contextJson(memory)}`
     );
   }
 
+  private catalogBlock(memory: TripMemory): string {
+    if (!memory.catalog.length) return '';
+    return (
+      `CATALOG (real Aaroh places for this trip — ref | name | category | city | brief):\n` +
+      `${catalogPromptLines(memory.catalog)}\n`
+    );
+  }
+
   writeToMemory(memory: TripMemory, result: ItineraryPlan): void {
-    memory.itinerary = result;
+    memory.itinerary = groundItinerary(result, memory.catalog);
   }
 }

@@ -1,4 +1,4 @@
-import { Bell } from "lucide-react-native";
+import { Bell, UserRound } from "lucide-react-native";
 import React from "react";
 import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
@@ -20,20 +20,20 @@ export default function AppHeader() {
 
   return (
     <View style={styles.container}>
-      <View>
+      <View style={{flex:1,paddingRight:12}}>
         <Text style={styles.greeting}>{greeting} 👋</Text>
 
-        <Text style={styles.name}>{name}</Text>
+        <Text style={styles.name} numberOfLines={2}>{name}</Text>
       </View>
 
       <View style={styles.right}>
         <TouchableOpacity
           style={styles.iconButton}
           activeOpacity={0.7}
-          onPress={() => router.push("/(tabs)/profile" as any)}
+          onPress={() => router.push("/reminders" as any)}
         >
           <Bell color="white" size={22} />
-          <View style={styles.badge} />
+
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -45,12 +45,7 @@ export default function AppHeader() {
           }
         >
           <View style={styles.avatarRing}>
-            <Image
-              source={{
-                uri: user?.imageUrl || "https://i.pravatar.cc/100",
-              }}
-              style={styles.avatar}
-            />
+            {user?.imageUrl ? <Image source={{uri:user.imageUrl}} style={styles.avatar} /> : <UserRound color="#E8B45C" size={28} />}
           </View>
         </TouchableOpacity>
       </View>
@@ -111,6 +106,10 @@ const styles = StyleSheet.create({
 
   avatarRing: {
     padding: 2,
+    width:48,
+    height:48,
+    alignItems:"center",
+    justifyContent:"center",
     borderRadius: 24,
     borderWidth: 2,
     borderColor: THEME.colors.primary,

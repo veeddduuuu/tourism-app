@@ -12,7 +12,7 @@ export default function StoryCard() {
   const destinationState = useAppStore((s: any) => s.destinationState) as
     | string
     | null;
-  const place = destinationState ?? "India";
+  const place = destinationState ?? "Maharashtra (example)";
 
   return (
     <PressableScale

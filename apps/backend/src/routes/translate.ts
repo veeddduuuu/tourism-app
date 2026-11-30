@@ -2,6 +2,7 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { cacheGet, cacheSet } from '../db/redis';
 import { translateText, TranslationError } from '../services/translation';
+import { logUpstreamError } from '../middleware/errorHandler';
 
 const router = Router();
 
@@ -38,7 +39,8 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     res.json({ translation, source, target, cached: false });
   } catch (err) {
     if (err instanceof TranslationError) {
-      res.status(502).json({ error: 'Translation failed', detail: err.message });
+      logUpstreamError(req, 'translate', err);
+      res.status(502).json({ error: 'Translation failed, please retry', code: 'upstream_error' });
       return;
     }
     next(err);

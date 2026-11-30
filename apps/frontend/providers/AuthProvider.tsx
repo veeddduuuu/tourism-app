@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { isClerkConfigured } from "../lib/clerk";
 import { AuthContext, disabledAuth } from "./authContext";
@@ -15,24 +16,38 @@ type Tree = React.ComponentType<{ children: React.ReactNode }>;
  */
 export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   const [ClerkTree, setClerkTree] = useState<Tree | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
     if (!isClerkConfigured) return;
 
     let cancelled = false;
+    const timeout = setTimeout(() => {
+      cancelled = true;
+      setLoadFailed(true);
+    }, 12000);
     import("./ClerkTree")
       .then((mod) => {
+        clearTimeout(timeout);
         if (!cancelled) setClerkTree(() => mod.ClerkTree);
       })
       .catch((err) => {
+        clearTimeout(timeout);
+        if (!cancelled) setLoadFailed(true);
         console.warn("[auth] failed to load Clerk", err);
       });
 
     return () => {
       cancelled = true;
+      clearTimeout(timeout);
     };
   }, []);
 
+  // Mount navigation once. Rendering it before the optional auth module loads
+  // reparents and remounts every screen, clearing typed fields and queries.
+  if (isClerkConfigured && !ClerkTree && !loadFailed) {
+    return <View style={{flex:1,backgroundColor:'#09090B',alignItems:'center',justifyContent:'center',gap:16}}><ActivityIndicator color="#E8B45C"/><Text style={{color:'#FAF7F2',fontSize:18}}>Opening your India…</Text></View>;
+  }
   if (!ClerkTree) {
     return (
       <AuthContext.Provider value={disabledAuth}>{children}</AuthContext.Provider>

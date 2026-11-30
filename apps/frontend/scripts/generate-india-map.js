@@ -86,6 +86,14 @@ export const INDIA_HEIGHT = ${H};
 
 export interface StatePath { id: string; name: string; d: string; bbox: [number, number, number, number]; }
 
+/** Projection used for the paths, so lat/lng (e.g. catalog places) can be drawn on the same viewBox. */
+export const INDIA_PROJECTION = ${JSON.stringify({ kx, minX, minY, scale })};
+
+export function projectLatLng(lat: number, lng: number): [number, number] {
+  const { kx, minX, minY, scale } = INDIA_PROJECTION;
+  return [(lng * kx - minX) * scale, (-lat - minY) * scale];
+}
+
 export const INDIA_STATES: StatePath[] = ${JSON.stringify(out)};
 `;
 fs.writeFileSync("constants/indiaMap.ts", ts);

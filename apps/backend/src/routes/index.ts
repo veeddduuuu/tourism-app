@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { apiLimiter } from '../middleware/rateLimit';
 import authRouter from './auth';
 import placesRouter from './places';
+import citiesRouter from './cities';
 import foodsRouter from './foods';
 import festivalsRouter from './festivals';
 import historyRouter from './history';
@@ -10,14 +11,25 @@ import aiRouter from './ai';
 import translateRouter from './translate';
 import translationRouter from './translation';
 import tripsRouter from './trips';
+import passportRouter from './passport';
+import remindersRouter from './reminders';
+import videosRouter from './videos';
+import listingsRouter from './listings';
+import catalogRouter from './catalog';
+import weatherRouter from './weather';
+import askBharatRouter from './askBharat';
 
 const router = Router();
 
 // Apply rate limiting to all routes
 router.use(apiLimiter);
 
+router.use('/catalog', catalogRouter);
+router.use('/weather', weatherRouter);
+router.use('/ask-bharat', askBharatRouter);
 router.use('/auth', authRouter);
 router.use('/places', placesRouter);
+router.use('/cities', citiesRouter);
 router.use('/foods', foodsRouter);
 router.use('/festivals', festivalsRouter);
 router.use('/history', historyRouter);
@@ -26,6 +38,10 @@ router.use('/ai', aiRouter);
 router.use('/translate', translateRouter);
 router.use('/translation', translationRouter);
 router.use('/trips', tripsRouter);
+router.use('/passport', passportRouter);
+router.use('/reminders', remindersRouter);
+router.use('/videos', videosRouter);
+router.use('/listings', listingsRouter);
 
 export default router;
 

@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
+import ShowcaseBanner from "../../components/home/ShowcaseBanner";
 import StoryCard from "../../components/story/StoryCard";
 import AppHeader from "../../components/home/AppHeader";
 import GlassSearch from "../../components/home/GlassSearch";
@@ -20,6 +21,7 @@ const sections = [
   AppHeader,
   GlassSearch,
   HeroCarousel,
+  ShowcaseBanner,
   StoryCard,
   StatsGrid,
   FeaturedGrid,
@@ -35,6 +37,7 @@ export default function HomeScreen() {
       source={require("../../assets/images/home-bg.jpg")}
       style={styles.background}
       resizeMode="cover"
+      imageStyle={{width:'100%',height:'100%'}}
     >
       <LinearGradient
         colors={["rgba(9,9,11,0.55)", "rgba(9,9,11,0.82)", "rgba(9,9,11,0.96)"]}
@@ -76,5 +79,8 @@ const styles = StyleSheet.create({
 
   scrollContent: {
     paddingBottom: 120,
+    width: "100%",
+    maxWidth: 1200,
+    alignSelf: "center",
   },
 });

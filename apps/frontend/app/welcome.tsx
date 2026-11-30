@@ -8,7 +8,9 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { isClerkConfigured } from "../lib/clerk";
-import { VideoView, useVideoPlayer } from "expo-video";
+import { PREF_KEYS, setPref } from "../lib/prefs";
+import { useVideoPlayer } from "expo-video";
+import BackdropVideo from "../components/welcome/BackdropVideo";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import { ChevronUp, ArrowRight } from "lucide-react-native";
@@ -47,10 +49,10 @@ const SERIF = Platform.select({
 // Cycling word in the tagline, and rotating location captions.
 const WORDS = ["streets", "forests", "temples", "backwaters", "mountains"];
 const PLACES = [
-  "Munnar tea hills, Kerala",
-  "Pink streets of Jaipur",
-  "Varanasi ghats at dawn",
-  "Palm-lined Goa coast",
+  "Your next chapter starts here",
+  "Travel through living traditions",
+  "Find a place that stays with you",
+  "Explore at your own pace",
 ];
 
 // Subtle, deterministic firefly field.
@@ -202,6 +204,7 @@ export default function WelcomeScreen() {
 
   const goNext = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setPref(PREF_KEYS.onboardingDone, "1");
     if (!isClerkConfigured) {
       router.replace("/state-selector" as any);
       return;
@@ -234,6 +237,12 @@ export default function WelcomeScreen() {
       else translateY.value = withSpring(0);
     });
   const tap = Gesture.Tap().onEnd(() => runOnJS(goNext)());
+
+  // Onboarding must not block: browsing needs no account or trip setup.
+  const exploreFirst = () => {
+    setPref(PREF_KEYS.onboardingDone, "1");
+    router.replace("/(tabs)" as any);
+  };
   const gesture = Gesture.Exclusive(pan, tap);
 
   return (
@@ -241,23 +250,13 @@ export default function WelcomeScreen() {
       <View style={styles.container}>
         {/* Clip A */}
         <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
-          <VideoView
-            style={StyleSheet.absoluteFill}
-            player={playerA}
-            contentFit="cover"
-            nativeControls={false}
-          />
+          <BackdropVideo source={require("../assets/videos/india.mp4")} player={playerA} />
         </Animated.View>
 
         {/* Clip B crossfaded on top */}
         <Animated.View style={[StyleSheet.absoluteFill, clipBStyle]}>
           <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
-            <VideoView
-              style={StyleSheet.absoluteFill}
-              player={playerB}
-              contentFit="cover"
-              nativeControls={false}
-            />
+            <BackdropVideo source={require("../assets/videos/indiaa.mp4")} player={playerB} />
           </Animated.View>
         </Animated.View>
 
@@ -324,13 +323,21 @@ export default function WelcomeScreen() {
             />
             <View style={styles.mascotBubble}>
               <Text style={styles.mascotName}>Aarohi · Travel Guide</Text>
-              <Text style={styles.mascotText}>“Namaste! I'll show you the soul of India.”</Text>
+              <Text style={styles.mascotText}>“Namaste! I&apos;ll show you the soul of India.”</Text>
             </View>
           </Animated.View>
 
           {/* Premium glass CTA */}
           <GestureDetector gesture={gesture}>
-            <Animated.View style={[styles.ctaWrap, ctaStyle]}>
+            <Animated.View
+              style={[styles.ctaWrap, ctaStyle]}
+              accessible
+              accessibilityRole="button"
+              accessibilityLabel="Begin the journey"
+              accessibilityHint="Sign in and plan your first trip"
+              accessibilityActions={[{ name: "activate" }]}
+              onAccessibilityAction={goNext}
+            >
               <Animated.View style={[styles.swipeHint, chevronStyle]}>
                 <ChevronUp color={GOLD} size={26} />
               </Animated.View>
@@ -357,6 +364,16 @@ export default function WelcomeScreen() {
               </View>
             </Animated.View>
           </GestureDetector>
+
+          <Text
+            onPress={exploreFirst}
+            accessibilityRole="link"
+            accessibilityLabel="Explore first, without signing in"
+            style={styles.skip}
+            suppressHighlighting
+          >
+            Explore first
+          </Text>
         </View>
       </View>
     </GestureHandlerRootView>
@@ -364,7 +381,19 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#06101F" },
+  container: { flex: 1, backgroundColor: "#06101F", overflow: 'hidden' },
+
+  skip: {
+    alignSelf: "center",
+    marginTop: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    minHeight: 44,
+    color: CREAM,
+    opacity: 0.85,
+    fontSize: 14,
+    textDecorationLine: "underline",
+  },
 
   firefly: {
     position: "absolute",

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef, useState } from "react";
 import {
   Image,
   ScrollView,
@@ -8,6 +8,8 @@ import {
 } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+
+import { UserRound } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
 import { useAppAuth } from "../../providers/authContext";
@@ -22,6 +24,16 @@ function displayName(first: string | null, last: string | null, email: string | 
 
 export default function ProfileScreen() {
   const { isLoaded, isSignedIn, user, signOut } = useAppAuth();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+  const signOutBusy = useRef(false);
+  const finishSignOut = async () => {
+    if (signOutBusy.current) return;
+    signOutBusy.current = true; setSigningOut(true); setSignOutError('');
+    try { await signOut(); }
+    catch { setSignOutError('Could not finish signing out. Check your connection and try again.'); }
+    finally { signOutBusy.current = false; setSigningOut(false); }
+  };
 
   const name = displayName(
     user?.firstName ?? null,
@@ -32,12 +44,17 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
-        <Image
-          source={{
-            uri: user?.imageUrl || "https://i.pravatar.cc/250",
-          }}
-          style={styles.avatar}
-        />
+        {user?.imageUrl ? (
+          <Image
+            source={{ uri: user.imageUrl }}
+            style={styles.avatar}
+            accessibilityLabel="Profile photo"
+          />
+        ) : (
+          <View style={[styles.avatar, styles.avatarEmpty]}>
+            <UserRound color="#E8B45C" size={56} />
+          </View>
+        )}
 
         <Text style={styles.name}>{isSignedIn ? name : "Guest explorer"}</Text>
         <Text style={styles.email}>
@@ -49,13 +66,33 @@ export default function ProfileScreen() {
         </Text>
 
         <View style={styles.card}>
-          {isSignedIn ? (
+          <PressableScale onPress={() => router.push("/wishlist" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>♡ Saved on this device</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/showcase" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>✦ Feature Showcase & roadmap</Text></PressableScale>
+          {!isLoaded || signingOut ? <Text accessibilityLiveRegion="polite" style={styles.item}>{signingOut ? 'Finishing sign out…' : 'Restoring your account…'}</Text> : isSignedIn ? (
             <>
               <PressableScale
                 onPress={() => router.push("/trips" as any)}
                 style={styles.itemPress}
+                accessibilityRole="button"
+                accessibilityLabel="My trips"
               >
                 <Text style={styles.item}>🧳 My trips</Text>
+              </PressableScale>
+              <PressableScale
+                onPress={() => router.push("/passport" as any)}
+                style={styles.itemPress}
+                accessibilityRole="button"
+                accessibilityLabel="Cultural Passport"
+              >
+                <Text style={styles.item}>🪪 Cultural Passport</Text>
+              </PressableScale>
+              <PressableScale
+                onPress={() => router.push("/reminders" as any)}
+                style={styles.itemPress}
+                accessibilityRole="button"
+                accessibilityLabel="Festival reminders"
+              >
+                <Text style={styles.item}>🔔 Festival reminders</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/guide-selector" as any)}
@@ -64,7 +101,7 @@ export default function ProfileScreen() {
                 <Text style={styles.item}>🪷 Meet Aarohi (Guide)</Text>
               </PressableScale>
               <PressableScale
-                onPress={() => signOut()}
+                onPress={() => void finishSignOut()}
                 style={styles.itemPress}
               >
                 <Text style={[styles.item, styles.last, styles.signOut]}>
@@ -96,6 +133,7 @@ export default function ProfileScreen() {
           )}
         </View>
 
+        {signOutError ? <Text accessibilityRole="alert" style={[styles.meta,{color:'#FCA5A5'}]}>{signOutError}</Text> : null}
         {!isLoaded ? (
           <Text style={styles.meta}>Restoring session…</Text>
         ) : null}
@@ -120,6 +158,11 @@ const styles = StyleSheet.create({
     borderRadius: 60,
     borderWidth: 3,
     borderColor: "#E8B45C",
+  },
+  avatarEmpty: {
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#18181B",
   },
   name: {
     fontSize: 30,

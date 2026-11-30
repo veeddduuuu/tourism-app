@@ -8,7 +8,7 @@ const GAP_MS = Number(process.env.INGEST_WIKI_GAP_MS || 1500);
 const cache = new Map<string, WikipediaSummary>();
 
 function cacheFile(): string {
-  return path.resolve(__dirname, '../../.cache/wikipedia-summaries.json');
+  return path.resolve(__dirname, '../../../.cache/wikipedia-summaries.json');
 }
 
 export function titleFromWikiUrl(url: string): string | null {

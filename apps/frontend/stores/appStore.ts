@@ -40,11 +40,14 @@ export interface AppState {
   destinationState: string | null;
   tripPrefs: TripPrefs | null;
   savedPlan: TripPlan | null;
+  /** Plan currently on screen (after chat edits); read by rain-plan / trip-chat. */
+  activePlan: TripPlan | null;
   setLanguage: (lang: string) => void;
   setGuide: (guide: Guide) => void;
   setDestinationState: (state: string | null) => void;
   setTripPrefs: (prefs: TripPrefs) => void;
   setSavedPlan: (plan: TripPlan | null) => void;
+  setActivePlan: (plan: TripPlan | null) => void;
 }
 
 // Minimal dependency-free global store (zustand isn't installed in this app).
@@ -54,12 +57,23 @@ let state = {
   destinationState: null as string | null,
   tripPrefs: null as TripPrefs | null,
   savedPlan: null as TripPlan | null,
+  activePlan: null as TripPlan | null,
 };
 
+// Browser-local plans survive reloads. Account persistence is handled by the API.
+try {
+  if (typeof localStorage !== 'undefined') {
+    const saved = JSON.parse(localStorage.getItem('aaroh.active-trip.v1') || 'null');
+    if (saved?.itinerary?.days?.length && saved?.budget && saved?.trip_id) state = { ...state, activePlan: saved, savedPlan: saved };
+  }
+} catch { /* Keep the current session usable when storage is unavailable. */ }
 const listeners = new Set<() => void>();
 
 function setState(partial: Partial<typeof state>) {
   state = { ...state, ...partial };
+  if ('activePlan' in partial) {
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem('aaroh.active-trip.v1', JSON.stringify(state.activePlan)); } catch { /* UI exposes browser persistence scope. */ }
+  }
   listeners.forEach((l) => l());
 }
 
@@ -76,6 +90,7 @@ const actions = {
     setState({ destinationState }),
   setTripPrefs: (tripPrefs: TripPrefs) => setState({ tripPrefs }),
   setSavedPlan: (savedPlan: TripPlan | null) => setState({ savedPlan }),
+  setActivePlan: (activePlan: TripPlan | null) => setState({ activePlan }),
 };
 
 function getSnapshot(): AppState {
@@ -103,4 +118,5 @@ export const appStore = {
   setDestinationState: actions.setDestinationState,
   setTripPrefs: actions.setTripPrefs,
   setSavedPlan: actions.setSavedPlan,
+  setActivePlan: actions.setActivePlan,
 };

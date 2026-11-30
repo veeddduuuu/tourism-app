@@ -1,4 +1,5 @@
 import { BaseAgent } from './base';
+import { mergeSafetyEvidence } from '../evidence';
 import type { TripMemory } from '../memory';
 import type { SafetyReport } from '../types';
 import { safetyReportSchema } from '../types';
@@ -31,12 +32,17 @@ export class SafetyAgent extends BaseAgent<SafetyReport> {
       memory.note(this.name, `newsapi skipped/failed: ${this.tool.raw_error}`);
     }
 
-    let result = await this.llm.completeJson({
-      system: this.systemPrompt,
-      user: this.buildUserPrompt(memory),
-      schema: this.outputSchema,
-    });
-    result = this.mergeToolData(result);
+    const result = this.tool.ok && this.tool.headlines.length
+      ? this.mergeToolData(await this.llm.completeJson({
+          system: this.systemPrompt,
+          user: this.buildUserPrompt(memory),
+          schema: this.outputSchema,
+        }))
+      : this.outputSchema.parse({
+          summary: 'Local travel safety information is unavailable.',
+          recommendations: ['Check official local advisories before traveling.'],
+          sources_note: 'No live safety headlines were verified.',
+        });
     this.writeToMemory(memory, result);
     memory.markRan(this.name);
     memory.note(this.name, 'finished');
@@ -62,31 +68,7 @@ export class SafetyAgent extends BaseAgent<SafetyReport> {
   }
 
   private mergeToolData(result: SafetyReport): SafetyReport {
-    const tool = this.tool;
-    if (tool?.ok && tool.headlines.length && !result.headlines.length) {
-      result.headlines = tool.headlines.slice(0, 8).map((h) => ({
-        title: h.title,
-        source: h.source,
-        url: h.url,
-        published_at: h.published_at,
-      }));
-    }
-    if (tool && !tool.configured) {
-      result.sources_note =
-        result.sources_note ||
-        'NewsAPI not configured — assessment is model knowledge only.';
-      if (result.risk_level === 'low') result.risk_level = 'unknown';
-    } else if (tool?.ok) {
-      result.sources_note =
-        result.sources_note ||
-        'Headlines from NewsAPI (India-focused query); not an official advisory.';
-    } else if (tool && !tool.ok) {
-      result.sources_note =
-        result.sources_note ||
-        `Live news unavailable (${tool.raw_error}); treat as unchecked.`;
-      if (result.risk_level === 'low') result.risk_level = 'unknown';
-    }
-    return result;
+    return mergeSafetyEvidence(result, this.tool);
   }
 
   writeToMemory(memory: TripMemory, result: SafetyReport): void {

@@ -171,7 +171,7 @@ async function geocodeNominatim(query: string): Promise<GeoPlace | null> {
   try {
     const resp = await fetch(`${NOMINATIM_URL}?${params}`, {
       headers: HTTP_HEADERS,
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(8_000),
     });
     if (!resp.ok) return null;
     const results = (await resp.json()) as Array<Record<string, unknown>>;
@@ -211,7 +211,7 @@ async function geocodeOpenMeteo(
     if (withCountry) params.set('countryCode', 'IN');
     const resp = await fetch(`${GEOCODE_URL}?${params}`, {
       headers: HTTP_HEADERS,
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(8_000),
     });
     if (!resp.ok) throw new Error(`geocode ${resp.status}`);
     const data = (await resp.json()) as { results?: Array<Record<string, unknown>> };
@@ -270,7 +270,7 @@ function clampForecastWindow(
 ): { start: Date; end: Date; notes: string[]; canForecast: boolean } {
   const notes: string[] = [];
   const today = parseIsoDate(toIsoDate(new Date()));
-  const latest = new Date(today.getTime() + MAX_FORECAST_DAYS * 86_400_000);
+  const latest = new Date(today.getTime() + (MAX_FORECAST_DAYS - 1) * 86_400_000);
 
   if (end < today) {
     notes.push(
@@ -344,7 +344,7 @@ export async function fetchDailyForecast(
   });
 
   const resp = await fetch(`${FORECAST_URL}?${params}`, {
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(8_000),
   });
   if (!resp.ok) throw new Error(`forecast ${resp.status}`);
   const data = (await resp.json()) as {
@@ -364,16 +364,9 @@ export async function fetchDailyForecast(
   const lows = dailyRaw.temperature_2m_min ?? [];
   const precips = dailyRaw.precipitation_probability_max ?? [];
 
-  const days: DailyForecast[] = times.map((day, i) => {
-    const code = codes[i] != null ? Number(codes[i]) : 0;
-    return {
-      date: String(day),
-      condition: wmoCondition(code),
-      high_c: highs[i] != null ? Number(highs[i]) : 0,
-      low_c: lows[i] != null ? Number(lows[i]) : 0,
-      precipitation_chance: precips[i] != null ? Number(precips[i]) : 0,
-      weather_code: code,
-    };
+  const days: DailyForecast[] = times.flatMap((day, i) => {
+    if (![codes[i], highs[i], lows[i], precips[i]].every(v => typeof v === 'number' && Number.isFinite(v))) return [];
+    return [{ date: String(day), condition: wmoCondition(codes[i]!), high_c: highs[i]!, low_c: lows[i]!, precipitation_chance: precips[i]!, weather_code: codes[i]! }];
   });
 
   return makeWeatherResult({
