@@ -1,25 +1,26 @@
-import { View } from "react-native";
-import { Tabs } from "expo-router";
-import { Compass, Home, Languages, Sparkles, User } from "lucide-react-native";
+import { EDITORIAL } from "../../constants/colors";
+import { View, useWindowDimensions } from "react-native";
+import { Tabs, usePathname } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { Compass, Home, Luggage } from "lucide-react-native";
 import COLORS from "../../constants/colors";
 import GuideCompanion from "../../components/guide/GuideCompanion";
 import AnimatedTabBar from "../../components/home/AnimatedTabBar";
 
-/**
- * Five primary tabs (spec §4.1): Home, Explore, AI Plan, Translate, Profile.
- * Food, festivals and history stay inside the tab navigator as Explore pages
- * (hidden from the bar) so the bar and the guide companion stay visible.
- */
 export default function TabLayout() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+  const wide = useWindowDimensions().width >= 1000;
   return (
     <View style={{ flex: 1 }}>
       <Tabs
-        tabBar={(props) => <AnimatedTabBar {...props} />}
+        tabBar={(props) => <AnimatedTabBar {...props} wide={wide} />}
         backBehavior="history"
         screenOptions={{
           headerShown: false,
+          tabBarPosition: wide ? "left" : "bottom",
           tabBarActiveTintColor: COLORS.primary,
-          tabBarInactiveTintColor: "#A1A1AA",
+          tabBarInactiveTintColor: EDITORIAL.muted,
           sceneStyle: { backgroundColor: COLORS.background },
         }}
       >
@@ -40,35 +41,24 @@ export default function TabLayout() {
         />
 
         <Tabs.Screen
-          name="ai-plan"
+          name="my-trips"
           options={{
-            title: "AI Plan",
-            tabBarIcon: ({ color, size }) => <Sparkles color={color} size={size} />,
+            title: "My Trips",
+            tabBarIcon: ({ color, size }) => <Luggage color={color} size={size} />,
           }}
         />
 
-        <Tabs.Screen
-          name="translate"
-          options={{
-            title: "Translate",
-            tabBarIcon: ({ color, size }) => <Languages color={color} size={size} />,
-          }}
-        />
-
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: "Profile",
-            tabBarIcon: ({ color, size }) => <User color={color} size={size} />,
-          }}
-        />
+        <Tabs.Screen name="ai-plan" options={{ title: "AI Plan", href: null }} />
+        <Tabs.Screen name="translate" options={{ title: "Translate", href: null }} />
+        <Tabs.Screen name="profile" options={{ title: "Profile", href: null }} />
 
         <Tabs.Screen name="food" options={{ title: "Food", href: null }} />
         <Tabs.Screen name="festivals" options={{ title: "Festivals", href: null }} />
         <Tabs.Screen name="history" options={{ title: "History", href: null }} />
       </Tabs>
 
-      <GuideCompanion />
+      {isHome && <StatusBar style="dark" />}
+      {pathname === "/explore" && <GuideCompanion />}
     </View>
   );
 }

@@ -1,19 +1,19 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { MapPin } from "lucide-react-native";
 
 import { checkItinerary } from "../lib/tripReview";
 import PressableScale from "../components/common/PressableScale";
+import PlaceCarousel from "../components/common/PlaceCarousel";
+import { getPlaces } from "../services/endpoints/places";
+import type { Place } from "../services/contracts";
 import DeckSlideshow from "../components/common/DeckSlideshow";
+import PlannerBanner from "../components/home/PlannerBanner";
+import { EDITORIAL } from "../constants/colors";
 import { AvatarLoadingScreen } from "../components/guide/AvatarLoadingScreen";
 import { MascotAvatar } from "../components/guide/MascotAvatar";
 import { SpeechBubble } from "../components/guide/SpeechBubble";
@@ -27,6 +27,7 @@ import type { ItineraryDay, TripPlan } from "../services/contracts";
 
 import { getTrip, saveTrip } from "../services/endpoints/trips";
 import { useAppAuth } from "../providers/authContext";
+import { useTripTracking } from "../providers/TripTrackingProvider";
 
 function money(amount: number, currency = "INR") {
   if (currency.toUpperCase() === "INR") {
@@ -68,7 +69,6 @@ type Slide =
   | { kind: "budget" }
   | { kind: "stay" }
   | { kind: "travel" }
-  | { kind: "day"; day: ItineraryDay; idx: number }
   | { kind: "critic" };
 
 export default function ItineraryScreen() {
@@ -186,7 +186,7 @@ function ItineraryContent() {
       // If generation takes >10s, switch from thinking.gif to nervous.png
       timeout10s = setTimeout(() => {
         setExpression("nervous");
-        speak("Your request is still running. The saved Jaipur example is available while you wait.");
+        speak("Your request is still running.");
       }, 10000);
     } else if (error) {
       react("planError", { rateLimited: error.status === 429 });
@@ -227,8 +227,10 @@ function ItineraryContent() {
         expression={avatar.expression === "nervous" ? "nervous" : "thinking"}
         message={avatar.message ?? undefined}
         elapsedSeconds={elapsedSeconds}
-        onExample={() => router.push("/example-trip" as never)}
-        onCancel={() => router.replace({ pathname: "/trip-preferences", params: { resume: "1" } })}
+        openingSavedTrip={!!id}
+        onCancel={id
+          ? () => router.replace("/trips")
+          : () => router.replace({ pathname: "/trip-preferences", params: { resume: "1" } })}
       />
     );
   }
@@ -261,7 +263,8 @@ function ItineraryContent() {
     };
 
     return (
-      <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.center}>
+      <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.center}>
+        <Text accessibilityRole="header" style={styles.title}>{id ? "Couldn't open this itinerary" : "Couldn't build your itinerary"}</Text>
         <MascotAvatar
           expression={rateLimited ? "sad" : "confused"}
           size={96}
@@ -288,16 +291,11 @@ function ItineraryContent() {
         <PressableScale
           style={styles.ghostBtn}
           haptic={false}
-          onPress={() => router.push("/example-trip" as never)}
+          onPress={() => id
+            ? router.replace("/trips")
+            : router.replace({ pathname: "/trip-preferences", params: { resume: "1" } })}
         >
-          <Text style={styles.ghostText}>View previously generated Jaipur example →</Text>
-        </PressableScale>
-        <PressableScale
-          style={styles.ghostBtn}
-          haptic={false}
-          onPress={() => router.replace("/(tabs)")}
-        >
-          <Text style={styles.ghostText}>Skip to app →</Text>
+          <Text style={styles.ghostText}>{id ? "Back to My Trips" : "Edit trip details"}</Text>
         </PressableScale>
       </LinearGradient>
     );
@@ -316,9 +314,30 @@ function ItineraryDeck({
   state: string;
 }) {
   const { height: windowHeight } = useWindowDimensions();
+  const days = plan.itinerary.days;
+  const [selectedDate, setSelectedDate] = useState(() =>
+    days.find((day) => day.date === indiaDate())?.date ?? days[0]?.date,
+  );
+  const dayIndex = Math.max(0, days.findIndex((day) => day.date === selectedDate));
+  const selectedDay = days[dayIndex];
+  const tracking = useTripTracking();
+  const [showTools, setShowTools] = useState(false);
   const auth = useAppAuth();
   const prefs = useAppStore(s => s.tripPrefs);
   const setSavedPlan = useAppStore(s => s.setSavedPlan);
+  const catalogKey = [...new Set(plan.itinerary.days.flatMap((day) => (day.stops ?? [])
+    .filter((stop) => stop.from_catalog && stop.place_id)
+    .map((stop) => stop.place_id!)))].join(",");
+  const catalog = useApiQuery(async (signal) => {
+    const ids = catalogKey ? catalogKey.split(",") : [];
+    const items: Place[] = [];
+    for (let i = 0; i < ids.length; i += 40) {
+      const batch = ids.slice(i, i + 40);
+      items.push(...(await getPlaces({ ids: batch.join(","), limit: batch.length }, signal)).items);
+    }
+    return items;
+  }, [catalogKey]);
+  const catalogById = useMemo(() => new Map(catalog.data?.map((place) => [place.id, place])), [catalog.data]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const save = async () => {
@@ -356,32 +375,80 @@ function ItineraryDeck({
     const list: Slide[] = [{ kind: "brief" }, { kind: "weather" }, { kind: "budget" }];
     if (hotel) list.push({ kind: "stay" });
     list.push({ kind: "travel" });
-    plan.itinerary.days.forEach((day, idx) => list.push({ kind: "day", day, idx }));
     list.push({ kind: "critic" });
     return list;
-  }, [hotel, plan.itinerary.days]);
+  }, [hotel]);
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
+    <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
-        <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+        <ScrollView contentContainerStyle={styles.page}>
         <PressableScale accessibilityLabel="Back to saved trips" style={styles.ghostBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/trips")}><Text style={styles.ghostText}>← Back</Text></PressableScale>
-        <View style={styles.header}>
-          <Text style={styles.kicker}>YOUR AI ITINERARY</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {plan.destination}
-          </Text>
-          <Text style={styles.swipeHint}>Swipe the deck · {slides.length} cards</Text>
-          <Text style={styles.swipeHint}>AI suggestions · costs, hotels and safety need independent confirmation</Text>
+        <PlannerBanner compact step="YOUR AI ITINERARY" title={plan.destination}
+          detail={`${plan.start_date} to ${plan.end_date} · ${plan.itinerary.days.length} days · Estimated ${money(plan.budget.total, currency)}`} />
+        <PressableScale style={styles.companionAction} onPress={() => router.push({
+          pathname: "/trip-companion", params: { trip: plan.trip_id, day: selectedDay?.date ?? "" },
+        })}>
+          <MapPin size={22} color={EDITORIAL.ink} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.saveLabel}>{tracking.tripId === plan.trip_id ? "Return to trip map" : "Start trip · Open map"}</Text>
+            <Text style={styles.companionCopy}>Directions, nearby services, and memories</Text>
+          </View>
+        </PressableScale>
+        {saveError ? <Text accessibilityRole="alert" style={{ color: '#FCA5A5' }}>{saveError}</Text> : null}
+        {!plan.saved_trip_id && <PressableScale disabled={saving} style={styles.saveAction} onPress={() => {
+          if (auth.isSignedIn) void save();
+          else {
+            setSavedPlan(plan);
+            router.push({ pathname: '/login', params: { next: '/itinerary' } });
+          }
+        }}>
+          <Text style={styles.saveLabel}>{saving ? 'Saving…' : auth.isSignedIn ? 'Save trip to my account' : 'Sign in to save trip'}</Text>
+        </PressableScale>}
+        <View style={styles.quickActions}>
+          <PressableScale style={styles.editBtn} accessibilityState={{ expanded: showTools }} onPress={() => setShowTools(!showTools)}>
+            <Text style={styles.editText}>{showTools ? "Hide trip tools" : "Trip tools"}</Text>
+          </PressableScale>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/trip-chat")}>
+            <Text style={styles.editText}>Edit this trip with chat</Text>
+          </PressableScale>
         </View>
+        {showTools && <View style={styles.toolsPanel}>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/weather")}><Text style={styles.editText}>Weather forecast</Text></PressableScale>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/route-order")}><Text style={styles.editText}>Route order</Text></PressableScale>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/budget")}><Text style={styles.editText}>Track actual spending</Text></PressableScale>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/(tabs)/translate")}><Text style={styles.editText}>Translate</Text></PressableScale>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/offline")}><Text style={styles.editText}>Offline downloads</Text></PressableScale>
+        </View>}
+        {plan.saved_trip_id && <PressableScale style={styles.editBtn} onPress={() => router.push(`/packing-list/${plan.saved_trip_id}`)}><Text style={styles.editText}>Open Potli packing list</Text></PressableScale>}
+        <Text accessibilityRole="header" style={styles.title}>Day by day</Text>
+        {!!days.length && <ScrollView horizontal showsHorizontalScrollIndicator style={styles.dayScroller} contentContainerStyle={styles.daySelector} accessibilityRole="tablist">
+          {days.map((day, idx) => (
+            <PressableScale key={`${day.date}-${idx}`} accessibilityRole="tab"
+              accessibilityState={{ selected: dayIndex === idx }}
+              aria-selected={dayIndex === idx}
+              style={[styles.dayTab, dayIndex === idx && styles.dayTabActive]}
+              onPress={() => setSelectedDate(day.date)}>
+              <Text style={[styles.dayTabText, dayIndex === idx && styles.dayTabTextActive]}>Day {idx + 1}</Text>
+              <Text style={[styles.dayTabText, dayIndex === idx && styles.dayTabTextActive]}>{day.date}</Text>
+            </PressableScale>
+          ))}
+        </ScrollView>}
+        {catalog.error && <PressableScale onPress={catalog.refetch} style={styles.ghostBtn}>
+          <Text style={styles.ghostText}>Retry loading place photos and details</Text>
+        </PressableScale>}
+        {selectedDay && (
+          <DaySlide key={`${selectedDay.date}-${dayIndex}`} day={selectedDay} idx={dayIndex} accent={accent} currency={currency}
+            destination={plan.destination} onOpenHub={openHub} catalogById={catalogById} />
+        )}
+        <Text accessibilityRole="header" style={styles.title}>Trip details</Text>
+        <Text style={styles.swipeHint}>Review weather, budget, stays, and availability before traveling.</Text>
 
         <View style={styles.deckArea}>
           <DeckSlideshow
             data={slides}
             height={deckHeight}
-            keyExtractor={(s, i) =>
-              s.kind === "day" ? `day-${s.idx}` : `${s.kind}-${i}`
-            }
+            keyExtractor={(s) => s.kind}
             renderSlide={(s) => {
               if (s.kind === "brief") {
                 return (
@@ -521,19 +588,6 @@ function ItineraryDeck({
                 );
               }
 
-              if (s.kind === "day") {
-                return (
-                  <DaySlide
-                    day={s.day}
-                    idx={s.idx}
-                    accent={accent}
-                    currency={currency}
-                    destination={plan.destination}
-                    onOpenHub={openHub}
-                  />
-                );
-              }
-
               return (
                 <SlideShell>
                   <Text style={styles.slideKicker}>
@@ -558,19 +612,9 @@ function ItineraryDeck({
           />
         </View>
 
-        {saveError ? <Text accessibilityRole="alert" style={{ color: '#FCA5A5', padding: 12 }}>{saveError}</Text> : null}
-        <PressableScale accessibilityRole="button" style={styles.editBtn} onPress={() => router.push("/budget" as never)}><Text style={styles.editText}>Track actual spending</Text></PressableScale>
-        {!plan.saved_trip_id ? <PressableScale disabled={saving} style={styles.editBtn} onPress={() => { if (auth.isSignedIn) void save(); else { setSavedPlan(plan); router.push({ pathname: '/login', params: { next: '/itinerary' } }); } }}><Text style={styles.editText}>{saving ? 'Saving…' : auth.isSignedIn ? 'Save trip to my account' : 'Sign in to save trip'}</Text></PressableScale> : <PressableScale style={styles.editBtn} onPress={() => router.push(`/packing-list/${plan.saved_trip_id}`)}><Text style={styles.editText}>Open Potli packing list</Text></PressableScale>}
-        <PressableScale
-          style={styles.editBtn}
-          haptic={false}
-          onPress={() => router.push("/trip-chat" as any)}
-        >
-          <Text style={styles.editText}>✏️ Edit this trip with chat</Text>
-        </PressableScale>
         <PressableScale
           style={[styles.primaryBtn, { backgroundColor: accent }]}
-          onPress={() => router.replace("/(tabs)")}
+          onPress={() => router.replace("/(tabs)/explore")}
         >
           <Text style={styles.primaryText}>Start Exploring {state} →</Text>
         </PressableScale>
@@ -578,6 +622,11 @@ function ItineraryDeck({
       </SafeAreaView>
     </LinearGradient>
   );
+}
+
+function indiaDate() {
+  const date = new Date(Date.now() + 330 * 60 * 1000);
+  return date.toISOString().slice(0, 10);
 }
 
 function SlideShell({ children }: { children: React.ReactNode }) {
@@ -593,6 +642,7 @@ function SlideShell({ children }: { children: React.ReactNode }) {
 }
 
 function DaySlide({
+  catalogById,
   day,
   idx,
   accent,
@@ -600,6 +650,7 @@ function DaySlide({
   destination,
   onOpenHub,
 }: {
+  catalogById: Map<string, Place>;
   day: ItineraryDay;
   idx: number;
   accent: string;
@@ -628,7 +679,7 @@ function DaySlide({
           <Text style={styles.dayCost}>{money(day.estimated_cost, currency)}</Text>
         </View>
 
-        <Text style={styles.dayTitle}>{day.theme}</Text>
+        <Text accessibilityRole="header" style={styles.dayTitle}>{day.theme}</Text>
         <Pressable onPress={() => onOpenHub(city, undefined, day.date)}>
           <Text style={styles.dayCityLink}>
             📍 {city} · 📅 {day.date}
@@ -644,49 +695,56 @@ function DaySlide({
         >
           <Text style={styles.rainLink}>🌧 Rain plan for this day</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/route-order", params: { city } })}>
+          <Text style={styles.dayCityLink}>Compare a route through {city}</Text>
+        </Pressable>
 
-        {places.length ? (
-          <View style={styles.placeRow}>
-            {places.map((place) => {
-              const id = catalogIds.get(place);
-              return (
-                <Pressable
-                  key={place}
-                  accessibilityRole="link"
-                  accessibilityLabel={id ? `View catalog details for ${place}` : `Explore ${place} in the place hub`}
-                  style={styles.placeChip}
-                  onPress={() => id
-                    ? router.push({ pathname: "/destination/[id]", params: { id } })
-                    : onOpenHub(city, place, day.date)}
-                >
-                  <Text style={styles.placeChipText}>{id ? "✓ " : ""}{place}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+        <PlaceCarousel allStops places={places.map((name) => {
+          const id = catalogIds.get(name) ?? undefined;
+          const record = id ? catalogById.get(id) : undefined;
+          return { ...record, id, name, cityName: record?.cityName ?? city,
+            onOpen: id
+              ? () => router.push({ pathname: "/destination/[id]", params: { id } })
+              : () => onOpenHub(city, name, day.date) };
+        })} />
 
         <Text style={styles.slotLabel}>Morning</Text>
-        <Text style={styles.activity} numberOfLines={2}>
+        <Text style={styles.activity}>
           {day.morning}
         </Text>
         <Text style={styles.slotLabel}>Afternoon</Text>
-        <Text style={styles.activity} numberOfLines={2}>
+        <Text style={styles.activity}>
           {day.afternoon}
         </Text>
         <Text style={styles.slotLabel}>Evening</Text>
-        <Text style={styles.activity} numberOfLines={2}>
+        <Text style={styles.activity}>
           {day.evening}
         </Text>
+        {!!day.meals?.length && <>
+          <Text style={styles.slotLabel}>Meals</Text>
+          <Text style={styles.activity}>{day.meals.join(" · ")}</Text>
+        </>}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  companionAction: { flexDirection: "row", gap: 11, alignItems: "center", padding: 14, borderRadius: 14, backgroundColor: EDITORIAL.marigold },
+  companionCopy: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sans, fontSize: 13 },
+  quickActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  toolsPanel: { flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 12, backgroundColor: EDITORIAL.panel, borderRadius: 14 },
+  dayScroller: { flexGrow: 0, flexShrink: 0 },
+  daySelector: { gap: 8, paddingBottom: 8, alignItems: "flex-start" },
+  dayTab: { paddingHorizontal: 14, paddingVertical: 8, gap: 4, borderRadius: 12, backgroundColor: EDITORIAL.panel, borderColor: EDITORIAL.border, borderWidth: 1 },
+  dayTabActive: { backgroundColor: EDITORIAL.marigold, borderColor: EDITORIAL.marigold },
+  dayTabText: { color: EDITORIAL.paper, fontFamily: FONT_FAMILY.sansBold, fontSize: 13 },
+  dayTabTextActive: { color: EDITORIAL.ink },
   fill: { flex: 1 },
+  page: { width: "100%", maxWidth: 980, alignSelf: "center", paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
+  saveAction: { alignSelf: "flex-start", minHeight: 48, paddingHorizontal: 16, justifyContent: "center", borderRadius: 10, backgroundColor: EDITORIAL.marigold },
+  saveLabel: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sansBold },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30 },
-  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
   deckArea: { flex: 1, justifyContent: "center" },
 
   errorBubbleContainer: {
@@ -702,12 +760,6 @@ const styles = StyleSheet.create({
   ghostBtn: { marginTop: 14, padding: 10 },
   ghostText: { color: "#DCEEFF", fontWeight: "600" },
 
-  kicker: {
-    color: "#7FB0E8",
-    fontSize: 11,
-    fontFamily: FONT_FAMILY.sansExtraBold,
-    letterSpacing: 2,
-  },
   title: {
     color: "white",
     fontSize: FONT_SIZE.hero,
@@ -720,7 +772,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 26,
     overflow: "hidden",
-    backgroundColor: "rgba(8,24,48,0.88)",
+    backgroundColor: EDITORIAL.panel,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
   },
@@ -803,16 +855,6 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     textDecorationLine: "underline",
   },
-  placeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 8 },
-  placeChip: {
-    backgroundColor: "rgba(159,211,255,0.14)",
-    borderColor: "rgba(159,211,255,0.35)",
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 14,
-  },
-  placeChipText: { color: "#DCEEFF", fontWeight: "700", fontSize: 12 },
   weatherNote: { color: "#FDE68A", fontSize: 13, marginBottom: 8 },
   rainLink: {
     color: "#9FD3FF",
@@ -842,10 +884,10 @@ const styles = StyleSheet.create({
   packingText: { color: "#DCEEFF", fontWeight: "700", fontSize: 15 },
 
   editBtn: {
-    marginHorizontal: 20,
-    marginTop: 8,
+    alignSelf: "flex-start",
+    paddingHorizontal: 13,
     paddingVertical: 12,
-    borderRadius: 30,
+    borderRadius: 10,
     alignItems: "center",
     borderWidth: 1.5,
     borderColor: "rgba(255,255,255,0.30)",

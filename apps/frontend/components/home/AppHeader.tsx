@@ -1,6 +1,7 @@
 import { Bell, UserRound } from "lucide-react-native";
 import React from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
+import PressableScale from "../common/PressableScale";
 import { router } from "expo-router";
 import THEME from "../../constants/theme";
 import { useAppAuth } from "../../providers/authContext";
@@ -27,27 +28,24 @@ export default function AppHeader() {
       </View>
 
       <View style={styles.right}>
-        <TouchableOpacity
+        <PressableScale
           style={styles.iconButton}
-          activeOpacity={0.7}
-          onPress={() => router.push("/reminders" as any)}
+          accessibilityLabel="Open festival reminders"
+          onPress={() => router.push("/reminders")}
         >
           <Bell color="white" size={22} />
 
-        </TouchableOpacity>
+        </PressableScale>
 
-        <TouchableOpacity
-          activeOpacity={0.8}
-          onPress={() =>
-            router.push(
-              (isSignedIn ? "/(tabs)/profile" : "/(auth)/login") as any
-            )
-          }
+        <PressableScale
+          onPress={() => router.navigate("/(tabs)/profile")}
+          accessibilityRole="button"
+          accessibilityLabel="Open profile menu"
         >
           <View style={styles.avatarRing}>
             {user?.imageUrl ? <Image source={{uri:user.imageUrl}} style={styles.avatar} /> : <UserRound color="#E8B45C" size={28} />}
           </View>
-        </TouchableOpacity>
+        </PressableScale>
       </View>
     </View>
   );
@@ -82,8 +80,8 @@ const styles = StyleSheet.create({
 
   iconButton: {
     marginRight: 14,
-    width: 42,
-    height: 42,
+    width: 44,
+    height: 44,
     borderRadius: 21,
     justifyContent: "center",
     alignItems: "center",

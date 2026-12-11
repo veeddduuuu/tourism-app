@@ -1,21 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
-import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 
 import PressableScale from "../components/common/PressableScale";
-import { MascotAvatar } from "../components/guide/MascotAvatar";
-import { SpeechBubble } from "../components/guide/SpeechBubble";
+import PlannerBanner from "../components/home/PlannerBanner";
 import { citiesForState, ORIGIN_CITIES } from "../constants/tripCities";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { getCities } from "../services/endpoints";
@@ -115,6 +106,8 @@ function Segmented<T extends string>({
           <PressableScale
             key={opt.key}
             haptic={false}
+            accessibilityState={{ selected: active }}
+            aria-pressed={active}
             style={[
               styles.segment,
               wrap && styles.segmentWrapItem,
@@ -154,18 +147,17 @@ function Field({ label, children, hint, flex }: FieldProps) {
 
 export default function TripPreferences() {
   const suvidha = useSuvidha();
-  // Optional target month (1–12), e.g. from "Plan a trip for this festival".
-  const params = useLocalSearchParams<{ month?: string; pace?: string; resume?: string }>();
+  // Optional target month (1â€“12), e.g. from "Plan a trip for this festival".
+  const params = useLocalSearchParams<{ month?: string; pace?: string; resume?: string; city?: string }>();
   const monthParam = Number(params.month);
   const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
-  const guide = useAppStore((s) => s.guide);
   const destinationState = useAppStore((s) => s.destinationState);
   const tripPrefs = useAppStore((s) => s.tripPrefs);
   const previous = params.resume === "1" ? tripPrefs : null;
   const setTripPrefs = useAppStore((s) => s.setTripPrefs);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
 
-  const accent = guide?.color ?? "#E8581A";
+  const accent = "#18234B";
   const place = destinationState ?? "India";
   // Catalog cities first (busiest first) so the planner can ground the plan in
   // Aaroh's places; the static list is only an offline fallback.
@@ -184,7 +176,9 @@ export default function TripPreferences() {
 
   const today = useMemo(() => new Date(), []);
   const defaultStart = useMemo(() => defaultTripStart(today, targetMonth), [today, targetMonth]);
-  const [destination, setDestination] = useState(previous?.destination ?? place);
+  const [destination, setDestination] = useState(
+    previous?.destination ?? (params.city && destinationState ? `${params.city}, ${destinationState}` : place),
+  );
   const [origin, setOrigin] = useState(previous?.origin ?? "Delhi");
   const [startDate, setStartDate] = useState(previous?.startDate ?? toISODate(defaultStart));
   const [endDate, setEndDate] = useState(previous?.endDate ?? toISODate(addDays(defaultStart, 3)));
@@ -265,43 +259,19 @@ export default function TripPreferences() {
       : {};
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
-      <SafeAreaView style={styles.fill} edges={["top"]}>
-        <Animated.View entering={suvidha.reducedMotion ? undefined : FadeInDown.springify().damping(18)} style={styles.header}>
-          <View style={styles.avatar}>
-            <MascotAvatar
-              expression="encouraging"
-              size={44}
-              showRing={true}
-              ringColor={accent}
-            />
-          </View>
-          <View style={styles.headerText}>
-            <Text style={styles.title}>Plan your trip</Text>
-            {suvidha.relaxedPace && <Text style={styles.fieldHint}>Suvidha relaxed pace is your default. You can change it below.</Text>}
-            <Text style={styles.subtitle}>Dates, budget, stay & travel — all editable</Text>
-          </View>
-        </Animated.View>
-
-        {avatar.message ? (
-          <View style={styles.headerBubbleWrap}>
-            <SpeechBubble
-              message={avatar.message}
-              color={accent}
-              title="Aarohi · Travel Guide"
-              position="center"
-              style={styles.headerBubble}
-            />
-          </View>
-        ) : null}
-
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <ScrollView
           contentContainerStyle={styles.content}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={styles.card}>
-            <Text style={styles.section}>Where</Text>
+          <PlannerBanner
+            step="Step 2 of 2 · Trip details"
+            title={destinationState ? `Plan your trip to ${destinationState}` : "Make the trip yours"}
+            detail="Set your route, dates, and budget. Aaroh uses these details to build your day-by-day itinerary."
+          />
+          <View style={[styles.card, styles.routeCard]}>
+            <Text accessibilityRole="header" style={styles.section}>Your route</Text>
             <View style={styles.row}>
               <Field label="Destination" flex={1}>
                 <TextInput
@@ -310,7 +280,7 @@ export default function TripPreferences() {
                   onChangeText={setDestination}
                   accessibilityLabel="Destination"
                   placeholder="City or region"
-                  placeholderTextColor="#6F8FB0"
+                  placeholderTextColor="#53566B"
                   autoCapitalize="words"
                 />
               </Field>
@@ -321,7 +291,7 @@ export default function TripPreferences() {
                   onChangeText={setOrigin}
                   accessibilityLabel="Origin"
                   placeholder="Departure city"
-                  placeholderTextColor="#6F8FB0"
+                  placeholderTextColor="#53566B"
                   autoCapitalize="words"
                 />
               </Field>
@@ -375,8 +345,7 @@ export default function TripPreferences() {
             </View>
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.section}>When</Text>
+          <View style={[styles.card, styles.datesCard]}><Text accessibilityRole="header" style={styles.section}>Travel dates</Text>
             <View style={styles.row}>
               <Field label="Start date" flex={1} hint="YYYY-MM-DD">
                 <TextInput
@@ -385,7 +354,7 @@ export default function TripPreferences() {
                   onChangeText={setStartDate}
                   accessibilityLabel="Start date"
                   placeholder="2026-09-10"
-                  placeholderTextColor="#6F8FB0"
+                  placeholderTextColor="#53566B"
                   {...webDateProps}
                 />
               </Field>
@@ -396,7 +365,7 @@ export default function TripPreferences() {
                   onChangeText={setEndDate}
                   accessibilityLabel="End date"
                   placeholder="2026-09-14"
-                  placeholderTextColor="#6F8FB0"
+                  placeholderTextColor="#53566B"
                   {...webDateProps}
                 />
               </Field>
@@ -406,17 +375,16 @@ export default function TripPreferences() {
             ) : null}
           </View>
 
-          <View style={styles.card}>
-            <Text style={styles.section}>Budget & party</Text>
+          <View style={[styles.card, styles.budgetCard]}><Text accessibilityRole="header" style={styles.section}>Budget and travelers</Text>
             <View style={styles.row}>
-              <Field label="Budget (₹)" flex={1.4}>
+              <Field label="Budget (INR)" flex={1.4}>
                 <TextInput
                   style={styles.input}
                   value={budget}
                   onChangeText={setBudget}
                   accessibilityLabel="Budget in INR"
                   placeholder="40000"
-                  placeholderTextColor="#6F8FB0"
+                  placeholderTextColor="#53566B"
                   keyboardType="numeric"
                 />
               </Field>
@@ -427,7 +395,7 @@ export default function TripPreferences() {
                   onChangeText={setTravelers}
                   accessibilityLabel="Travelers"
                   placeholder="2"
-                  placeholderTextColor="#6F8FB0"
+                  placeholderTextColor="#53566B"
                   keyboardType="number-pad"
                 />
               </Field>
@@ -436,11 +404,13 @@ export default function TripPreferences() {
 
           {!Number.isFinite(budgetNum) || budgetNum <= 0 ? <Text accessibilityLiveRegion="polite" style={styles.errorHint}>Enter a budget greater than zero.</Text> : null}
           {!Number.isSafeInteger(travelersNum) || travelersNum < 1 ? <Text accessibilityLiveRegion="polite" style={styles.errorHint}>Travelers must be a whole number of at least 1.</Text> : null}
-          <View style={styles.card}>
-            <Text style={styles.section}>Preferences</Text>
+          <View style={styles.card}><Text accessibilityRole="header" style={styles.section}>Travel preferences</Text><Text style={styles.preferenceHint}>Keep the defaults or tailor your pace, stay, and interests.</Text>
 
             <Text style={styles.label}>Pace</Text>
             <Segmented options={PACE_OPTIONS} value={pace} onChange={setPace} accent={accent} />
+            {!previous && suvidha.relaxedPace && pace === "relaxed" && (
+              <Text style={styles.fieldHint}>Suvidha relaxed pace is your default. You can change it below.</Text>
+            )}
 
             <Text style={[styles.label, { marginTop: 12 }]}>Stay type</Text>
             <Segmented
@@ -467,7 +437,7 @@ export default function TripPreferences() {
                 value={interestDraft}
                 onChangeText={setInterestDraft}
                 placeholder="Type an interest, then add"
-                placeholderTextColor="#6F8FB0"
+                placeholderTextColor="#53566B"
                 onSubmitEditing={() => addInterest(interestDraft)}
                 returnKeyType="done"
               />
@@ -507,25 +477,20 @@ export default function TripPreferences() {
                     ]}
                     onPress={() => toggleSuggestion(item)}
                   >
-                    <Text style={[styles.quickText, active && { color: "#fff" }]}>{item}</Text>
+                    <Text style={[styles.quickText, active && { color: "#18234B" }]}>{item}</Text>
                   </PressableScale>
                 );
               })}
             </View>
           </View>
-          <PressableScale haptic={false} style={{backgroundColor:'#F5E6D2',borderRadius:18,padding:18,marginTop:18}} onPress={()=>router.push('/example-trip' as never)}>
-            <Text style={{color:'#8B441D',fontSize:11,fontWeight:'800',letterSpacing:1}}>PRESENTATION READY · PREVIOUSLY GENERATED</Text>
-            <Text style={{color:'#16344C',fontSize:19,fontWeight:'800',marginTop:6}}>See a finished Jaipur journey →</Text>
-            <Text style={{color:'#536878',fontSize:13,marginTop:5,lineHeight:20}}>Explore a real, earlier AI response instantly while your own plan is generated. Dates and estimates are clearly labeled.</Text>
-          </PressableScale>
         </ScrollView>
 
-        <Animated.View entering={suvidha.reducedMotion ? undefined : FadeIn} style={styles.actions}>
-          <PressableScale haptic={false} style={styles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)}>
-            <Text style={styles.backText}>← Back</Text>
+        <View style={styles.actions}>
+          <PressableScale haptic={false} style={styles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/state-selector")}>
+            <Text style={styles.backText}>Back</Text>
           </PressableScale>
           <PressableScale
-            style={[styles.nextBtn, { backgroundColor: accent, opacity: canSubmit ? 1 : 0.45 }]}
+            style={[styles.nextBtn, { opacity: canSubmit ? 1 : 0.45 }]}
             onPress={submit}
             disabled={!canSubmit}
             accessibilityRole="button"
@@ -534,79 +499,54 @@ export default function TripPreferences() {
           >
             <Text style={styles.nextText}>Plan My Trip ✨</Text>
           </PressableScale>
-        </Animated.View>
-      </SafeAreaView>
-    </LinearGradient>
+        </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: { paddingHorizontal: 14, paddingBottom: 20, gap: 10 },
-
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingTop: 8,
-    paddingBottom: 10,
-    gap: 10,
-  },
-  headerBubbleWrap: {
-    paddingHorizontal: 14,
-    marginBottom: 8,
-    alignItems: "center",
-  },
-  headerBubble: {
-    width: "100%",
-  },
-  avatar: {
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  headerText: { flex: 1 },
-  title: { color: "white", fontSize: 20, fontWeight: "800" },
-  subtitle: { color: "#9EC3EC", fontSize: 12, marginTop: 2 },
-
+  screen: { flex: 1, backgroundColor: "#FFF3DC" },
+  content: { width: "100%", maxWidth: 900, alignSelf: "center", padding: 16, gap: 14 },
+  routeCard: { backgroundColor: "#F6AE9A" },
+  datesCard: { backgroundColor: "#B9DDD1" },
+  budgetCard: { backgroundColor: "#FFE4A9" },
+  preferenceHint: { color: "#3E4260", fontSize: 14, marginBottom: 12 },
   card: {
-    backgroundColor: "rgba(255,255,255,0.07)",
+    backgroundColor: "#FFF8EA",
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.10)",
-    padding: 12,
+    borderColor: "#EADAB9",
+    padding: 16,
   },
   section: {
-    color: "#7FB0E8",
-    fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 1.1,
-    textTransform: "uppercase",
+    color: "#18234B",
+    fontSize: 21, fontWeight: "800",
     marginBottom: 10,
   },
 
   row: { flexDirection: "row", gap: 10 },
-  field: { marginBottom: 2 },
+  field: { marginBottom: 2, minWidth: 0 },
   label: {
-    color: "#9EC3EC",
+    color: "#18234B",
     fontSize: 11,
     fontWeight: "700",
     marginBottom: 6,
     letterSpacing: 0.3,
   },
-  fieldHint: { color: "#6F8FB0", fontSize: 10, marginTop: 4 },
-  errorHint: { color: "#FCA5A5", fontSize: 11, marginTop: 8, fontWeight: "600" },
+  fieldHint: { color: "#53566B", fontSize: 10, marginTop: 4 },
+  errorHint: { color: "#852E22", fontSize: 11, marginTop: 8, fontWeight: "600" },
 
   input: {
-    backgroundColor: "rgba(4,18,42,0.55)",
+    backgroundColor: "#FFFDF7",
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
+    borderColor: "#786D65",
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: Platform.OS === "web" ? 10 : 11,
-    color: "white",
+    color: "#18234B",
     fontSize: 14,
     fontWeight: "600",
-    minHeight: 42,
+    minHeight: 46,
   },
 
   segmentRow: { flexDirection: "row", gap: 6 },
@@ -617,12 +557,12 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
-    backgroundColor: "rgba(4,18,42,0.4)",
+    borderColor: "#786D65",
+    backgroundColor: "#FFF3DC",
   },
   segmentWrapItem: { flexGrow: 0, flexBasis: "auto", paddingHorizontal: 12 },
-  segmentText: { color: "#C9DCF2", fontSize: 12, fontWeight: "700" },
-  segmentTextActive: { color: "white" },
+  segmentText: { color: "#18234B", fontSize: 12, fontWeight: "700" },
+  segmentTextActive: { color: "#FFF3DC" },
 
   quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
   quickChip: {
@@ -630,20 +570,20 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.05)",
+    borderColor: "#786D65",
+    backgroundColor: "#FFF3DC",
   },
-  quickText: { color: "#C9DCF2", fontSize: 11, fontWeight: "600" },
+  quickText: { color: "#18234B", fontSize: 11, fontWeight: "600" },
 
   interestInputRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   addBtn: {
     paddingHorizontal: 14,
     paddingVertical: 11,
     borderRadius: 12,
-    minHeight: 42,
+    minHeight: 44,
     justifyContent: "center",
   },
-  addBtnText: { color: "white", fontWeight: "800", fontSize: 13 },
+  addBtnText: { color: "#FFF3DC", fontWeight: "800", fontSize: 13 },
 
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
   tag: {
@@ -652,9 +592,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     borderWidth: 1,
   },
-  tagText: { color: "white", fontSize: 11, fontWeight: "700" },
+  tagText: { color: "#18234B", fontSize: 11, fontWeight: "700" },
 
-  actions: {
+  actions: { width: "100%", maxWidth: 900, alignSelf: "center", borderTopWidth: 1, borderColor: "#CBB995",
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
@@ -665,9 +605,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingVertical: 13,
     borderRadius: 26,
-    backgroundColor: "rgba(255,255,255,0.10)",
+    backgroundColor: "#EADAB9",
   },
-  backText: { color: "#DCEEFF", fontWeight: "700", fontSize: 14 },
-  nextBtn: { flex: 1, alignItems: "center", paddingVertical: 14, borderRadius: 26 },
-  nextText: { color: "white", fontWeight: "800", fontSize: 15 },
+  backText: { color: "#18234B", fontWeight: "700", fontSize: 14 },
+  nextBtn: { backgroundColor: "#FFC84D", flex: 1, alignItems: "center", paddingVertical: 14, borderRadius: 26 },
+  nextText: { color: "#18234B", fontWeight: "800", fontSize: 15 },
 });

@@ -1,5 +1,7 @@
+import { EDITORIAL } from "../../constants/colors";
 import React, { memo, useEffect, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { Pressable } from "../common/EditorialControls";
 import { LinearGradient } from "expo-linear-gradient";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeOut, useReducedMotion } from "react-native-reanimated";
@@ -10,6 +12,7 @@ import {
 } from "../../constants/avatarExpressions";
 import { MascotAvatar } from "./MascotAvatar";
 import { SpeechBubble } from "./SpeechBubble";
+import { FONT_FAMILY } from "../../constants/typography";
 
 export interface AvatarLoadingScreenProps {
   /** Target trip destination name (e.g. "Rajasthan", "Kerala") */
@@ -27,8 +30,8 @@ export interface AvatarLoadingScreenProps {
   /** Test identifier */
   testID?: string;
   elapsedSeconds?: number;
-  onExample?: () => void;
   onCancel?: () => void;
+  openingSavedTrip?: boolean;
 }
 
 const DEFAULT_ACCENT = "#E8581A";
@@ -43,8 +46,8 @@ function AvatarLoadingScreenComponent({
   speakerName = "Aarohi · Travel Guide",
   testID = "avatar-loading-screen",
   elapsedSeconds,
-  onExample,
   onCancel,
+  openingSavedTrip = false,
 }: AvatarLoadingScreenProps) {
   const [statusIndex, setStatusIndex] = useState(0);
   const reduceMotion = useReducedMotion();
@@ -67,12 +70,15 @@ function AvatarLoadingScreenComponent({
 
   return (
     <LinearGradient
-      colors={["#04122A", "#0A2E5C", "#123E78"]}
+      colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]}
       style={styles.container}
       testID={testID}
     >
       <SafeAreaView style={styles.content}>
         <View style={styles.centerSection}>
+          <Text accessibilityRole="header" style={styles.title}>
+            {openingSavedTrip ? "Opening your itinerary" : elapsedSeconds === undefined ? "Your itinerary" : "Building your itinerary"}
+          </Text>
           {/* Centered Mascot Avatar */}
           <View style={styles.avatarWrapper}>
             <MascotAvatar
@@ -97,10 +103,10 @@ function AvatarLoadingScreenComponent({
           </View>
 
           {/* Rotating multi-agent status line */}
-          <View style={styles.statusBox}>
+          {!openingSavedTrip && <View style={styles.statusBox}>
             <View style={styles.statusHeader}>
               <View style={[styles.statusDot, { backgroundColor: accent }]} />
-              <Text style={styles.statusHeaderTitle}>Multi-Agent Planner</Text>
+              <Text style={styles.statusHeaderTitle}>Trip planner</Text>
             </View>
 
             <Animated.View
@@ -113,9 +119,11 @@ function AvatarLoadingScreenComponent({
             </Animated.View>
             {elapsedSeconds !== undefined && <Text style={styles.elapsed}>Elapsed {Math.floor(elapsedSeconds / 60)}:{String(elapsedSeconds % 60).padStart(2, "0")} · Request still running</Text>}
             <Text style={styles.note}>These are planning topics, not live server stages.</Text>
-          </View>
-          {onExample && <Pressable accessibilityRole="button" onPress={onExample} style={styles.example}><Text style={styles.exampleTitle}>Explore a finished Jaipur example →</Text><Text style={styles.exampleNote}>Previously generated · opens instantly · dated estimates</Text></Pressable>}
-          {onCancel && <Pressable accessibilityRole="button" accessibilityLabel="Stop waiting and edit preferences" onPress={onCancel} style={styles.example}><Text style={styles.exampleTitle}>Stop waiting and edit preferences</Text><Text style={styles.exampleNote}>Inputs are kept. Server processing may continue.</Text></Pressable>}
+          </View>}
+          {onCancel && <Pressable accessibilityRole="button" accessibilityLabel={openingSavedTrip ? "Back to My Trips" : "Stop waiting and edit preferences"} onPress={onCancel} style={styles.cancel}>
+            <Text style={styles.cancelTitle}>{openingSavedTrip ? "Back to My Trips" : "Stop waiting and edit preferences"}</Text>
+            {!openingSavedTrip && <Text style={styles.cancelNote}>Inputs are kept. Server processing may continue.</Text>}
+          </Pressable>}
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -123,6 +131,7 @@ function AvatarLoadingScreenComponent({
 }
 
 const styles = StyleSheet.create({
+  title: { color: "#FFF3DC", fontFamily: FONT_FAMILY.displayBold, fontSize: 30, textAlign: "center", marginBottom: 16 },
   container: {
     flex: 1,
   },
@@ -194,9 +203,9 @@ const styles = StyleSheet.create({
   },
   elapsed: { color: "#FFFFFF", fontSize: 13, fontWeight: "700", marginTop: 12, textAlign: "center" },
   note: { color: "#9CB2CA", fontSize: 11, marginTop: 5, textAlign: "center" },
-  example: { backgroundColor: "#F6E8D6", borderRadius: 14, marginTop: 18, padding: 15, width: "100%" },
-  exampleTitle: { color: "#173653", fontSize: 15, fontWeight: "800", textAlign: "center" },
-  exampleNote: { color: "#546B7C", fontSize: 11, marginTop: 4, textAlign: "center" },
+  cancel: { backgroundColor: "#F6E8D6", borderRadius: 14, marginTop: 18, padding: 15, width: "100%" },
+  cancelTitle: { color: "#173653", fontSize: 15, fontWeight: "800", textAlign: "center" },
+  cancelNote: { color: "#546B7C", fontSize: 11, marginTop: 4, textAlign: "center" },
 });
 
 export const AvatarLoadingScreen = memo(AvatarLoadingScreenComponent);

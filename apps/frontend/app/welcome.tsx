@@ -1,6 +1,8 @@
+import { EDITORIAL } from "../constants/colors";
 import React, { useEffect, useState } from "react";
 import {
   Platform,
+  Image,
   StyleSheet,
   Text,
   View,
@@ -27,6 +29,7 @@ import Animated, {
   runOnJS,
   FadeIn,
   FadeInDown,
+  useReducedMotion,
 } from "react-native-reanimated";
 import {
   Gesture,
@@ -35,9 +38,11 @@ import {
 } from "react-native-gesture-handler";
 
 import MascotAvatar from "../components/guide/MascotAvatar";
+import PressableScale from "../components/common/PressableScale";
+import { useSuvidha } from "../stores/suvidhaStore";
 import { useAvatar } from "../hooks/useAvatar";
 
-const GOLD = "#E8B45C";
+const GOLD = EDITORIAL.marigold;
 const CREAM = "#F6F1E7";
 const SERIF = Platform.select({
   ios: "Georgia",
@@ -106,16 +111,18 @@ function Firefly({ p, height }: { p: (typeof PARTICLES)[number]; height: number 
 
 export default function WelcomeScreen() {
   const { width, height } = useWindowDimensions();
+  const systemReducedMotion = useReducedMotion();
+  const reducedMotion = useSuvidha().reducedMotion || systemReducedMotion;
 
-  const playerA = useVideoPlayer(require("../assets/videos/india.mp4"), (p) => {
+  const playerA = useVideoPlayer(reducedMotion ? null : require("../assets/videos/india.mp4"), (p) => {
     p.loop = true;
     p.muted = true;
-    p.play();
+    if (!reducedMotion) p.play();
   });
-  const playerB = useVideoPlayer(require("../assets/videos/indiaa.mp4"), (p) => {
+  const playerB = useVideoPlayer(reducedMotion ? null : require("../assets/videos/indiaa.mp4"), (p) => {
     p.loop = true;
     p.muted = true;
-    p.play();
+    if (!reducedMotion) p.play();
   });
 
   const [wi, setWi] = useState(0);
@@ -133,6 +140,7 @@ export default function WelcomeScreen() {
   // muted. Re-assert muted + play after mount (and once more shortly after) so
   // both clips actually start rolling instead of freezing on the first frame.
   useEffect(() => {
+    if (reducedMotion) return;
     const start = () => {
       for (const p of [playerA, playerB]) {
         try {
@@ -162,9 +170,15 @@ export default function WelcomeScreen() {
       cleanupGesture?.();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reducedMotion, playerA, playerB]);
 
   useEffect(() => {
+    if (reducedMotion) {
+      zoom.value = 0;
+      bounce.value = 0;
+      mix.value = 0;
+      return;
+    }
     zoom.value = withRepeat(
       withTiming(1, { duration: 16000, easing: Easing.inOut(Easing.ease) }),
       -1,
@@ -194,7 +208,7 @@ export default function WelcomeScreen() {
       clearInterval(t2);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [reducedMotion, zoom, bounce, mix]);
 
   const avatar = useAvatar();
 
@@ -228,7 +242,7 @@ export default function WelcomeScreen() {
     opacity: interpolate(bounce.value, [0, 1], [0.5, 1]),
   }));
 
-  const pan = Gesture.Pan()
+  const pan = Gesture.Pan().activeOffsetY([-15, 15])
     .onUpdate((e) => {
       if (e.translationY < 0) translateY.value = e.translationY;
     })
@@ -236,18 +250,17 @@ export default function WelcomeScreen() {
       if (translateY.value < -120) runOnJS(goNext)();
       else translateY.value = withSpring(0);
     });
-  const tap = Gesture.Tap().onEnd(() => runOnJS(goNext)());
-
   // Onboarding must not block: browsing needs no account or trip setup.
   const exploreFirst = () => {
     setPref(PREF_KEYS.onboardingDone, "1");
     router.replace("/(tabs)" as any);
   };
-  const gesture = Gesture.Exclusive(pan, tap);
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <View style={styles.container}>
+        <Image source={require("../assets/images/aaroh-travel-poster.jpg")} style={styles.still} resizeMode="cover" />
+        {!reducedMotion && <>
         {/* Clip A */}
         <Animated.View style={[StyleSheet.absoluteFill, zoomStyle]}>
           <BackdropVideo source={require("../assets/videos/india.mp4")} player={playerA} />
@@ -259,6 +272,7 @@ export default function WelcomeScreen() {
             <BackdropVideo source={require("../assets/videos/indiaa.mp4")} player={playerB} />
           </Animated.View>
         </Animated.View>
+        </>}
 
         {/* Cinematic grade */}
         <LinearGradient
@@ -283,20 +297,19 @@ export default function WelcomeScreen() {
 
         {/* Fireflies */}
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          {PARTICLES.map((p, i) => (
+          {!reducedMotion && PARTICLES.map((p, i) => (
             <Firefly key={i} p={p} height={height} />
           ))}
         </View>
 
         {/* Content */}
         <View style={styles.content}>
-          <Animated.View entering={FadeIn.duration(800)} style={styles.brand}>
-            <View style={styles.brandLine} />
-            <Text style={styles.brandText}>A A R O H</Text>
-            <View style={styles.brandLine} />
+          <Animated.View entering={reducedMotion ? undefined : FadeIn.duration(800)} style={styles.brand}>
+            <Image source={require("../assets/images/aaroh-mark-small.png")} style={styles.mark} />
+            <Text style={styles.brandText}>Aaroh</Text>
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.duration(700).delay(150)} style={styles.hero}>
+          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(700).delay(150)} style={styles.hero}>
             <Text style={styles.kicker}>DISCOVER</Text>
             <Text style={styles.titleTop}>Incredible</Text>
             <Text style={styles.titleMain}>India</Text>
@@ -305,7 +318,7 @@ export default function WelcomeScreen() {
               <Text style={styles.tagline}>wander through the </Text>
               <Animated.Text
                 key={WORDS[wi]}
-                entering={FadeInDown.duration(450)}
+                entering={reducedMotion ? undefined : FadeInDown.duration(450)}
                 style={styles.taglineWord}
               >
                 {WORDS[wi]}
@@ -314,7 +327,7 @@ export default function WelcomeScreen() {
           </Animated.View>
 
           {/* Aarohi Mascot Welcome */}
-          <Animated.View entering={FadeInDown.duration(700).delay(250)} style={styles.mascotIntro}>
+          <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(700).delay(250)} style={styles.mascotIntro}>
             <MascotAvatar
               expression="waving"
               size={52}
@@ -328,15 +341,9 @@ export default function WelcomeScreen() {
           </Animated.View>
 
           {/* Premium glass CTA */}
-          <GestureDetector gesture={gesture}>
+          <GestureDetector gesture={pan}>
             <Animated.View
               style={[styles.ctaWrap, ctaStyle]}
-              accessible
-              accessibilityRole="button"
-              accessibilityLabel="Begin the journey"
-              accessibilityHint="Sign in and plan your first trip"
-              accessibilityActions={[{ name: "activate" }]}
-              onAccessibilityAction={goNext}
             >
               <Animated.View style={[styles.swipeHint, chevronStyle]}>
                 <ChevronUp color={GOLD} size={26} />
@@ -344,13 +351,15 @@ export default function WelcomeScreen() {
 
               <Animated.Text
                 key={PLACES[pi]}
-                entering={FadeIn.duration(600)}
+                entering={reducedMotion ? undefined : FadeIn.duration(600)}
                 style={styles.place}
               >
                 ✦ {PLACES[pi]}
               </Animated.Text>
 
               <View style={styles.glass}>
+                <PressableScale onPress={goNext} accessibilityLabel="Begin the journey"
+                  accessibilityHint="Sign in and plan your first trip" style={styles.begin}>
                 <LinearGradient
                   colors={["#F2C879", GOLD, "#C98F3C"]}
                   start={{ x: 0, y: 0 }}
@@ -360,20 +369,20 @@ export default function WelcomeScreen() {
                   <Text style={styles.pillText}>Begin the Journey</Text>
                   <ArrowRight color="#3A2708" size={20} />
                 </LinearGradient>
+                </PressableScale>
                 <Text style={styles.hint}>Swipe up or tap to enter</Text>
               </View>
             </Animated.View>
           </GestureDetector>
 
-          <Text
+          <PressableScale
             onPress={exploreFirst}
             accessibilityRole="link"
             accessibilityLabel="Explore first, without signing in"
             style={styles.skip}
-            suppressHighlighting
           >
-            Explore first
-          </Text>
+            <Text style={styles.skipLabel}>Explore first</Text>
+          </PressableScale>
         </View>
       </View>
     </GestureHandlerRootView>
@@ -381,7 +390,9 @@ export default function WelcomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#06101F", overflow: 'hidden' },
+  still: { ...StyleSheet.absoluteFillObject, width: "100%", height: "100%" },
+  mark: { width: 46, height: 46, borderRadius: 11 },
+  container: { flex: 1, backgroundColor: EDITORIAL.deep, overflow: 'hidden' },
 
   skip: {
     alignSelf: "center",
@@ -389,11 +400,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 20,
     minHeight: 44,
+    justifyContent: "center",
+  },
+  skipLabel: {
     color: CREAM,
-    opacity: 0.85,
     fontSize: 14,
     textDecorationLine: "underline",
   },
+  begin: { alignSelf: "stretch" },
 
   firefly: {
     position: "absolute",
@@ -415,12 +429,10 @@ const styles = StyleSheet.create({
   },
 
   brand: { flexDirection: "row", alignItems: "center", gap: 12 },
-  brandLine: { width: 26, height: 1, backgroundColor: "rgba(232,180,92,0.6)" },
   brandText: {
     color: GOLD,
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 6,
+    fontSize: 25,
+    fontFamily: SERIF,
   },
 
   hero: { alignItems: "center" },

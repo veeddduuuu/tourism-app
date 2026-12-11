@@ -1,3 +1,5 @@
+import { editorialStyles } from "../../constants/editorialStyles";
+import { EDITORIAL } from "../../constants/colors";
 import React, { useRef, useState } from "react";
 import {
   Image,
@@ -12,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { UserRound } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
+import { SHOWCASE } from "../../constants/showcase";
 import { useAppAuth } from "../../providers/authContext";
 import { isClerkConfigured } from "../../lib/clerk";
 
@@ -44,6 +47,7 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={styles.identity}>
         {user?.imageUrl ? (
           <Image
             source={{ uri: user.imageUrl }}
@@ -52,11 +56,11 @@ export default function ProfileScreen() {
           />
         ) : (
           <View style={[styles.avatar, styles.avatarEmpty]}>
-            <UserRound color="#E8B45C" size={56} />
+            <UserRound color={EDITORIAL.marigold} size={56} />
           </View>
         )}
 
-        <Text style={styles.name}>{isSignedIn ? name : "Guest explorer"}</Text>
+        <Text style={styles.name} accessibilityRole="header">{isSignedIn ? name : "Guest explorer"}</Text>
         <Text style={styles.email}>
           {isSignedIn
             ? user?.email ?? "Signed in"
@@ -64,15 +68,19 @@ export default function ProfileScreen() {
               ? "Sign in to save trip plans"
               : "Clerk keys are not configured"}
         </Text>
+        </View>
 
         <View style={styles.card}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">Saved and travel tools</Text>
           <PressableScale onPress={() => router.push("/wishlist" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>♡ Saved on this device</Text></PressableScale>
-          <PressableScale onPress={() => router.push("/diagnostics" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>🩺 Diagnostics & privacy</Text></PressableScale>
-          <PressableScale onPress={() => router.push("/showcase" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>✦ Feature Showcase & roadmap</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>Translate</Text></PressableScale>
+        </View>
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">Account</Text>
           {!isLoaded || signingOut ? <Text accessibilityLiveRegion="polite" style={styles.item}>{signingOut ? 'Finishing sign out…' : 'Restoring your account…'}</Text> : isSignedIn ? (
             <>
               <PressableScale
-                onPress={() => router.push("/trips" as any)}
+                onPress={() => router.navigate("/(tabs)/my-trips" as never)}
                 style={styles.itemPress}
                 accessibilityRole="button"
                 accessibilityLabel="My trips"
@@ -138,6 +146,24 @@ export default function ProfileScreen() {
         {!isLoaded ? (
           <Text style={styles.meta}>Restoring session…</Text>
         ) : null}
+
+        <View style={[styles.card, styles.features]}>
+          <Text style={styles.sectionTitle} accessibilityRole="header">Help & about</Text>
+          <PressableScale onPress={() => router.push("/diagnostics")} style={styles.itemPress}><Text style={styles.item}>Diagnostics & privacy</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>Photo credits</Text></PressableScale>
+          {SHOWCASE.map((feature, index) => (
+            <PressableScale
+              key={feature.id}
+              style={[styles.item, index === SHOWCASE.length - 1 && styles.last]}
+              accessibilityRole="button"
+              accessibilityLabel={`${feature.title}, ${feature.status}`}
+              onPress={() => router.push({ pathname: "/feature/[id]", params: { id: feature.id } })}
+            >
+              <Text style={styles.featureTitle}>{feature.title}</Text>
+              <Text style={styles.featureStatus}>{feature.status}</Text>
+            </PressableScale>
+          ))}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -146,53 +172,76 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#09090B",
+    backgroundColor: EDITORIAL.deep,
   },
   scroll: {
     alignItems: "center",
-    paddingTop: 40,
+    paddingTop: 18,
     paddingBottom: 120,
+    gap: 14,
+  },
+  identity: {
+    width: "90%", maxWidth: 760, padding: 24, borderRadius: 22, alignItems: "center",
+    backgroundColor: EDITORIAL.ink, borderBottomWidth: 4, borderBottomColor: EDITORIAL.coral,
   },
   avatar: {
     width: 120,
     height: 120,
     borderRadius: 60,
     borderWidth: 3,
-    borderColor: "#E8B45C",
+    borderColor: EDITORIAL.marigold,
   },
   avatarEmpty: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#18181B",
+    backgroundColor: EDITORIAL.panel,
   },
   name: {
     fontSize: 30,
-    fontWeight: "800",
     marginTop: 20,
     color: "#F8FAFC",
+    ...editorialStyles.title,
   },
   email: {
-    color: "#A1A1AA",
-    marginBottom: 30,
+    color: EDITORIAL.muted,
+    textAlign: "center",
     marginTop: 6,
   },
   card: {
     width: "90%",
-    backgroundColor: "#18181B",
-    borderRadius: 22,
+    maxWidth: 760,
     paddingHorizontal: 8,
-    borderWidth: 1,
-    borderColor: "#27272A",
+    ...editorialStyles.raisedCard,
   },
   itemPress: {
     width: "100%",
+  },
+  features: {
+    marginTop: 20,
+  },
+  sectionTitle: {
+    paddingHorizontal: 12,
+    paddingTop: 18,
+    color: EDITORIAL.marigold,
+    fontSize: 18,
+    ...editorialStyles.title,
+  },
+  featureTitle: {
+    color: "#F8FAFC",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  featureStatus: {
+    color: EDITORIAL.muted,
+    fontSize: 13,
+    marginTop: 4,
   },
   item: {
     fontSize: 18,
     paddingVertical: 18,
     paddingHorizontal: 12,
     borderBottomWidth: 1,
-    borderColor: "#27272A",
+    borderColor: EDITORIAL.border,
     color: "#F8FAFC",
   },
   last: {

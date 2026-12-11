@@ -1,3 +1,5 @@
+import { editorialStyles } from "../constants/editorialStyles";
+import { EDITORIAL } from "../constants/colors";
 import React, { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -37,7 +39,7 @@ export default function GuideSelectorScreen() {
   };
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
+    <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <Animated.Text entering={FadeInDown} style={styles.kicker}>
@@ -160,23 +162,24 @@ const styles = StyleSheet.create({
   title: {
     color: "white",
     fontSize: 32,
-    fontWeight: "800",
     textAlign: "center",
     marginTop: 6,
+    ...editorialStyles.title,
   },
   subtitle: {
     color: "#B9D2EE",
     fontSize: 15,
     textAlign: "center",
     marginTop: 6,
-    lineHeight: 22,
     paddingHorizontal: 12,
+    ...editorialStyles.subtitle,
   },
 
   stage: {
     alignItems: "center",
     marginTop: 24,
     marginBottom: 16,
+    ...editorialStyles.topFrame,
   },
   avatarWrapper: {
     marginBottom: 16,
@@ -215,18 +218,16 @@ const styles = StyleSheet.create({
     color: "#C9DCF2",
     fontWeight: "700",
     fontSize: 13,
+    ...editorialStyles.register,
   },
   chipTextActive: {
     color: "white",
   },
 
   card: {
-    backgroundColor: "rgba(255,255,255,0.06)",
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
     padding: 18,
     marginTop: 22,
+    ...editorialStyles.cultureCard,
   },
   cardHeader: {
     color: "white",

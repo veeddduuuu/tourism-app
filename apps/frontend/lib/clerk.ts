@@ -1,26 +1,20 @@
-import { router } from "expo-router";
+import { router, type Href } from "expo-router";
 
 export const CLERK_PUBLISHABLE_KEY =
   process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? "";
 
 export const isClerkConfigured = CLERK_PUBLISHABLE_KEY.startsWith("pk_");
 
-/** After welcome, send users through auth then into guide selection. */
-export function continueAfterAuth(next?: string | string[]) {
+export function postAuthDestination(next?: string | string[]): Href {
   const dest = Array.isArray(next) ? next[0] : next;
-  if (dest === "onboarding") {
-    router.replace("/guide-selector" as any);
-    return;
-  }
-  if (dest === "state-selector") {
-    router.replace("/state-selector" as any);
-    return;
-  }
-  if (dest && dest.startsWith("/")) {
-    router.replace(dest as any);
-    return;
-  }
-  router.replace("/(tabs)" as any);
+  if (dest === "onboarding") return "/guide-selector";
+  if (dest === "state-selector") return "/state-selector";
+  if (dest?.startsWith("/") && !dest.startsWith("//") && !dest.includes("\\")) return dest as Href;
+  return "/(tabs)";
+}
+
+export function continueAfterAuth(next?: string | string[]) {
+  router.replace(postAuthDestination(next));
 }
 
 export function clerkErrorMessage(err: unknown): string {

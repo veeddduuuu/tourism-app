@@ -97,10 +97,10 @@ function SpeechBubbleComponent({
 const styles = StyleSheet.create({
   bubble: {
     maxWidth: 280,
-    backgroundColor: "rgba(20, 24, 32, 0.94)",
-    borderRadius: 18,
+    backgroundColor: "#23325D",
+    borderRadius: 20,
     borderWidth: 1.5,
-    padding: 14,
+    padding: 16,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.4,

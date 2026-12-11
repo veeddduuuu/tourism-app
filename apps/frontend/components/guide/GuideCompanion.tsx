@@ -95,6 +95,8 @@ export default function GuideCompanion({ tips }: { tips?: string[] }) {
       )}
 
       <PressableScale
+        accessibilityLabel={showBubble ? "Dismiss Aarohi’s tip" : "Ask Aarohi for a tip"}
+        accessibilityState={{ expanded: showBubble }}
         style={[styles.fab, { borderColor: accent }]}
         onPress={handleFabPress}
         testID="guide-companion-fab"
@@ -130,7 +132,7 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: "rgba(20,24,32,0.94)",
+    backgroundColor: "#18234B",
     borderWidth: 2,
     justifyContent: "center",
     alignItems: "center",

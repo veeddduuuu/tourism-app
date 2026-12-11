@@ -1,11 +1,7 @@
+import { EDITORIAL } from "../../constants/colors";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../../components/common/EditorialControls";
 import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
@@ -20,12 +16,13 @@ import {
   isClerkConfigured,
   clerkErrorMessage,
   continueAfterAuth,
+  postAuthDestination,
 } from "../../lib/clerk";
 import { runGoogleSso } from "../../lib/googleAuth";
 
 WebBrowser.maybeCompleteAuthSession();
 
-const GOLD = "#E8B45C";
+const GOLD = EDITORIAL.marigold;
 
 export default function LoginScreen() {
   const auth = useAppAuth();
@@ -81,7 +78,7 @@ export default function LoginScreen() {
   if (auth.isSignedIn) {
     return (
       <Redirect
-        href={(next === "onboarding" ? "/guide-selector" : "/(tabs)") as any}
+        href={postAuthDestination(next)}
       />
     );
   }
@@ -235,24 +232,26 @@ function LoginForm({ next }: { next?: string }) {
         </View>
       </PressableScale>
 
-      <Text style={styles.footer}>
-        New here?{" "}
+      <View style={styles.accountSwitch}>
+        <Text style={styles.footer}>New here?</Text>
         <Link
+          asChild
           href={
             (next
               ? `/(auth)/register?next=${encodeURIComponent(next)}`
               : "/(auth)/register") as any
           }
-          style={styles.link}
         >
-          Create an account
+          <PressableScale accessibilityRole="link" style={styles.accountLink}><Text style={styles.link}>Create an account</Text></PressableScale>
         </Link>
-      </Text>
+      </View>
     </AuthChrome>
   );
 }
 
 const styles = StyleSheet.create({
+  accountSwitch: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", gap: 8 },
+  accountLink: { justifyContent: "center", paddingHorizontal: 6 },
   input: {
     backgroundColor: "rgba(255,255,255,0.06)",
     borderWidth: 1,

@@ -1,5 +1,7 @@
-import { ActivityIndicator, Text, View } from "react-native";
+import { EDITORIAL } from "../constants/colors";
+import { ActivityIndicator, Image, Text, View } from "react-native";
 import { Stack } from "expo-router";
+import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import {
@@ -16,6 +18,7 @@ import {
 } from "@expo-google-fonts/noto-sans";
 
 import { AppAuthProvider } from "../providers/AuthProvider";
+import { TripTrackingProvider } from "../providers/TripTrackingProvider";
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -29,14 +32,24 @@ export default function RootLayout() {
     NotoSans_800ExtraBold,
   });
 
-  if (!fontsLoaded && !fontError) return <View style={{flex:1,backgroundColor:'#09090B',alignItems:'center',justifyContent:'center',gap:16}}><ActivityIndicator color="#E8581A" accessibilityLabel="Loading Aaroh"/><Text style={{color:'#FAF7F2',fontSize:18}}>Preparing your journey…</Text></View>;
+  if (!fontsLoaded && !fontError) return (
+    <View style={{ flex: 1, backgroundColor: "#151F4B", alignItems: "center", justifyContent: "center", gap: 16 }}>
+      <Image source={require("../assets/images/aaroh-mark-small.png")} style={{ width: 112, height: 112, borderRadius: 22 }} />
+      <Text style={{ color: EDITORIAL.paper, fontSize: 27, fontWeight: "700" }}>Aaroh</Text>
+      <ActivityIndicator color={EDITORIAL.marigold} accessibilityLabel="Loading Aaroh" />
+    </View>
+  );
 
   return (
     <AppAuthProvider>
+      <TripTrackingProvider>
+      <Head><title>Aaroh · Your India travel guide</title></Head>
+      <StatusBar style="light" />
       <Stack
         initialRouteName="index"
         screenOptions={{
           headerShown: false,
+          contentStyle: { backgroundColor: EDITORIAL.deep },
         }}
       >
         <Stack.Screen name="index" />
@@ -47,6 +60,7 @@ export default function RootLayout() {
         <Stack.Screen name="state-selector" />
         <Stack.Screen name="trip-preferences" />
         <Stack.Screen name="itinerary" />
+        <Stack.Screen name="trip-companion" />
         <Stack.Screen name="trip-chat" />
         <Stack.Screen name="rain-plan" />
         <Stack.Screen name="place-hub" />
@@ -67,10 +81,8 @@ export default function RootLayout() {
         <Stack.Screen name="route-order" />
         <Stack.Screen name="showcase" />
         <Stack.Screen name="credits" />
-        <Stack.Screen name="demo" />
         <Stack.Screen name="monument-time" />
         <Stack.Screen name="cinema" />
-        <Stack.Screen name="example-trip" />
         <Stack.Screen name="wishlist" />
         <Stack.Screen name="offline" />
         <Stack.Screen name="feature/[id]" />
@@ -78,8 +90,8 @@ export default function RootLayout() {
         <Stack.Screen name="place-view" />
         <Stack.Screen name="(tabs)" />
       </Stack>
+      </TripTrackingProvider>
 
-      <StatusBar style="light" />
     </AppAuthProvider>
   );
 }

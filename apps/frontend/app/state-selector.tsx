@@ -1,28 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import { Audio } from "expo-av";
 import * as Haptics from "expo-haptics";
-import { Pause, Play, Music2 } from "lucide-react-native";
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  FadeInUp,
-} from "react-native-reanimated";
+import { ArrowLeft, ArrowRight, Pause, Play, Search } from "lucide-react-native";
 
 import IndiaMap from "../components/map/IndiaMap";
-import StateShape from "../components/map/StateShape";
 import PressableScale from "../components/common/PressableScale";
-import MascotAvatar from "../components/guide/MascotAvatar";
-import SpeechBubble from "../components/guide/SpeechBubble";
+import PlannerBanner from "../components/home/PlannerBanner";
 import { INDIA_STATES } from "../constants/indiaMap";
 import { useAppStore } from "../stores/appStore";
 import { useAvatar } from "../hooks/useAvatar";
@@ -69,20 +56,12 @@ const GREETINGS: Record<string, string> = {
 export default function StateSelector() {
   // Forwarded to the planner (e.g. a festival's month) to pre-fill dates.
   const { month } = useLocalSearchParams<{ month?: string }>();
-  const { width } = useWindowDimensions();
-  const guide = useAppStore((s: any) => s.guide);
-  const setDestinationState = useAppStore((s: any) => s.setDestinationState);
-  const guideName = guide?.name ?? "Aarohi";
+  const setDestinationState = useAppStore((state) => state.setDestinationState);
   const [selected, setSelected] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const soundRef = useRef<Audio.Sound | null>(null);
 
-  const selectedShape = useMemo(
-    () => INDIA_STATES.find((s) => s.name === selected) ?? null,
-    [selected]
-  );
   const hasTrack = selected ? Boolean(AUDIO_TRACKS[selected]) : false;
-  const shapeSize = Math.min(width * 0.74, 320);
 
   async function stopFolk() {
     if (soundRef.current) {
@@ -143,248 +122,111 @@ export default function StateSelector() {
     setSelected(name);
     // Persist the choice globally so any screen can read the destination state.
     setDestinationState(name);
-    playFolk(name);
+
     avatar.setExpression("pointing");
     avatar.speak(GREETINGS[name] ?? `Welcome to ${name}!`);
   };
 
-  const handleChange = () => {
-    stopFolk();
-    setSelected(null);
-    avatar.react("onboardingState");
-  };
+
+  const [query, setQuery] = useState("");
+  const search = query.trim().toLowerCase();
+  const matches = INDIA_STATES.filter(({ name }) => !search || name.toLowerCase().includes(search));
+  const states = search ? matches : matches.slice(0, 6);
+
+  function continueToDetails() {
+    if (!selected) return;
+    void stopFolk();
+    router.push({ pathname: "/trip-preferences", params: month ? { month } : {} });
+  }
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
-      <SafeAreaView style={styles.fill} edges={["top"]}>
-        {!selected ? (
-          /* ---------- SELECTION VIEW: chatbot + interactive map ---------- */
-          <Animated.View key="picker" style={styles.fill} entering={FadeIn.duration(300)}>
-            <ScrollView
-              contentContainerStyle={styles.content}
-              showsVerticalScrollIndicator={false}
-            >
-              <Text style={styles.kicker}>PLAN YOUR JOURNEY</Text>
-
-              <Animated.View
-                entering={FadeInDown.springify().damping(16)}
-                style={styles.botRow}
-              >
-                <View style={styles.avatar}>
-                  <MascotAvatar
-                    expression={avatar.expression}
-                    size={46}
-                    showRing={true}
-                    ringColor="#E8581A"
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <SpeechBubble
-                    message={
-                      avatar.message ??
-                      `🙏 Namaste! I'm ${guideName}, your travel guide. Which state are you visiting? Tap it on the map below 👇`
-                    }
-                    color="#E8581A"
-                    position="bottom-left"
-                  />
-                </View>
-              </Animated.View>
-
-              <View style={styles.mapWrap}>
-                <IndiaMap selected={selected} onSelect={handleSelect} />
-              </View>
-
-              <Animated.Text entering={FadeIn.delay(200)} style={styles.hint}>
-                👆 Tap any state to select it
-              </Animated.Text>
-
-              <View style={{ height: 40 }} />
-            </ScrollView>
-          </Animated.View>
-        ) : (
-          /* ---------- FULLSCREEN STATE VIEW: only the glowing state ---------- */
-          <Animated.View key="state" style={styles.fill} entering={FadeIn.duration(350)}>
-            <ScrollView
-              contentContainerStyle={styles.stateContent}
-              showsVerticalScrollIndicator={false}
-            >
-              <Animated.Text entering={FadeInDown} style={styles.kicker}>
-                YOUR DESTINATION
-              </Animated.Text>
-
-              {selectedShape && (
-                <StateShape
-                  key={selected}
-                  name={selected}
-                  d={selectedShape.d}
-                  bbox={selectedShape.bbox}
-                  size={shapeSize}
-                />
-              )}
-
-              <Animated.Text entering={FadeInUp.delay(150)} style={styles.stateName}>
-                {selected}
-              </Animated.Text>
-              <Animated.Text entering={FadeInUp.delay(220)} style={styles.greeting}>
-                {GREETINGS[selected] ?? "🙏 Welcome!"}
-              </Animated.Text>
-
-              {/* Folk-song player */}
-              <Animated.View entering={FadeInUp.delay(300)} style={styles.playerWrap}>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <PressableScale
+          style={styles.back}
+          onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}
+        >
+          <ArrowLeft size={17} color="#18234B" />
+          <Text style={styles.label}>Back</Text>
+        </PressableScale>
+        <PlannerBanner
+          step="Step 1 of 2 · Destination"
+          title="Choose where to go"
+          detail="Select a state or territory. You can narrow it to a city on the next screen."
+        />
+        <View style={styles.panels}>
+          <View style={styles.directory}>
+            <Text accessibilityRole="header" style={styles.section}>Find a destination</Text>
+            <View style={styles.search}>
+              <Search size={19} color="#18234B" />
+              <TextInput
+                style={styles.input}
+                value={query}
+                onChangeText={setQuery}
+                accessibilityLabel="Search for a state or territory"
+                placeholder="Search states and territories"
+                placeholderTextColor="#565870"
+                autoCorrect={false}
+              />
+            </View>
+            <View style={styles.chips}>
+              {states.map(({ name }) => (
                 <PressableScale
-                  style={styles.player}
-                  haptic={false}
-                  onPress={togglePlay}
-                  disabled={!hasTrack}
+                  key={name}
+                  style={[styles.chip, selected === name && styles.selectedChip]}
+                  accessibilityState={{ selected: selected === name }}
+                  onPress={() => handleSelect(name)}
                 >
-                  <View style={[styles.playIcon, !hasTrack && styles.playIconMuted]}>
-                    {hasTrack && isPlaying ? (
-                      <Pause color="#04122A" size={18} fill="#04122A" />
-                    ) : (
-                      <Play color="#04122A" size={18} fill="#04122A" />
-                    )}
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.playerTitle}>
-                      {hasTrack ? `${selected} folk tune` : "Folk tune coming soon"}
-                    </Text>
-                    <Text style={styles.playerSub}>
-                      {hasTrack
-                        ? isPlaying
-                          ? "Now playing • tap to pause"
-                          : "Tap to play"
-                        : `No track for ${selected} yet`}
-                    </Text>
-                  </View>
-                  <Music2 color={hasTrack ? "#FFB703" : "#5C7CA6"} size={20} />
+                  <Text style={styles.label}>{name}</Text>
                 </PressableScale>
-              </Animated.View>
-
-              <Animated.View entering={FadeInUp.delay(380)} style={styles.actions}>
-                <PressableScale
-                  style={styles.secondaryBtn}
-                  haptic={false}
-                  onPress={handleChange}
-                >
-                  <Text style={styles.secondaryText}>← Change</Text>
-                </PressableScale>
-
-                <PressableScale
-                  style={styles.primaryBtn}
-                  onPress={() => {
-                    stopFolk();
-                    setDestinationState(selected);
-                    avatar.setExpression("happy");
-                    avatar.speak(`Great choice! Let's plan your trip to ${selected}.`);
-                    router.replace({
-                      pathname: "/trip-preferences",
-                      params: month ? { month } : {},
-                    } as any);
-                  }}
-                >
-                  <Text style={styles.primaryText}>Explore {selected} →</Text>
-                </PressableScale>
-              </Animated.View>
-            </ScrollView>
-          </Animated.View>
-        )}
-      </SafeAreaView>
-    </LinearGradient>
+              ))}
+              {states.length === 0 && <Text style={styles.label}>No matching destinations.</Text>}
+            </View>
+          </View>
+          <View style={styles.map}>
+            <Text accessibilityRole="header" style={styles.mapTitle}>Pick from the map</Text>
+            <IndiaMap selected={selected} onSelect={handleSelect} />
+          </View>
+        </View>
+      </ScrollView>
+      <View style={styles.footer}>
+        <View style={styles.selection}>
+          <Text accessibilityLiveRegion="polite" style={styles.selectedName}>{selected ?? "Select a destination to continue"}</Text>
+          {selected && hasTrack && (
+            <PressableScale accessibilityLabel={isPlaying ? "Pause folk tune" : "Play folk tune"} style={styles.audio} onPress={togglePlay}>
+              {isPlaying ? <Pause size={17} color="#18234B" /> : <Play size={17} color="#18234B" />}
+              <Text style={styles.label}>{isPlaying ? "Pause folk tune" : "Play folk tune"}</Text>
+            </PressableScale>
+          )}
+        </View>
+        <PressableScale style={[styles.next, !selected && styles.disabled]} disabled={!selected} onPress={continueToDetails}>
+          <Text style={styles.label}>Set trip details</Text>
+          <ArrowRight size={18} color="#18234B" />
+        </PressableScale>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  content: { paddingHorizontal: 16, paddingBottom: 24 },
-  stateContent: {
-    flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingBottom: 30,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  kicker: {
-    color: "#7FB0E8",
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 2,
-    marginTop: 8,
-    marginBottom: 14,
-    textAlign: "center",
-  },
-
-  botRow: { flexDirection: "row", alignItems: "flex-end", marginBottom: 10 },
-  avatar: {
-    marginRight: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  avatarText: { fontSize: 18 },
-  bubble: { maxWidth: "82%", paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20 },
-  botBubble: {
-    backgroundColor: "rgba(255,255,255,0.10)",
-    borderTopLeftRadius: 4,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-  },
-  botText: { color: "#EAF3FF", fontSize: 15, lineHeight: 21 },
-
-  mapWrap: { alignItems: "center", marginTop: 8 },
-  hint: { color: "#9EC3EC", textAlign: "center", marginTop: 12, fontSize: 14 },
-
-  stateName: {
-    color: "white",
-    fontSize: 40,
-    fontWeight: "800",
-    marginTop: 18,
-    textAlign: "center",
-  },
-  greeting: { color: "#DCEEFF", fontSize: 20, marginTop: 10, textAlign: "center" },
-
-  playerWrap: { alignSelf: "stretch", marginTop: 26 },
-  player: {
-    flexDirection: "row",
-    alignItems: "center",
-    padding: 14,
-    borderRadius: 18,
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    gap: 12,
-  },
-  playIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFB703",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  playIconMuted: { backgroundColor: "#5C7CA6" },
-  playerTitle: { color: "white", fontWeight: "700", fontSize: 15 },
-  playerSub: { color: "#9EC3EC", fontSize: 12, marginTop: 2 },
-
-  actions: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 22,
-    gap: 12,
-    alignSelf: "stretch",
-  },
-  secondaryBtn: {
-    paddingHorizontal: 22,
-    paddingVertical: 15,
-    borderRadius: 30,
-    backgroundColor: "rgba(255,255,255,0.10)",
-  },
-  secondaryText: { color: "#DCEEFF", fontWeight: "700", fontSize: 15 },
-  primaryBtn: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 15,
-    borderRadius: 30,
-    backgroundColor: "#E8581A",
-  },
-  primaryText: { color: "white", fontWeight: "800", fontSize: 15 },
+  screen: { flex: 1, backgroundColor: "#FFF3DC" },
+  content: { width: "100%", maxWidth: 1020, alignSelf: "center", padding: 16, gap: 14, paddingTop: 6 },
+  back: { alignSelf: "flex-start", minHeight: 44, flexDirection: "row", alignItems: "center", gap: 6 },
+  panels: { flexDirection: "row", flexWrap: "wrap", gap: 14, alignItems: "flex-start" },
+  directory: { flexGrow: 1, flexBasis: 300, padding: 16, borderWidth: 1.5, borderColor: "#18234B", borderRadius: 18, backgroundColor: "#F6AE9A", gap: 12 },
+  section: { fontSize: 22, color: "#18234B", fontWeight: "800" },
+  search: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderColor: "#18234B", borderRadius: 10, backgroundColor: "#FFF8EA", paddingHorizontal: 11 },
+  input: { flex: 1, minWidth: 0, minHeight: 46, color: "#18234B", fontSize: 15 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { justifyContent: "center", minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: "#18234B", borderRadius: 10, backgroundColor: "#FFF3DC" },
+  selectedChip: { backgroundColor: "#FFC84D", borderWidth: 2 },
+  label: { flexShrink: 1, color: "#18234B", fontSize: 14, fontWeight: "800" },
+  map: { flexGrow: 1, flexBasis: 440, alignItems: "center", backgroundColor: "#18234B", borderRadius: 18, paddingVertical: 14 },
+  mapTitle: { color: "#FFF3DC", fontSize: 20, fontWeight: "800", marginBottom: 6 },
+  footer: { width: "100%", maxWidth: 1020, alignSelf: "center", flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8, borderTopWidth: 1, borderColor: "#CBB995", paddingHorizontal: 16, paddingVertical: 10 },
+  selection: { flex: 1, minWidth: 120 },
+  selectedName: { color: "#18234B", fontSize: 15, fontWeight: "800" },
+  audio: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
+  next: { flexShrink: 1, flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingVertical: 8, paddingHorizontal: 13, borderRadius: 10, backgroundColor: "#FFC84D" },
+  disabled: { backgroundColor: "#E1D5BC" },
 });
