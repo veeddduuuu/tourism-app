@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
@@ -123,11 +124,8 @@ export default function ListingCard({ listing, providerName }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 18,
     overflow: "hidden",
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
+    ...editorialStyles.travelCard,
   },
   image: {
     width: "100%",
@@ -147,8 +145,8 @@ const styles = StyleSheet.create({
   },
   name: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.subHeading,
+    ...editorialStyles.title,
   },
   metaRow: {
     flexDirection: "row",

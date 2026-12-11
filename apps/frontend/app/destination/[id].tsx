@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -14,27 +14,30 @@ import { LinearGradient } from "expo-linear-gradient";
 import {
   BedDouble,
   Clapperboard,
-  Compass,
   ExternalLink,
   MapPin,
-  Navigation,
   Star,
 } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
 import SavePlaceButton from "../../components/common/SavePlaceButton";
 import { ManualCheckIn } from "../../components/passport/ManualPassport";
-import COLORS from "../../constants/colors";
+import COLORS, { EDITORIAL } from "../../constants/colors";
+import { CURATED_BY_ID } from "../../constants/curatedMedia";
+import PlaceCarousel from "../../components/common/PlaceCarousel";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { getNearbyPlaces, getPlace } from "../../services/endpoints";
 import { useApiQuery } from "../../hooks/useApiQuery";
-
-const FALLBACK =
-  "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1200";
+import { useAppStore } from "../../stores/appStore";
+import { Action } from "../../components/common/JourneyScreen";
 
 export default function DestinationDetails() {
+  const setDestinationState = useAppStore((state) => state.setDestinationState);
   const { id } = useLocalSearchParams<{ id: string }>();
   const placeId = Array.isArray(id) ? id[0] : id;
+  const [photo, setPhoto] = useState<{ id: string; index: number } | null>(null);
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const [showSources, setShowSources] = useState(false);
 
   const { data: place, loading, error, refetch } = useApiQuery(
     (signal) => getPlace(placeId, signal),
@@ -65,11 +68,18 @@ export default function DestinationDetails() {
     );
   }
 
-  const image = place.images[0] || FALLBACK;
+  const curated = CURATED_BY_ID.get(place.id);
+  const photos = [...(curated ? [curated.image] : []), ...place.images.map((uri) => ({ uri }))];
+  const photoIndex = photo?.id === place.id ? photo.index : 0;
+  const image = photos[photoIndex] ?? photos[0];
+  const photoKey = `${place.id}:${photoIndex}`;
 
   return (
-    <View style={styles.fill}>
-      <Image source={{ uri: image }} style={styles.hero} />
+    <ScrollView style={styles.fill}>
+      <View style={styles.heroWrap}>
+      {image && failedPhoto !== photoKey
+        ? <Image source={image} style={styles.hero} accessibilityLabel={`Photograph of ${place.name}`} onError={() => setFailedPhoto(photoKey)} />
+        : <View style={[styles.hero, styles.noPhoto]}><MapPin size={56} color={EDITORIAL.marigold} /></View>}
       <LinearGradient
         colors={["transparent", COLORS.background]}
         style={styles.heroScrim}
@@ -86,9 +96,10 @@ export default function DestinationDetails() {
         </PressableScale>
       </SafeAreaView>
 
-      <ScrollView contentContainerStyle={styles.body} style={styles.sheet}>
+      </View>
+      <View style={styles.body}>
         <Text style={styles.kicker}>{place.category ?? "Destination"}</Text>
-        <Text style={styles.title}>{place.name}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{place.name}</Text>
         <View style={styles.meta}>
           <MapPin color={COLORS.primary} size={14} />
           <Text style={styles.metaText}>
@@ -101,15 +112,39 @@ export default function DestinationDetails() {
             </>
           ) : null}
         </View>
+        <View style={styles.actionStrip}>
         <SavePlaceButton id={place.id} />
+        {!!place.stateName && (
+          <Action variant="primary" title={`Plan a trip to ${place.cityName || place.stateName}`} onPress={() => {
+            setDestinationState(place.stateName);
+            router.push({ pathname: "/trip-preferences", params: { city: place.cityName || "" } });
+          }} />
+        )}
+        </View>
+        {photos.length > 1 && <ScrollView horizontal contentContainerStyle={styles.photos} accessibilityLabel="Place photos">
+          {photos.map((source, index) => <PressableScale key={index} accessibilityLabel={`Show photo ${index + 1} of ${photos.length}`}
+            accessibilityState={{ selected: photoIndex === index }} onPress={() => setPhoto({ id: place.id, index })}>
+            <Image source={source} style={[styles.thumbnail, photoIndex === index && styles.activePhoto]} />
+          </PressableScale>)}
+        </ScrollView>}
+        <View style={styles.visit}>
+          <Text accessibilityRole="header" style={styles.visitTitle}>Plan your visit</Text>
+          <Text style={styles.visitText}>{place.timings ? `Opening hours · ${place.timings}` : "Opening hours are unavailable in the catalog."}</Text>
+          <Text style={styles.visitText}>{place.entryFee == null ? "Entry fee unavailable in the catalog." : place.entryFee === 0 ? "Listed entry fee · Free" : `Listed entry fee · ₹${place.entryFee.toLocaleString("en-IN")}`}</Text>
+          {place.lat != null && place.lng != null && <PressableScale onPress={() => router.push({ pathname: "/place-view", params: { id: place.id } })}>
+            <Text style={styles.visitLink}>See distance and direction</Text>
+          </PressableScale>}
+        </View>
         {place.historyBrief ? (
-          <Text style={styles.copy}>{place.historyBrief}</Text>
+          <View><Text accessibilityRole="header" style={styles.sectionTitle}>About this place</Text><Text style={styles.copy}>{place.historyBrief}</Text></View>
         ) : null}
-        {place.timings ? (
-          <Text style={styles.copy}>Hours · {place.timings}</Text>
-        ) : null}
-        {place.attribution || place.wikipediaUrl ? (
+        {!!(place.attribution || place.wikipediaUrl || curated) && <PressableScale
+          accessibilityState={{ expanded: showSources }} onPress={() => setShowSources(!showSources)} style={styles.sourcesButton}>
+          <Text style={styles.creditLinkText}>{showSources ? "Hide sources and credits" : "Sources and photo credits"}</Text>
+        </PressableScale>}
+        {showSources && (place.attribution || place.wikipediaUrl || curated) ? (
           <View style={styles.credit}>
+            {curated && <Text style={styles.creditText}>Featured photograph: {curated.author} · {curated.license}</Text>}
             {place.attribution?.url || place.wikipediaUrl ? (
               <PressableScale
                 style={styles.creditLink}
@@ -147,25 +182,12 @@ export default function DestinationDetails() {
             })
           }
         >
-          <Text style={styles.ctaText}>Open Place Hub →</Text>
+          <Text style={styles.ctaText}>Explore around {place.cityName || place.name}</Text>
         </PressableScale>
 
         <ManualCheckIn place={place} />
 
         <View style={styles.actions}>
-          {place.lat != null && place.lng != null ? (
-            <View style={styles.actionCell}>
-              <PressableScale
-                style={styles.action}
-                onPress={() => router.push({ pathname: "/place-view", params: { id: place.id } })}
-                accessibilityRole="button"
-                accessibilityLabel="Place view: distance and direction from your location"
-              >
-                <Compass color={COLORS.gold} size={20} />
-                <Text style={styles.actionText}>Place view</Text>
-              </PressableScale>
-            </View>
-          ) : null}
           <View style={styles.actionCell}>
             <PressableScale
               style={styles.action}
@@ -194,31 +216,9 @@ export default function DestinationDetails() {
           ) : null}
         </View>
 
-        {nearby && nearby.length ? (
-          <View style={styles.nearby}>
-            <Text style={styles.nearbyTitle}>Nearby in Aaroh</Text>
-            {nearby.map((n) => (
-              <PressableScale
-                key={n.id}
-                style={styles.nearbyRow}
-                haptic={false}
-                onPress={() => router.push(`/destination/${n.id}`)}
-              >
-                <Navigation color={COLORS.primary} size={14} />
-                <View style={styles.nearbyInfo}>
-                  <Text style={styles.nearbyName} numberOfLines={1}>
-                    {n.name}
-                  </Text>
-                  <Text style={styles.nearbyMeta}>
-                    {[n.category, `${n.distanceKm} km`].filter(Boolean).join(" · ")}
-                  </Text>
-                </View>
-              </PressableScale>
-            ))}
-          </View>
-        ) : null}
-      </ScrollView>
-    </View>
+        {!!nearby?.length && <View style={styles.nearby}><PlaceCarousel places={nearby} title="Nearby places" /></View>}
+      </View>
+    </ScrollView>
   );
 }
 
@@ -231,19 +231,30 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   error: { color: COLORS.white, fontFamily: FONT_FAMILY.sansBold },
-  hero: { width: "100%", height: 320 },
+  hero: { width: "100%", height: 280 },
+  noPhoto: { backgroundColor: EDITORIAL.panel, justifyContent: "center", alignItems: "center" },
   heroScrim: {
     position: "absolute",
     left: 0,
     right: 0,
-    top: 180,
+    top: 140,
     height: 140,
   },
   overlay: { position: "absolute", top: 0, left: 0, right: 0 },
   back: { margin: 16, alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   backText: { color: COLORS.white, fontWeight: "700" },
-  sheet: { flex: 1, marginTop: -24 },
-  body: { padding: 20, paddingBottom: 48 },
+  heroWrap: { overflow: "hidden" },
+  body: { width: "100%", maxWidth: 980, alignSelf: "center", padding: 20, paddingBottom: 48 },
+  actionStrip: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 16 },
+  photos: { gap: 8, paddingVertical: 12 },
+  thumbnail: { width: 76, height: 52, borderRadius: 8 },
+  activePhoto: { borderWidth: 3, borderColor: EDITORIAL.marigold },
+  visit: { marginTop: 16, backgroundColor: EDITORIAL.teal, borderRadius: 15, padding: 15, gap: 6 },
+  visitTitle: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.displayBold, fontSize: 22 },
+  visitText: { color: EDITORIAL.ink, lineHeight: 22 },
+  visitLink: { color: EDITORIAL.ink, fontWeight: "800", paddingVertical: 8 },
+  sectionTitle: { marginTop: 18, color: EDITORIAL.paper, fontFamily: FONT_FAMILY.displayBold, fontSize: 22 },
+  sourcesButton: { alignSelf: "flex-start", justifyContent: "center", marginTop: 8 },
   kicker: {
     color: COLORS.accent,
     fontFamily: FONT_FAMILY.sansExtraBold,
@@ -269,12 +280,12 @@ const styles = StyleSheet.create({
     marginTop: 24,
     minHeight: 48,
     justifyContent: "center",
-    backgroundColor: COLORS.primary,
+    backgroundColor: EDITORIAL.marigold,
     paddingVertical: 14,
     borderRadius: 28,
     alignItems: "center",
   },
-  ctaText: { color: COLORS.white, fontWeight: "800" },
+  ctaText: { color: EDITORIAL.ink, fontWeight: "800", textAlign: "center" },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
   // PressableScale's outer Animated.View is the flex child, so the cell grows.
   actionCell: { flexGrow: 1, flexBasis: "30%" },
@@ -296,21 +307,5 @@ const styles = StyleSheet.create({
   creditLinkText: { color: COLORS.accent, fontSize: FONT_SIZE.caption, fontWeight: "700" },
   creditText: { color: COLORS.subtitle, fontSize: 11 },
   nearby: { marginTop: 28 },
-  nearbyTitle: {
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.sansExtraBold,
-    fontSize: FONT_SIZE.body,
-    marginBottom: 8,
-  },
-  nearbyRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "rgba(255,255,255,0.12)",
-  },
-  nearbyInfo: { flex: 1 },
-  nearbyName: { color: COLORS.text, fontSize: FONT_SIZE.body, fontWeight: "700" },
-  nearbyMeta: { color: COLORS.subtitle, fontSize: FONT_SIZE.caption, marginTop: 2, textTransform: "capitalize" },
+
 });

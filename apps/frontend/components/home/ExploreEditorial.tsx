@@ -23,6 +23,8 @@ export default function ExploreEditorial(){
       </ImageBackground>
     </PressableScale>)}
    </View>
-   <Text style={{color:'#A1A1AA',fontSize:12}}>Photograph sources and reuse licenses are available under Photo credits below.</Text>
+   <PressableScale accessibilityRole="link" onPress={() => router.push('/credits')} style={{ alignSelf: 'flex-start', justifyContent: 'center' }}>
+     <Text style={{color:'#FFC84D',fontSize:13,textDecorationLine:'underline'}}>Photo credits and licenses</Text>
+   </PressableScale>
   </View>;
 }

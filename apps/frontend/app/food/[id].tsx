@@ -1,16 +1,7 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useCallback, useEffect, useState } from "react";
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  Image,
-  Linking,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Image, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "../../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEvent } from "expo";
@@ -621,9 +612,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.displayBold,
     fontSize: FONT_SIZE.hero,
     marginTop: 4,
+    ...editorialStyles.title,
   },
   metaRow: {
     flexDirection: "row",
@@ -699,11 +690,8 @@ const styles = StyleSheet.create({
   },
   stepCard: {
     marginTop: 8,
-    backgroundColor: COLORS.card,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     padding: 18,
+    ...editorialStyles.cultureCard,
   },
   stepCounter: {
     color: COLORS.accent,

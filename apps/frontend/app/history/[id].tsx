@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import {
   ActivityIndicator,
@@ -193,9 +194,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.displayBold,
     fontSize: FONT_SIZE.hero,
     marginTop: 8,
+    ...editorialStyles.title,
   },
   placeRow: {
     flexDirection: "row",

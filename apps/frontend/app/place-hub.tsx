@@ -1,23 +1,15 @@
+import { editorialStyles } from "../constants/editorialStyles";
+import { EDITORIAL } from "../constants/colors";
 import React, { useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, TextInput } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 
 import PressableScale from "../components/common/PressableScale";
 import DeckSlideshow from "../components/common/DeckSlideshow";
+import PlaceCarousel from "../components/common/PlaceCarousel";
 import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
 import {
   generateTryOn,
@@ -27,6 +19,7 @@ import {
   type PlaceChatMessage,
 } from "../services/endpoints";
 import { useApiQuery } from "../hooks/useApiQuery";
+import { getPlaces } from "../services/endpoints/places";
 import { useAppStore } from "../stores/appStore";
 import type {
   PlaceHub,
@@ -39,17 +32,15 @@ import type {
 type Tab = "story" | "food" | "explore" | "chat" | "wear";
 
 const TABS: { id: Tab; label: string }[] = [
+  { id: "explore", label: "Nearby" },
   { id: "story", label: "Story" },
   { id: "food", label: "Food" },
-  { id: "explore", label: "Explore" },
   { id: "chat", label: "Ask local" },
   { id: "wear", label: "Try on" },
 ];
 
 const FALLBACK_FOOD =
   "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=800";
-const FALLBACK_PLACE =
-  "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1200";
 
 export default function PlaceHubScreen() {
   const params = useLocalSearchParams<{
@@ -66,7 +57,7 @@ export default function PlaceHubScreen() {
   const destination = (params.destination ?? "").trim();
   const date = (params.date ?? "").trim();
 
-  const [tab, setTab] = useState<Tab>("story");
+  const [tab, setTab] = useState<Tab>("explore");
 
   const query = useMemo(
     () => ({
@@ -82,6 +73,11 @@ export default function PlaceHubScreen() {
     (signal) => getPlaceHub(query, signal),
     [query.city, query.place, query.destination, query.date]
   );
+  const catalog = useApiQuery(
+    (signal) => city ? getPlaces({ city, limit: 12 }, signal) : Promise.resolve(null),
+    [city],
+  );
+  const catalogPlaces = (catalog.data?.items ?? []).filter((item) => item.name.toLowerCase() !== place.toLowerCase());
 
   const title = place || hub?.resolved.cityName || city || "This place";
   const subtitle = [hub?.resolved.cityName || city, hub?.resolved.stateName || destination]
@@ -90,14 +86,13 @@ export default function PlaceHubScreen() {
     .join(" · ");
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
+    <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <View style={styles.header}>
           <PressableScale style={styles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)}>
             <Text style={styles.backText}>← Back</Text>
           </PressableScale>
-          <Text style={styles.kicker}>PLACE HUB</Text>
-          <Text style={styles.title} numberOfLines={2}>
+          <Text accessibilityRole="header" style={styles.title}>
             {title}
           </Text>
           {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -115,13 +110,16 @@ export default function PlaceHubScreen() {
               return (
                 <Pressable
                   key={t.id}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: active }}
+                  aria-selected={active}
                   style={[
                     styles.chip,
-                    active && { backgroundColor: accent, borderColor: accent },
+                    active && { backgroundColor: EDITORIAL.marigold, borderColor: EDITORIAL.marigold },
                   ]}
                   onPress={() => setTab(t.id)}
                 >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  <Text style={[styles.chipText, active && { color: EDITORIAL.ink }]}>
                     {t.label}
                   </Text>
                 </Pressable>
@@ -130,7 +128,23 @@ export default function PlaceHubScreen() {
           </ScrollView>
         </View>
 
-        {loading ? (
+        {tab === "explore" && (hub || catalogPlaces.length > 0 || catalog.error) ? (
+          catalog.error && !hub ? (
+            <View style={styles.center} accessibilityRole="alert">
+              <Text style={styles.errorText}>Nearby places couldn’t load</Text>
+              <PressableScale style={[styles.primaryBtn, { backgroundColor: accent }]} onPress={catalog.refetch}>
+                <Text style={styles.primaryText}>Retry nearby places</Text>
+              </PressableScale>
+            </View>
+          ) : (
+            <ExploreTab
+              places={catalogPlaces.length ? catalogPlaces : hub?.relatedPlaces ?? []}
+              history={hub?.history ?? []}
+              festivals={hub?.festivals ?? []}
+              loadingStories={loading}
+            />
+          )
+        ) : loading ? (
           <View style={styles.center}>
             <ActivityIndicator color={accent} size="large" />
             <Text style={styles.loadingText}>Opening {title}…</Text>
@@ -153,16 +167,6 @@ export default function PlaceHubScreen() {
           >
             {tab === "story" ? <StoryTab hubTitle={title} hub={hub} /> : null}
             {tab === "food" ? <FoodTab foods={hub.foods} /> : null}
-            {tab === "explore" ? (
-              <ExploreTab
-                places={hub.relatedPlaces}
-                history={hub.history}
-                festivals={hub.festivals}
-                city={query.city}
-                destination={query.destination}
-                date={query.date}
-              />
-            ) : null}
             {tab === "chat" ? (
               <ChatTab
                 accent={accent}
@@ -277,27 +281,22 @@ function ExploreTab({
   places,
   history,
   festivals,
-  city,
-  destination,
-  date,
+  loadingStories,
 }: {
-  places: PlaceHubPlace[];
+  places: (Omit<PlaceHubPlace, "rating"> & { timings?: string | null })[];
   history: PlaceHubHistory[];
   festivals: PlaceHubFestival[];
-  city: string;
-  destination?: string;
-  date?: string;
+  loadingStories: boolean;
 }) {
   const { height } = useWindowDimensions();
   const deckHeight = Math.min(440, Math.max(320, height - 260));
   const slides = useMemo(() => {
-    const fromPlaces = places.map((p) => ({ kind: "place" as const, place: p }));
     const fromHistory = history.map((h) => ({ kind: "history" as const, event: h }));
     const fromFestivals = festivals.map((f) => ({ kind: "festival" as const, fest: f }));
-    return [...fromPlaces, ...fromHistory, ...fromFestivals];
-  }, [places, history, festivals]);
+    return [...fromHistory, ...fromFestivals];
+  }, [history, festivals]);
 
-  if (slides.length === 0) {
+  if (!places.length && !slides.length) {
     return (
       <View style={styles.center}>
         <Text style={styles.empty}>No mapped sights yet — try Ask local.</Text>
@@ -306,59 +305,17 @@ function ExploreTab({
   }
 
   return (
-    <View style={styles.deckWrap}>
-      <Text style={styles.deckKicker}>Nearby stories</Text>
+    <ScrollView contentContainerStyle={styles.body}>
+      <PlaceCarousel places={places.map((place) => ({ ...place, images: place.images ?? [] }))} title="Places nearby" />
+      {loadingStories && <Text style={styles.loadingText}>Loading local history and festivals…</Text>}
+      {!!slides.length && <Text style={styles.deckKicker}>Local history and festivals</Text>}
       <DeckSlideshow
         data={slides}
         height={deckHeight}
         keyExtractor={(s, i) =>
-          s.kind === "place" ? s.place.id : s.kind === "history" ? s.event.id : s.fest.id + i
+          s.kind === "history" ? s.event.id : s.fest.id + i
         }
         renderSlide={(s) => {
-          if (s.kind === "place") {
-            const p = s.place;
-            return (
-              <Pressable
-                style={styles.mediaSlide}
-                onPress={() =>
-                  router.push({
-                    pathname: "/place-hub",
-                    params: {
-                      city: p.cityName || city,
-                      place: p.name,
-                      destination: p.stateName || destination || "",
-                      date: date || "",
-                    },
-                  })
-                }
-              >
-                <Image
-                  source={{
-                    uri: (Array.isArray(p.images) && p.images[0]) || FALLBACK_PLACE,
-                  }}
-                  style={StyleSheet.absoluteFill}
-                />
-                <LinearGradient
-                  colors={["transparent", "rgba(4,18,42,0.92)"]}
-                  style={StyleSheet.absoluteFill}
-                />
-                <View style={styles.slideCopy}>
-                  <Text style={styles.slideEyebrow}>
-                    {[p.category, p.cityName, p.rating ? `★ ${p.rating}` : null]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </Text>
-                  <Text style={styles.slideTitle}>{p.name}</Text>
-                  {p.historyBrief ? (
-                    <Text style={styles.slideBody} numberOfLines={4}>
-                      {p.historyBrief}
-                    </Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          }
-
           if (s.kind === "history") {
             const h = s.event;
             return (
@@ -390,7 +347,7 @@ function ExploreTab({
           );
         }}
       />
-    </View>
+    </ScrollView>
   );
 }
 
@@ -568,8 +525,8 @@ function TryOnTab({
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 4 },
-  backBtn: { alignSelf: "flex-start", paddingVertical: 4 },
+  header: { paddingHorizontal: 20, paddingVertical: 10, backgroundColor: EDITORIAL.ink, borderBottomWidth: 2, borderBottomColor: EDITORIAL.coral },
+  backBtn: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center" },
   backText: { color: "#DCEEFF", fontWeight: "700" },
   kicker: {
     color: "#7FB0E8",
@@ -589,21 +546,21 @@ const styles = StyleSheet.create({
   tabBar: {
     flexGrow: 0,
     flexShrink: 0,
-    height: 48,
+    height: 60,
     justifyContent: "center",
   },
   tabScroll: {
     flexGrow: 0,
-    maxHeight: 48,
+    maxHeight: 60,
   },
   tabRow: {
     paddingHorizontal: 16,
     alignItems: "center",
-    height: 48,
+    minHeight: 60,
     gap: 8,
   },
   chip: {
-    height: 34,
+    minHeight: 44,
     paddingHorizontal: 14,
     borderRadius: 17,
     borderWidth: 1,
@@ -624,7 +581,7 @@ const styles = StyleSheet.create({
   loadingText: { color: "white", marginTop: 16, fontWeight: "700" },
   errorText: { color: "white", fontWeight: "800", fontSize: 18, textAlign: "center" },
   errorSub: { color: "#9EC3EC", marginTop: 8, textAlign: "center" },
-  body: { paddingHorizontal: 20, paddingBottom: 40 },
+  body: { width: "100%", maxWidth: 1080, alignSelf: "center", paddingHorizontal: 20, paddingTop: 14, paddingBottom: 40 },
   sectionLabel: {
     color: "#FFD166",
     fontWeight: "800",
@@ -638,13 +595,10 @@ const styles = StyleSheet.create({
   storySources: { color: "#9EC3EC", marginTop: 12, fontSize: 12, lineHeight: 18 },
   empty: { color: "#9EC3EC", fontSize: 14, lineHeight: 21, textAlign: "center" },
   storyCard: {
-    borderRadius: 24,
     overflow: "hidden",
     padding: 22,
     minHeight: 280,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
-    backgroundColor: "rgba(255,255,255,0.06)",
+    ...editorialStyles.cultureCard,
   },
   storyTitle: {
     color: "white",
@@ -700,11 +654,8 @@ const styles = StyleSheet.create({
   },
   plainCard: {
     marginBottom: 12,
-    backgroundColor: "rgba(255,255,255,0.07)",
-    borderRadius: 16,
     padding: 14,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    ...editorialStyles.travelCard,
   },
   meta: { color: "#8FB6E6", marginTop: 4, fontSize: 13 },
   bodyText: { color: "#EAF3FF", marginTop: 8, fontSize: 14, lineHeight: 21 },

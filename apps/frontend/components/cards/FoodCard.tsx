@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import { router } from "expo-router";
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
@@ -80,17 +81,14 @@ export default function FoodCard({ item }: Props) {
 const styles = StyleSheet.create({
   card: {
     flexDirection: "row",
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
     marginBottom: 16,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     overflow: "hidden",
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.3,
     shadowRadius: 12,
     elevation: 6,
+    ...editorialStyles.cultureCard,
   },
 
   imageWrap: {
@@ -111,8 +109,8 @@ const styles = StyleSheet.create({
 
   title: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.subHeading,
+    ...editorialStyles.title,
   },
 
   category: {

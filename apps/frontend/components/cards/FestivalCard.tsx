@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import { router } from "expo-router";
 import React from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
@@ -105,19 +106,15 @@ export default function FestivalCard({ item }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    // minHeight (not height) so the card grows with large text sizes.
     minHeight: 240,
-    borderRadius: 22,
     overflow: "hidden",
     marginBottom: 18,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.35,
     shadowRadius: 16,
     elevation: 8,
+    ...editorialStyles.cultureCard,
   },
 
   image: {
@@ -153,11 +150,11 @@ const styles = StyleSheet.create({
 
   title: {
     color: "white",
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.hero,
     textShadowColor: "rgba(0,0,0,0.5)",
     textShadowOffset: { width: 0, height: 2 },
     textShadowRadius: 8,
+    ...editorialStyles.title,
   },
 
   row: {

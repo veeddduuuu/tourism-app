@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 
@@ -75,9 +76,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.subHeading,
     textAlign: "center",
+    ...editorialStyles.title,
   },
   body: {
     color: COLORS.subtitle,

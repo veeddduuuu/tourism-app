@@ -1,3 +1,4 @@
+import { editorialStyles } from "../constants/editorialStyles";
 import React, { useMemo, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -234,8 +235,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.title,
+    ...editorialStyles.title,
   },
   sub: {
     marginTop: SPACING.xs,
@@ -256,9 +257,8 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: SPACING.md,
-    borderRadius: 16,
-    backgroundColor: COLORS.card,
     gap: SPACING.sm + 4,
+    ...editorialStyles.cultureCard,
   },
   cardText: {
     color: COLORS.text,

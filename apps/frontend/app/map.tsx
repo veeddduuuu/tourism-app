@@ -1,5 +1,8 @@
+import { editorialStyles } from "../constants/editorialStyles";
+import { EDITORIAL } from "../constants/colors";
 import React, { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -58,7 +61,7 @@ export default function MapScreen() {
   };
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
+    <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <PressableScale style={styles.backBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)} haptic={false}>
@@ -174,7 +177,7 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     marginTop: 8,
   },
-  title: { color: "white", fontSize: 28, fontWeight: "800", marginTop: 6 },
+  title: { color: "white", fontSize: 28, marginTop: 6, ...editorialStyles.title },
   subtitle: { color: "#C9DCF2", fontSize: 14, lineHeight: 21, marginTop: 8 },
   mapWrap: { alignItems: "center", marginTop: 20 },
   mapMetaRow: {
@@ -187,22 +190,16 @@ const styles = StyleSheet.create({
   zoomOut: { color: "#FFB38A", fontWeight: "800" },
   placeCard: {
     marginTop: 16,
-    backgroundColor: "rgba(255,255,255,0.1)",
-    borderRadius: 18,
     padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,230,109,0.4)",
+    ...editorialStyles.travelCard,
   },
   placeName: { color: "white", fontSize: 19, fontWeight: "800", marginTop: 4 },
   placeBrief: { color: "#C9DCF2", fontSize: 13, lineHeight: 19, marginTop: 6 },
   placeOpen: { color: "#FFE66D", fontWeight: "800", marginTop: 10 },
   selectedCard: {
     marginTop: 24,
-    backgroundColor: "rgba(255,255,255,0.07)",
-    borderRadius: 18,
     padding: 18,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.1)",
+    ...editorialStyles.raisedCard,
   },
   selectedLabel: { color: "#7FB0E8", fontSize: 12, fontWeight: "800", letterSpacing: 1 },
   selectedName: { color: "white", fontSize: 22, fontWeight: "800", marginTop: 6 },

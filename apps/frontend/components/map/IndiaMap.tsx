@@ -1,6 +1,7 @@
 import React from "react";
 import { View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
+import { EDITORIAL } from "../../constants/colors";
 
 import {
   INDIA_STATES,
@@ -81,10 +82,11 @@ export default function IndiaMap({
             <Path
               key={s.id}
               d={s.d}
-              fill={isSel ? "#E8581A" : "#15477E"}
-              stroke={isSel ? "#FFE0C2" : "rgba(180,214,255,0.35)"}
+              fill={isSel ? EDITORIAL.marigold : "#31516A"}
+              stroke={isSel ? EDITORIAL.paper : EDITORIAL.teal}
               strokeWidth={(isSel ? 2.5 : 0.8) * scale}
               strokeLinejoin="round"
+              accessibilityLabel={`Select ${s.name}`}
               onPress={() => onSelect(s.name)}
             />
           );
@@ -98,10 +100,11 @@ export default function IndiaMap({
               cx={cx}
               cy={cy}
               r={isActive ? dot * 1.6 : dot}
-              fill={isActive ? "#FFE66D" : "#FFFFFF"}
-              stroke="#04122A"
+              fill={isActive ? EDITORIAL.coral : EDITORIAL.paper}
+              stroke={EDITORIAL.deep}
               strokeWidth={dot * 0.35}
               onPress={() => onMarkerPress?.(m)}
+              accessibilityLabel={m.name}
             />
           );
         })}

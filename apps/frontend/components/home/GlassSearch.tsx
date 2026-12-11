@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { TextInput } from "../common/EditorialControls";
 import { useRouter } from "expo-router";
 import { BlurView } from "expo-blur";
 import { Search, SlidersHorizontal } from "lucide-react-native";

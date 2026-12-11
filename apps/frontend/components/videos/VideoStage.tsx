@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useEvent } from "expo";
@@ -221,13 +222,10 @@ const styles = StyleSheet.create({
   errorBox: {
     minHeight: 200,
     padding: SPACING.md,
-    borderRadius: 16,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
     alignItems: "center",
     justifyContent: "center",
     gap: SPACING.sm,
+    ...editorialStyles.cultureCard,
   },
   errorTitle: {
     color: COLORS.text,
@@ -280,8 +278,8 @@ const styles = StyleSheet.create({
   title: {
     marginTop: SPACING.xs,
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.heading,
+    ...editorialStyles.title,
   },
   meta: {
     color: COLORS.gold,

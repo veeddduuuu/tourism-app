@@ -1,15 +1,7 @@
+import { editorialStyles } from "../constants/editorialStyles";
 import React, { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Keyboard,
-  Linking,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Keyboard, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../components/common/EditorialControls";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
@@ -449,8 +441,8 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.title,
+    ...editorialStyles.title,
   },
   sub: {
     marginTop: SPACING.xs,
@@ -475,10 +467,7 @@ const styles = StyleSheet.create({
     gap: SPACING.sm,
     minHeight: TOUCH_TARGET,
     paddingHorizontal: SPACING.sm + 4,
-    borderRadius: 12,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    ...editorialStyles.raisedCard,
   },
   input: {
     flex: 1,

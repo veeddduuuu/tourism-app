@@ -1,14 +1,7 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, TextInput } from "../../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { ChevronLeft, Search } from "lucide-react-native";
@@ -357,16 +350,16 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.display,
     fontSize: 34,
     marginTop: 4,
+    ...editorialStyles.title,
   },
   subheading: {
     marginTop: 8,
     marginBottom: 16,
     color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
+    ...editorialStyles.subtitle,
   },
   search: {
     flexDirection: "row",
@@ -434,9 +427,9 @@ const styles = StyleSheet.create({
   },
   stateTitle: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.subHeading,
     textAlign: "center",
+    ...editorialStyles.title,
   },
   empty: {
     textAlign: "center",

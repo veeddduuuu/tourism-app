@@ -1,26 +1,25 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../../components/common/EditorialControls";
 import { router, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
   BedDouble,
-  Compass,
-  CloudSun,
   CalendarDays,
   Clapperboard,
   Landmark,
-  Images,
+  MessageCircle,
   Map as MapIcon,
   ScrollText,
   Search,
-  Stamp,
   UtensilsCrossed,
   type LucideIcon,
 } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
 import ExploreEditorial from "../../components/home/ExploreEditorial";
-import COLORS from "../../constants/colors";
+import COLORS, { EDITORIAL } from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 
@@ -34,15 +33,8 @@ interface Module {
 
 // Discovery modules from the spec's screen list, all reachable from one tab.
 const MODULES: Module[] = [
-  { title: "Seven-minute demo", blurb: "A guided tour of Aaroh", href: "/demo" as Href, Icon: Compass, tint: COLORS.gold },
-  { title: "Route order", blurb: "Compare catalog stops and lock positions", href: "/route-order" as Href, Icon: Compass, tint: COLORS.gold },
-  { title: "Travel Budget", blurb: "Track actual INR spending on this browser", href: "/budget" as Href, Icon: Compass, tint: COLORS.gold },
-  { title: "Photo credits", blurb: "Creators, licenses and sources", href: "/credits" as Href, Icon: Images, tint: COLORS.gold },
-  { title: "Offline snapshots", blurb: "Download regional text for this browser", href: "/offline" as Href, Icon: MapIcon, tint: COLORS.teal },
-  { title: "Device wishlist", blurb: "Places saved in this browser or device", href: "/wishlist" as Href, Icon: Landmark, tint: COLORS.pink },
-  { title: "Feature Showcase", blurb: "Working journeys, previews & roadmap", href: "/showcase" as Href, Icon: Compass, tint: COLORS.primary },
   { title: "States & regions", blurb: "Discover India, one region at a time", href: "/states" as Href, Icon: Landmark, tint: COLORS.green },
-  { title: "Weather intelligence", blurb: "Seven-day forecasts from Open-Meteo", href: "/weather" as Href, Icon: CloudSun, tint: COLORS.gold },
+  { title: "Ask Bharat", blurb: "Get help choosing where to go and what to see", href: "/ask-bharat", Icon: MessageCircle, tint: COLORS.blue },
   {
     title: "History timeline",
     blurb: "Ancient, medieval and modern India",
@@ -73,7 +65,7 @@ const MODULES: Module[] = [
   },
   {
     title: "Place videos",
-    blurb: "Video catalog · integration pending",
+    blurb: "Watch curated videos about places in India",
     href: "/videos",
     Icon: Clapperboard,
     tint: COLORS.purple,
@@ -86,19 +78,18 @@ const MODULES: Module[] = [
     tint: COLORS.blue,
   },
   {
-    title: "Cultural Passport",
-    blurb: "Check in at places, earn badges",
-    href: "/passport",
-    Icon: Stamp,
-    tint: COLORS.gold,
-  },
-  {
     title: "State stories",
     blurb: "Narrated from our catalog",
     href: "/story",
     Icon: Landmark,
     tint: COLORS.primary,
   },
+];
+
+const DESTINATION_LINKS: Href[] = ["/states", "/ask-bharat", "/map", "/listings"];
+const GROUPS = [
+  { title: "Find your destination", links: MODULES.filter((module) => DESTINATION_LINKS.includes(module.href)), color: EDITORIAL.teal },
+  { title: "Food, festivals and culture", links: MODULES.filter((module) => !DESTINATION_LINKS.includes(module.href)), color: EDITORIAL.coral },
 ];
 
 export default function ExploreScreen() {
@@ -120,8 +111,6 @@ export default function ExploreScreen() {
           Discover India&apos;s places, food, festivals and history.
         </Text>
 
-        <ExploreEditorial />
-
         <View style={styles.search}>
           <Search color={COLORS.subtitle} size={18} />
           <TextInput
@@ -134,29 +123,35 @@ export default function ExploreScreen() {
             style={styles.input}
             accessibilityLabel="Search places, food and festivals"
           />
+          <PressableScale onPress={submit} disabled={!query.trim()} accessibilityLabel="Search" style={styles.searchButton}>
+            <Text style={styles.searchLabel}>Search</Text>
+          </PressableScale>
         </View>
 
-        <View style={styles.grid}>
-          {/* PressableScale wraps its Pressable in an Animated.View, so the
-              percentage width lives on a plain cell around it. */}
-          {MODULES.map((m) => (
+        <ExploreEditorial />
+
+        {GROUPS.map((group) => <View key={group.title}>
+          <Text accessibilityRole="header" style={styles.groupTitle}>{group.title}</Text>
+          <View style={styles.grid}>
+          {group.links.map((m) => (
             <View key={m.title} style={styles.cell}>
               <PressableScale
-                style={styles.tile}
+                style={[styles.tile, { backgroundColor: group.color }]}
                 onPress={() => router.push(m.href)}
                 accessibilityRole="button"
                 accessibilityLabel={m.title}
                 accessibilityHint={m.blurb}
               >
                 <View style={[styles.iconWrap, { backgroundColor: `${m.tint}22` }]}>
-                  <m.Icon color={m.tint} size={22} />
+                  <m.Icon color={EDITORIAL.ink} size={22} />
                 </View>
                 <Text style={styles.tileTitle}>{m.title}</Text>
                 <Text style={styles.tileBlurb}>{m.blurb}</Text>
               </PressableScale>
             </View>
           ))}
-        </View>
+          </View>
+        </View>)}
       </ScrollView>
     </SafeAreaView>
   );
@@ -176,15 +171,15 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
     fontSize: 34,
     marginTop: SPACING.sm,
+    ...editorialStyles.title,
   },
   subheading: {
     marginTop: SPACING.sm,
     color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
+    ...editorialStyles.subtitle,
   },
   search: {
     flexDirection: "row",
@@ -200,11 +195,15 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: SPACING.sm,
     color: COLORS.text,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
   },
+  searchButton: { backgroundColor: EDITORIAL.marigold, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 8 },
+  searchLabel: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sansBold },
+  groupTitle: { marginTop: 26, color: EDITORIAL.paper, fontSize: 25, ...editorialStyles.title },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -232,13 +231,13 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.md - 4,
   },
   tileTitle: {
-    color: COLORS.text,
+    color: EDITORIAL.ink,
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.body,
   },
   tileBlurb: {
     marginTop: SPACING.xs,
-    color: COLORS.subtitle,
+    color: EDITORIAL.ink,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.small,
     lineHeight: 17,

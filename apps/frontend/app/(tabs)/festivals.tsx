@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useMemo, useState } from "react";
 import { FlatList, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -180,17 +181,16 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.display,
     fontSize: 34,
     marginTop: 4,
+    ...editorialStyles.title,
   },
   subheading: {
     marginTop: 8,
     marginBottom: 18,
     color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
-    lineHeight: 22,
+    ...editorialStyles.subtitle,
   },
   sectionRow: {
     flexDirection: "row",

@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -199,9 +200,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.displayBold,
     fontSize: FONT_SIZE.hero,
     marginTop: 4,
+    ...editorialStyles.title,
   },
   facts: {
     flexDirection: "row",

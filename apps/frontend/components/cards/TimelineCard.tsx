@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import { router } from "expo-router";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
@@ -96,18 +97,15 @@ const styles = StyleSheet.create({
 
   card: {
     flex: 1,
-    backgroundColor: COLORS.card,
-    borderRadius: 18,
     padding: 18,
     marginBottom: 16,
     marginLeft: 10,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
     shadowRadius: 12,
     elevation: 6,
+    ...editorialStyles.cultureCard,
   },
 
   yearBadge: {
@@ -129,10 +127,10 @@ const styles = StyleSheet.create({
 
   title: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.subHeading,
     marginTop: 12,
     lineHeight: 26,
+    ...editorialStyles.title,
   },
 
   titleFirst: {

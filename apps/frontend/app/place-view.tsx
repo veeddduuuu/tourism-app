@@ -1,3 +1,4 @@
+import { editorialStyles } from "../constants/editorialStyles";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -256,9 +257,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.displayBold,
     fontSize: FONT_SIZE.title,
     marginTop: SPACING.xs,
+    ...editorialStyles.title,
   },
   caption: {
     marginTop: SPACING.sm,
@@ -280,6 +281,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.body,
     lineHeight: 22,
     textAlign: "center",
+    ...editorialStyles.raisedCard,
   },
   distance: {
     color: COLORS.text,
