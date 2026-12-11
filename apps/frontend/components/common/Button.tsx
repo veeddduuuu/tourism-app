@@ -3,10 +3,10 @@ import {
     ActivityIndicator,
     StyleSheet,
     Text,
-    TouchableOpacity,
 } from "react-native";
-
-import THEME from "../../constants/theme";
+import { EDITORIAL as E } from "../../constants/colors";
+import { FONT_FAMILY } from "../../constants/typography";
+import PressableScale from "./PressableScale";
 
 interface ButtonProps {
   title: string;
@@ -20,33 +20,34 @@ export default function Button({
   loading = false,
 }: ButtonProps) {
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <PressableScale
       style={styles.button}
       onPress={onPress}
-      disabled={loading}
+      disabled={loading || !onPress}
+      accessibilityLabel={title}
+      accessibilityState={{ busy: loading }}
     >
       {loading ? (
-        <ActivityIndicator color="#fff" />
+        <ActivityIndicator color={E.ink} />
       ) : (
         <Text style={styles.text}>{title}</Text>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: THEME.colors.primary,
+    backgroundColor: E.marigold,
     paddingVertical: 15,
-    borderRadius: THEME.radius.round,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
   },
 
   text: {
-    color: "#fff",
-    fontWeight: "700",
-    fontSize: THEME.fonts.body,
+    color: E.ink,
+    fontFamily: FONT_FAMILY.sansBold,
+    fontSize: 16,
   },
 });

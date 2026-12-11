@@ -8,6 +8,20 @@
  * colors sit `gradients` — reusable LinearGradient stops so cards, heroes and
  * badges share one consistent sense of depth instead of flat fills.
  */
+export const EDITORIAL = {
+  ink: "#18234B",
+  deep: "#101936",
+  panel: "#23325D",
+  raised: "#2C3B68",
+  paper: "#FFF3DC",
+  card: "#FFF8EA",
+  marigold: "#FFC84D",
+  coral: "#F6AE9A",
+  teal: "#B9DDD1",
+  muted: "#C4CBE1",
+  border: "#465684",
+} as const;
+
 const BRAND = {
   saffron: "#E8581A",
   green: "#138808",
@@ -28,17 +42,17 @@ const COLORS = {
   accent: BRAND.gold,
 
   // Layered dark surfaces — background < surface < card < elevated
-  background: "#09090B",
-  surface: "#141417",
-  card: "#1C1C21",
-  elevated: "#24242B",
+  background: EDITORIAL.deep,
+  surface: EDITORIAL.ink,
+  card: EDITORIAL.panel,
+  elevated: EDITORIAL.raised,
 
   white: "#FFFFFF",
   black: "#000000",
 
   text: BRAND.cream,
-  subtitle: "#A1A1AA",
-  border: "#3F3F46",
+  subtitle: EDITORIAL.muted,
+  border: EDITORIAL.border,
   borderSoft: "rgba(255,255,255,0.08)",
 
   success: "#22C55E",

@@ -1,13 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-  Text,
-  Pressable,
-} from "react-native";
+import { NativeScrollEvent, NativeSyntheticEvent, StyleSheet, useWindowDimensions, View, Text } from "react-native";
+import { Pressable } from "./EditorialControls";
 import Animated, {
   Extrapolation,
   useReducedMotion,
@@ -40,13 +33,15 @@ export default function DeckSlideshow<T>({
   autoPlayMs,
 }: Props<T>) {
   const { width, fontScale } = useWindowDimensions();
+  const [containerWidth, setContainerWidth] = useState(0);
   const reduceMotion = useReducedMotion();
   const [readAll, setReadAll] = useState(false);
   const readable = readAll || width < 700 || fontScale > 1 || reduceMotion;
-  const cardWidth = Math.min(width * 0.86, width - 48);
+  const deckWidth = containerWidth || width;
+  const cardWidth = Math.max(1, Math.min(deckWidth * 0.86, deckWidth - 48));
   const gap = 14;
   const interval = cardWidth + gap;
-  const sidePad = (width - cardWidth) / 2;
+  const sidePad = (deckWidth - cardWidth) / 2;
 
   const scrollX = useSharedValue(0);
   const dragging = useSharedValue(false);
@@ -107,7 +102,7 @@ export default function DeckSlideshow<T>({
   const go = (next: number) => { setIndex(next); listRef.current?.scrollToOffset({ offset: next * interval, animated: !reduceMotion }); };
   if (readable) return <View style={{ gap: 16, padding: 16 }}>{data.map((item, i) => <View key={keyExtractor(item, i)}>{renderSlide(item, i)}</View>)}</View>;
   return (
-    <View>
+    <View onLayout={(event) => setContainerWidth(event.nativeEvent.layout.width)}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12 }}>
         <Pressable accessibilityRole="button" disabled={index === 0} accessibilityState={{ disabled: index === 0 }} onPress={() => go(index - 1)} style={{ padding: 12, minHeight: 44 }}><Text style={{ color: '#FFD166' }}>Previous card</Text></Pressable>
         <Pressable accessibilityRole="button" onPress={() => setReadAll(true)} style={{ padding: 12, minHeight: 44 }}><Text style={{ color: '#FFD166' }}>Read all cards</Text></Pressable>

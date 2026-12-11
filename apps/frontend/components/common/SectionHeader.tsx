@@ -1,5 +1,6 @@
 import React from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import PressableScale from "./PressableScale";
 import COLORS from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 
@@ -38,10 +39,10 @@ export default function SectionHeader({
     <View style={styles.container}>
       {renderTitle()}
 
-      {showViewAll && (
-        <TouchableOpacity onPress={onPress}>
+      {showViewAll && onPress && (
+        <PressableScale style={styles.sectionLink} onPress={onPress}>
           <Text style={styles.viewAll}>{subtitle}</Text>
-        </TouchableOpacity>
+        </PressableScale>
       )}
     </View>
   );
@@ -72,4 +73,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "600",
   },
+  sectionLink: { justifyContent: "center", paddingHorizontal: 8 },
 });

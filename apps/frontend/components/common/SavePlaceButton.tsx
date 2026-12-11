@@ -1,8 +1,42 @@
-import React,{useState} from 'react';
-import {Text,View} from 'react-native';
-import {toggleWishlist,useWishlist,retryWishlist} from '../../stores/wishlistStore';
-import {Action,journeyStyles as s} from './JourneyScreen';
-export default function SavePlaceButton({id}:{id:string}){
- const saved=useWishlist();const [error,setError]=useState<string|null>(null);
- return <View style={{gap:8}}>{!saved.loaded?<Text style={s.muted}>Loading saved places…</Text>:<Action title={saved.busy?'Saving…':saved.ids.includes(id)?'♥ Remove from device wishlist':'♡ Save on this device'} onPress={()=>{setError(null);void toggleWishlist(id).catch(e=>setError(e.message));}}/>}<Text style={s.muted}>Device wishlist · saved in this browser or device, not synced to an account.</Text>{error||saved.error?<Text accessibilityLiveRegion="polite" style={s.muted}>{error??saved.error}</Text>:null}{saved.error?<Action title="Retry device storage" onPress={()=>{void retryWishlist();}}/>:null}</View>;
+import { useState } from "react";
+import { Heart } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { EDITORIAL as E } from "../../constants/colors";
+import { retryWishlist, toggleWishlist, useWishlist } from "../../stores/wishlistStore";
+import PressableScale from "./PressableScale";
+
+export default function SavePlaceButton({ id }: { id: string }) {
+  const saved = useWishlist();
+  const [error, setError] = useState<string | null>(null);
+  const selected = saved.ids.includes(id);
+
+  return (
+    <View style={styles.group}>
+      <PressableScale
+        accessibilityLabel={selected ? "Remove from device wishlist" : "Save on this device"}
+        accessibilityState={{ selected, disabled: saved.busy || !saved.loaded }}
+        disabled={saved.busy || !saved.loaded}
+        onPress={() => {
+          setError(null);
+          void toggleWishlist(id).catch((failure: Error) => setError(failure.message));
+        }}
+        style={[styles.button, selected && styles.selected]}
+      >
+        <Heart size={20} color={E.ink} fill={selected ? E.ink : "transparent"} />
+        <Text style={styles.label}>{!saved.loaded ? "Loading saved places…" : saved.busy ? "Saving…" : selected ? "Saved on this device" : "Save place"}</Text>
+      </PressableScale>
+      {(error || saved.error) && <Text accessibilityLiveRegion="polite" style={styles.error}>{error ?? saved.error}</Text>}
+      {saved.error && <PressableScale style={styles.button} onPress={() => void retryWishlist()}>
+        <Text style={styles.label}>Retry device storage</Text>
+      </PressableScale>}
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  group: { gap: 6, alignSelf: "flex-start" },
+  button: { flexDirection: "row", gap: 8, alignItems: "center", paddingHorizontal: 13, paddingVertical: 10, borderRadius: 10, backgroundColor: E.paper, minHeight: 46 },
+  selected: { backgroundColor: E.coral },
+  label: { color: E.ink, fontWeight: "700" },
+  error: { color: "#FFB9A7" },
+});

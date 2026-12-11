@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { useSuvidha } from "../../stores/suvidhaStore";
 import {
   Platform,
@@ -8,6 +8,7 @@ import {
   ViewStyle,
 } from "react-native";
 import * as Haptics from "expo-haptics";
+import { focusStyle } from "./EditorialControls";
 import Animated, {
   useReducedMotion,
   useSharedValue,
@@ -39,25 +40,33 @@ export default function PressableScale({
   onPress,
   onPressIn,
   onPressOut,
+  onFocus,
+  onBlur,
+  accessibilityState,
   ...rest
 }: Props) {
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
+  const [focused, setFocused] = useState(false);
+  const disabled = Boolean(rest.disabled || accessibilityState?.disabled);
   // Honor the OS "reduce motion" setting: keep the opacity cue, skip the scale.
   const osReduceMotion = useReducedMotion();
   const reduceMotion = useSuvidha().reducedMotion || osReduceMotion;
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    opacity: opacity.value,
+    opacity: disabled ? 0.56 : opacity.value,
   }));
 
   return (
       <AnimatedPressable
         accessibilityRole="button"
-        accessibilityState={{ disabled: Boolean(rest.disabled) }}
         {...rest}
-        style={[style, animatedStyle]}
+        disabled={disabled}
+        accessibilityState={{ ...accessibilityState, disabled }}
+        style={[{ minHeight: 44, minWidth: 44 }, style, animatedStyle, focused && focusStyle]}
+        onFocus={(event) => { setFocused(true); onFocus?.(event); }}
+        onBlur={(event) => { setFocused(false); onBlur?.(event); }}
         onPress={(e) => {
           if (haptic && Platform.OS !== "web") {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
@@ -66,12 +75,12 @@ export default function PressableScale({
         }}
         onPressIn={(e) => {
           if (!reduceMotion) scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
-          opacity.value = withTiming(0.92, { duration: 90 });
+          opacity.value = reduceMotion ? 0.85 : withTiming(0.85, { duration: 90 });
           onPressIn?.(e);
         }}
         onPressOut={(e) => {
           scale.value = reduceMotion ? 1 : withSpring(1, { damping: 15, stiffness: 260 });
-          opacity.value = withTiming(1, { duration: 120 });
+          opacity.value = reduceMotion ? 1 : withTiming(1, { duration: 120 });
           onPressOut?.(e);
         }}
       >
