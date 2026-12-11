@@ -67,6 +67,7 @@ export default function ProfileScreen() {
 
         <View style={styles.card}>
           <PressableScale onPress={() => router.push("/wishlist" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>♡ Saved on this device</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/diagnostics" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>🩺 Diagnostics & privacy</Text></PressableScale>
           <PressableScale onPress={() => router.push("/showcase" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>✦ Feature Showcase & roadmap</Text></PressableScale>
           {!isLoaded || signingOut ? <Text accessibilityLiveRegion="polite" style={styles.item}>{signingOut ? 'Finishing sign out…' : 'Restoring your account…'}</Text> : isSignedIn ? (
             <>

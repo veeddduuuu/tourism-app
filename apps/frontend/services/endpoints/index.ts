@@ -20,6 +20,7 @@ export * from "./reminders";
 export * from "./passport";
 export * from "./videos";
 export * from "./listings";
+export * from "./telemetry";
 
 // Re-export the client + all contracts so callers need only one import path.
 export {

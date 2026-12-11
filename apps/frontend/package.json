@@ -10,7 +10,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node -r ts-node/register/transpile-only --test utils/recipeScale.test.ts lib/offlinePacks.test.ts lib/journal.test.ts lib/culture.test.ts services/http.test.ts lib/tripReview.test.ts lib/expenses.test.ts lib/routeOrder.test.ts",
+    "test": "node -r ts-node/register/transpile-only --test utils/recipeScale.test.ts lib/offlinePacks.test.ts lib/journal.test.ts lib/culture.test.ts services/http.test.ts lib/tripReview.test.ts lib/expenses.test.ts lib/routeOrder.test.ts lib/telemetry.test.ts",
     "build": "expo export --platform web",
     "typecheck": "tsc --noEmit"
   },
