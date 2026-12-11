@@ -48,3 +48,4 @@ export * from './trip';
 
 export * from "./tripReview";
 export * from './askBharat';
+export * from './tripCompanion';

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import type { ItineraryDay } from '../services/contracts';
+import { arrivalCandidate, indiaDate, mapsDirections, tripStops } from './tripCompanion';
+
+const palace = { lat: 26.9239, lng: 75.8267 };
+const day: ItineraryDay = {
+  date: '2026-12-15', city: 'Jaipur', theme: 'Old city', morning: '', afternoon: '', evening: '',
+  estimated_cost: 0, weather_note: '', meals: [], places: ['Palace', 'Bazaar'],
+  stops: [{ name: 'Palace', place_id: 'place-id', from_catalog: true, category: 'heritage', ...palace }],
+};
+
+test('catalog stops retain order and suggestions do not get fabricated coordinates', () => {
+  assert.deepEqual(tripStops(day), [
+    { key: '2026-12-15:place-id', name: 'Palace', placeId: 'place-id', point: palace },
+    { key: '2026-12-15:bazaar', name: 'Bazaar', placeId: undefined, point: undefined },
+  ]);
+  assert.equal(tripStops({ ...day, stops: undefined }).length, 2);
+});
+
+test('an arrival prompt requires a recent, accurate fix at a planned stop', () => {
+  const now = 100_000;
+  const fix = { ...palace, accuracy: 12, timestamp: now - 1000 };
+  assert.equal(arrivalCandidate(tripStops(day), fix, now)?.name, 'Palace');
+  assert.equal(arrivalCandidate(tripStops(day), { ...fix, accuracy: 250 }, now), undefined);
+  assert.equal(arrivalCandidate(tripStops(day), { ...fix, timestamp: 100 }, now), undefined);
+  assert.equal(arrivalCandidate(tripStops(day), { ...fix, lng: 75.89 }, now), undefined);
+});
+
+test('directions hand off the destination without putting the traveler origin in the link', () => {
+  const url = new URL(mapsDirections(palace));
+  assert.equal(url.origin, 'https://www.google.com');
+  assert.equal(url.searchParams.get('destination'), '26.9239,75.8267');
+  assert.equal(url.searchParams.has('origin'), false);
+  assert.equal(indiaDate(Date.parse('2026-12-14T21:00:00Z')), '2026-12-15');
+});
