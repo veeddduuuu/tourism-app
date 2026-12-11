@@ -8,6 +8,7 @@ import morgan from 'morgan';
 import router from './routes/index';
 import { errorHandler } from './middleware/errorHandler';
 import { requestContext } from './middleware/requestContext';
+import { getReadinessSnapshot } from './services/health';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -31,6 +32,12 @@ app.get('/health', (req, res) => {
     status: 'ok',
     ts: new Date().toISOString()
   });
+});
+
+// Readiness check: probes database and cache without exposing connection strings.
+app.get('/health/ready', async (_req, res) => {
+  const snapshot = await getReadinessSnapshot();
+  res.status(snapshot.status === 'ok' ? 200 : 503).json(snapshot);
 });
 
 // API routes
