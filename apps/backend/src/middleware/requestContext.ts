@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
+import { telemetry } from '../services/telemetry';
 
 declare global {
   namespace Express {
@@ -52,6 +53,17 @@ export function requestContext(req: Request, res: Response, next: NextFunction):
   const inbound = req.header('x-request-id');
   req.id = inbound && SAFE_ID.test(inbound) ? inbound : randomUUID();
   res.setHeader('X-Request-Id', req.id);
+
+  const startedAt = Date.now();
+  res.on('finish', () => {
+    telemetry.recordRequest({
+      method: req.method,
+      url: req.originalUrl ?? req.url ?? '/',
+      status: res.statusCode,
+      durationMs: Date.now() - startedAt,
+      requestId: req.id,
+    });
+  });
 
   const json = res.json.bind(res);
   res.json = (body?: unknown) => json(withErrorEnvelope(body, res.statusCode, req.id));
