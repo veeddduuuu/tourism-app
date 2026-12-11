@@ -39,7 +39,7 @@ export function saveJournalEntry(storage: JournalStorage, entry: JournalEntry): 
   if (!validEntry(entry)) throw new Error('Enter a location, a valid date (YYYY-MM-DD), and a memory.');
   const entries = readJournal(storage);
   const next = [entry, ...entries.filter(e => e.id !== entry.id)];
-  if (next.length > JOURNAL_LIMIT) throw new Error('This browser holds up to 50 notes. Remove a note before adding another.');
+  if (next.length > JOURNAL_LIMIT) throw new Error('Your journal holds up to 50 notes. Remove a note before adding another.');
   try { storage.setItem(JOURNAL_KEY, JSON.stringify(next)); } catch { throw new Error('Storage full or unavailable. Your previous saved notes are unchanged; keep your draft and remove a photo or copy a backup.'); }
   return next;
 }

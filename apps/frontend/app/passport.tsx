@@ -1,13 +1,13 @@
-import React from "react";
+import { editorialStyles } from "../constants/editorialStyles";
+import React, { useState } from "react";
 import ManualPassport from "../components/passport/ManualPassport";
+import { PassportCover, PassportMemories, VisitTicket } from "../components/passport/PassportAlbum";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   Award,
   ChevronLeft,
-  CircleCheck,
-  CircleX,
   Lock,
   ShieldCheck,
   Stamp,
@@ -15,17 +15,14 @@ import {
 } from "lucide-react-native";
 
 import PressableScale from "../components/common/PressableScale";
-import StatusMessage, {
-  CTA_BACKGROUND,
-  apiErrorText,
-} from "../components/festivals/StatusMessage";
+import StatusMessage, { apiErrorText } from "../components/festivals/StatusMessage";
 import ProgressBar from "../components/passport/ProgressBar";
 import {
   formatDateTime,
   policyText,
   visitStatusText,
 } from "../components/passport/passportFormat";
-import COLORS from "../constants/colors";
+import COLORS, { EDITORIAL as E } from "../constants/colors";
 import SPACING, { TOUCH_TARGET } from "../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
 import { useApiQuery } from "../hooks/useApiQuery";
@@ -41,6 +38,12 @@ import {
 
 /** The server caps /passport/visits at 50 per page. */
 const VISIT_LIMIT = 50;
+const SECTIONS = [
+  { id: "visits", label: "Visits" },
+  { id: "memories", label: "Memories" },
+  { id: "badges", label: "Badges" },
+] as const;
+type Section = typeof SECTIONS[number]["id"];
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -48,11 +51,12 @@ function goBack() {
 }
 
 /**
- * Cultural Passport (§5.10). Everything shown here comes from the server:
- * badges are earned only when the server awarded them from verified visits
- * (Gate 3 rules are provisional), never decided on the device.
+ * The album joins device-local stories and stamps with account badges.
+ * Verified badges still come from the server.
  */
 export default function PassportScreen() {
+  const params = useLocalSearchParams<{ section?: string }>();
+  const [section, setSection] = useState<Section>(params.section === "memories" || params.section === "badges" ? params.section : "visits");
   const { isLoaded, isSignedIn } = useAppAuth();
 
   const { data, loading, error, refetch } = useApiQuery(
@@ -76,13 +80,11 @@ export default function PassportScreen() {
         <Stamp color={COLORS.gold} size={28} />
         <Text style={styles.cardTitle}>Account visits and badges</Text>
         <Text style={styles.copy}>
-          Account visits and badges use a separate signed-in service. Manual
-          visits above do not sync or earn verified badges. GPS entry remains
-          deferred while permission, distance and device checks are open.
+          Verified check-ins earn account badges. Your manual stamps and Safarnama stories stay on this device.
         </Text>
         <PressableScale
           style={styles.primaryBtn}
-          onPress={() => router.push("/(auth)/login")}
+          onPress={() => router.push({ pathname: "/(auth)/login", params: { next: "/passport?section=badges" } })}
           accessibilityRole="button"
           accessibilityLabel="Sign in for account badges"
         >
@@ -108,6 +110,7 @@ export default function PassportScreen() {
         passport={data.passport}
         visits={data.visits.items}
         totalVisits={data.visits.total}
+        section={section === "badges" ? "badges" : "visits"}
       />
     );
   }
@@ -139,15 +142,20 @@ export default function PassportScreen() {
           <Text style={styles.backText}>Back</Text>
         </PressableScale>
 
-        <Text style={styles.heading} accessibilityRole="header">
-          Cultural Passport
-        </Text>
-        <Text style={styles.subheading}>
-          Manual visits stay in your browser collection. Account badges come only from verified visits.
-        </Text>
-
-        <ManualPassport />
-        {content}
+        <PassportCover />
+        <View accessibilityRole="tablist" style={styles.tabs}>
+          {SECTIONS.map((item) => {
+            const selected = section === item.id;
+            return <PressableScale key={item.id} accessibilityRole="tab" accessibilityState={{ selected }} aria-selected={selected}
+              onPress={() => setSection(item.id)} style={[styles.tab, selected && styles.tabSelected]}>
+              <Text style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{item.label}</Text>
+            </PressableScale>;
+          })}
+        </View>
+        {section === "memories" ? <PassportMemories /> : <>
+          {section === "visits" && <ManualPassport />}
+          {(section === "badges" || isSignedIn) && content}
+        </>}
       </ScrollView>
     </SafeAreaView>
   );
@@ -157,10 +165,12 @@ function PassportBody({
   passport,
   visits,
   totalVisits,
+  section,
 }: {
   passport: Passport;
   visits: PassportVisit[];
   totalVisits: number;
+  section: "visits" | "badges";
 }) {
   // Earned first, then closest to done. `earned` is the server's word only.
   const badges = [...passport.badges].sort(
@@ -170,7 +180,7 @@ function PassportBody({
   );
   const earnedCount = passport.badges.filter((b) => b.earned).length;
 
-  return (
+  if (section === "badges") return (
     <>
       <View style={styles.stats}>
         <Stat value={passport.placesVisited} label="Places visited" />
@@ -188,7 +198,7 @@ function PassportBody({
         </Text>
       </View>
       {badges.length ? (
-        badges.map((b) => <BadgeRow key={b.id} badge={b} />)
+        <View style={styles.badgeGrid}>{badges.map((badge) => <BadgeStamp key={badge.id} badge={badge} />)}</View>
       ) : (
         <Text style={styles.muted}>No badges are available yet.</Text>
       )}
@@ -203,9 +213,13 @@ function PassportBody({
         <Text style={styles.policyText}>{policyText(passport.policy)}</Text>
       </View>
 
+    </>
+  );
+  return (
+    <>
       <View style={styles.sectionRow}>
         <Text style={styles.section} accessibilityRole="header">
-          Visit history
+          Verified visits
         </Text>
         {totalVisits > 0 ? (
           <Text style={styles.count}>
@@ -220,7 +234,7 @@ function PassportBody({
       ) : (
         <StatusMessage
           title="No check-ins yet"
-          body="Open a place and tap “Check in here” when you’re there."
+          body="Your verified visits will appear here when recorded."
         />
       )}
     </>
@@ -283,7 +297,7 @@ function ChallengeCard({ challenge }: { challenge: PassportChallenge }) {
   );
 }
 
-function BadgeRow({ badge }: { badge: PassportBadge }) {
+function BadgeStamp({ badge }: { badge: PassportBadge }) {
   const earnedOn = badge.earned && badge.awardedAt ? formatDateTime(badge.awardedAt) : "";
   // Rules met but no award yet: the server awards on the next verified check-in.
   const pending = !badge.earned && badge.current >= badge.target;
@@ -312,9 +326,9 @@ function BadgeRow({ badge }: { badge: PassportBadge }) {
     >
       <View style={[styles.badgeIcon, badge.earned && styles.badgeIconEarned]}>
         {badge.earned ? (
-          <Award color={COLORS.background} size={22} />
+          <Award color="#653824" size={34} />
         ) : (
-          <Lock color={COLORS.subtitle} size={18} />
+          <Lock color={E.teal} size={22} />
         )}
       </View>
       <View style={styles.badgeBody}>
@@ -339,36 +353,17 @@ function VisitRow({ visit }: { visit: PassportVisit }) {
   const name = visit.placeName ?? "Unknown place";
   const status = visitStatusText(visit);
 
-  return (
-    <PressableScale
-      haptic={false}
-      style={styles.visit}
-      onPress={() =>
-        router.push({ pathname: "/destination/[id]", params: { id: visit.placeId } })
-      }
-      accessibilityRole="button"
-      accessibilityLabel={`${name}, ${when}. ${status}`}
-      accessibilityHint="Opens the place"
-    >
-      {verified ? (
-        <CircleCheck color={COLORS.success} size={22} />
-      ) : (
-        <CircleX color={COLORS.error} size={22} />
-      )}
-      <View style={styles.visitBody}>
-        <Text style={styles.visitName}>{name}</Text>
-        <Text style={styles.visitMeta}>{when}</Text>
-        <Text style={[styles.visitStatus, !verified && styles.visitRejected]}>
-          {status}
-        </Text>
-      </View>
-    </PressableScale>
-  );
+  return <VisitTicket id={visit.placeId} name={name} detail={when} status={status} visitedAt={visit.visitedAt} memory={verified} />;
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: COLORS.background },
-  body: { padding: 20, paddingBottom: 120 },
+  body: { width: "100%", maxWidth: 1050, alignSelf: "center", padding: 16, paddingBottom: 70, gap: 16 },
+  tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tab: { flexGrow: 1, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: E.border, backgroundColor: E.panel, alignItems: "center", justifyContent: "center" },
+  tabSelected: { backgroundColor: E.marigold, borderColor: E.marigold },
+  tabLabel: { color: E.paper, fontFamily: FONT_FAMILY.sansBold, fontSize: 14 },
+  tabLabelSelected: { color: E.ink },
   back: {
     flexDirection: "row",
     alignItems: "center",
@@ -382,33 +377,16 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sansSemiBold,
     fontSize: FONT_SIZE.body,
   },
-  heading: {
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.display,
-    fontSize: FONT_SIZE.hero,
-    marginTop: 4,
-  },
-  subheading: {
-    color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.body,
-    lineHeight: 22,
-    marginTop: SPACING.sm,
-    marginBottom: SPACING.md + 2,
-  },
   card: {
     padding: SPACING.md,
-    borderRadius: 18,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     marginBottom: SPACING.md,
     gap: SPACING.sm,
+    ...editorialStyles.cultureCard,
   },
   cardTitle: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.subHeading,
+    ...editorialStyles.title,
   },
   copy: {
     color: COLORS.text,
@@ -442,10 +420,10 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm + 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: CTA_BACKGROUND,
+    backgroundColor: E.marigold,
   },
   primaryText: {
-    color: COLORS.white,
+    color: E.ink,
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.body,
   },
@@ -505,8 +483,11 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.caption,
   },
+  badgeGrid: { flexDirection: "row", flexWrap: "wrap", gap: SPACING.sm + 4 },
   badge: {
-    flexDirection: "row",
+    flexGrow: 1,
+    flexBasis: 248,
+    maxWidth: 380,
     alignItems: "flex-start",
     gap: SPACING.md - 4,
     padding: SPACING.md - 2,
@@ -515,29 +496,35 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.borderSoft,
+    borderBottomWidth: 4,
+    borderBottomColor: E.teal,
   },
   badgeEarned: {
-    backgroundColor: COLORS.card,
+    backgroundColor: "#48342F",
     borderColor: COLORS.gold,
   },
   badgeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 66,
+    height: 66,
+    borderRadius: 33,
+    borderWidth: 2,
+    borderStyle: "dashed",
+    borderColor: E.teal,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: COLORS.elevated,
   },
   badgeIconEarned: {
-    backgroundColor: COLORS.gold,
+    backgroundColor: E.marigold,
+    borderColor: "#653824",
   },
   badgeBody: {
-    flex: 1,
+    alignSelf: "stretch",
   },
   badgeTitle: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.body,
+    fontFamily: FONT_FAMILY.displayBold,
+    fontSize: FONT_SIZE.subHeading,
   },
   badgeDesc: {
     color: COLORS.subtitle,
@@ -571,40 +558,5 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.caption,
     lineHeight: 20,
-  },
-  visit: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: SPACING.md - 4,
-    minHeight: TOUCH_TARGET,
-    padding: SPACING.md - 2,
-    marginBottom: SPACING.sm + 2,
-    borderRadius: 16,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
-  },
-  visitBody: {
-    flex: 1,
-  },
-  visitName: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.body,
-  },
-  visitMeta: {
-    color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.caption,
-    marginTop: 2,
-  },
-  visitStatus: {
-    color: COLORS.success,
-    fontFamily: FONT_FAMILY.sansSemiBold,
-    fontSize: FONT_SIZE.caption,
-    marginTop: 4,
-  },
-  visitRejected: {
-    color: "#FCA5A5",
   },
 });
