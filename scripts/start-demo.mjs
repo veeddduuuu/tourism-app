@@ -26,4 +26,4 @@ const webUrl=`http://localhost:${webPort}`;
 if((await request(webUrl))?.ok)console.log(`Web server already responds at ${webUrl}. Check its API configuration if you changed .env.`);
 else start(['run','web','-w','frontend','--','--port',webPort,'--clear'],{EXPO_PUBLIC_API_URL:apiUrl});
 console.log(`Demo: ${webUrl} · API: ${api.origin}/api`);
-console.log('Start with Explore, then AI Plan → previously generated Jaipur example. See project-tracking/DEMO_GUIDE.md.');
+console.log('Start with Explore, then open Profile to see the feature list. See project-tracking/DEMO_GUIDE.md.');

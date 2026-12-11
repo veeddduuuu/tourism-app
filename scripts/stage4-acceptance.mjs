@@ -16,7 +16,7 @@ const btn=name=>page.getByRole('button',{name,exact:true}).filter({visible:true}
 const text=value=>page.getByText(value,{exact:true}).filter({visible:true}).first();
 const go=path=>page.goto(base+path,{waitUntil:'domcontentloaded',timeout:45000});
 const check=async(name,run)=>{try{await run();results.push({name,status:'PASS'});console.log('PASS',name);}catch(e){results.push({name,status:'FAIL',error:e.message});console.error('FAIL',name,e.message);await page.screenshot({path:join(out,`failure-${results.length}.png`)}).catch(()=>{});}};
-const fixture=JSON.parse(readFileSync(new URL('../apps/frontend/assets/demo/jaipur-trip-2026-11-05.json',import.meta.url),'utf8'));
+const fixture=JSON.parse(readFileSync(new URL('./fixtures/jaipur-trip-2026-11-05.json',import.meta.url),'utf8'));
 const note='A test memory: tea near Hawa Mahal & a quiet evening. <script>not code</script>';
 let photoPayload;
 await check('Consented photo and local narrative save, edit and survive browser restart',async()=>{
@@ -42,14 +42,14 @@ await check('Suvidha survives reload, enlarges journal text, removes button scal
  const target=btn('Select all memories for export');await target.scrollIntoViewIfNeeded();const box=await target.boundingBox();await page.mouse.move(box.x+10,box.y+10);await page.mouse.down();await page.waitForTimeout(200);const transform=await target.evaluate(e=>getComputedStyle(e).transform);await page.mouse.up();assert.ok(transform==='none'||transform==='matrix(1, 0, 0, 1, 0, 0)',transform);
  await go('/trip-preferences');await text('Suvidha relaxed pace is your default. You can change it below.').waitFor();const pace=page.getByRole('button',{name:'Relaxed',exact:true}).filter({visible:true});assert.ok(await pace.count());
  // The persistent preference reaches the actual request envelope when the user submits.
- let request;await page.route('**/ai/trip/plan',route=>{request=route.request().postDataJSON();return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Declared acceptance transport interception; no provider call'})});});
+ await page.route('**/ai/trip/plan',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Declared acceptance transport interception; no provider call'})}));
  // The untouched form defaults are valid; no provider request is allowed through.
- await btn('Plan My Trip').click();await page.waitForTimeout(1200);assert.equal(request?.preferences?.pace,'relaxed');await page.unroute('**/ai/trip/plan');
+ const request=page.waitForRequest(r=>r.method()==='POST'&&new URL(r.url()).pathname.endsWith('/ai/trip/plan'));await btn('Plan My Trip').click();assert.equal((await request).postDataJSON()?.preferences?.pace,'relaxed');await page.unroute('**/ai/trip/plan');
 });
 await check('Manual Passport uses real catalog place, persists across reload and groups regional progress',async()=>{
- await go('/destination/7fbb4af3-2850-41cc-92b4-92ed6240f971');await btn('Mark Taj Mahal visited manually').click();await text('Manual visit saved on this browser.').waitFor();await btn('Open my manual Passport').click();await text('Uttar Pradesh · 1 places collected').waitFor();await page.reload();await text('Uttar Pradesh · 1 places collected').waitFor();await page.screenshot({path:join(out,'passport-reloaded.png')});
+ await go('/destination/7fbb4af3-2850-41cc-92b4-92ed6240f971');await btn('Mark Taj Mahal visited manually').click();await text('Manual visit saved on this browser.').waitFor();await btn('Open my manual Passport').click();await text('Uttar Pradesh').waitFor();await text('1 place').waitFor();await page.reload();await text('Uttar Pradesh').waitFor();await text('1 place').waitFor();await page.screenshot({path:join(out,'passport-reloaded.png')});
  const visits=await page.evaluate(()=>JSON.parse(localStorage.getItem('aaroh.manual-passport.v1')));assert.equal(visits.length,1);assert.equal(visits[0].method,'manual');
- await btn('Remove manual visit to Taj Mahal').click();await btn('Keep manual visit').click();await text('Uttar Pradesh · 1 places collected').waitFor();
+ await btn('Remove manual visit to Taj Mahal').click();await btn('Keep manual visit').click();await text('Uttar Pradesh').waitFor();await text('1 place').waitFor();
 });
 await check('Mobile journal and preferences fit viewport',async()=>{
  await page.setViewportSize({width:390,height:844});for(const route of ['/feature/safarnama','/feature/suvidha','/passport']){await go(route);await page.waitForTimeout(500);const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(width.document<=width.viewport+1,JSON.stringify({route,...width}));}await page.screenshot({path:join(out,'passport-mobile.png')});

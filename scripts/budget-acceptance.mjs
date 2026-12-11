@@ -18,7 +18,9 @@ const go = () => p.goto(base + '/budget');
 const check = async (name, run) => { try { await run(); results.push({ name, status: 'PASS' }); console.log('PASS', name); } catch (e) { results.push({ name, status: 'FAIL', error: e.message }); throw e; } };
 try {
 await check('Discoverable browser-local ledger and exact totals', async () => {
- await p.goto(base+'/explore');await btn('Travel Budget').click();await field('Trip name','Jaipur expenses');await field('Planned budget INR','100');await field('Travellers','3');await btn('Create trip ledger').click();await text('No expenses yet. Your planned budget has not been counted as spending.').waitFor();
+ const trip = JSON.parse(readFileSync(new URL('./fixtures/jaipur-trip-2026-11-05.json', import.meta.url), 'utf8'));
+ await p.addInitScript(value => localStorage.setItem('aaroh.active-trip.v1', JSON.stringify(value)), trip);
+ await p.goto(base+'/itinerary');await btn('Trip tools').click();await btn('Track actual spending').click();await field('Trip name','Jaipur expenses');await field('Planned budget INR','100');await field('Travellers','3');await btn('Create trip ledger').click();await text('No expenses yet. Your planned budget has not been counted as spending.').waitFor();
  await field('Expense description','Lunch');await field('Expense amount INR','10.01');await field('Expense date YYYY-MM-DD','2026-11-09');await btn('Add expense').click();await text('Spent ₹10.01').waitFor();await text('Remaining ₹89.99').waitFor();await p.getByText(/Equal split: ₹3.33 per traveller, with 2 paise/).waitFor();
 });
 await check('Restart persistence, editable expense, CSV reconciliation', async () => {

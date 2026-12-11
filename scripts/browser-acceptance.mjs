@@ -24,18 +24,18 @@ async function check(name,run){if(process.env.BROWSER_MATCH&&!new RegExp(process
 const taj='7fbb4af3-2850-41cc-92b4-92ed6240f971';
 if(!['ai','failures'].includes(process.env.BROWSER_ONLY)){
 await check('Welcome fits the viewport and browsing handoff is clean',async()=>{
- await goto('/welcome');await page.getByRole('link',{name:'Explore first, without signing in'}).waitFor();await page.waitForTimeout(1200);await shot('welcome-desktop');const width=await page.evaluate(()=>document.documentElement.scrollWidth);assert.ok(width<=1440);await page.getByRole('link',{name:'Explore first, without signing in'}).click();await page.getByText('Explore Now →',{exact:true}).filter({visible:true}).first().waitFor();await page.waitForTimeout(500);return {handoff:true};
+ await goto('/welcome');await page.getByRole('link',{name:'Explore first, without signing in'}).waitFor();await shot('welcome-desktop');const width=await page.evaluate(()=>document.documentElement.scrollWidth);assert.ok(width<=1440);await page.getByRole('link',{name:'Explore first, without signing in'}).click();await visible('Explore destinations').waitFor();return {handoff:true};
 });
 await check('Desktop editorial cards have full image layouts',async()=>{
  await goto('/explore');await button('Explore Taj Mahal').waitFor();const box=await button('Explore Taj Mahal').boundingBox();assert.ok(box.width>400&&box.height>=280,JSON.stringify(box));await shot('explore-desktop');
- await button('Explore Taj Mahal').click();await visible('♡ Save on this device').waitFor();assert.ok(page.url().includes(taj));return {card:box,placeRoute:page.url()};
+ await button('Explore Taj Mahal').click();await button('Save on this device').waitFor();assert.ok(page.url().includes(taj));return {card:box,placeRoute:page.url()};
 });
 await check('Device wishlist survives reload and browser restart',async()=>{
- await goto('/destination/'+taj);await visible('♡ Save on this device').click();await visible('♥ Remove from device wishlist').waitFor();await page.reload({waitUntil:'domcontentloaded'});await visible('♥ Remove from device wishlist').waitFor();
+ await goto('/destination/'+taj);await button('Save on this device').click();await button('Remove from device wishlist').waitFor();await page.reload({waitUntil:'domcontentloaded'});await button('Remove from device wishlist').waitFor();
  await context.close();context=await launch();page=await context.newPage();observe();await goto('/wishlist');await visible('Taj Mahal').waitFor();await shot('wishlist-persisted');return {reload:true,browserRestart:true};
 });
 await check('Search opens actual catalog places and handles empty results',async()=>{
- await goto('/search');await page.getByRole('textbox',{name:'Search all content'}).fill('Taj Mahal');await button('Search catalog').click();await button('Open Taj Mahal').click();await visible('♥ Remove from device wishlist').waitFor();
+ await goto('/search');await page.getByRole('textbox',{name:'Search all content'}).fill('Taj Mahal');await button('Search catalog').click();await button('View details for Taj Mahal').click();await button('Remove from device wishlist').waitFor();
  await goto('/search?q=zzzxxyy-no-match');await page.getByText(/No matches for/).filter({visible:true}).waitFor();return {resultDetail:true,emptyState:true};
 });
 await check('Reviewed recipe scaling and guided steps',async()=>{
@@ -61,14 +61,14 @@ await check('Historic/current Taj comparison controls and live history',async()=
 await check('Photo motion gallery play, pause and next frame',async()=>{
  await goto('/cinema');await button('Play motion').click();await button('Pause motion').click();await button('Next').click();await visible('Hawa Mahal').waitFor();await shot('cinema-gallery');return {motionControls:true,next:'Hawa Mahal'};
 });
-await check('Planner entry and clearly dated example',async()=>{
- await goto('/ai-plan');await button('View previously generated Jaipur example').click();await visible('EXAMPLE, NOT A LIVE PLAN').waitFor();await page.getByText(/5 November 2026/).filter({visible:true}).first().waitFor();await shot('example-trip');return {datedExample:true};
+await check('Planner entry without the bundled trip',async()=>{
+ await goto('/ai-plan');await button('Plan a new trip').waitFor();assert.equal(await button('View previously generated Jaipur example').count(),0);return {plannerEntry:true};
 });
 await check('Offline regional snapshot reads with network disconnected',async()=>{
  await goto('/offline');await button('Download Rajasthan').click();await page.getByText(/OFFLINE SNAPSHOT ·/).filter({visible:true}).waitFor({timeout:35000});await context.setOffline(true);await page.getByRole('textbox',{name:'Search offline snapshot'}).fill('Hawa');await visible('Hawa Mahal').waitFor();await shot('snapshot-offline');await context.setOffline(false);return {region:'Rajasthan',network:'offline',search:'Hawa Mahal'};
 });
 await check('State discovery opens its real place catalog',async()=>{
- await goto('/states');await page.getByRole('textbox',{name:'Filter states'}).fill('Rajasthan');await button('Discover Rajasthan').click();await page.getByText('VIEW PLACE →',{exact:true}).filter({visible:true}).first().click();await page.waitForURL(/\/destination\//);await page.getByText(/Save on this device/).filter({visible:true}).waitFor();return {place:page.url()};
+ await goto('/states');await page.getByRole('textbox',{name:'Filter states'}).fill('Rajasthan');await button('Discover Rajasthan').click();await page.getByText('VIEW PLACE →',{exact:true}).filter({visible:true}).first().click();await page.waitForURL(/\/destination\//);await page.getByRole('button',{name:/Save on this device|Remove from device wishlist/}).waitFor();return {place:page.url()};
 });
 await check('Festival month filter opens a cultural guide',async()=>{
  await goto('/festivals');await button('October').click();await page.getByRole('button',{name:/^Diwali,/}).click();await page.waitForURL(/\/festival\//);await visible('Diwali').waitFor();await shot('festival-detail');return {festival:'Diwali',month:'October'};
@@ -81,12 +81,12 @@ await check('Weather city search returns an actual forecast',async()=>{
 });
 await check('Mobile Home, Explore and Planner fit the viewport',async()=>{
  await page.setViewportSize({width:390,height:844});const evidence=[];
- for(const [path,name,text] of [['/(tabs)','home-mobile','Explore Incredible India'],['/explore','explore-mobile','Start somewhere unforgettable.'],['/ai-plan','planner-mobile','A little wonder.\nA journey of your own.']]){
-  await goto(path);await visible(text).waitFor();if(name==='home-mobile')await page.getByText('Explore Now →',{exact:true}).filter({visible:true}).first().waitFor();await page.waitForTimeout(1100);await shot(name);const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(width.document<=width.viewport+1,JSON.stringify(width));evidence.push({path,...width});
+ for(const [path,name,text] of [['/(tabs)','home-mobile','Explore destinations'],['/explore','explore-mobile','Start somewhere unforgettable.'],['/my-trips','planner-mobile','Pick up a plan in progress or reopen a saved itinerary.']]){
+  await goto(path);await visible(text).waitFor();await shot(name);const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(width.document<=width.viewport+1,JSON.stringify(width));evidence.push({path,...width});
  }await page.setViewportSize({width:1440,height:1000});return evidence;
 });
-await check('Professor demo tour links to the dated itinerary',async()=>{
- await goto('/explore');await button('Seven-minute demo').click();await visible('Seven minutes. Many Indias.').waitFor();await button('Open the dated Jaipur example').click();await visible('EXAMPLE, NOT A LIVE PLAN').waitFor();return {tour:true,datedExample:true};
+await check('Home profile icon opens the feature list',async()=>{
+ await goto('/welcome');await page.getByRole('link',{name:'Explore first, without signing in'}).click();await button('Open profile').click();await visible('Help & about').waitFor();await page.getByRole('button',{name:/^Safarnama,/}).click();await page.waitForURL('**/feature/safarnama');return {profileFeatureList:true};
 });
 await check('Sign-in form renders without bypassing authentication',async()=>{
  await goto('/login');await page.getByRole('textbox').first().waitFor();await shot('signin');return {url:page.url(),note:'No credentials supplied; successful sign-in remains unverified'};
@@ -103,9 +103,9 @@ if(process.env.BROWSER_FAILURES==='1'){
   let held;await page.route('**/api/ai/trip/plan',route=>{held=route;});
   await goto('/trip-preferences');await page.getByPlaceholder('City or region').fill('Jaipur');await page.getByPlaceholder('Departure city').fill('Delhi');await page.getByPlaceholder('2026-09-10').fill('2026-11-14');await page.getByPlaceholder('2026-09-14').fill('2026-11-16');await page.getByPlaceholder('40000').fill('20000');await page.getByPlaceholder('2',{exact:true}).fill('2');await page.getByText('Plan My Trip ✨',{exact:true}).click();await button('Stop waiting and edit preferences').click();await page.waitForURL(/trip-preferences/);assert.equal(await page.getByPlaceholder('City or region').inputValue(),'Jaipur');assert.equal(await page.getByPlaceholder('40000').inputValue(),'20000');await held?.abort().catch(()=>{});await page.unroute('**/api/ai/trip/plan');return {fixture:'held planner response; no provider call',preferencesKept:true};
  });
- await check('Planner failure retries explicitly and opens the dated fallback with a 503 fixture',async()=>{
+ await check('Planner failure retries explicitly with a 503 fixture',async()=>{
   let requests=0;await page.route('**/api/ai/trip/plan',route=>{requests++;return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Planner unavailable in failure fixture',code:'provider_unavailable'})});});
-  await goto('/trip-preferences');await page.getByText('Plan My Trip ✨',{exact:true}).click();await visible('Planner unavailable in failure fixture').waitFor();await visible('Try Again').click();await visible('Planner unavailable in failure fixture').waitFor();assert.equal(requests,2);await visible('View previously generated Jaipur example →').click();await visible('EXAMPLE, NOT A LIVE PLAN').waitFor();await shot('planner-failure-fallback');await page.unroute('**/api/ai/trip/plan');return {fixture:'503 provider failure; no provider call',requests,datedFallback:true};
+  await goto('/trip-preferences');await page.getByText('Plan My Trip ✨',{exact:true}).click();await visible('Planner unavailable in failure fixture').waitFor();await visible('Try Again').click();await visible('Planner unavailable in failure fixture').waitFor();assert.equal(requests,2);assert.equal(await page.getByText(/previously generated Jaipur example/).count(),0);await shot('planner-failure-retry');await page.unroute('**/api/ai/trip/plan');return {fixture:'503 provider failure; no provider call',requests};
  });
 }
 if(process.env.BROWSER_AI==='1'){
@@ -121,7 +121,7 @@ if(process.env.BROWSER_AI==='1'){
  });
  await check('Live planner exposes elapsed time and renders a real response',async()=>{
   await goto('/trip-preferences');await page.getByPlaceholder('City or region').fill('Jaipur');await page.getByPlaceholder('Departure city').fill('Delhi');await page.getByPlaceholder('2026-09-10').fill('2026-11-14');await page.getByPlaceholder('2026-09-14').fill('2026-11-16');await page.getByPlaceholder('40000').fill('20000');await page.getByPlaceholder('2',{exact:true}).fill('2');
-  const responsePromise=page.waitForResponse(r=>r.url().includes('/ai/trip/plan')&&r.request().method()==='POST',{timeout:200000});const started=Date.now();await page.getByText('Plan My Trip ✨',{exact:true}).click();await page.getByText(/Elapsed 0:/).filter({visible:true}).waitFor();await shot('planner-progress');const response=await responsePromise;const data=await response.json();assert.equal(response.status(),200);await visible('YOUR AI ITINERARY').waitFor({timeout:15000});writeFileSync(join(out,'live-planner.json'),JSON.stringify(data,null,2));await shot('planner-result');let duplicateRequests=0;page.on('request',r=>{if(r.url().includes('/ai/trip/plan')&&r.method()==='POST')duplicateRequests++;});await page.getByText(/^Start Exploring /).filter({visible:true}).click();await page.getByRole('tab',{name:'AI Plan',exact:true}).click();await page.getByRole('button',{name:'Continue your Jaipur plan',exact:true}).click();await visible('YOUR AI ITINERARY').waitFor();assert.equal(duplicateRequests,0);return {elapsedMs:Date.now()-started,status:response.status(),grounding:data.meta?.grounding,total:data.budget?.total,resumeWithoutRegeneration:true};
+  const responsePromise=page.waitForResponse(r=>r.url().includes('/ai/trip/plan')&&r.request().method()==='POST',{timeout:200000});const started=Date.now();await page.getByText('Plan My Trip ✨',{exact:true}).click();await page.getByText(/Elapsed 0:/).filter({visible:true}).waitFor();await shot('planner-progress');const response=await responsePromise;const data=await response.json();assert.equal(response.status(),200);await visible('YOUR AI ITINERARY').waitFor({timeout:15000});writeFileSync(join(out,'live-planner.json'),JSON.stringify(data,null,2));await shot('planner-result');let duplicateRequests=0;page.on('request',r=>{if(r.url().includes('/ai/trip/plan')&&r.method()==='POST')duplicateRequests++;});await page.getByText(/^Start Exploring /).filter({visible:true}).click();await page.getByRole('tab',{name:'My Trips',exact:true}).click();await page.getByRole('button',{name:/Jaipur.*Open current itinerary/}).click();await visible('YOUR AI ITINERARY').waitFor();assert.equal(duplicateRequests,0);return {elapsedMs:Date.now()-started,status:response.status(),grounding:data.meta?.grounding,total:data.budget?.total,resumeWithoutRegeneration:true};
  });
 }
 await context.close();
