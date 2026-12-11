@@ -1,5 +1,7 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../common/EditorialControls";
 import { WifiOff } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
@@ -73,8 +75,8 @@ const styles = StyleSheet.create({
   heading: {
     flex: 1,
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.heading,
+    ...editorialStyles.title,
   },
   caption: {
     marginTop: SPACING.xs,

@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from "react-native";
 import { Mic, MicOff, Square } from "lucide-react-native";
@@ -191,12 +192,9 @@ export default function VoiceInputPanel({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     padding: SPACING.md,
     gap: SPACING.sm + SPACING.xs,
+    ...editorialStyles.travelCard,
   },
   flex: {
     flex: 1,
@@ -230,9 +228,9 @@ const styles = StyleSheet.create({
   },
   title: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.body,
     lineHeight: 22,
+    ...editorialStyles.title,
   },
   body: {
     color: COLORS.subtitle,

@@ -1,5 +1,7 @@
+import { EDITORIAL } from "../constants/colors";
 import React, { useState } from 'react';
-import { Linking, Text, TextInput, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { TextInput } from "../components/common/EditorialControls";
 import { router } from 'expo-router';
 import JourneyScreen, { Action, QueryFeedback, journeyStyles as s } from '../components/common/JourneyScreen';
 import { useApiQuery } from '../hooks/useApiQuery';
@@ -17,7 +19,7 @@ export default function WeatherScreen(){
   const weather=useApiQuery(signal=>city?apiGet<Forecast>('/weather',{lat:city.lat,lng:city.lng},{signal,timeoutMs:16000}):Promise.resolve(null),[city?.id]);
   return <JourneyScreen title="Let the skies guide you" intro="Seven-day forecasts for catalog cities, with cloud cover and rain probability. Forecasts help you prepare; they cannot guarantee safe travel.">
     <QueryFeedback loading={cities.loading} error={cities.error} retry={cities.refetch} empty={!available.length?'No catalog cities have coordinates yet. Forecast coverage is expanding soon.':undefined}/>
-    <TextInput value={query} onChangeText={setQuery} accessibilityLabel="Find a forecast city" placeholder="Find a city or state" placeholderTextColor="#A1A1AA" style={s.input}/>
+    <TextInput value={query} onChangeText={setQuery} accessibilityLabel="Find a forecast city" placeholder="Find a city or state" placeholderTextColor={EDITORIAL.muted} style={s.input}/>
     {query && !matches.length?<Text style={s.muted}>No catalog cities match. Try another city or state.</Text>:null}
     <Text style={s.muted}>{matches.length} cities match · Showing up to 24; refine your search for more.</Text>
     <View style={s.row}>{matches.slice(0,24).map(item=><Action key={item.id} title={`${item.id===city?.id?'✓ ':''}${item.name}`} onPress={()=>setChosen(item.id)}/>)}</View>

@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { BookmarkCheck, BookmarkPlus, LogIn, Square, Volume2 } from "lucide-react-native";
@@ -265,12 +266,9 @@ function SaveControl({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     padding: SPACING.md,
     gap: SPACING.sm,
+    ...editorialStyles.travelCard,
   },
   metaRow: {
     flexDirection: "row",

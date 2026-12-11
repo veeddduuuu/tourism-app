@@ -1,5 +1,7 @@
 // The button users tap on the itinerary screen to open their packing list
-import { TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { Text, StyleSheet, ActivityIndicator } from 'react-native';
+import PressableScale from '../common/PressableScale';
+import { EDITORIAL as E } from '../../constants/colors';
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { saveTrip } from '../../services/endpoints/trips';
@@ -31,26 +33,27 @@ export function PotliButton({ tripId, tripData }: PotliButtonProps) {
   };
 
   return (
-    <TouchableOpacity style={styles.button} onPress={handlePress} disabled={saving}>
+    <PressableScale style={styles.button} onPress={handlePress} disabled={saving || (!tripId && !tripData)}
+      accessibilityLabel="Open packing list" accessibilityState={{ busy: saving }}>
       {saving ? (
-        <ActivityIndicator color="#fff" />
+        <ActivityIndicator color={E.ink} />
       ) : (
         <Text style={styles.text}>🧳 Get my packing list</Text>
       )}
-    </TouchableOpacity>
+    </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    backgroundColor: '#F97316',
+    backgroundColor: E.marigold,
     padding: 14,
     borderRadius: 12,
     alignItems: 'center',
     marginTop: 12,
   },
   text: {
-    color: '#fff',
+    color: E.ink,
     fontWeight: '700',
     fontSize: 16,
   },

@@ -1,15 +1,8 @@
+import { editorialStyles } from "../constants/editorialStyles";
+import { EDITORIAL } from "../constants/colors";
 import React, { useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, TextInput } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -202,7 +195,7 @@ export default function TripChatScreen() {
 
   if (!plan) {
     return (
-      <LinearGradient colors={["#04122A", "#0A2E5C"]} style={[styles.fill, styles.center]}>
+      <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink]} style={[styles.fill, styles.center]}>
         <Text style={styles.muted}>Open an itinerary first, then edit it here.</Text><Pressable accessibilityRole="button" onPress={() => router.replace("/trips")} style={{ padding: 16 }}><Text style={styles.back}>Open saved trips</Text></Pressable>
       </LinearGradient>
     );
@@ -211,7 +204,7 @@ export default function TripChatScreen() {
   const currency = plan.budget.currency || "INR";
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
+    <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace("/trips" as never)}>
@@ -362,10 +355,10 @@ function DayDiff({
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   center: { alignItems: "center", justifyContent: "center", padding: 30 },
-  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
+  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8, ...editorialStyles.topFrame },
   back: { color: "#9FD3FF", fontWeight: "700", marginBottom: 6 },
   kicker: { color: "#7FB0E8", fontSize: 11, fontFamily: FONT_FAMILY.sansExtraBold, letterSpacing: 2 },
-  title: { color: "white", fontSize: 28, fontFamily: FONT_FAMILY.displayBold, marginTop: 2 },
+  title: { color: "white", fontSize: 28, marginTop: 2, ...editorialStyles.title },
   sub: { color: "#8FB6E6", marginTop: 4, fontSize: 13 },
   muted: { color: "#C9DCF2", fontSize: 14, lineHeight: 21 },
 
@@ -388,14 +381,11 @@ const styles = StyleSheet.create({
   bubbleMeta: { color: "#9EC3EC", fontSize: 12, marginTop: 6, fontWeight: "700" },
 
   diff: { marginTop: 8, gap: 8 },
-  diffTitle: { color: "#FFD166", fontWeight: "800", letterSpacing: 1.2, fontSize: 11, textTransform: "uppercase" },
+  diffTitle: { color: "#FFD166", fontSize: 11, textTransform: "uppercase", ...editorialStyles.title },
   diffCard: {
-    borderRadius: 16,
     padding: 12,
-    backgroundColor: "rgba(8,24,48,0.88)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
     gap: 6,
+    ...editorialStyles.travelCard,
   },
   diffDay: { color: "white", fontWeight: "800" },
   diffRow: { flexDirection: "row", gap: 8 },

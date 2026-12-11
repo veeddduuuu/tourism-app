@@ -1,5 +1,7 @@
+import { EDITORIAL } from "../constants/colors";
 import React, { useRef, useState } from 'react';
-import { Linking, Text, TextInput, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
+import { TextInput } from "../components/common/EditorialControls";
 import { useLocalSearchParams } from 'expo-router';
 import type { AskBharatAnswer } from '@aaroh/shared';
 import JourneyScreen, { Action, journeyStyles as s } from '../components/common/JourneyScreen';
@@ -32,11 +34,11 @@ export default function AskBharatScreen() {
   return <JourneyScreen title="Ask Bharat" intro="A small English pilot for Jaipur and Rajasthan. Ask about the meaning of Teej or Kalbelia, inspect the sources, and see when the reviewed catalog cannot answer.">
     <View style={s.panel}><Text style={s.tag}>REVIEWED SOURCE PILOT · ENGLISH</Text><Text style={s.muted}>Four reviewed passages from two cultural sources. Answers use a limited question grammar and stored source paraphrases. English–Hindi answers await actual pair verification.</Text></View>
     <Text style={s.tag}>CURRENT CITY / REGION</Text>
-    <TextInput accessibilityLabel="Current city or region" value={city} editable={!busy} onChangeText={v => {setCity(v); clear();}} style={s.input} placeholderTextColor="#A1A1AA"/>
-    <TextInput accessibilityLabel="Current place or tradition (optional)" placeholder="Place or tradition (optional)" placeholderTextColor="#A1A1AA" value={place} editable={!busy} onChangeText={v => {setPlace(v); clear();}} style={s.input}/>
+    <TextInput accessibilityLabel="Current city or region" value={city} editable={!busy} onChangeText={v => {setCity(v); clear();}} style={s.input} placeholderTextColor={EDITORIAL.muted}/>
+    <TextInput accessibilityLabel="Current place or tradition (optional)" placeholder="Place or tradition (optional)" placeholderTextColor={EDITORIAL.muted} value={place} editable={!busy} onChangeText={v => {setPlace(v); clear();}} style={s.input}/>
     <Text style={s.tag}>TRY A QUESTION</Text>
     <View style={s.row}>{examples.map(example => <Action key={example} title={example} disabled={busy} onPress={() => {setQuestion(example); clear();}}/>)}</View>
-    <TextInput accessibilityLabel="Cultural question" value={question} editable={!busy} onChangeText={v => {setQuestion(v); clear();}} multiline maxLength={600} style={s.input} placeholder="Ask about a tradition" placeholderTextColor="#A1A1AA"/>
+    <TextInput accessibilityLabel="Cultural question" value={question} editable={!busy} onChangeText={v => {setQuestion(v); clear();}} multiline maxLength={600} style={s.input} placeholder="Ask about a tradition" placeholderTextColor={EDITORIAL.muted}/>
     <Action title={busy ? 'Looking in reviewed sources…' : 'Ask Bharat'} disabled={busy || !question.trim() || !city.trim()} onPress={() => {void send();}}/>
     {error ? <View style={s.panel} accessibilityLiveRegion="polite"><Text style={s.muted}>{error}</Text><Action title="Try again" onPress={() => {void send();}}/></View> : null}
     {answer ? <View style={s.panel} accessibilityLiveRegion="polite">

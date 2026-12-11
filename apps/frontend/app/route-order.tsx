@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { Platform, Text, View } from 'react-native';
+import { TextInput } from "../components/common/EditorialControls";
+import { router, useLocalSearchParams } from 'expo-router';
 import JourneyScreen, { Action, QueryFeedback, useJourneyStyles } from '../components/common/JourneyScreen';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { getPlaces } from '../services/endpoints';
 import { ROUTE_KEY, moveRouteStop, optimizeRoute, readRoute, routeKm, saveRoute, validRouteStop, type RouteStop } from '../lib/routeOrder';
 export default function RouteOrderScreen() {
   const s = useJourneyStyles();
-  const [draft, setDraft] = useState('Jaipur'), [query, setQuery] = useState('Jaipur');
+  const { city } = useLocalSearchParams<{ city?: string }>();
+  const initialCity = typeof city === 'string' && city.trim() ? city : 'Jaipur';
+  const [draft, setDraft] = useState(initialCity), [query, setQuery] = useState(initialCity);
   const [stops, setStops] = useState<RouteStop[]>([]), [proposal, setProposal] = useState<RouteStop[] | null>(null), [undo, setUndo] = useState<RouteStop[] | null>(null);
   const [expected, setExpected] = useState<string | null>(null), [blocked, setBlocked] = useState(Platform.OS !== 'web');
   const [notice, setNotice] = useState(''), [error, setError] = useState('');
@@ -21,7 +24,7 @@ export default function RouteOrderScreen() {
   useEffect(() => { load(); }, []);
   function change(next: RouteStop[]) { setUndo(null); setStops(next); setProposal(null); setNotice('Unsaved order. Save explicitly to keep it on this browser.'); setError(''); }
   function run(action: () => void) { try { action(); setError(''); } catch (e) { setError((e as Error).message); } }
-  return <JourneyScreen title="A better order to explore." intro="Select up to eight real catalog places, keep the first stop fixed and pin other positions. Compare an exact shortest order for straight-line distances, then choose whether to accept it.">
+  return <JourneyScreen title="Route order" intro="Choose up to eight catalog places. Pin the stops you want to keep in place, then compare a shorter order.">
     <View style={s.panel}><Text style={s.tag}>SMART ROUTE / GEOMETRIC PLANNING</Text><Text style={s.muted}>Distances connect catalog coordinates, not roads or walking paths. Traffic, travel times, access and opening-hour scheduling are unknown. Read catalog hours and confirm locally; position locks preserve your own constraints. This tool saves a separate browser-local order and does not rewrite your AI itinerary.</Text></View>
     {error ? <View style={s.panel} accessibilityRole="alert"><Text style={s.muted}>{error}</Text><Action title="Reload saved route" onPress={load} /></View> : null}
     {notice ? <Text style={s.muted} accessibilityLiveRegion="polite">{notice}</Text> : null}

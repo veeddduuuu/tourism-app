@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, Text, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+import { EDITORIAL as E } from '../constants/colors';
+import { FONT_FAMILY as F } from '../constants/typography';
+import { TextInput } from "../components/common/EditorialControls";
 import JourneyScreen, { Action, useJourneyStyles } from '../components/common/JourneyScreen';
 import { CATEGORIES, expenseCSV, expenseTotals, formatINR, parseINR, readExpenses, writeLedger, type Category, type ExpenseBook, type Ledger } from '../lib/expenses';
 import { useAppStore } from '../stores/appStore';
@@ -68,17 +71,22 @@ export default function BudgetScreen() {
       <View style={s.panel}><Text style={s.heading}>{ledger ? 'Trip budget settings' : 'Start a trip ledger'}</Text>
         {!ledger && plan && plan.budget.currency === 'INR' ? <Action title="Use current plan budget" onPress={() => { setName(plan.destination || 'My trip'); setBudget(String(plan.budget.total)); setMessage('Copied the AI estimated total as your planned budget. Expenses remain your actual entries.'); }} /> : null}
         {field('Trip name', name, setName, 80)}{field('Planned budget INR', budget, setBudget, 10, true)}{field('Travellers', travellers, setTravellers, 2, true)}
-        <Action title={ledger ? 'Save trip settings' : 'Create trip ledger'} onPress={saveTrip} disabled={blocked} />
+        <Action variant="primary" title={ledger ? 'Save trip settings' : 'Create trip ledger'} onPress={saveTrip} disabled={blocked} />
       </View>
       {ledger && totals ? <>
-        <View style={s.panel}><Text style={s.tag}>PLANNED {formatINR(ledger.budgetPaise)}</Text><Text style={s.heading}>Spent {formatINR(totals.spent)}</Text><Text style={s.heading}>{totals.remaining < 0 ? 'Over budget' : 'Remaining'} {formatINR(Math.abs(totals.remaining))}</Text>
+        <View style={s.panel}>
+          <View style={summary.row}>
+            <Text style={[summary.tile, summary.planned]}>PLANNED {formatINR(ledger.budgetPaise)}</Text>
+            <Text style={[summary.tile, summary.spent]}>Spent {formatINR(totals.spent)}</Text>
+            <Text style={[summary.tile, totals.remaining < 0 ? summary.over : summary.remaining]}>{totals.remaining < 0 ? 'Over budget' : 'Remaining'} {formatINR(Math.abs(totals.remaining))}</Text>
+          </View>
           <Text style={s.muted}>Equal split: {formatINR(totals.perPerson)} per traveller{totals.remainder ? `, with ${totals.remainder} paise left to allocate` : ''}. This is a calculation, not a payment request.</Text>
           <Action title="Export expenses CSV" onPress={download} />
         </View>
         <View style={s.panel}><Text style={s.heading}>{editing ? 'Edit expense' : 'Add an actual expense'}</Text>
           {field('Expense date YYYY-MM-DD', date, setDate, 10)}{field('Expense description', description, setDescription, 160)}{field('Expense amount INR', amount, setAmount, 10, true)}
           <View style={s.row}>{CATEGORIES.map(c => <Action key={c} title={`${category === c ? '✓ ' : ''}${c}`} onPress={() => setCategory(c)} />)}</View>
-          <Action title={editing ? 'Save expense changes' : 'Add expense'} onPress={saveExpense} disabled={blocked} />
+          <Action variant="primary" title={editing ? 'Save expense changes' : 'Add expense'} onPress={saveExpense} disabled={blocked} />
           {editing ? <Action title="Cancel expense edit" onPress={() => { setEditing(null); setDescription(''); setAmount(''); }} /> : null}
         </View>
         <View style={s.panel}><Text style={s.heading}>By category</Text>{Object.entries(totals.categories).map(([c, n]) => <Text key={c} style={s.muted}>{c}: {formatINR(n)}</Text>)}<Text style={s.heading}>By day</Text>{Object.entries(totals.days).sort(([a], [b]) => a.localeCompare(b)).map(([d, n]) => <Text key={d} style={s.muted}>{d}: {formatINR(n)}</Text>)}</View>
@@ -92,3 +100,12 @@ export default function BudgetScreen() {
     </>}
   </JourneyScreen>;
 }
+
+const summary = StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexGrow: 1, flexBasis: 140, minWidth: 0, padding: 13, borderRadius: 10, color: E.ink, fontFamily: F.sansBold, fontSize: 15 },
+  planned: { backgroundColor: E.card },
+  spent: { backgroundColor: E.marigold },
+  remaining: { backgroundColor: E.teal },
+  over: { backgroundColor: E.coral },
+});

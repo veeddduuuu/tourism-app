@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -217,8 +218,8 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.heading,
+    ...editorialStyles.title,
   },
   body: {
     marginTop: SPACING.sm + SPACING.xs,

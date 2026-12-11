@@ -1,5 +1,8 @@
 import { PropsWithChildren, useState } from "react";
-import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import PressableScale from "../common/PressableScale";
+import { EDITORIAL as E } from "../../constants/colors";
+import { FONT_FAMILY } from "../../constants/typography";
 
 import { IconSymbol } from "./icon-symbol";
 import COLORS from "../../constants/colors";
@@ -12,10 +15,10 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
 
   return (
     <View>
-      <TouchableOpacity
+      <PressableScale
         style={styles.heading}
         onPress={() => setIsOpen((value) => !value)}
-        activeOpacity={0.8}
+        accessibilityState={{ expanded: isOpen }}
       >
         <IconSymbol
           name="chevron.right"
@@ -26,7 +29,7 @@ export function Collapsible({ children, title }: PropsWithChildren & { title: st
         />
 
         <Text style={styles.title}>{title}</Text>
-      </TouchableOpacity>
+      </PressableScale>
       {isOpen ? <View style={styles.content}>{children}</View> : null}
     </View>
   );
@@ -37,10 +40,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    backgroundColor: E.panel,
+    borderRadius: 10,
+    padding: 10,
   },
   title: {
     color: COLORS.text,
-    fontWeight: "600",
+    fontFamily: FONT_FAMILY.sansBold,
     fontSize: 16,
   },
   content: {

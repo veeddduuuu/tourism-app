@@ -1,5 +1,7 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
-import { FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { FlatList, Modal, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "../common/EditorialControls";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "react-native-reanimated";
 import { Check, X } from "lucide-react-native";
@@ -117,12 +119,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingLeft: 20,
     paddingRight: SPACING.sm,
+    ...editorialStyles.topFrame,
   },
   title: {
     flex: 1,
     color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.heading,
+    ...editorialStyles.title,
   },
   close: {
     minWidth: TOUCH_TARGET,

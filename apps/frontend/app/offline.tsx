@@ -1,5 +1,7 @@
+import { EDITORIAL } from "../constants/colors";
 import React,{useCallback,useEffect,useState} from 'react';
-import {Platform,Text,TextInput,View} from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { TextInput } from "../components/common/EditorialControls";
 import JourneyScreen,{Action,QueryFeedback,journeyStyles as s} from '../components/common/JourneyScreen';
 import {useApiQuery} from '../hooks/useApiQuery';
 import {apiGet} from '../services/http';
@@ -31,7 +33,7 @@ export default function OfflineScreen(){
  <Text style={s.heading}>Saved on this browser</Text><View style={s.row}>{packs.map(pack=><Action key={pack.region.id} title={`${current?.region.id===pack.region.id?'✓ ':''}${pack.region.name}`} onPress={()=>{setSelected(pack.region.id);setQuery('');}}/>)}</View>
  {!packs.length&&ready?<Text style={s.muted}>No snapshots yet. Choose a region to download while connected.</Text>:null}
  {current?<View style={s.panel}><Text style={s.heading}>{current.region.name}</Text><Text style={s.tag}>OFFLINE SNAPSHOT · {new Date(current.downloadedAt).toLocaleString()}</Text><Text style={s.muted}>{current.region.description}</Text><Text style={s.muted}>{current.note}</Text>{current.truncated?<Text style={s.muted}>This snapshot includes up to 200 entries per category; some catalog records are not included.</Text>:null}<View style={s.row}>{(['places','foods','festivals','history'] as Group[]).map(value=><Action key={value} title={`${group===value?'✓ ':''}${value} (${current[value].length})`} onPress={()=>setGroup(value)}/>)}</View>
- <TextInput style={s.input} value={query} onChangeText={setQuery} placeholder="Search this saved category" placeholderTextColor="#A1A1AA" accessibilityLabel="Search offline snapshot"/>
+ <TextInput style={s.input} value={query} onChangeText={setQuery} placeholder="Search this saved category" placeholderTextColor={EDITORIAL.muted} accessibilityLabel="Search offline snapshot"/>
  <View style={{gap:16}}>{entries.map(entry=><View key={entry.id} style={s.panel}><Text style={s.heading}>{entry.title}</Text>{entry.year!=null?<Text style={s.tag}>{entry.year<0?`${Math.abs(entry.year)} BCE`:entry.year}</Text>:null}<Text style={s.muted}>{entry.description??'More editorial details are expanding soon.'}</Text>{entry.month?<Text style={s.muted}>Usually during month {entry.month}; exact annual dates are not provided.</Text>:null}{entry.traditions?<Text style={s.muted}>{entry.traditions}</Text>:null}
  {recipeLines(entry.ingredients,'ingredients').length?<><Text style={s.tag}>INGREDIENTS</Text>{recipeLines(entry.ingredients,'ingredients').map((line,i)=><Text key={i} style={s.muted}>• {line}</Text>)}</>:null}{recipeLines(entry.steps,'steps').map((line,i)=><Text key={i} style={s.muted}>{i+1}. {line}</Text>)}
  <Text style={s.muted}>Catalog source: {entry.source??'Source review pending'}</Text></View>)}</View>{!entries.length?<Text style={s.muted}>No entries in this snapshot category.</Text>:null}

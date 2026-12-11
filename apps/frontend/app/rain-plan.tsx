@@ -1,13 +1,8 @@
+import { editorialStyles } from "../constants/editorialStyles";
+import { EDITORIAL } from "../constants/colors";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -86,7 +81,7 @@ export default function RainPlanScreen() {
   };
 
   return (
-    <LinearGradient colors={["#04122A", "#0A2E5C", "#123E78"]} style={styles.fill}>
+    <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <View style={styles.header}>
           <Pressable accessibilityRole="button" accessibilityLabel="Back from rain plan" onPress={() => router.canGoBack() ? router.back() : router.replace("/trips" as never)}>
@@ -244,10 +239,10 @@ function WeatherCard({ signal }: { signal: WeatherSignal }) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 },
+  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8, ...editorialStyles.topFrame },
   back: { color: "#9FD3FF", fontWeight: "700", marginBottom: 6 },
   kicker: { color: "#7FB0E8", fontSize: 11, fontFamily: FONT_FAMILY.sansExtraBold, letterSpacing: 2 },
-  title: { color: "white", fontSize: 28, fontFamily: FONT_FAMILY.displayBold, marginTop: 2 },
+  title: { color: "white", fontSize: 28, marginTop: 2, ...editorialStyles.title },
   sub: { color: "#8FB6E6", marginTop: 4, fontSize: 13 },
   body: { padding: 20, paddingBottom: 40 },
   center: { alignItems: "center", gap: 12, paddingTop: 40 },
@@ -262,17 +257,14 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.15)",
   },
   weatherBad: { backgroundColor: "rgba(37,99,235,0.18)", borderColor: "rgba(96,165,250,0.5)" },
-  weatherTitle: { color: "white", fontWeight: "800", fontSize: 15, marginBottom: 4 },
+  weatherTitle: { color: "white", fontSize: 15, marginBottom: 4, ...editorialStyles.title },
   weatherLine: { color: "#DCEEFF", fontSize: 13, lineHeight: 20 },
 
   section: { color: "#FFD166", fontWeight: "800", letterSpacing: 1.2, fontSize: 11, marginTop: 20, marginBottom: 8, textTransform: "uppercase" },
   card: {
-    borderRadius: 18,
     padding: 14,
     marginBottom: 10,
-    backgroundColor: "rgba(8,24,48,0.88)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.12)",
+    ...editorialStyles.travelCard,
   },
   cardTop: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
   rank: { color: "#FFD166", fontSize: 22, fontFamily: FONT_FAMILY.displayBold, width: 22 },

@@ -1,14 +1,19 @@
 import { useState } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, Pressable, TextInput, StyleSheet, Platform } from 'react-native';
+import { View, Text, ScrollView, ActivityIndicator, StyleSheet, Platform } from 'react-native';
+import { Pressable, TextInput } from "../../components/common/EditorialControls";
 import { useLocalSearchParams, Stack, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { usePackingList } from '../../hooks/usePackingList';
+import { EDITORIAL } from '../../constants/colors';
+import { FONT_FAMILY } from '../../constants/typography';
+import ProgressBar from '../../components/passport/ProgressBar';
 
 export default function PackingListScreen() {
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const { list, loading, error, fetchList, mutate, saving, isSignedIn } = usePackingList(tripId ?? null);
   const [name, setName] = useState('');
   const [quantity, setQuantity] = useState('1');
+  const packed = list?.items.filter(item => item.checked).length ?? 0;
   return (
     <SafeAreaView style={styles.container}>
       <Stack.Screen options={{ title: 'Packing list' }} />
@@ -22,7 +27,11 @@ export default function PackingListScreen() {
           <Text style={styles.body}>{list.summary}</Text>
           <Text style={styles.body}>Weather advice uses saved trip context. Potli does not fetch a fresh forecast.</Text>
           {list.warnings.map((warning, index) => <Text key={index} style={styles.warning}>{warning}</Text>)}
-          <Text accessibilityLiveRegion="polite" style={styles.body}>{list.items.filter(item => item.checked).length} of {list.items.length} packed{saving ? ' · Saving…' : ''}</Text>
+          <View style={styles.progress}
+            accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: list.items.length || 1, now: packed }}>
+            <Text accessibilityLiveRegion="polite" style={styles.progressLabel}>{packed} of {list.items.length} packed{saving ? ' · Saving…' : ''}</Text>
+            <ProgressBar current={packed} target={list.items.length} color={EDITORIAL.teal} />
+          </View>
           {list.items.map(item => <View key={item.id} style={styles.item}>
             <Pressable {...(Platform.OS === 'web' ? { onKeyDown: (event: { key: string; repeat: boolean; preventDefault: () => void }) => {
               // RN Web handles Space for buttons but not role=checkbox.
@@ -43,10 +52,12 @@ export default function PackingListScreen() {
   );
 }
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFDF8' }, content: { padding: 20, paddingBottom: 80, maxWidth: 760, width: '100%', alignSelf: 'center', gap: 16 },
-  title: { fontSize: 26, fontWeight: '800', color: '#292524' }, subtitle: { fontSize: 20, fontWeight: '700', marginTop: 20 },
+  container: { flex: 1, backgroundColor: EDITORIAL.paper }, content: { padding: 20, paddingBottom: 80, maxWidth: 760, width: '100%', alignSelf: 'center', gap: 16 },
+  title: { fontSize: 28, fontFamily: FONT_FAMILY.displayBold, color: EDITORIAL.paper, backgroundColor: EDITORIAL.ink, borderRadius: 14, padding: 18 }, subtitle: { fontSize: 20, fontWeight: '700', marginTop: 20 },
   body: { fontSize: 17, color: '#292524', marginVertical: 8, flexShrink: 1 }, warning: { color: '#713F12', backgroundColor: '#FEF3C7', padding: 12, fontSize: 16, marginVertical: 4 },
-  button: { minHeight: 48, padding: 14, backgroundColor: '#FED7AA', borderRadius: 10, marginVertical: 8, justifyContent: 'center' },
+  button: { minHeight: 48, padding: 14, backgroundColor: EDITORIAL.marigold, borderRadius: 10, marginVertical: 8, justifyContent: 'center' },
   item: { borderBottomWidth: 1, borderColor: '#D6D3D1', paddingVertical: 6 }, check: { minHeight: 48, justifyContent: 'center' }, reason: { fontSize: 15, color: '#57534E', paddingBottom: 8 },
   input: { borderWidth: 1, borderColor: '#78716C', borderRadius: 8, padding: 12, fontSize: 17, marginVertical: 8, minHeight: 48 }, error: { color: '#991B1B', fontSize: 17 },
+  progress: { backgroundColor: EDITORIAL.ink, padding: 15, borderRadius: 14, gap: 10, marginVertical: 12 },
+  progressLabel: { color: EDITORIAL.paper, fontSize: 15, fontFamily: FONT_FAMILY.sansBold },
 });

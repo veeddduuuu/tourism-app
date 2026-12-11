@@ -1,13 +1,7 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextInput } from "../../components/common/EditorialControls";
 import { router, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useReducedMotion } from "react-native-reanimated";
@@ -603,29 +597,25 @@ const styles = StyleSheet.create({
   },
   heading: {
     color: COLORS.white,
-    fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.hero,
     marginTop: SPACING.sm,
+    ...editorialStyles.title,
   },
   subheading: {
     marginTop: SPACING.sm,
     marginBottom: SPACING.lg,
     color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
-    lineHeight: 22,
+    ...editorialStyles.subtitle,
   },
   section: {
     marginTop: SPACING.md,
   },
   card: {
     marginTop: SPACING.md,
-    backgroundColor: COLORS.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
     padding: SPACING.md,
     gap: SPACING.sm,
+    ...editorialStyles.travelCard,
   },
   // System font: the source can be any of 23 scripts and the brand sans is Latin-only.
   input: {
