@@ -1,8 +1,18 @@
-import rateLimit from 'express-rate-limit';
+import { isIP } from 'node:net';
+import rateLimit, { ipKeyGenerator, type Options } from 'express-rate-limit';
+
+// Render Free receives public traffic through Cloudflare and has no private ingress.
+const renderClientIp: Partial<Options> = process.env.TRUST_RENDER_CLIENT_IP === 'true' ? {
+  keyGenerator: (req) => {
+    const clientIp = req.get('CF-Connecting-IP');
+    return ipKeyGenerator(clientIp && isIP(clientIp) ? clientIp : req.ip ?? 'unknown');
+  },
+} : {};
 
 /** Same error envelope as every other route: { error, code }. */
 function limiter(windowMs: number, limit: number, error: string) {
   return rateLimit({
+    ...renderClientIp,
     windowMs,
     limit,
     standardHeaders: 'draft-7', // combined `RateLimit` header
