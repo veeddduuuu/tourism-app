@@ -5,7 +5,7 @@ services:
     plan: free
     region: singapore
     buildCommand: npm ci --include=dev && npm run build -w @aaroh/shared && npm run build -w backend && npm run build -w frontend -- --max-workers 2
-    startCommand: npm start -w backend
+    startCommand: CLERK_AUTHORIZED_PARTIES="${CLERK_AUTHORIZED_PARTIES:-$RENDER_EXTERNAL_URL}" npm start -w backend
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
