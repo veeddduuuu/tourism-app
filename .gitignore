@@ -6,8 +6,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# macOS
+# OS and editor artifacts
 .DS_Store
+Thumbs.db
+.~lock.*#
 
 # environment files
 .env
@@ -48,6 +50,7 @@ packages/shared/src/**/*.d.ts.map
 # IDE
 .vscode/
 .idea/
+*.code-workspace
 
 # Coverage
 coverage/
@@ -55,5 +58,12 @@ coverage/
 # ingest Wikipedia summary cache
 apps/backend/.cache/
 
-project-tracking
-docs
+# Local project notes and reference material
+/project-tracking/
+/docs/*
+!/docs/India_App_Part2_Market_and_Features.docx
+!/docs/India_Tourism_App_Project_Plan.docx
+!/docs/ai-feature-specs/
+/docs/ai-feature-specs/*
+!/docs/ai-feature-specs/README.md
+!/docs/ai-feature-specs/[0-9][0-9]-*.md
