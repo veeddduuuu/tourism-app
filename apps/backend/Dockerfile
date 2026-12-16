@@ -1,19 +1,15 @@
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 
-# Install turbo globally
-RUN npm install -g turbo
-
 # Copy monorepo configuration
-COPY package*.json turbo.json ./
+COPY package*.json ./
 COPY packages/shared ./packages/shared
 COPY apps/backend ./apps/backend
 
 # Install dependencies and build
-RUN npm install
-RUN turbo run build --filter=backend
+RUN npm ci && npm run build -w backend && mkdir -p /app/apps/backend/node_modules
 
-FROM node:20-alpine AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 
 # Copy built artifacts and dependencies
@@ -21,7 +17,9 @@ COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/packages/shared/package.json ./packages/shared/
 COPY --from=builder /app/packages/shared/dist ./packages/shared/dist
 COPY --from=builder /app/apps/backend/package.json ./apps/backend/
+COPY --from=builder /app/apps/backend/node_modules ./apps/backend/node_modules
 COPY --from=builder /app/apps/backend/dist ./apps/backend/dist
+COPY --from=builder /app/apps/backend/content ./apps/backend/content
 
 WORKDIR /app/apps/backend
 EXPOSE 3000
