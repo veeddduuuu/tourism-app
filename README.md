@@ -97,8 +97,8 @@ Point the app at the API with `EXPO_PUBLIC_API_URL` (default `http://localhost:3
    ```bash
    npm ci --include=dev
    read -rsp 'Neon demo connection string: ' AAROH_DEMO_DATABASE_URL; printf '\n'
-   DATABASE_URL="${AAROH_DEMO_DATABASE_URL:?Enter the demo database URL}" npm run db:push -w backend
-   DATABASE_URL="${AAROH_DEMO_DATABASE_URL:?Enter the demo database URL}" npm run ingest -w backend
+   DATABASE_URL="${AAROH_DEMO_DATABASE_URL:?Enter the demo database URL}" npm run db:push -w backend &&
+     DATABASE_URL="$AAROH_DEMO_DATABASE_URL" npm run ingest -w backend
    unset AAROH_DEMO_DATABASE_URL
    ```
 
@@ -106,7 +106,7 @@ Point the app at the API with `EXPO_PUBLIC_API_URL` (default `http://localhost:3
 3. Enter `DATABASE_URL`, `GROQ_API_KEY`, `CLERK_SECRET_KEY` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`. Use a matching Clerk key pair from a separate development instance for demo accounts and a [Groq Free-tier key](https://console.groq.com/docs/rate-limits). For production sign-in, [configure a Clerk production instance and your own domain](https://clerk.com/docs/guides/development/deployment/production). Bhashini translation and microphone transcription require `BHASHINI_USER_ID` and `BHASHINI_API_KEY`. Put credentials in Render's Environment settings, keeping only the Clerk publishable key in `EXPO_PUBLIC_*`.
 4. Open the assigned `onrender.com` link and use its exact HTTPS origin as `CLERK_AUTHORIZED_PARTIES` in Render. Check `/health`, `/health/ready`, a catalog screen and sign-in before sharing. `/health/ready` reports `redis: not_configured` when caching is disabled.
 
-Render sleeps after 15 minutes of inactivity. The first visit after sleep can take about a minute. Render Free has monthly bandwidth and build limits, and free Render Postgres expires after 30 days. [Render Free limits](https://render.com/docs/free)
+Render sleeps after 15 minutes of inactivity. The first visit after sleep can take about a minute. Keep the workspace without a payment method if you want quotas to pause service or builds instead of incurring overage charges. Free Render Postgres expires after 30 days. [Render Free limits](https://render.com/docs/free)
 
 For a live demo from your own machine, build the same single-origin bundle. Supply the Clerk publishable key in your shell or `apps/frontend/.env` and use the local backend configuration described below.
 
