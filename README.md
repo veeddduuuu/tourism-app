@@ -4,7 +4,7 @@ India cultural tourism app — Expo frontend + Express backend in a Turborepo mo
 
 ## Prerequisites
 
-- **Node.js** 20+
+- **Node.js** 22
 - **npm** 10+
 - **Docker** + Docker Compose (Redis; optional full stack)
 - **Expo Go** (or Android/iOS emulator) for the mobile app
@@ -35,9 +35,7 @@ aaroh/
 ├── packages/
 │   └── shared/                  # Shared TypeScript contracts (@aaroh/shared)
 ├── docs/
-│   ├── CONTENT_DB_INGEST_SPEC.md
-│   ├── ai-feature-specs/        # Product specs for AI features
-│   └── …                        # Plans / notes (not all tracked)
+│   └── ai-feature-specs/        # Product specs for AI features
 ├── docker-compose.yml           # frontend, backend, redis
 ├── .env.example                 # Copy → .env at repo root
 ├── CONTRIBUTING.md
@@ -200,7 +198,7 @@ docker compose up --build
 ```
 
 - Backend: `http://localhost:3000`
-- Frontend Expo: `http://localhost:8081`
+- Frontend Expo: `http://localhost:8082`
 - Redis: `localhost:6379`
 
 ## Common scripts
@@ -218,11 +216,7 @@ docker compose up --build
 
 ## Docs
 
-- [Content DB ingest spec](docs/CONTENT_DB_INGEST_SPEC.md) — catalog / ingest expectations
-- [Catalog ingest ops](docs/CONTENT_INGEST.md) — how to run ingest (jobs, dry-run, env)
-- [AI specs 01–04](docs/AI_SPECS_01-04_IMPLEMENTATION.md) — grounded planner, stories, weather reroute, chat trip editor
-- [Spec coverage + measurements](docs/CONTENT_AI_SPEC_COVERAGE.md) — review PDF items mapped to code, eval results, open decisions
-- [Technical spec v1.0 coverage](docs/TECH_SPEC_V1_COVERAGE.md) — Detailed Technical Specification v1.0 mapped to code, tests and the open decision gates
+- [Catalog ingest commands](#common-scripts) and [source](apps/backend/src/ingest/)
 - [AI feature specs](docs/ai-feature-specs/README.md) — product sheets for AI capabilities
 - [Contributing](CONTRIBUTING.md) — branch, commit, and PR conventions
 
@@ -232,6 +226,4 @@ Private / unpublished unless noted otherwise.
 
 ## Professor demonstration
 
-Run `npm run demo:start` and open `http://localhost:8082/demo`. The runner matches the API port to the existing frontend configuration. See [the seven-minute guide](project-tracking/DEMO_GUIDE.md) for verified journeys and honest preview limits. Actual browser results are in [TEST_RESULTS.md](project-tracking/TEST_RESULTS.md).
-
-`npm run test:browser` uses an optional isolated Playwright installation; setup and live-AI switches are documented in the demo guide. No deployment is performed.
+Run `npm run demo:start` and open `http://localhost:8082/demo`. The runner matches the API port to the existing frontend configuration. `npm run test:browser` uses an optional isolated Playwright installation. See the [browser acceptance runner](scripts/browser-acceptance.mjs) for setup and live AI switches.

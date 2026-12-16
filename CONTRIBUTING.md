@@ -17,12 +17,11 @@ Thanks for helping build Aaroh. This guide covers how to work in the monorepo, w
 | Trip planner | `apps/backend/src/tripPlanner/` | Agents, tools, orchestrator — keep route thin |
 | LLM / Bhashini helpers | `apps/backend/src/services/` | Shared non-route services |
 | DB schema | `apps/backend/src/db/schema.ts` | Drizzle; run `db:push` / `db:generate` as needed |
-| Catalog ingest | `apps/backend/src/ingest/` + `content/` | Idempotent upserts; see `docs/CONTENT_INGEST.md` |
+| Catalog ingest | `apps/backend/src/ingest/` + `content/` | Idempotent upserts |
 | App screens | `apps/frontend/app/` | Expo Router file-based routes |
 | API client | `apps/frontend/services/` | `http.ts` + `endpoints/*` + `contracts.ts` |
 | Shared types | `packages/shared/` | Only truly cross-cutting contracts |
 | Product specs | `docs/ai-feature-specs/` | Specs, not implementation tutorials |
-| Content ingest | `docs/CONTENT_DB_INGEST_SPEC.md` | Catalog / ingest expectations |
 
 Do **not** commit:
 
@@ -95,7 +94,7 @@ EOF
 ## Docs contributions
 
 - AI product ideas → `docs/ai-feature-specs/` (follow the README sheet structure there)
-- Content/catalog ingest → `docs/CONTENT_DB_INGEST_SPEC.md` (behaviour) and `docs/CONTENT_INGEST.md` (how to run)
+- Content/catalog ingest → [catalog commands in the README](README.md#common-scripts)
 - How to run / map of the repo → update root `README.md`
 
 ## Questions / blockers
