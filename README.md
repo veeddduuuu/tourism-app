@@ -88,6 +88,37 @@ Trip planner pipeline (in `apps/backend/src/tripPlanner/`): weather ∥ travel �
 
 Point the app at the API with `EXPO_PUBLIC_API_URL` (default `http://localhost:3000/api`).
 
+## Free web deployment
+
+[The Render Blueprint](render.yaml) deploys one **Free** Node web service in Singapore. Express serves the Expo web export at `/` and the API at `/api` on the same HTTPS origin. Use [Neon Free](https://neon.com/pricing) for the database. Redis is an optional cache. To enable it, set `REDIS_URL` in Render to a [free Upstash Redis TCP URL](https://upstash.com/docs/redis/quickstarts/express) beginning with `rediss://`.
+
+1. Create a separate Neon database for the demo. From the repository root, run the following in Bash and paste its connection string when prompted. The commands create the schema and populate the tourism catalog.
+
+   ```bash
+   npm ci --include=dev
+   read -rsp 'Neon demo connection string: ' AAROH_DEMO_DATABASE_URL; printf '\n'
+   DATABASE_URL="${AAROH_DEMO_DATABASE_URL:?Enter the demo database URL}" npm run db:push -w backend
+   DATABASE_URL="${AAROH_DEMO_DATABASE_URL:?Enter the demo database URL}" npm run ingest -w backend
+   unset AAROH_DEMO_DATABASE_URL
+   ```
+
+2. Push the intended deploy branch to GitHub. In the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint** and connect that repository and branch. Use `render.yaml` from the repository root.
+3. Enter `DATABASE_URL`, `GROQ_API_KEY`, `CLERK_SECRET_KEY` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`. Use a matching Clerk key pair from a separate development instance for demo accounts and a [Groq Free-tier key](https://console.groq.com/docs/rate-limits). For production sign-in, [configure a Clerk production instance and your own domain](https://clerk.com/docs/guides/development/deployment/production). Bhashini translation and microphone transcription require `BHASHINI_USER_ID` and `BHASHINI_API_KEY`. Put credentials in Render's Environment settings, keeping only the Clerk publishable key in `EXPO_PUBLIC_*`.
+4. Open the assigned `onrender.com` link and use its exact HTTPS origin as `CLERK_AUTHORIZED_PARTIES` in Render. Check `/health`, `/health/ready`, a catalog screen and sign-in before sharing. `/health/ready` reports `redis: not_configured` when caching is disabled.
+
+Render sleeps after 15 minutes of inactivity. The first visit after sleep can take about a minute. Render Free has monthly bandwidth and build limits, and free Render Postgres expires after 30 days. [Render Free limits](https://render.com/docs/free)
+
+For a live demo from your own machine, build the same single-origin bundle. Supply the Clerk publishable key in your shell or `apps/frontend/.env` and use the local backend configuration described below.
+
+```bash
+npm run build -w @aaroh/shared
+npm run build -w backend
+EXPO_PUBLIC_API_URL=/api npm run build -w frontend -- --max-workers 2
+WEB_DIST_DIR=../frontend/dist PORT=3000 npm start -w backend
+```
+
+In a second terminal, run `cloudflared tunnel --url http://localhost:3000` for a [temporary Cloudflare URL](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/), or `ngrok http 3000` for an [assigned ngrok URL](https://ngrok.com/docs/pricing-limits/free-plan-limits). Keep the server and tunnel running while people use the link. If `CLERK_AUTHORIZED_PARTIES` is set locally, include the tunnel's HTTPS origin for sign-in.
+
 ## Quick start
 
 ### 1. Clone and install
