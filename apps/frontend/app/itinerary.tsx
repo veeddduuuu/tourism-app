@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
@@ -8,10 +8,10 @@ import { MapPin } from "lucide-react-native";
 
 import { checkItinerary } from "../lib/tripReview";
 import PressableScale from "../components/common/PressableScale";
-import PlaceCarousel from "../components/common/PlaceCarousel";
+import DayTimeline from "../components/trip/DayTimeline";
 import { getPlaces } from "../services/endpoints/places";
 import type { Place } from "../services/contracts";
-import DeckSlideshow from "../components/common/DeckSlideshow";
+
 import PlannerBanner from "../components/home/PlannerBanner";
 import { EDITORIAL } from "../constants/colors";
 import { AvatarLoadingScreen } from "../components/guide/AvatarLoadingScreen";
@@ -22,8 +22,8 @@ import { planTrip, type TripParams } from "../services/endpoints";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { useAvatar } from "../hooks/useAvatar";
 import { useAppStore } from "../stores/appStore";
-import { cityForDay, placesForDay } from "../lib/itineraryStops";
-import type { ItineraryDay, TripPlan } from "../services/contracts";
+
+import type { TripPlan } from "../services/contracts";
 
 import { getTrip, saveTrip } from "../services/endpoints/trips";
 import { useAppAuth } from "../providers/authContext";
@@ -316,7 +316,7 @@ function ItineraryDeck({
   accent: string;
   state: string;
 }) {
-  const { height: windowHeight } = useWindowDimensions();
+  const [detail, setDetail] = useState<Slide["kind"]>("budget");
   const days = plan.itinerary.days;
   const [selectedDate, setSelectedDate] = useState(() =>
     days.find((day) => day.date === indiaDate())?.date ?? days[0]?.date,
@@ -353,7 +353,7 @@ function ItineraryDeck({
     } catch (err) { setSaveError(err instanceof Error ? err.message : 'Could not save. Try again.'); }
     finally { setSaving(false); }
   };
-  const deckHeight = Math.min(520, Math.max(360, windowHeight - 230));
+
   const bars = budgetBars(plan.budget);
   const currency = plan.budget.currency || "INR";
   const hotel = plan.hotels.recommendations[0];
@@ -387,7 +387,7 @@ function ItineraryDeck({
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <ScrollView contentContainerStyle={styles.page}>
         <PressableScale accessibilityLabel="Back to saved trips" style={styles.ghostBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/trips")}><Text style={styles.ghostText}>← Back</Text></PressableScale>
-        <PlannerBanner compact step="YOUR AI ITINERARY" title={plan.destination}
+        <PlannerBanner compact step="YOUR TRIP" title={plan.destination}
           detail={`${plan.start_date} to ${plan.end_date} · ${plan.itinerary.days.length} days · Estimated ${money(plan.budget.total, currency)}`} />
         <PressableScale style={styles.companionAction} onPress={() => router.push({
           pathname: "/trip-companion", params: { trip: plan.trip_id, day: selectedDay?.date ?? "" },
@@ -441,26 +441,23 @@ function ItineraryDeck({
           <Text style={styles.ghostText}>Retry loading place photos and details</Text>
         </PressableScale>}
         {selectedDay && (
-          <DaySlide key={`${selectedDay.date}-${dayIndex}`} day={selectedDay} idx={dayIndex} accent={accent} currency={currency}
-            destination={plan.destination} onOpenHub={openHub} catalogById={catalogById} />
+          <DayTimeline key={selectedDay.date} plan={plan} index={dayIndex} catalog={catalogById} onOpenHub={openHub} />
         )}
         <Text accessibilityRole="header" style={styles.title}>Trip details</Text>
-        <Text style={styles.swipeHint}>Review weather, budget, stays, and availability before traveling.</Text>
-
-        <View style={styles.deckArea}>
-          <DeckSlideshow
-            data={slides}
-            height={deckHeight}
-            keyExtractor={(s) => s.kind}
-            renderSlide={(s) => {
+        <View style={styles.quickActions}>
+          {slides.map(({kind}) => <Pressable key={kind} accessibilityState={{selected:kind===detail}} style={[styles.dayTab,kind===detail&&styles.dayTabActive]} onPress={()=>setDetail(kind)}>
+            <Text style={[styles.dayTabText,kind===detail&&styles.dayTabTextActive]}>{{brief:"Overview",weather:"Weather",budget:"Budget",stay:"Stay",travel:"Travel",critic:"Checks"}[kind]}</Text>
+          </Pressable>)}
+        </View>
+        {slides.filter(item => item.kind===detail).map((s) => {
               if (s.kind === "brief") {
                 return (
-                  <SlideShell>
+                  <SlideShell key={s.kind}>
                     <Text style={styles.slideKicker}>Overview</Text>
                     <Text style={styles.slideTitle}>{plan.destination}</Text>
-                    {!plan.meta.grounding?.meets_target ? <View style={styles.warning}><Text style={styles.warningText}>Catalog grounding is incomplete. Unlinked names and claims are unverified suggestions; confirm entry fees, opening hours and availability before travel.</Text></View> : null}
+                    {!plan.meta.grounding?.meets_target ? <View style={styles.warning}><Text style={styles.warningText}>Check directions, entry fees and hours for stops without place details.</Text></View> : null}
                     <Text style={styles.summary} numberOfLines={6}>
-                      {plan.summary}
+                      {plan.itinerary.summary}
                     </Text>
                     <View style={styles.metaRow}>
                       <Pressable
@@ -479,20 +476,6 @@ function ItineraryDeck({
                           🗓️ {plan.itinerary.days.length} days
                         </Text>
                       </View>
-                      <View style={styles.chip}>
-                        <Text style={styles.chipText}>
-                          ⭐ {plan.critique.overall_score}/10
-                        </Text>
-                      </View>
-                      {(plan.meta.grounding?.catalog_places ?? 0) > 0 &&
-                      (plan.meta.grounding?.named_stops ?? 0) > 0 ? (
-                        <View style={styles.chip}>
-                          <Text style={styles.chipText}>
-                            📚 {plan.meta.grounding?.catalog_stops}/
-                            {plan.meta.grounding?.named_stops} stops from Aaroh
-                          </Text>
-                        </View>
-                      ) : null}
                     </View>
                     {weatherWarn ? (
                       <View style={styles.warning}>
@@ -505,7 +488,7 @@ function ItineraryDeck({
 
               if (s.kind === "weather") {
                 return (
-                  <SlideShell>
+                  <SlideShell key={s.kind}>
                     <Text style={styles.slideKicker}>Weather</Text>
                     <Text style={styles.slideTitle}>Pack for the sky</Text>
                     <Text style={styles.body}>{plan.weather.source === 'open-meteo' ? 'Open-Meteo forecast with AI interpretation' : 'Live forecast unavailable for these dates'}</Text>
@@ -522,7 +505,7 @@ function ItineraryDeck({
 
               if (s.kind === "budget") {
                 return (
-                  <SlideShell>
+                  <SlideShell key={s.kind}>
                     <Text style={styles.slideKicker}>Budget</Text>
                     <Text style={styles.slideTitle}>{money(plan.budget.total, currency)}</Text>
                     {!plan.budget.within_budget ? (
@@ -552,7 +535,7 @@ function ItineraryDeck({
 
               if (s.kind === "stay" && hotel) {
                 return (
-                  <SlideShell>
+                  <SlideShell key={s.kind}>
                     <Text style={styles.slideKicker}>Stay</Text>
                     <Text style={styles.slideTitle}>{hotel.name}</Text>
                     <Text style={styles.dayCity}>
@@ -569,7 +552,7 @@ function ItineraryDeck({
 
               if (s.kind === "travel") {
                 return (
-                  <SlideShell>
+                  <SlideShell key={s.kind}>
                     <Text style={styles.slideKicker}>Getting there</Text>
                     <Text style={styles.slideTitle}>On the move</Text>
                     <Text style={styles.body}>{plan.travel.summary}</Text>
@@ -592,13 +575,13 @@ function ItineraryDeck({
               }
 
               return (
-                <SlideShell>
+                <SlideShell key={s.kind}>
                   <Text style={styles.slideKicker}>
                     Critic · {plan.critique.overall_score}/10
                   </Text>
                   <Text style={styles.slideTitle}>Checks and unknowns</Text>
                   {checkItinerary(plan.itinerary.days,plan.budget.total,prefs?.budget).map((check,i) => <Text key={`check-${i}`} style={styles.note}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
-                  <Text style={styles.note}>Other saved advice below may be AI generated; it is not verified evidence.</Text>
+                  <Text style={styles.note}>Confirm local conditions before departure.</Text>
                   {plan.critique.strengths?.slice(0, 3).map((item, i) => (
                     <Text key={`s${i}`} style={styles.note}>
                       ✓  {item}
@@ -611,9 +594,7 @@ function ItineraryDeck({
                   ))}
                 </SlideShell>
               );
-            }}
-          />
-        </View>
+        })}
 
         <PressableScale
           style={[styles.primaryBtn, { backgroundColor: accent }]}
@@ -644,94 +625,6 @@ function SlideShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DaySlide({
-  catalogById,
-  day,
-  idx,
-  accent,
-  currency,
-  destination,
-  onOpenHub,
-}: {
-  catalogById: Map<string, Place>;
-  day: ItineraryDay;
-  idx: number;
-  accent: string;
-  currency: string;
-  destination: string;
-  onOpenHub: (city: string, place?: string, date?: string) => void;
-}) {
-  const city = cityForDay(day, destination);
-  const places = placesForDay(day);
-  const catalogIds = new Map(
-    (day.stops ?? []).filter((s) => s.from_catalog && s.place_id).map((s) => [s.name, s.place_id])
-  );
-
-  return (
-    <View style={styles.slide}>
-      <LinearGradient
-        colors={["rgba(232,88,26,0.18)", "rgba(4,18,42,0.15)"]}
-        style={StyleSheet.absoluteFill}
-      />
-      <Text style={styles.watermark}>{String(idx + 1).padStart(2, "0")}</Text>
-      <View style={styles.slideInner}>
-        <View style={styles.dayHeader}>
-          <View style={[styles.dayBadge, { backgroundColor: accent }]}>
-            <Text style={styles.dayBadgeText}>Day {idx + 1}</Text>
-          </View>
-          <Text style={styles.dayCost}>{money(day.estimated_cost, currency)}</Text>
-        </View>
-
-        <Text accessibilityRole="header" style={styles.dayTitle}>{day.theme}</Text>
-        <Pressable onPress={() => onOpenHub(city, undefined, day.date)}>
-          <Text style={styles.dayCityLink}>
-            📍 {city} · 📅 {day.date}
-          </Text>
-        </Pressable>
-        {day.weather_note ? (
-          <Text style={styles.weatherNote}>🌤 {day.weather_note}</Text>
-        ) : null}
-        <Pressable
-          onPress={() =>
-            router.push({ pathname: "/rain-plan" as any, params: { day: String(idx) } })
-          }
-        >
-          <Text style={styles.rainLink}>🌧 Rain plan for this day</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/route-order", params: { city } })}>
-          <Text style={styles.dayCityLink}>Compare a route through {city}</Text>
-        </Pressable>
-
-        <PlaceCarousel allStops places={places.map((name) => {
-          const id = catalogIds.get(name) ?? undefined;
-          const record = id ? catalogById.get(id) : undefined;
-          return { ...record, id, name, cityName: record?.cityName ?? city,
-            onOpen: id
-              ? () => router.push({ pathname: "/destination/[id]", params: { id } })
-              : () => onOpenHub(city, name, day.date) };
-        })} />
-
-        <Text style={styles.slotLabel}>Morning</Text>
-        <Text style={styles.activity}>
-          {day.morning}
-        </Text>
-        <Text style={styles.slotLabel}>Afternoon</Text>
-        <Text style={styles.activity}>
-          {day.afternoon}
-        </Text>
-        <Text style={styles.slotLabel}>Evening</Text>
-        <Text style={styles.activity}>
-          {day.evening}
-        </Text>
-        {!!day.meals?.length && <>
-          <Text style={styles.slotLabel}>Meals</Text>
-          <Text style={styles.activity}>{day.meals.join(" · ")}</Text>
-        </>}
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   companionAction: { flexDirection: "row", gap: 11, alignItems: "center", padding: 14, borderRadius: 14, backgroundColor: EDITORIAL.marigold },
   companionCopy: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sans, fontSize: 13 },
@@ -744,7 +637,7 @@ const styles = StyleSheet.create({
   dayTabText: { color: EDITORIAL.paper, fontFamily: FONT_FAMILY.sansBold, fontSize: 13 },
   dayTabTextActive: { color: EDITORIAL.ink },
   fill: { flex: 1 },
-  page: { width: "100%", maxWidth: 980, alignSelf: "center", paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
+  page: { width: "100%", maxWidth: 1160, alignSelf: "center", paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
   saveAction: { alignSelf: "flex-start", minHeight: 48, paddingHorizontal: 16, justifyContent: "center", borderRadius: 10, backgroundColor: EDITORIAL.marigold },
   saveLabel: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sansBold },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30 },
@@ -772,14 +665,13 @@ const styles = StyleSheet.create({
   swipeHint: { color: "#8FB6E6", marginTop: 4, fontSize: 13 },
 
   slide: {
-    flex: 1,
     borderRadius: 26,
     overflow: "hidden",
     backgroundColor: EDITORIAL.panel,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.12)",
   },
-  slideInner: { flex: 1, padding: 20, justifyContent: "flex-start" },
+  slideInner: { padding: 20, justifyContent: "flex-start" },
   slideKicker: {
     color: "#FFD166",
     fontWeight: "800",

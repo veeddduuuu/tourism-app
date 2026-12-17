@@ -38,9 +38,9 @@ export function TripMap({ markers, focus }: { markers: MapMarker[]; focus: strin
       </View>}
     </View>
     <View style={styles.legend}>
-      <Legend tint="#087061" title="You" />
+      {markers.some(m => m.kind === "current") && <Legend tint="#087061" title="You" />}
       <Legend tint="#26376C" title="Trip stop" />
-      <Legend tint="#A33B32" title="Nearby service" />
+      {markers.some(m => m.kind === "service") && <Legend tint="#A33B32" title="Nearby service" />}
     </View>
     {status === 'loading' && !slow && <Text accessibilityLiveRegion="polite" style={styles.note}>Loading streets…</Text>}
     {(status === 'unavailable' || (status === 'loading' && slow)) && <PressableScale style={styles.attribution} onPress={() => {
