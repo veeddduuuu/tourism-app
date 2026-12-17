@@ -6,7 +6,6 @@ import { checkItinerary } from '../../packages/shared/src/tripReview';
 import { distanceKm, NEARBY_CATEGORIES, NEARBY_RADIUS_KM, validCoordinates } from '../../packages/shared/src/tripCompanion';
 import {
   dailyCosts,
-  enforceHardCap,
   envelopeHint,
   reconcileBudget,
   remainingDailyHint,
@@ -151,7 +150,7 @@ test('shared/tripCompanion validates coordinates and Haversine distances', () =>
   assert.ok(delhiJaipur > 220 && delhiJaipur < 260, `Expected ~240km, got ${delhiJaipur}`);
 });
 
-test('backend/budgetMath cuts daily -> lodging -> travel and respects hard cap after rounding', () => {
+test('backend/budgetMath computes hints and reports over-budget totals without scaling real estimates', () => {
   const memory = new TripMemory(makePlanRequest({ budget: { amount: 15000, currency: 'INR' } }));
   memory.travel = {
     summary: 'Train from Delhi',
@@ -183,43 +182,52 @@ test('backend/budgetMath cuts daily -> lodging -> travel and respects hard cap a
   assert.match(envelopeHint(15000, 'INR', 2, 2), /15000 INR/);
   assert.match(remainingDailyHint(memory), /3000 INR total/);
 
-  // Excess = 22000 - 15000 = 7000 -> absorbed completely by dailyCosts (10000 -> 3000); lodging/travel stay intact
-  const notes = enforceHardCap(memory);
+  // Real estimates (4000 travel + 8000 lodging + 10000 daily = 22000) stay intact and report variance honestly.
+  const notes = ['Reduce stay or activity costs before finalizing.'];
   const breakdown = reconcileBudget(memory, notes);
 
   assert.equal(selectedTravelCost(memory), 4000);
   assert.equal(selectedLodgingCost(memory), 8000);
-  assert.equal(breakdown.within_budget, true);
-  assert.ok(breakdown.total <= 15000);
+  assert.equal(dailyCosts(memory), 10000);
+  assert.equal(breakdown.total, 22000);
+  assert.equal(breakdown.within_budget, false);
+  assert.equal(breakdown.variance, 7000);
   assert.equal(breakdown.food + breakdown.activities, dailyCosts(memory));
   assert.equal(breakdown.misc, 0);
-  assert.ok(notes.length >= 1);
+  assert.deepEqual(breakdown.suggestions, notes);
 });
 
-test('backend/budgetMath scales lodging and travel only after daily is exhausted', () => {
-  const memory = new TripMemory(makePlanRequest({ budget: { amount: 3000, currency: 'INR' } }));
-  memory.travel = {
+test('backend/budgetMath distinguishes over-cap variance from an in-budget plan', () => {
+  const overCap = new TripMemory(makePlanRequest({ budget: { amount: 3000, currency: 'INR' } }));
+  overCap.travel = {
     summary: 'Flight',
     to_destination: [{ mode: 'flight', from_place: 'Delhi', to_place: 'Jaipur', duration_hours: 1, estimated_cost: 5000, notes: '' }],
     local_transport: [],
     tips: [],
   };
-  memory.hotels = {
+  overCap.hotels = {
     summary: 'Hotel',
     recommendations: [{ name: 'Palace View', area: 'Center', type: 'budget', nights: 2, price_per_night: 1500, total_estimate: 3000, why: '', pros: [], cons: [] }],
   };
-  memory.itinerary = {
+  overCap.itinerary = {
     summary: 'Short trip',
     days: [{ date: '2026-11-10', theme: 'Arrival', city: 'Jaipur', morning: '', afternoon: '', evening: '', meals: [], places: [], stops: [], estimated_cost: 1000, weather_note: '' }],
   };
 
-  const notes = enforceHardCap(memory);
-  const breakdown = reconcileBudget(memory, notes);
-  assert.equal(dailyCosts(memory), 0);
-  assert.equal(selectedLodgingCost(memory), 0);
-  assert.equal(selectedTravelCost(memory), 3000);
-  assert.equal(breakdown.total, 3000);
-  assert.equal(breakdown.within_budget, true);
+  const over = reconcileBudget(overCap);
+  assert.equal(over.total, 9000);
+  assert.equal(over.within_budget, false);
+  assert.equal(over.variance, 6000);
+
+  const withinCap = new TripMemory(makePlanRequest({ budget: { amount: 9000, currency: 'INR' } }));
+  withinCap.travel = overCap.travel;
+  withinCap.hotels = overCap.hotels;
+  withinCap.itinerary = overCap.itinerary;
+
+  const fit = reconcileBudget(withinCap);
+  assert.equal(fit.total, 9000);
+  assert.equal(fit.within_budget, true);
+  assert.equal(fit.variance, 0);
 });
 
 test('frontend/daySchedule handles relaxed start, arrival/departure windows, lunch break and catalog fallback coords', () => {

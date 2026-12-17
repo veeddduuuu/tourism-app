@@ -13,7 +13,7 @@ import {
 } from './tripEditPatch';
 import type { AiTripRow } from './tripStore';
 import { ItineraryAgent } from '../tripPlanner/agents/itinerary';
-import { enforceHardCap, reconcileBudget } from '../tripPlanner/budgetMath';
+import { reconcileBudget } from '../tripPlanner/budgetMath';
 import { groundingStats } from '../tripPlanner/grounding';
 import { getTripPlannerLlm, type TripPlannerLlm } from '../tripPlanner/llm';
 import { TripMemory } from '../tripPlanner/memory';
@@ -307,7 +307,7 @@ export async function editTrip(
   let changedDays: number[];
   let mode: TripEditResult['mode'] = 'patch';
   let reply = patch.reply;
-  let budgetNotes: string[] = patch.budget_note ? [patch.budget_note] : [];
+  const budgetNotes: string[] = patch.budget_note ? [patch.budget_note] : [];
 
   if (patch.status === 'needs_regen') {
     if (!REGEN_ENABLED) {
@@ -336,7 +336,6 @@ export async function editTrip(
     regen.days.forEach((d, i) => {
       d.date = plan.itinerary.days[i].date;
     });
-    budgetNotes = [...budgetNotes, ...enforceHardCap(memory)];
     itinerary = itineraryPlanSchema.parse(memory.itinerary);
     changedDays = itinerary.days.map((_, i) => i);
     mode = 'itinerary_regen';
@@ -349,17 +348,16 @@ export async function editTrip(
     }
     ({ itinerary, changedDays } = applyPatch(plan.itinerary, patch, memory.catalog));
     memory.itinerary = itinerary;
-    const draft = reconcileBudget(memory);
-    if (!draft.within_budget && draft.total > plan.budget.total + 0.5) {
-      return respond(
-        'clarify',
-        'none',
-        `That change would bring the trip to ${money(draft.total, draft.currency)}, ` +
-          `over your ${money(request.budget.amount, draft.currency)} cap. ` +
-          'Want me to cut costs on another day instead?',
-        null
-      );
-    }
+  }
+
+  const draft = reconcileBudget(memory);
+  if (!draft.within_budget) {
+    return respond(
+      'clarify', 'none',
+      `That change would bring the trip to ${money(draft.total, draft.currency)}, ` +
+        `over your ${money(request.budget.amount, draft.currency)} cap. Try a cheaper activity or stay.`,
+      null
+    );
   }
 
   for (const [i, day] of plan.itinerary.days.entries()) {

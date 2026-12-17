@@ -378,3 +378,18 @@ test('Apply refuses a proposal with overlapping explicit visit times', async () 
   await assert.rejects(decideTripEdit(store.reload(),'apply',proposal.proposal_id,deps(store,fakeLlm(lighterDay2))),/contradictions/);
   assert.deepEqual((store.reload().generatedItinerary as Plan).itinerary,(row.generatedItinerary as Plan).itinerary);
 });
+
+test('a regenerated itinerary over budget keeps the original estimates and asks for a revision', async () => {
+  const row = savedTrip();
+  const store = memoryStore(row);
+  const original = row.generatedItinerary as Plan;
+  const days = original.itinerary.days.map(day => ({ ...day, estimated_cost: 50000 }));
+  const llm = fakeLlm(
+    { status: 'needs_regen', reply: 'Rebuild the route.', regen_instruction: 'Change every day.' },
+    { summary: 'New route', days }
+  );
+  const result = await proposeTrip(row, 'Change every day.', deps(store, llm));
+  assert.equal(result.status, 'clarify');
+  assert.match(result.reply, /over your/);
+  assert.deepEqual(store.reload().generatedItinerary, original);
+});
