@@ -5,3 +5,7 @@ Backend only. No screen changes.
 ### B01 · Verified
 Reviewed 20 API groups and identified gaps in planning, translation and upcoming services. Build and 19 test files passed. Live data remains unchecked.
 Walkthrough — apps/backend/API_AUDIT.md.
+
+### B02 · Local pass, live pending
+Translation rejects blank results and directs legacy clients to the current service. Invalid, identical and unconfigured language checks passed. Bhashini keys needed for live speech and text.
+Walkthrough — GET /api/translation/capabilities?source=en&target=hi.

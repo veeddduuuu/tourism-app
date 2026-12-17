@@ -14,3 +14,11 @@ test('translation distinguishes invalid pairs, identity and missing credentials'
     if (key !== undefined) process.env.BHASHINI_API_KEY = key;
   }
 });
+
+import { chatLanguage, chatTurns } from './chatRequest';
+test('local chat validates language and final user turn', () => {
+  assert.equal(chatLanguage.parse('hi'), 'hi');
+  assert.equal(chatLanguage.safeParse('xx').success, false);
+  assert.equal(chatTurns.safeParse([{role:'assistant', content:'hello'}]).success, false);
+  assert.equal(chatTurns.safeParse([{role:'user', content:' '}]).success, false);
+});

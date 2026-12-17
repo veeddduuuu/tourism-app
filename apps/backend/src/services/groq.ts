@@ -163,11 +163,12 @@ export async function generateGroundedStory(
 
 const PLACE_CHAT_SYSTEM =`You are Sthanik Gyaan, a warm, knowledgeable local guide for a specific Indian city or place.
 Answer in 2–5 short paragraphs or bullet-worthy sentences. Be concrete: food, history, etiquette, nearby walks, what to wear.
-Use the FACTS block when it is relevant. If facts are missing, say so briefly and still give careful cultural guidance.
+Use only supplied FACTS for local claims. Acknowledge gaps and distinguish general advice.
 Never invent opening hours, ticket prices, or live events as if they were confirmed.
 If the user asks about something unrelated to this place, gently steer back.`;
 
 export async function generatePlaceChatReply(opts: {
+  language?: string;
   city: string;
   place?: string;
   destination?: string;
@@ -197,7 +198,7 @@ export async function generatePlaceChatReply(opts: {
         {
           role: 'system',
           content:
-            `${PLACE_CHAT_SYSTEM}\n\nYou are currently guiding: ${where}.\n\nFACTS:\n${opts.facts || '(none in catalog)'}`,
+            `${PLACE_CHAT_SYSTEM} ${opts.language ? "Answer in language code " + opts.language : "Match the user language."}\n\nYou are currently guiding: ${where}.\n\nFACTS:\n${opts.facts || '(none in catalog)'}`,
         },
         ...history,
       ],

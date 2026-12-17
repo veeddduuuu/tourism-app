@@ -1,3 +1,4 @@
+import { chatLanguage, chatTurns } from '../services/chatRequest';
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { eq, desc, sql } from 'drizzle-orm';
@@ -431,15 +432,8 @@ const placeChatBodySchema = z.object({
   place: z.string().max(120).optional(),
   destination: z.string().max(80).optional(),
   date: z.string().max(32).optional(),
-  messages: z
-    .array(
-      z.object({
-        role: z.enum(['user', 'assistant']),
-        content: z.string().min(1).max(4000),
-      })
-    )
-    .min(1)
-    .max(20),
+  language: chatLanguage,
+  messages: chatTurns,
 });
 
 const tryOnBodySchema = z.object({
@@ -538,20 +532,21 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = placeChatBodySchema.parse(req.body);
-      const facts = await loadPlaceFactsOnly({
+      const { facts, sources } = await loadPlaceFactsOnly({
         city: body.city,
         place: body.place,
         destination: body.destination,
         date: body.date,
       });
       const reply = await generatePlaceChatReply({
+        language: body.language,
         city: body.city,
         place: body.place,
         destination: body.destination,
         facts,
         messages: body.messages,
       });
-      res.json({ reply });
+      res.json({ reply, sources });
     } catch (err) {
       if (err instanceof PlaceChatError) {
         logUpstreamError(req, 'ai/place-chat', err);
