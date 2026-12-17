@@ -24,3 +24,16 @@ Frontend tests passed. English Rajasthan pilot only. Live answers untested.
 Files — app/(tabs)/explore.tsx,app/(tabs)/index.tsx,app/itinerary.tsx
 
 Professor update — Ask Bharat is now on Home and in Trip tools, with examples of questions it supports.
+
+## F03 · 2026-12-17 · Implemented · Git subject “F03 Open Sthanik Gyaan from place details”
+
+Open Sthanik Gyaan from place details
+The chat tab sits beside Nearby. The place shortcut keeps city and destination context.
+
+Walkthrough — Explore → States & regions → select a place → Sthanik Gyaan
+
+Frontend tests passed. AI replies need a connected service.
+
+Files — app/destination/[id].tsx,app/place-hub.tsx,constants/showcase.ts
+
+Professor update — Sthanik Gyaan opens directly from a place so travellers can ask about that location.

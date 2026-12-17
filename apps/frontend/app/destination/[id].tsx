@@ -185,6 +185,12 @@ export default function DestinationDetails() {
           <Text style={styles.ctaText}>Explore around {place.cityName || place.name}</Text>
         </PressableScale>
 
+        <PressableScale style={styles.cta} onPress={() => router.push({
+          pathname: "/place-hub",
+          params: { tab: "chat", city: place.cityName ?? "", place: place.name, destination: place.stateName ?? "" },
+        })}>
+          <Text style={styles.ctaText}>Sthanik Gyaan · Ask about {place.name}</Text>
+        </PressableScale>
         <ManualCheckIn place={place} />
 
         <View style={styles.actions}>

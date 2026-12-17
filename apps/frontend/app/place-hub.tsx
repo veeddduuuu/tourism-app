@@ -33,9 +33,9 @@ type Tab = "story" | "food" | "explore" | "chat" | "wear";
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "explore", label: "Nearby" },
+  { id: "chat", label: "Sthanik Gyaan" },
   { id: "story", label: "Story" },
   { id: "food", label: "Food" },
-  { id: "chat", label: "Ask local" },
   { id: "wear", label: "Try on" },
 ];
 
@@ -44,6 +44,7 @@ const FALLBACK_FOOD =
 
 export default function PlaceHubScreen() {
   const params = useLocalSearchParams<{
+    tab?: string;
     city?: string;
     place?: string;
     destination?: string;
@@ -57,7 +58,7 @@ export default function PlaceHubScreen() {
   const destination = (params.destination ?? "").trim();
   const date = (params.date ?? "").trim();
 
-  const [tab, setTab] = useState<Tab>("explore");
+  const [tab, setTab] = useState<Tab>(params.tab === "chat" ? "chat" : "explore");
 
   const query = useMemo(
     () => ({
@@ -299,7 +300,7 @@ function ExploreTab({
   if (!places.length && !slides.length) {
     return (
       <View style={styles.center}>
-        <Text style={styles.empty}>No mapped sights yet — try Ask local.</Text>
+        <Text style={styles.empty}>No mapped sights yet — try Sthanik Gyaan.</Text>
       </View>
     );
   }
