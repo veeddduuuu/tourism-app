@@ -29,6 +29,8 @@ function resolveExpoRoute(route) {
     join(FRONTEND_APP_DIR, `${clean}.tsx`),
     join(FRONTEND_APP_DIR, clean, 'index.tsx'),
     join(FRONTEND_APP_DIR, `${clean.replace(/^\([^)]+\)\//, '')}.tsx`),
+    join(FRONTEND_APP_DIR, '(tabs)', `${clean}.tsx`),
+    join(FRONTEND_APP_DIR, '(auth)', `${clean}.tsx`),
   ];
   return candidates.some((p) => existsSync(p) && statSync(p).isFile());
 }
