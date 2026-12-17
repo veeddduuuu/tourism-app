@@ -27,3 +27,17 @@ import { visitMonths } from './tripFestivals';
 test('festival lookup covers actual itinerary months across new year', () => {
   assert.deepEqual(visitMonths(['2026-12-30','2026-12-31','2027-01-01'].map(date=>({date}))),[12,1]);
 });
+
+import { nearbyReports, reports } from './reviewed';
+test('alert threshold counts distinct recent local accounts only and hides identities', () => {
+  const now = Date.now();
+  const point = {lat:20,lng:80};
+  const row = reports.parse({...point,kind:'overcharging',reporter:'a',approved:true,
+    reviewedAt:new Date(now).toISOString(),observedAt:new Date(now).toISOString(),
+    expiresAt:new Date(now+1000).toISOString()});
+  const two = [row,row,{...row,reporter:'b'}];
+  const third = {...row,reporter:'c'};
+  assert.deepEqual(nearbyReports([...two,{...third,lat:21}],point,now),[]);
+  assert.deepEqual(nearbyReports([...two,third],point,now),[{kind:row.kind}]);
+  assert.deepEqual(nearbyReports([...two,third],point,now+21600001),[]);
+});

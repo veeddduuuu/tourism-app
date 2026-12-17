@@ -17,3 +17,7 @@ Walkthrough — Place Hub → Ask local → POST /api/ai/place-chat.
 ### B04 · Local pass
 Saved packing lists now support removing personal additions while retaining generated advice. Checklist and edit tests passed. Clerk, Neon and Groq needed for live generation. No new button.
 Walkthrough — Saved itinerary → Potli → PATCH /api/trips/:id/packing-list with action remove and itemId.
+
+### B05 · Local pass
+Plans now include festival_overlay with regional and national suggestions by travel month. Lookup failure leaves planning available. Build and year boundary checks passed. Neon verification pending. Exact dates and reminder delivery unavailable.
+Walkthrough — POST /api/ai/trip/plan → festival_overlay → GET /api/festivals/:id.

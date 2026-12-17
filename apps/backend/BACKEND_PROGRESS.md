@@ -21,3 +21,8 @@ Check via Place Hub → Ask local → POST /api/ai/place-chat. Build and chat va
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/src/services/packingChecklist.test.ts apps/backend/src/services/packingChecklist.ts
 Saved packing lists now support removing personal additions while retaining generated advice.
 Check via Saved itinerary → Potli → PATCH /api/trips/:id/packing-list with action remove and itemId. Checklist and edit tests passed. Clerk, Neon and Groq needed for live generation. No new button.
+
+## B05 · 2026-12-17 10:34:39 UTC · Local pass · 4333246
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/src/routes/ai.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/tripFestivals.ts
+Plans now include festival_overlay with regional and national suggestions by travel month. Lookup failure leaves planning available.
+Check via POST /api/ai/trip/plan → festival_overlay → GET /api/festivals/:id. Build and year boundary checks passed. Neon verification pending. Exact dates and reminder delivery unavailable.

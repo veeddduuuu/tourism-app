@@ -1,0 +1,32 @@
+import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
+import redis from '../db/redis';
+import { getAuthUserId, requireAuth } from '../middleware/auth';
+import { coordinates, incident, nearbyReports, reports, reviewed } from '../services/reviewed';
+
+const router = Router();
+router.post('/suraksha/reports', requireAuth, async (req,res,next) => {
+  try {
+    const input = incident.strict().parse(req.body);
+    if (!redis || !process.env.SURAKSHA_REPORTS_FILE) {
+      res.status(503).json({error:'Report intake unavailable'});
+      return;
+    }
+    const id = randomUUID();
+    const report = { ...input, reporter:getAuthUserId(req), observedAt:new Date().toISOString() };
+    const saved = await redis.set('suraksha:pending:'+id,JSON.stringify(report),'EX',21600).catch(()=>null);
+    if (!saved) { res.status(503).json({error:'Report could not be queued'}); return; }
+    res.status(202).json({id,status:'pending_review'});
+  } catch (err) { next(err); }
+});
+
+router.post('/suraksha/nearby', async (req,res,next) => {
+  try {
+    const point = coordinates.strict().parse(req.body);
+    const rows = await reviewed('SURAKSHA_REPORTS_FILE',reports);
+    if (!rows) { res.status(503).json({error:'Reviewed reports unavailable'}); return; }
+    res.json({items:nearbyReports(rows, point, Date.now()),radiusM:500,windowHours:6,
+      notice:'Reviewed community reports only. Coverage may be incomplete. No emergency dispatch.'});
+  } catch (err) { next(err); }
+});
+export default router;
