@@ -33,6 +33,7 @@ interface Module {
 
 // Discovery modules from the spec's screen list, all reachable from one tab.
 const MODULES: Module[] = [
+  { title: "Translate", blurb: "Type or speak a travel phrase", href: "/(tabs)/translate", Icon: MessageCircle, tint: COLORS.teal },
   { title: "States & regions", blurb: "Discover India, one region at a time", href: "/states" as Href, Icon: Landmark, tint: COLORS.green },
   { title: "Ask Bharat", blurb: "Rajasthan traditions · English pilot", href: "/ask-bharat", Icon: MessageCircle, tint: COLORS.blue },
   {
@@ -86,7 +87,7 @@ const MODULES: Module[] = [
   },
 ];
 
-const DESTINATION_LINKS: Href[] = ["/states", "/ask-bharat", "/map", "/listings"];
+const DESTINATION_LINKS: Href[] = ["/(tabs)/translate", "/states", "/ask-bharat", "/map", "/listings"];
 const GROUPS = [
   { title: "Find your destination", links: MODULES.filter((module) => DESTINATION_LINKS.includes(module.href)), color: EDITORIAL.teal },
   { title: "Food, festivals and culture", links: MODULES.filter((module) => !DESTINATION_LINKS.includes(module.href)), color: EDITORIAL.coral },

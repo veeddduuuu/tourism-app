@@ -2,7 +2,8 @@ import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
 import { TextInput } from "../../components/common/EditorialControls";
-import { router, useFocusEffect } from "expo-router";
+import { translationDraft } from "../../components/common/TranslateAction";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useReducedMotion } from "react-native-reanimated";
 import * as Speech from "expo-speech";
@@ -79,11 +80,12 @@ function goToSignIn() {
  * online translation goes through our backend to Bhashini.
  */
 export default function TranslateScreen() {
+  const { draftId } = useLocalSearchParams<{ draftId?: string }>();
   const { userId, isLoaded } = useAppAuth();
   if (!isLoaded) return <SafeAreaView style={{flex:1,backgroundColor:COLORS.background,padding:24}}><Text accessibilityLiveRegion="polite" style={{color:COLORS.text}}>Checking your phrase account…</Text></SafeAreaView>;
-  return <TranslateContent key={userId ?? 'guest'} />;
+  return <TranslateContent key={JSON.stringify([userId, draftId])} initial={translationDraft(draftId)} />;
 }
-function TranslateContent() {
+function TranslateContent({ initial }: { initial: string }) {
   const { isLoaded: authLoaded, isSignedIn } = useAppAuth();
   const reducedMotion = useReducedMotion();
 
@@ -105,7 +107,7 @@ function TranslateContent() {
     '/translation/capabilities', { source, target }, { signal, timeoutMs: 16000 }
   ), [source, target]);
   const [picker, setPicker] = useState<"source" | "target" | null>(null);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(initial);
   const [result, setResult] = useState<ResultState>({ kind: "idle" });
   const [speaking, setSpeaking] = useState(false);
   const [speechNote, setSpeechNote] = useState<string | null>(null);

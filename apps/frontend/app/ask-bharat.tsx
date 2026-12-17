@@ -1,3 +1,4 @@
+import TranslateAction from "../components/common/TranslateAction";
 import { EDITORIAL } from "../constants/colors";
 import React, { useRef, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
@@ -46,6 +47,7 @@ export default function AskBharatScreen() {
       <Text style={s.heading}>{answer.question}</Text>
       <Text style={s.muted}>{answer.context.city}{answer.context.place ? ` · ${answer.context.place}` : ''}</Text>
       <Text style={s.muted}>{answer.message}</Text>
+        <TranslateAction text={[answer.message, ...answer.facts.map(fact => fact.text), answer.explanation].filter(Boolean).join(" ")} />
       {answer.facts.length ? <Text style={s.tag}>RETRIEVED FACTS · SOURCE PARAPHRASES</Text> : null}
       {answer.facts.map((fact, i) => <View key={i} style={{gap:8}}><Text style={s.muted}>{fact.text}</Text><View style={s.row}>{fact.citationIds.map(id => {const source = answer.citations.find(c => c.id === id);return source ? <Action key={id} title={`Source [${answer.citations.indexOf(source) + 1}] · ${source.section} ↗`} onPress={() => {void openSource(source.url);}}/> : null;})}</View></View>)}
       {answer.explanation ? <><Text style={s.tag}>EXPLANATION · INTERPRETATION OF THE FACTS ABOVE</Text><Text style={s.muted}>{answer.explanation}</Text></> : null}

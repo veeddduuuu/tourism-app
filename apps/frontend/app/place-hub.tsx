@@ -1,3 +1,4 @@
+import TranslateAction from "../components/common/TranslateAction";
 import { editorialStyles } from "../constants/editorialStyles";
 import { EDITORIAL } from "../constants/colors";
 import React, { useMemo, useRef, useState } from "react";
@@ -423,6 +424,7 @@ function ChatTab({
             style={[styles.bubble, m.role === "user" ? styles.bubbleUser : styles.bubbleAi]}
           >
             <Text style={styles.bubbleText}>{m.content}</Text>
+        {m.role === "assistant" && <TranslateAction text={m.content} />}
           </View>
         ))}
         {sending ? <Text style={styles.meta}>Thinking…</Text> : null}

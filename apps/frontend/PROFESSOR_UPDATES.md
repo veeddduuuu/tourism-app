@@ -10,3 +10,5 @@
 - **F05** Each trip day now has separate shortcuts for stays and food in that city. Open Itinerary → pick a day → Nearby stays or Nearby food.
 
 - **F06** The Cultural Passport explains both visit options and links to places for GPS check-in. Open Profile → Cultural Passport → Visits → Find a place → open a mapped destination.
+
+- **F07** Stories, Ask Bharat and local chat now let travellers send text to Translate without retyping. Open State stories → Translate this text → select language → Translate.

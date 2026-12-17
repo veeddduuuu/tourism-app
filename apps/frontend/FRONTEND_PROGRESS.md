@@ -76,3 +76,16 @@ Frontend tests passed. GPS permission and server verification require a signed-i
 Files — app/destination/[id].tsx,app/passport.tsx
 
 Professor update — The Cultural Passport explains both visit options and links to places for GPS check-in.
+
+## F07 · 2026-12-17 · Implemented · Git subject “F07 Translate selected answers and stories”
+
+Translate selected answers and stories
+Translate opens with editable text and discloses the input limit. Explore also links to the translator.
+
+Walkthrough — State stories → Translate this text → select language → Translate
+
+Frontend tests passed. Service and speech results untested. Text stays out of the route URL.
+
+Files — components/common/TranslateAction.tsx,app/(tabs)/explore.tsx,app/(tabs)/translate.tsx,app/ask-bharat.tsx,app/place-hub.tsx,app/story.tsx
+
+Professor update — Stories, Ask Bharat and local chat now let travellers send text to Translate without retyping.

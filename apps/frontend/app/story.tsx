@@ -1,3 +1,4 @@
+import TranslateAction from "../components/common/TranslateAction";
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -112,6 +113,7 @@ export default function StoryScreen() {
         <Text style={s.heading}>{story.monument || state}</Text>
         {story.grounded === false ? <Text style={s.muted}>{story.notice || 'No supporting catalog record was found for this narration.'}</Text> : null}
         <Text selectable style={s.muted}>{story.narration}</Text>
+        <TranslateAction text={story.narration} />
         <View style={s.row}>
           <Action title={audioState === 'loading' ? 'Preparing audio…' : 'Read aloud'} disabled={audioState === 'loading' || audioState === 'playing'} onPress={() => { void play(); }} />
           {audioState === 'playing' ? <Action title="Stop audio" onPress={() => { void stop(); }} /> : null}
