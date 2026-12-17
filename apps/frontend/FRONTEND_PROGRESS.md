@@ -372,3 +372,20 @@ The handoff ZIP bundles the specification and PNGs. These are design references 
 **Pending** Live sign-in completion and Android device testing including process termination, TalkBack and hardware Back. Storage failure allows entry but preferences may be lost. Phase 2B remains untouched. No deployment.
 
 **Professor update** Sir, new users can now see a short introduction, skip it or continue as guests. They can resume it later and replay it from their profile. We tested these flows on mobile and desktop web layouts. Android testing is pending.
+
+## UX02 · Phase 2B · 17 December 2026 · Completed on web · cd495d6
+
+**Work completed**
+Visitors can follow four prompts on the actual app screens or explore independently.
+Opening a destination counts once. Skipping a step earns no credit.
+The app remembers progress separately for guests and each account on the device.
+
+**UI and navigation** On Home, open Get started → Start tour, or choose Try the tour after the introduction. Follow Home → Search India, Trips → Plan a new trip, Tools → Translate and You → Cultural Passport. Pause and resume from Home. The checklist folds up at 4/4. Use You → Feature guide to restore a hidden checklist, replay the tour or open Help beside a feature.
+
+**Verification** Guest web checks passed for the tour, unavailable shortcut, pause and reload, replay, introduction and navigation. Account separation passed storage tests. Live account switching, Android Back and TalkBack remain unverified. Help is attached to Feature guide entries. In-screen hints remain with their respective later screen batches. No deployment.
+
+**Professor update** Sir, users can now try Search, trip planning, Translate and Cultural Passport through a guided tour. They can pause and return later, and the checklist also tracks features they open on their own. We tested this on the web. Android checks are pending.
+
+**Files** apps/frontend app routes (_layout, welcome, showcase, search, state-selector, trips, passport and tabs index, tools, translate, profile), components/tour/{Guidance,TourProvider}, home/AnimatedTabBar, welcome/IntroPager, lib/tour.ts and tour.test.ts, package.json and scripts/tour-acceptance.mjs.
+
+**Checks** TypeScript and web export passed. 68 tests passed. Lint had 17 existing warnings and no errors. Local evidence in apps/frontend/evidence/UX02/2B contains 30 matching before/after pairs across 320, 360, 390, 412 and 1280 px, plus six tour states. Screenshots excluded from Git. Phase 3A has not started.

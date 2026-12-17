@@ -29,3 +29,16 @@ Sir, new users can now see a short introduction, skip it or continue as guests. 
 
 - First visit → Get started → Next twice → Explore on my own.
 - You → Help & about → Replay introduction.
+
+## UX02 · Phase 2B · 17 December 2026 · Completed on web · cd495d6
+
+**Work completed**
+Visitors can follow four prompts on the actual app screens or explore independently.
+Opening a destination counts once. Skipping a step earns no credit.
+The app remembers progress separately for guests and each account on the device.
+
+**UI and navigation** On Home, open Get started → Start tour, or choose Try the tour after the introduction. Follow Home → Search India, Trips → Plan a new trip, Tools → Translate and You → Cultural Passport. Pause and resume from Home. The checklist folds up at 4/4. Use You → Feature guide to restore a hidden checklist, replay the tour or open Help beside a feature.
+
+**Verification** Guest web checks passed for the tour, unavailable shortcut, pause and reload, replay, introduction and navigation. Account separation passed storage tests. Live account switching, Android Back and TalkBack remain unverified. Help is attached to Feature guide entries. In-screen hints remain with their respective later screen batches. No deployment.
+
+**Professor update** Sir, users can now try Search, trip planning, Translate and Cultural Passport through a guided tour. They can pause and return later, and the checklist also tracks features they open on their own. We tested this on the web. Android checks are pending.
