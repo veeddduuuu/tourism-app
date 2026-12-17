@@ -167,6 +167,7 @@ export class Orchestrator {
     ];
 
     return {
+      request: memory.request,
       trip_id: memory.trip_id,
       destination: memory.request.destination,
       start_date: memory.request.start_date,

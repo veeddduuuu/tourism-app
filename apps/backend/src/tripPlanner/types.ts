@@ -64,7 +64,17 @@ function asStr(v: unknown): string {
   return String(v);
 }
 
+const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const preferencesSchema = z.object({
+  constraints: z.object({
+    arrival: localTime.optional(),
+    departure: localTime.optional(),
+    group: z.string().max(80).optional(),
+    food: z.string().max(160).optional(),
+    accessibility: z.string().max(160).optional(),
+    mustVisit: z.string().max(300).optional(),
+    avoid: z.string().max(300).optional(),
+  }).optional(),
   pace: z.enum(['relaxed', 'moderate', 'packed']).default('moderate'),
   interests: z.array(z.string()).default([]),
   stay_type: z
@@ -95,7 +105,9 @@ export const tripPlanRequestSchema = z.object({
   preferences: preferencesSchema.default({}),
 }).refine(value => value.end_date >= value.start_date, {
   message: 'End date must be on or after start date', path: ['end_date'],
-});
+}).refine(({ start_date, end_date, preferences: { constraints } }) =>
+  start_date !== end_date || !constraints?.arrival || !constraints.departure || constraints.arrival < constraints.departure,
+  { message: 'Departure must follow arrival on a day trip', path: ['preferences', 'constraints', 'departure'] });
 
 export type TripPlanRequest = z.infer<typeof tripPlanRequestSchema>;
 export type Preferences = z.infer<typeof preferencesSchema>;
@@ -403,6 +415,7 @@ export interface TripMeta {
 }
 
 export interface TripPlanResponse {
+  request?: TripPlanRequest;
   trip_id: string;
   destination: string;
   start_date: string;

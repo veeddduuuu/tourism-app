@@ -285,7 +285,18 @@ export interface SearchQuery {
 // ---------------------------------------------------------------------------
 
 /** Prefs collected in-app. Mapped 1:1 onto TripPlanRequest. */
+export interface TripConstraints {
+  arrival?: string;
+  departure?: string;
+  group?: string;
+  food?: string;
+  accessibility?: string;
+  mustVisit?: string;
+  avoid?: string;
+}
+
 export interface TripParams {
+  constraints?: TripConstraints;
   destination: string;
   origin: string;
   startDate: string;
@@ -307,6 +318,7 @@ export interface TripPlanRequest {
   budget: { amount: number; currency: string };
   travelers?: number;
   preferences?: {
+    constraints?: TripConstraints;
     pace?: "relaxed" | "moderate" | "packed";
     interests?: string[];
     stay_type?: "hostel" | "budget" | "boutique" | "luxury" | "apartment" | null;
@@ -444,6 +456,7 @@ export interface Critique {
 
 /** Full multi-agent response from POST /ai/trip/plan */
 export interface TripPlan {
+  request?: TripPlanRequest;
   edit_undo?: TripPlan;
   trip_id: string;
   /** ai_trips row id when the plan was saved (signed-in users only). */

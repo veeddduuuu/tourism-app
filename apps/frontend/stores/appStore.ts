@@ -21,6 +21,7 @@ export interface Guide {
 
 /** Prefs aligned with Aaroh POST /ai/trip/plan request. */
 export interface TripPrefs {
+  constraints?: import("../services/contracts").TripConstraints;
   destination: string;
   origin: string;
   startDate: string; // YYYY-MM-DD

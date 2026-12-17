@@ -31,6 +31,7 @@ export function toTripPlanRequest(params: TripParams): TripPlanRequest {
     },
     travelers: Math.max(1, params.travelers || 1),
     preferences: {
+      constraints: params.constraints,
       pace: params.pace || "moderate",
       interests: params.interests ?? [],
       stay_type: params.stayType,

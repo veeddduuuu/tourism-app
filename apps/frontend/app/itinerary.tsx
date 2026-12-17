@@ -102,7 +102,8 @@ function ItineraryContent() {
 
     return {
       destination: planDestination,
-      origin: prefs?.origin ?? "Delhi",
+      constraints: prefs?.constraints,
+      origin: prefs?.origin ?? "",
       startDate: prefs?.startDate ?? iso(start),
       endDate: prefs?.endDate ?? iso(end),
       budget: prefs?.budget ?? 40000,
@@ -115,6 +116,7 @@ function ItineraryContent() {
     };
   }, [
     planDestination,
+    prefs?.constraints,
     prefs?.origin,
     prefs?.startDate,
     prefs?.endDate,
@@ -136,6 +138,7 @@ function ItineraryContent() {
       : [
           params.destination,
           params.origin,
+          JSON.stringify(params.constraints),
           params.startDate,
           params.endDate,
           params.budget,
