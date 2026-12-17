@@ -14,12 +14,12 @@ const moments=[
 export default function ExploreEditorial(){
  const {width}=useWindowDimensions();const wide=width>=800;
  return <View style={{gap:14,marginTop:22}}>
-   <View><Text style={{color:'#EFC791',fontFamily:FONT_FAMILY.sansBold,fontSize:12,letterSpacing:2}}>EDITORIAL JOURNEYS</Text><Text style={{color:'#FAF7F2',fontFamily:FONT_FAMILY.displayBold,fontSize:27,marginTop:4}}>Start somewhere unforgettable.</Text></View>
+   <View><Text style={{color:'#91431C',fontFamily:FONT_FAMILY.sansBold,fontSize:12,letterSpacing:2}}>EDITORIAL JOURNEYS</Text><Text style={{color:'#18234B',fontFamily:FONT_FAMILY.displayBold,fontSize:27,marginTop:4}}>Start somewhere unforgettable.</Text></View>
    <View style={{flexDirection:wide?'row':'column',gap:14}}>
     {moments.map((moment,i)=><PressableScale key={moment.media.id} accessibilityRole="button" accessibilityLabel={`Explore ${moment.media.place}`} onPress={()=>router.push(moment.route as never)} style={{flex:wide?(i===0?1.65:1):undefined,height:wide?300:i===0?280:180,overflow:'hidden',borderRadius:22,backgroundColor:'#1C1C21'}}>
       <ImageBackground source={moment.media.image} resizeMode="cover" imageStyle={{width:'100%',height:'100%'}} style={{flex:1,justifyContent:'flex-end'}}>
        <LinearGradient colors={['#09090B00','#09090B30','#09090BEB']} style={{position:'absolute',top:0,bottom:0,left:0,right:0}}/>
-       <View style={{padding:20,gap:5}}><Text style={{color:'#EFC791',fontFamily:FONT_FAMILY.sansBold,fontSize:11,letterSpacing:1.5}}>{moment.eyebrow}</Text><Text style={{color:'#FFF8EF',fontFamily:FONT_FAMILY.displayBold,fontSize:i===0?28:23}}>{moment.media.place}</Text><Text style={{color:'#E3D9CA',fontFamily:FONT_FAMILY.sans,fontSize:14}}>{moment.detail} →</Text><Text style={{color:'#D9D0C3',fontSize:10}}>Photo: {moment.media.author} · {moment.media.license}</Text></View>
+       <View style={{padding:20,gap:5}}><Text style={{color:'#91431C',fontFamily:FONT_FAMILY.sansBold,fontSize:11,letterSpacing:1.5}}>{moment.eyebrow}</Text><Text style={{color:'#FFF8EF',fontFamily:FONT_FAMILY.displayBold,fontSize:i===0?28:23}}>{moment.media.place}</Text><Text style={{color:'#E3D9CA',fontFamily:FONT_FAMILY.sans,fontSize:14}}>{moment.detail} →</Text><Text style={{color:'#D9D0C3',fontSize:10}}>Photo: {moment.media.author} · {moment.media.license}</Text></View>
       </ImageBackground>
     </PressableScale>)}
    </View>

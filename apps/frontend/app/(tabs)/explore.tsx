@@ -97,7 +97,7 @@ export default function ExploreScreen() {
 
   const submit = () => {
     const q = query.trim();
-    if (!q) return;
+    if (q.length < 2) return;
     router.push({ pathname: "/search", params: { q } } as never);
   };
 
@@ -105,30 +105,29 @@ export default function ExploreScreen() {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.heading} accessibilityRole="header">
-          Explore
+          Discover India
         </Text>
         <Text style={styles.subheading}>
-          Discover India&apos;s places, food, festivals and history.
+          Search the catalogue or browse by interest.
         </Text>
 
         <View style={styles.search}>
-          <Search color={COLORS.subtitle} size={18} />
+          <Search color={EDITORIAL.border} size={18} />
           <TextInput
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={submit}
             placeholder="Search places, food and festivals"
-            placeholderTextColor={COLORS.subtitle}
+            placeholderTextColor={EDITORIAL.border}
             returnKeyType="search"
             style={styles.input}
-            accessibilityLabel="Search places, food and festivals"
+            accessibilityHint="Enter at least two characters" accessibilityLabel="Search places, food and festivals"
           />
-          <PressableScale onPress={submit} disabled={!query.trim()} accessibilityLabel="Search" style={styles.searchButton}>
+          <PressableScale onPress={submit} disabled={query.trim().length < 2} accessibilityLabel="Search" style={styles.searchButton}>
             <Text style={styles.searchLabel}>Search</Text>
           </PressableScale>
         </View>
 
-        <ExploreEditorial />
 
         {GROUPS.map((group) => <View key={group.title}>
           <Text accessibilityRole="header" style={styles.groupTitle}>{group.title}</Text>
@@ -152,6 +151,7 @@ export default function ExploreScreen() {
           ))}
           </View>
         </View>)}
+        <ExploreEditorial />
       </ScrollView>
     </SafeAreaView>
   );
@@ -160,7 +160,7 @@ export default function ExploreScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: EDITORIAL.paper,
   },
   scroll: {
     paddingHorizontal: SPACING.lg - 4,
@@ -170,14 +170,14 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   heading: {
-    color: COLORS.text,
+    color: EDITORIAL.ink,
     fontSize: 34,
     marginTop: SPACING.sm,
     ...editorialStyles.title,
   },
   subheading: {
     marginTop: SPACING.sm,
-    color: COLORS.subtitle,
+    color: EDITORIAL.border,
     fontSize: FONT_SIZE.body,
     ...editorialStyles.subtitle,
   },
@@ -189,21 +189,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     minHeight: TOUCH_TARGET + 4,
     borderRadius: 16,
-    backgroundColor: COLORS.surface,
+    backgroundColor: EDITORIAL.card,
     borderWidth: 1,
-    borderColor: COLORS.borderSoft,
+    borderColor: "#D7C8AD",
   },
   input: {
     flex: 1,
     minWidth: 0,
     paddingVertical: SPACING.sm,
-    color: COLORS.text,
+    color: EDITORIAL.ink,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
   },
   searchButton: { backgroundColor: EDITORIAL.marigold, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 8 },
   searchLabel: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sansBold },
-  groupTitle: { marginTop: 26, color: EDITORIAL.paper, fontSize: 25, ...editorialStyles.title },
+  groupTitle: { marginTop: 26, color: EDITORIAL.ink, fontSize: 25, ...editorialStyles.title },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -220,7 +220,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: COLORS.card,
     borderWidth: 1,
-    borderColor: COLORS.borderSoft,
+    borderColor: "#D7C8AD",
   },
   iconWrap: {
     width: 40,
