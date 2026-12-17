@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ItineraryDay } from '../services/contracts';
-import { arrivalCandidate, indiaDate, mapsDirections, tripStops } from './tripCompanion';
+import { arrivalCandidate, indiaDate, mapsDirections, nextTripStop, tripStops } from './tripCompanion';
 
 const palace = { lat: 26.9239, lng: 75.8267 };
 const day: ItineraryDay = {
@@ -33,4 +33,14 @@ test('directions hand off the destination without putting the traveler origin in
   assert.equal(url.searchParams.get('destination'), '26.9239,75.8267');
   assert.equal(url.searchParams.has('origin'), false);
   assert.equal(indiaDate(Date.parse('2026-12-14T21:00:00Z')), '2026-12-15');
+});
+
+test('Home skips past dates and recorded visits, including completed days', () => {
+  const days = [day, { ...day, date: '2026-12-16' }];
+  const visits = { '2026-12-15:place-id': 'visited' };
+  assert.equal(nextTripStop(days, visits, day.date)?.name, 'Bazaar');
+  assert.deepEqual(nextTripStop(days, { ...visits, '2026-12-15:bazaar': 'visited' }, day.date),
+    { name: 'Palace', date: '2026-12-16' });
+  assert.equal(nextTripStop(days, {}, '2026-12-16')?.date, '2026-12-16');
+  assert.equal(nextTripStop(days, {}, '2026-12-17'), undefined);
 });

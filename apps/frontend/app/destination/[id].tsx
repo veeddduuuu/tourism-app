@@ -61,6 +61,9 @@ export default function DestinationDetails() {
   if (error || !place) {
     return (
       <View style={styles.center}>
+        <PressableScale accessibilityLabel="Back" onPress={() => router.canGoBack() ? router.back() : router.replace("/explore")}>
+          <Text style={styles.backText}>← Back</Text>
+        </PressableScale>
         <Text style={styles.error}>Couldn’t load this place.</Text>
         <PressableScale style={styles.cta} onPress={refetch}>
           <Text style={styles.ctaText}>Retry</Text>

@@ -31,7 +31,7 @@ function formatEra(era: string | null): string {
 // Deep links have no history to pop; land on the timeline instead.
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.navigate("/history");
+  else router.replace("/history");
 }
 
 function BackButton() {

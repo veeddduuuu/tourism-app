@@ -177,7 +177,7 @@ async function openExternally(url: string) {
 // Deep links have no history to pop; land on the food list instead.
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.navigate("/food");
+  else router.replace("/food");
 }
 
 function BackButton() {

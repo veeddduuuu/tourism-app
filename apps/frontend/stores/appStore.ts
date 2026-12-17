@@ -40,13 +40,15 @@ export interface AppState {
   guide: Guide | null;
   destinationState: string | null;
   tripPrefs: TripPrefs | null;
+  plannerDraft: TripPrefs | null;
   savedPlan: TripPlan | null;
   /** Plan currently on screen (after chat edits); read by rain-plan / trip-chat. */
   activePlan: TripPlan | null;
   setLanguage: (lang: string) => void;
   setGuide: (guide: Guide) => void;
   setDestinationState: (state: string | null) => void;
-  setTripPrefs: (prefs: TripPrefs) => void;
+  setTripPrefs: (prefs: TripPrefs | null) => void;
+  setPlannerDraft: (draft: TripPrefs | null) => void;
   setSavedPlan: (plan: TripPlan | null) => void;
   setActivePlan: (plan: TripPlan | null) => void;
 }
@@ -57,6 +59,7 @@ let state = {
   guide: AAROHI_GUIDE_PROFILE as Guide | null,
   destinationState: null as string | null,
   tripPrefs: null as TripPrefs | null,
+  plannerDraft: null as TripPrefs | null,
   savedPlan: null as TripPlan | null,
   activePlan: null as TripPlan | null,
 };
@@ -89,7 +92,8 @@ const actions = {
   setGuide: (guide: Guide) => setState({ guide }),
   setDestinationState: (destinationState: string | null) =>
     setState({ destinationState }),
-  setTripPrefs: (tripPrefs: TripPrefs) => setState({ tripPrefs }),
+  setTripPrefs: (tripPrefs: TripPrefs | null) => setState({ tripPrefs }),
+  setPlannerDraft: (plannerDraft: TripPrefs | null) => setState({ plannerDraft }),
   setSavedPlan: (savedPlan: TripPlan | null) => setState({ savedPlan }),
   setActivePlan: (activePlan: TripPlan | null) => setState({ activePlan }),
 };
@@ -118,6 +122,7 @@ export const appStore = {
   setGuide: actions.setGuide,
   setDestinationState: actions.setDestinationState,
   setTripPrefs: actions.setTripPrefs,
+  setPlannerDraft: actions.setPlannerDraft,
   setSavedPlan: actions.setSavedPlan,
   setActivePlan: actions.setActivePlan,
 };

@@ -1,15 +1,27 @@
-import COLORS, { EDITORIAL } from "../../constants/colors";
 import { View, useWindowDimensions } from "react-native";
 import { Tabs, usePathname } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import { Compass, Home, Luggage } from "lucide-react-native";
+import { Compass, Home, Luggage, UserRound, Wrench } from "lucide-react-native";
 import GuideCompanion from "../../components/guide/GuideCompanion";
 import AnimatedTabBar from "../../components/home/AnimatedTabBar";
+import { GUIDE } from "../../constants/colors";
+import { primaryTabs } from "../../constants/navigation";
+
+const tabs = {
+  index: { title: "Home", Icon: Home },
+  explore: { title: "Explore", Icon: Compass },
+  "my-trips": { title: "Trips", Icon: Luggage },
+  tools: { title: "Tools", Icon: Wrench },
+  profile: { title: "You", Icon: UserRound },
+};
 
 export default function TabLayout() {
   const pathname = usePathname();
-  const isHome = pathname === "/";
-  const wide = useWindowDimensions().width >= 1000;
+  const focused = useIsFocused();
+  const { width, fontScale } = useWindowDimensions();
+  const wide = width >= 1000 && width / fontScale >= 700;
+  const light = ["/", "/explore", "/tools"].includes(pathname);
   return (
     <View style={{ flex: 1 }}>
       <Tabs
@@ -18,45 +30,22 @@ export default function TabLayout() {
         screenOptions={{
           headerShown: false,
           tabBarPosition: wide ? "left" : "bottom",
-          tabBarActiveTintColor: COLORS.primary,
-          tabBarInactiveTintColor: EDITORIAL.muted,
-          sceneStyle: { backgroundColor: COLORS.background },
+          sceneStyle: { backgroundColor: GUIDE.canvas },
         }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: "Home",
-            tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
-          }}
-        />
-
-        <Tabs.Screen
-          name="explore"
-          options={{
-            title: "Explore",
-            tabBarIcon: ({ color, size }) => <Compass color={color} size={size} />,
-          }}
-        />
-
-        <Tabs.Screen
-          name="my-trips"
-          options={{
-            title: "My Trips",
-            tabBarIcon: ({ color, size }) => <Luggage color={color} size={size} />,
-          }}
-        />
-
-        <Tabs.Screen name="ai-plan" options={{ title: "AI Plan", href: null }} />
-        <Tabs.Screen name="translate" options={{ title: "Translate", href: null }} />
-        <Tabs.Screen name="profile" options={{ title: "Profile", href: null }} />
-
-        <Tabs.Screen name="food" options={{ title: "Food", href: null }} />
-        <Tabs.Screen name="festivals" options={{ title: "Festivals", href: null }} />
-        <Tabs.Screen name="history" options={{ title: "History", href: null }} />
+        {primaryTabs.map(name => {
+          const { title, Icon } = tabs[name];
+          return <Tabs.Screen key={name} name={name} options={{
+            title, tabBarIcon: ({ color, size }) => <Icon color={color} size={size} />,
+          }} />;
+        })}
+        <Tabs.Screen name="ai-plan" options={{ href: null }} />
+        <Tabs.Screen name="translate" options={{ href: null }} />
+        <Tabs.Screen name="food" options={{ href: null }} />
+        <Tabs.Screen name="festivals" options={{ href: null }} />
+        <Tabs.Screen name="history" options={{ href: null }} />
       </Tabs>
-
-      {(isHome || pathname === "/explore") && <StatusBar style="dark" />}
+      {focused && <StatusBar style={light ? "dark" : "light"} />}
       {pathname === "/explore" && <GuideCompanion />}
     </View>
   );

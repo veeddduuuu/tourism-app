@@ -44,7 +44,7 @@ function byMonthThenName(a: Festival, b: Festival) {
 
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.navigate("/explore");
+  else router.replace("/explore");
 }
 
 /**
@@ -85,8 +85,8 @@ export default function FestivalsScreen() {
   const summary = !ready || !items.length
     ? null
     : total > (data?.items.length ?? 0)
-      ? `${items.length} celebrations from ${data?.items.length} of ${total} catalog records`
-      : total > items.length ? `${items.length} celebrations · ${total} catalog records (repeated entries grouped)`
+      ? `Showing ${items.length} celebrations · filter by month for more`
+      : total > items.length ? `${items.length} celebrations`
       : `${items.length} ${items.length === 1 ? "festival" : "festivals"}`;
 
   return (

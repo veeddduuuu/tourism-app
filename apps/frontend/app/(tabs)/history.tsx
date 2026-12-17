@@ -1,3 +1,4 @@
+import { userMessage } from "../../services/userMessage";
 import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useEffect, useState } from "react";
@@ -31,7 +32,7 @@ const PAGE_SIZE = 20;
 // History is linked from Explore; fall back there when opened directly.
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.navigate("/explore");
+  else router.replace("/explore");
 }
 
 function formatYear(year: number | null): string {
@@ -184,7 +185,7 @@ export default function HistoryScreen() {
           ) : firstError ? (
             <View style={styles.state}>
               <Text style={styles.stateTitle}>Couldn’t load the timeline.</Text>
-              <Text style={styles.empty}>{firstError.message}</Text>
+              <Text style={styles.empty}>{userMessage(firstError).text}</Text>
               <PressableScale
                 style={styles.cta}
                 onPress={refetch}

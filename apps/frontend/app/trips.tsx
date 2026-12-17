@@ -1,3 +1,5 @@
+import { userMessage } from "../services/userMessage";
+import { tourTargets } from "../constants/navigation";
 import { EDITORIAL } from "../constants/colors";
 import React from "react";
 import {
@@ -34,14 +36,14 @@ export function TripsScreenContent({ inTabs = false }: { inTabs?: boolean }) {
   return <TripsContent key={userId ?? 'guest'} inTabs={inTabs} />;
 }
 function TripsContent({ inTabs }: { inTabs: boolean }) {
-  const { isSignedIn, isLoaded } = useAppAuth();
+  const { isSignedIn, isLoaded, enabled } = useAppAuth();
   const isFocused = useIsFocused();
   const activePlan = useAppStore((state) => state.activePlan);
   const tracking = useTripTracking();
-  const tripPrefs = useAppStore((state) => state.tripPrefs);
+  const draft = useAppStore(state => state.plannerDraft ?? (!state.activePlan ? state.tripPrefs : null));
   const setSavedPlan = useAppStore((state) => state.setSavedPlan);
   const localPlan = activePlan?.saved_trip_id ? null : activePlan;
-  const draft = !activePlan ? tripPrefs : null;
+
 
   const { data, loading, error, refetch } = useApiQuery(
     (signal) => isLoaded && isSignedIn && isFocused ? getTripHistory(1, 30, signal) : Promise.resolve(null),
@@ -61,7 +63,7 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
           <MapPin size={20} color={EDITORIAL.ink} />
           <Text style={styles.ctaText}>Return to trip map</Text>
         </PressableScale>}
-        <PressableScale accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
+        <PressableScale nativeID={inTabs ? tourTargets.plan : undefined} accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
           <Text style={styles.ctaText}>Plan a new trip</Text>
         </PressableScale>
         {(localPlan || draft) && <Text accessibilityRole="header" style={styles.section}>In progress</Text>}
@@ -72,7 +74,7 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
           }} />
         )}
         {draft && (
-          <TripCard destination={draft.destination} label="Continue planning" onPress={() => router.push({ pathname: "/trip-preferences", params: { resume: "1" } })} />
+          <TripCard destination={draft.destination} label="Continue planning" onPress={() => router.push({ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } })} />
         )}
       </View>
 
@@ -82,17 +84,17 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
         <ActivityIndicator color={EDITORIAL.marigold} style={{ marginTop: 40 }} />
       ) : !isSignedIn ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>Sign in to see saved trips</Text>
-          <PressableScale
+          <Text style={styles.emptyTitle}>{enabled ? "Sign in to see saved trips" : "Account trips are unavailable right now."}</Text>
+          {enabled && <PressableScale
             style={styles.cta}
             onPress={() => router.push({ pathname: "/(auth)/login", params: { next: "/my-trips" } })}
           >
             <Text style={styles.ctaText}>Sign in</Text>
-          </PressableScale>
+          </PressableScale>}
         </View>
       ) : error ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{error.message}</Text>
+          <Text style={styles.emptyTitle}>{userMessage(error).text}</Text>
           <PressableScale style={styles.cta} onPress={refetch}>
             <Text style={styles.ctaText}>Retry</Text>
           </PressableScale>

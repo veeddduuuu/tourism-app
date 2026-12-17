@@ -1,170 +1,167 @@
-import Text from "@/components/common/ReadableText";
-import React from "react";
 import { Image } from "expo-image";
 import { useIsFocused } from "@react-navigation/native";
-import { router } from "expo-router";
-import { ArrowRight, Compass, MessageCircle, Luggage, UserRound } from "lucide-react-native";
-import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { router, type Href } from "expo-router";
+import { ArrowRight, BookOpen, ChevronRight, MessageCircle } from "lucide-react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-
+import Button from "../../components/common/Button";
 import PressableScale from "../../components/common/PressableScale";
-import { FONT_FAMILY } from "../../constants/typography";
+import Text from "../../components/common/ReadableText";
+import AppHeader from "../../components/home/AppHeader";
+import GlassSearch from "../../components/home/GlassSearch";
+import { GUIDE as G } from "../../constants/colors";
+import { CURATED_MEDIA } from "../../constants/curatedMedia";
+import { typeStyles } from "../../constants/typography";
 import { useApiQuery } from "../../hooks/useApiQuery";
-import { useAppAuth } from "../../providers/authContext";
 import { getTripHistory } from "../../services/endpoints/trip";
+import { useTripVisits } from "../../hooks/useTripVisits";
+import { homeAction } from "../../lib/homeAction";
+import { indiaDate, nextTripStop } from "../../lib/tripCompanion";
+import { useAppAuth } from "../../providers/authContext";
+import { useTripTracking } from "../../providers/TripTrackingProvider";
+import type { TripPlan } from "../../services/contracts";
 import { useAppStore } from "../../stores/appStore";
 
-const POSTER = require("../../assets/images/aaroh-travel-poster.jpg");
-const INK = "#18234B";
+const previews = [
+  { title: "Taj Mahal", category: "Agra", image: CURATED_MEDIA[0].image, href: `/destination/${CURATED_MEDIA[0].id}` },
+  { title: "Festivals", category: "Calendar", image: require("../../assets/images/festivals/ganesh.jpg"), href: "/festivals" },
+  { title: "Local dishes", category: "Food & recipes", image: require("../../assets/images/misal.jpg"), href: "/food" },
+  { title: "History", category: "Through time", image: require("../../assets/images/history/ajanta.jpg"), href: "/history" },
+] as const;
 
-export default function HomeScreen() {
-  const { userId } = useAppAuth();
-  return <HomeContent key={userId ?? "guest"} />;
+function TripAction({ title, detail, label, href, beforeOpen }: {
+  title: string; detail: string; label: string; href: Href; beforeOpen?: () => void;
+}) {
+  return (
+    <View style={s.trip}>
+      <View style={s.tripIntro}>
+        <View style={[s.copy, { minWidth: 156 }]}>
+          <Text accessibilityRole="header" style={s.heading}>{title}</Text>
+          <Text style={s.detail}>{detail}</Text>
+        </View>
+        <Image source={require("../../assets/images/aaroh-travel-poster.jpg")} style={s.art} contentFit="cover" />
+      </View>
+      <Button title={label} icon={<ArrowRight color={G.inverse} size={20} />} onPress={() => { beforeOpen?.(); router.push(href); }} />
+    </View>
+  );
 }
 
-function HomeContent() {
-  const { width } = useWindowDimensions();
+function CurrentTrip({ plan, today, savedId }: { plan: TripPlan; today: string; savedId?: string }) {
+  const setActivePlan = useAppStore(state => state.setActivePlan);
+  const progress = useTripVisits(plan.trip_id);
+  const next = progress.ready && nextTripStop(plan.itinerary.days, progress.visits, today);
+  return <TripAction title={next ? next.name : plan.destination}
+    detail={next ? `Next stop · ${next.date === today ? "Today" : next.date}` : "Your route and daily stops"}
+    label={next ? "View next stop" : "Open trip map"}
+    beforeOpen={savedId ? () => setActivePlan({ ...plan, saved_trip_id: savedId }) : undefined}
+    href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: next ? next.date : today } }} />;
+}
+
+function NextAction() {
+  const { userId } = useAppAuth();
+  return <NextActionForUser key={userId ?? "guest"} />;
+}
+
+function NextActionForUser() {
+  const focused = useIsFocused();
   const { isSignedIn } = useAppAuth();
-  const isFocused = useIsFocused();
-  const activePlan = useAppStore((state) => state.activePlan);
-  const tripPrefs = useAppStore((state) => state.tripPrefs);
-  const setSavedPlan = useAppStore((state) => state.setSavedPlan);
-  const localPlan = activePlan?.saved_trip_id ? null : activePlan;
-  const draft = !activePlan ? tripPrefs : null;
-  const { data } = useApiQuery(
-    (signal) => isSignedIn && isFocused && !localPlan && !draft
-      ? getTripHistory(1, 5, signal)
-      : Promise.resolve(null),
-    [isSignedIn, isFocused, localPlan, draft],
-  );
-  const savedTrip = isSignedIn ? data?.data.find((trip) => trip.generatedItinerary) : undefined;
-  const destination = localPlan?.destination ?? draft?.destination ?? savedTrip?.generatedItinerary?.destination;
-  const action = localPlan || savedTrip ? "Open trip" : draft ? "Continue planning" : "Plan a trip";
-
-  function openNextStep() {
-    if (localPlan) {
-      setSavedPlan(localPlan);
-      router.push("/itinerary");
-    } else if (savedTrip) {
-      router.push({ pathname: "/itinerary", params: { id: savedTrip.id } });
-    } else if (draft) {
-      router.push({ pathname: "/trip-preferences", params: { resume: "1" } });
-    } else {
-      router.push("/state-selector");
-    }
+  const active = useAppStore(state => state.activePlan);
+  const draft = useAppStore(state => state.plannerDraft ?? (!state.activePlan ? state.tripPrefs : null));
+  const { tripId } = useTripTracking();
+  const today = indiaDate();
+  // Only surface private plans confirmed by the current account.
+  const history = useApiQuery(signal => isSignedIn && focused && (!active || active.saved_trip_id || active.end_date < today)
+    ? getTripHistory(1, 30, signal) : Promise.resolve(null), [isSignedIn, focused, active, today]);
+  const saved = history.data?.data.find(row => row.id === active?.saved_trip_id);
+  const plan = active?.saved_trip_id && !saved ? null : active;
+  const current = history.data?.data.find(row => row.generatedItinerary &&
+    row.generatedItinerary.start_date <= today && today <= row.generatedItinerary.end_date);
+  const action = homeAction(plan, draft, today, !!plan && tripId === plan.trip_id);
+  if (current?.generatedItinerary && action.kind !== "active") {
+    return <CurrentTrip key={String(focused)} plan={current.generatedItinerary} today={today} savedId={current.id} />;
   }
+  switch (action.kind) {
+    case "active":
+      return <CurrentTrip key={String(focused)} plan={action.plan} today={today} />;
+    case "draft":
+      return <TripAction title={action.draft.destination} detail="Your trip draft" label="Continue planning"
+        href={{ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } }} />;
+    case "upcoming":
+      return <TripAction title={action.plan.destination} detail={`Starts ${action.plan.start_date}`}
+        label="Open trip map" href={{ pathname: "/trip-companion", params: { trip: action.plan.trip_id, day: action.plan.start_date } }} />;
+    case "new":
+      return <TripAction title="Where to next?" detail="Choose a destination, dates and budget."
+        label="Plan a trip" href="/state-selector" />;
+  }
+}
 
-  const wide = width >= 850;
-  const intro = localPlan || savedTrip
-    ? "Open your day-by-day itinerary for stops, packing, and travel tools."
-    : draft
-      ? "Pick up where you left off and turn your trip details into a day-by-day itinerary."
-      : "Pick a destination and your dates. Aaroh builds a day-by-day itinerary with places to visit and an estimated budget.";
-
+export default function HomeScreen() {
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.page}>
-        <View style={styles.header}>
-          <View style={styles.brand}>
-            <Image source={require("../../assets/images/aaroh-mark-small.png")} style={styles.mark} />
-            <Text style={styles.wordmark}>Aaroh</Text>
-          </View>
-          <PressableScale
-            accessibilityLabel="Open profile"
-            style={styles.avatar}
-            onPress={() => router.navigate("/(tabs)/profile")}
-          >
-            <UserRound size={21} color={INK} />
-          </PressableScale>
+    <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
+      <ScrollView contentContainerStyle={s.page}>
+        <View style={s.top}>
+          <AppHeader />
+          <GlassSearch />
         </View>
-
-        <View style={[styles.hero, wide && styles.heroWide]}>
-          <View style={[styles.heroCopy, wide && styles.heroCopyWide]}>
-            <Text accessibilityRole="header" style={[styles.title, wide && styles.titleWide]}>
-              {destination ?? "Plan your trip to India"}
-            </Text>
-            <Text style={styles.summary}>{intro}</Text>
-            <PressableScale style={styles.primary} onPress={openNextStep}>
-              <Text style={styles.primaryText}>{action}</Text>
-              <ArrowRight color={INK} size={21} />
+        {/* Refresh recorded visits when returning from the map. Keep the scroll view mounted. */}
+        <NextAction />
+        <PressableScale accessibilityLabel="Ask Bharat about Rajasthan traditions in English"
+          style={s.link} onPress={() => router.push("/ask-bharat")}>
+          <MessageCircle color={G.emphasis} size={24} />
+          <View style={s.copy}>
+            <Text style={s.label}>Ask Bharat</Text>
+            <Text style={s.detail}>Ask about Teej or Kalbelia in English.</Text>
+          </View>
+          <ChevronRight color={G.action} size={20} />
+        </PressableScale>
+        <View style={s.top}>
+          <View style={s.section}>
+            <Text accessibilityRole="header" style={s.heading}>Explore destinations</Text>
+            <PressableScale style={s.all} accessibilityLabel="Explore India" onPress={() => router.navigate("/explore")}>
+              <Text style={s.action}>See all</Text>
             </PressableScale>
           </View>
-          <Image
-            source={POSTER}
-            style={[styles.poster, wide && styles.posterWide]}
-            contentFit="cover"
-            accessible
-            accessibilityLabel="Illustrated travel poster of Hawa Mahal, with a train passing through a garden"
-          />
+          <View style={s.grid}>
+            {previews.map(item => (
+              <PressableScale key={item.title} accessibilityLabel={item.title}
+                style={s.preview} onPress={() => router.push(item.href as Href)}>
+                <Image source={item.image} style={s.image} contentFit="cover" />
+                <Text style={s.caption}>{item.category}</Text>
+                <Text style={s.label}>{item.title}</Text>
+              </PressableScale>
+            ))}
+          </View>
         </View>
-
-        <View style={[styles.links, wide && styles.linksWide]}>
-          <PressableScale accessibilityRole="button" accessibilityLabel="Ask Bharat about Rajasthan traditions in English"
-            style={[styles.link, wide && styles.linkWide, { backgroundColor: "#FFC84D" }]}
-            onPress={() => router.push("/ask-bharat")}>
-            <View style={styles.linkIcon}><MessageCircle size={23} color={INK} /></View>
-            <View style={styles.linkCopy}>
-              <Text style={styles.linkTitle}>Ask Bharat</Text>
-              <Text style={styles.linkBody}>Ask about Teej or Kalbelia in English.</Text>
-            </View>
-            <ArrowRight color={INK} size={20} />
-          </PressableScale>
-          <PressableScale
-            style={[styles.destinationLink, styles.link, wide && styles.linkWide]}
-            onPress={() => router.navigate("/(tabs)/explore")}
-          >
-            <View style={styles.linkIcon}><Compass size={23} color={INK} /></View>
-            <View style={styles.linkCopy}>
-              <Text style={styles.linkTitle}>Explore destinations</Text>
-              <Text style={styles.linkBody}>Find places, local food, and festivals before you pick where to go.</Text>
-            </View>
-            <ArrowRight color={INK} size={20} />
-          </PressableScale>
-
-          <PressableScale
-            style={[styles.tripsLink, styles.link, wide && styles.linkWide]}
-            onPress={() => router.navigate("/(tabs)/my-trips" as never)}
-          >
-            <View style={styles.linkIcon}><Luggage size={23} color={INK} /></View>
-            <View style={styles.linkCopy}>
-              <Text style={styles.linkTitle}>My Trips</Text>
-              <Text style={styles.linkBody}>Get back to a draft or open a saved itinerary.</Text>
-            </View>
-            <ArrowRight color={INK} size={20} />
-          </PressableScale>
-        </View>
+        <PressableScale style={s.link} onPress={() => router.push("/showcase")}>
+          <BookOpen color={G.action} size={22} />
+          <Text style={[s.label, s.copy]}>Feature guide</Text>
+          <ChevronRight color={G.action} size={20} />
+        </PressableScale>
+        <PressableScale style={s.all} onPress={() => router.push("/credits")}>
+          <Text style={s.action}>Photo credits</Text>
+        </PressableScale>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#FFF3DC" },
-  page: { width: "100%", maxWidth: 1320, alignSelf: "center", paddingHorizontal: 16, paddingBottom: 26 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 6, paddingVertical: 10 },
-  wordmark: { fontFamily: FONT_FAMILY.display, fontSize: 33, color: INK },
-  brand: { flexDirection: "row", alignItems: "center", gap: 9 },
-  mark: { width: 41, height: 41, borderRadius: 10 },
-  avatar: { width: 46, height: 46, alignItems: "center", justifyContent: "center", borderWidth: 1.5, borderColor: INK, borderRadius: 23, backgroundColor: "#FFE4AC" },
-  hero: { backgroundColor: INK, borderWidth: 3, borderColor: INK, borderRadius: 24, overflow: "hidden", boxShadow: "0 8px 0 #DFBB78" },
-  heroWide: { flexDirection: "row", alignItems: "stretch", minHeight: 420 },
-  heroCopy: { alignItems: "flex-start", padding: 22, gap: 14 },
-  heroCopyWide: { flex: 4, justifyContent: "center", padding: 40, gap: 20 },
-  title: { color: "#FFF5DE", fontFamily: FONT_FAMILY.displayBold, fontSize: 39 },
-  titleWide: { fontSize: 58 },
-  summary: { color: "#F8E9D4", fontFamily: FONT_FAMILY.sans, fontSize: 15, lineHeight: 22, maxWidth: 375 },
-  primary: { minHeight: 52, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: "#FFC84D", borderRadius: 10, flexDirection: "row", alignItems: "center", gap: 15 },
-  primaryText: { flexShrink: 1, color: INK, fontFamily: FONT_FAMILY.sansExtraBold, fontSize: 16 },
-  poster: { width: "100%", aspectRatio: 1.77, backgroundColor: "#223C69" },
-  posterWide: { flex: 7, width: undefined, aspectRatio: undefined },
-  links: { gap: 12, marginTop: 19 },
-  linksWide: { flexDirection: "row", gap: 14, marginTop: 14 },
-  link: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, minHeight: 88, borderWidth: 1.5, borderColor: INK, borderRadius: 14 },
-  linkWide: { flex: 1, padding: 20 },
-  destinationLink: { backgroundColor: "#F6AE9A" },
-  tripsLink: { backgroundColor: "#B9DDD1" },
-  linkIcon: { width: 42, height: 42, borderRadius: 21, borderWidth: 1, borderColor: INK, alignItems: "center", justifyContent: "center", backgroundColor: "#FFF4DA" },
-  linkCopy: { flex: 1, gap: 3 },
-  linkTitle: { color: INK, fontFamily: FONT_FAMILY.sansExtraBold, fontSize: 17 },
-  linkBody: { color: INK, fontFamily: FONT_FAMILY.sans, fontSize: 13, lineHeight: 18 },
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: G.canvas },
+  page: { flexGrow: 1, maxWidth: 960, width: "100%", alignSelf: "center", padding: 16, paddingTop: 8, gap: 20 },
+  top: { gap: 12 },
+  trip: { gap: 16, padding: 16, borderRadius: 20, backgroundColor: G.subtle },
+  tripIntro: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  copy: { flex: 1, gap: 4 },
+  art: { width: "32%", maxWidth: 180, aspectRatio: 1.3, borderRadius: 16 },
+  heading: { ...typeStyles.section, color: G.text, flexShrink: 1 },
+  detail: { ...typeStyles.secondary, color: G.secondary },
+  label: { ...typeStyles.action, color: G.text },
+  action: { ...typeStyles.action, color: G.action },
+  link: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: G.surface, padding: 16, borderRadius: 16 },
+  section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
+  all: { alignSelf: "flex-start", justifyContent: "center" },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  preview: { flexBasis: 136, flexGrow: 1, gap: 4 },
+  image: { width: "100%", aspectRatio: 1.6, backgroundColor: G.subtle, borderRadius: 16 },
+  caption: { ...typeStyles.secondary, color: G.emphasis, marginTop: 4 },
 });

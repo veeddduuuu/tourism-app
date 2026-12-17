@@ -25,7 +25,7 @@ import { getFestival, type Festival } from "../../services/endpoints";
 
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.navigate("/festivals");
+  else router.replace("/festivals");
 }
 
 /**
@@ -63,7 +63,7 @@ export default function FestivalDetail() {
             title="This festival isn’t in our calendar"
             body="It may have been removed. Browse the calendar for others."
             actionLabel="Open the calendar"
-            onAction={() => router.navigate("/festivals")}
+            onAction={() => router.replace("/festivals")}
           />
         ) : error || !festival ? (
           <StatusMessage

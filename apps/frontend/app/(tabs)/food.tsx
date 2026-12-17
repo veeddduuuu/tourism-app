@@ -1,3 +1,4 @@
+import { userMessage } from "../../services/userMessage";
 import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useEffect, useMemo, useState } from "react";
@@ -34,7 +35,7 @@ const FALLBACK =
 // Food is linked from Explore; fall back there when opened directly.
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.navigate("/explore");
+  else router.replace("/explore");
 }
 
 export default function FoodScreen() {
@@ -164,7 +165,7 @@ export default function FoodScreen() {
                 Taste the authentic flavours of {place}.
               </Text>
             </View>
-            <Text style={styles.count}>Filters use catalog categories. Recipes and ingredient substitutions vary; recipe availability is shown on each dish.</Text>
+            <Text style={styles.count}>Open a dish to see whether a recipe is available. Ingredients can vary by region.</Text>
 
             <View style={styles.search}>
               <Search color={COLORS.subtitle} size={18} />
@@ -264,7 +265,7 @@ export default function FoodScreen() {
           ) : firstError ? (
             <View style={styles.state}>
               <Text style={styles.stateTitle}>Couldn’t load dishes.</Text>
-              <Text style={styles.empty}>{firstError.message}</Text>
+              <Text style={styles.empty}>{userMessage(firstError).text}</Text>
               <PressableScale
                 style={styles.cta}
                 onPress={refetch}

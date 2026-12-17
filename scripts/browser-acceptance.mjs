@@ -86,7 +86,7 @@ await check('Mobile Home, Explore and Planner fit the viewport',async()=>{
  }await page.setViewportSize({width:1440,height:1000});return evidence;
 });
 await check('Home profile icon opens the feature list',async()=>{
- await goto('/welcome');await page.getByRole('link',{name:'Explore first, without signing in'}).click();await button('Open profile').click();await visible('Help & about').waitFor();await page.getByRole('button',{name:/^Safarnama,/}).click();await page.waitForURL('**/feature/safarnama');return {profileFeatureList:true};
+ await goto('/welcome');await page.getByRole('link',{name:'Explore first, without signing in'}).click();await button('Open profile').click();await visible('Help & about').waitFor();await page.getByRole('button',{name:/^Safarnama/}).click();await page.waitForURL('**/feature/safarnama');return {profileFeatureList:true};
 });
 await check('Sign-in form renders without bypassing authentication',async()=>{
  await goto('/login');await page.getByRole('textbox').first().waitFor();await shot('signin');return {url:page.url(),note:'No credentials supplied; successful sign-in remains unverified'};

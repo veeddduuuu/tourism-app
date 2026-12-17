@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { UserRound } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
-import { SHOWCASE } from "../../constants/showcase";
+import { tourTargets } from "../../constants/navigation";
 import { useAppAuth } from "../../providers/authContext";
 import { isClerkConfigured } from "../../lib/clerk";
 
@@ -66,7 +66,7 @@ export default function ProfileScreen() {
             ? user?.email ?? "Signed in"
             : isClerkConfigured
               ? "Sign in to save trip plans"
-              : "Clerk keys are not configured"}
+              : "You’re exploring as a guest"}
         </Text>
         </View>
 
@@ -78,12 +78,19 @@ export default function ProfileScreen() {
             <Text style={styles.item}>Suvidha · Larger text and motion</Text>
           </PressableScale>
           <PressableScale
+            nativeID={tourTargets.passport}
             onPress={() => router.push("/passport")}
             style={styles.itemPress}
             accessibilityRole="button"
             accessibilityLabel="Cultural Passport"
           >
             <Text style={styles.item}>🪪 Cultural Passport</Text>
+          </PressableScale>
+          <PressableScale onPress={() => router.push("/feature/safarnama")} style={styles.itemPress}>
+            <Text style={styles.item}>Safarnama · Travel journal</Text>
+          </PressableScale>
+          <PressableScale onPress={() => router.push("/showcase")} style={styles.itemPress}>
+            <Text style={styles.item}>Feature guide</Text>
           </PressableScale>
           <PressableScale onPress={() => router.push("/wishlist" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>♡ Saved on this device</Text></PressableScale>
           <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>Translate</Text></PressableScale>
@@ -131,18 +138,14 @@ export default function ProfileScreen() {
               >
                 <Text style={styles.item}>🪷 Meet Aarohi (Guide)</Text>
               </PressableScale>
-              <PressableScale
-                onPress={() => router.push("/(auth)/login" as any)}
-                style={styles.itemPress}
-              >
-                <Text style={styles.item}>Sign in</Text>
-              </PressableScale>
-              <PressableScale
-                onPress={() => router.push("/(auth)/register" as any)}
-                style={styles.itemPress}
-              >
-                <Text style={[styles.item, styles.last]}>Create account</Text>
-              </PressableScale>
+              {isClerkConfigured && <>
+                <PressableScale onPress={() => router.push("/(auth)/login")} style={styles.itemPress}>
+                  <Text style={styles.item}>Sign in</Text>
+                </PressableScale>
+                <PressableScale onPress={() => router.push("/(auth)/register")} style={styles.itemPress}>
+                  <Text style={[styles.item, styles.last]}>Create account</Text>
+                </PressableScale>
+              </>}
             </>
           )}
         </View>
@@ -156,18 +159,6 @@ export default function ProfileScreen() {
           <Text style={styles.sectionTitle} accessibilityRole="header">Help & about</Text>
           <PressableScale onPress={() => router.push("/diagnostics")} style={styles.itemPress}><Text style={styles.item}>Diagnostics & privacy</Text></PressableScale>
           <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>Photo credits</Text></PressableScale>
-          {SHOWCASE.map((feature, index) => (
-            <PressableScale
-              key={feature.id}
-              style={[styles.item, index === SHOWCASE.length - 1 && styles.last]}
-              accessibilityRole="button"
-              accessibilityLabel={`${feature.title}, ${feature.status}`}
-              onPress={() => router.push({ pathname: "/feature/[id]", params: { id: feature.id } })}
-            >
-              <Text style={styles.featureTitle}>{feature.title}</Text>
-              <Text style={styles.featureStatus}>{feature.status}</Text>
-            </PressableScale>
-          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -230,16 +221,6 @@ const styles = StyleSheet.create({
     color: EDITORIAL.marigold,
     fontSize: 18,
     ...editorialStyles.title,
-  },
-  featureTitle: {
-    color: "#F8FAFC",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  featureStatus: {
-    color: EDITORIAL.muted,
-    fontSize: 13,
-    marginTop: 4,
   },
   item: {
     fontSize: 18,

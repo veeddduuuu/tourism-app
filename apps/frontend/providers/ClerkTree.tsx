@@ -22,6 +22,8 @@ function ClerkBridge({ children }: { children: React.ReactNode }) {
     if (previousUser.current && previousUser.current !== userId) {
       appStore.setSavedPlan(null);
       appStore.setActivePlan(null);
+      appStore.setPlannerDraft(null);
+      appStore.setTripPrefs(null);
     }
     previousUser.current = userId;
   }, [userId]);

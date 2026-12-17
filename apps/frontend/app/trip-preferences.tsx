@@ -1,10 +1,10 @@
 import { Image } from "expo-image";
 import Text from "@/components/common/ReadableText";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useWindowDimensions, ScrollView, StyleSheet, View } from "react-native";
 import { TextInput, Pressable } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import * as Haptics from "expo-haptics";
 
 import {
@@ -180,6 +180,7 @@ export default function TripPreferences() {
     month?: string;
     pace?: string;
     resume?: string;
+    draft?: string;
     city?: string;
     review?: string;
   }>();
@@ -187,7 +188,10 @@ export default function TripPreferences() {
   const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
   const destinationState = useAppStore((s) => s.destinationState);
   const tripPrefs = useAppStore((s) => s.tripPrefs);
-  const previous = params.resume === "1" ? tripPrefs : null;
+  const navigation = useNavigation();
+  const draft = useAppStore(state => state.plannerDraft);
+  const setPlannerDraft = useAppStore(state => state.setPlannerDraft);
+  const previous = params.resume === "1" ? (params.draft === "1" ? draft ?? tripPrefs : tripPrefs) : null;
   const setTripPrefs = useAppStore((s) => s.setTripPrefs);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
 
@@ -243,7 +247,7 @@ export default function TripPreferences() {
   const days = 1 + (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
   const travel = Math.min(needs.allocation?.travel ?? 25, days === 1 ? 95 : 90);
   const stay = days === 1 ? 0 : Math.min(needs.allocation?.stay || 35, 95 - travel);
-  const allocation = { stay, travel };
+  const allocation = useMemo(() => ({ stay, travel }), [stay, travel]);
   const timeOk = (time?: string) => !time || /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   const timesOk =
     timeOk(needs.arrival) &&
@@ -294,11 +298,7 @@ export default function TripPreferences() {
     react("onboardingPrefs");
   }, [react]);
 
-  const submit = () => {
-    if (!canSubmit) return;
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-    avatar.react("planStart", { destination: destination.trim() });
-    setTripPrefs({
+  const formValues = useMemo<TripPrefs>(() => ({
       destination: destination.trim(),
       origin: origin.trim(),
       startDate,
@@ -311,7 +311,25 @@ export default function TripPreferences() {
       interests: interestDraft.trim() ? [...new Set([...interests, interestDraft.trim()])] : interests,
       stayType,
       transportMode,
-    });
+  }), [destination, origin, startDate, endDate, budgetNum, travelersNum, pace, needs,
+    allocation, interests, interestDraft, stayType, transportMode]);
+
+  // An unfinished form must never become the input for /itinerary.
+  const submitted = useRef(false);
+  const initialValues = useRef(JSON.stringify(formValues));
+  useEffect(() => navigation.addListener("beforeRemove", () => {
+    if (!submitted.current && canSubmit && JSON.stringify(formValues) !== initialValues.current) {
+      setPlannerDraft(formValues);
+    }
+  }), [navigation, formValues, canSubmit, setPlannerDraft]);
+
+  const submit = () => {
+    if (!canSubmit) return;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    avatar.react("planStart", { destination: destination.trim() });
+    submitted.current = true;
+    setPlannerDraft(null);
+    setTripPrefs(formValues);
     setSavedPlan(null);
     router.replace("/itinerary" as any);
   };

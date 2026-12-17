@@ -51,3 +51,12 @@ export function mapsDirections(destination: Coordinates | string) {
 export function mapsSearch(query: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
+
+/** Follow the same visit keys as the map. Skip past days and completed stops. */
+export function nextTripStop(days: ItineraryDay[], visits: Record<string, string>, today: string) {
+  for (const day of days) {
+    if (day.date < today) continue;
+    const stop = tripStops(day).find(item => !Object.hasOwn(visits, item.key));
+    if (stop) return { date: day.date, name: stop.name };
+  }
+}

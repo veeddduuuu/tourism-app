@@ -1,84 +1,19 @@
-import React, { useState } from "react";
-import { StyleSheet, View } from "react-native";
-import { TextInput } from "../common/EditorialControls";
-import { useRouter } from "expo-router";
-import { BlurView } from "expo-blur";
-import { Search, SlidersHorizontal } from "lucide-react-native";
-
-import { useAvatar } from "../../hooks/useAvatar";
-import COLORS from "../../constants/colors";
+import { router } from "expo-router";
+import { Search } from "lucide-react-native";
 import PressableScale from "../common/PressableScale";
+import Text from "../common/ReadableText";
+import { GUIDE as G } from "../../constants/colors";
+import { tourTargets } from "../../constants/navigation";
+import { typeStyles } from "../../constants/typography";
 
 export default function GlassSearch() {
-  const router = useRouter();
-  const avatar = useAvatar();
-  const [text, setText] = useState("");
-
   return (
-    <View style={styles.wrap}>
-      <BlurView intensity={32} tint="dark" style={StyleSheet.absoluteFill} />
-      <View style={styles.container}>
-        <Search color={COLORS.subtitle} size={20} />
-
-        <TextInput
-          placeholder="Search destinations, food, festivals..."
-          placeholderTextColor={COLORS.subtitle}
-          style={styles.input}
-          value={text}
-          onChangeText={setText}
-          returnKeyType="search"
-          onSubmitEditing={({ nativeEvent }) => {
-            const q = nativeEvent.text.trim();
-            if (q) {
-              avatar.react("emptyResults", {
-                customMessage: `Searching for "${q}" across states... 🚀`,
-              });
-              router.push({ pathname: "/search", params: { q } } as any);
-            }
-          }}
-        />
-
-        <PressableScale
-          style={styles.filter}
-          haptic
-          onPress={() => router.push("/state-selector" as any)}
-        >
-          <SlidersHorizontal color="white" size={18} />
-        </PressableScale>
-      </View>
-    </View>
+    <PressableScale nativeID={tourTargets.search} accessibilityLabel="Search India"
+      onPress={() => router.push("/search")}
+      style={{ flexDirection: "row", alignItems: "center", minHeight: 52, padding: 12, gap: 12,
+        borderRadius: 14, backgroundColor: G.surface, borderWidth: 1, borderColor: G.edge }}>
+      <Search color={G.action} size={22} />
+      <Text style={{ ...typeStyles.body, color: G.secondary, flex: 1 }}>Search India</Text>
+    </PressableScale>
   );
 }
-
-const styles = StyleSheet.create({
-  wrap: {
-    marginHorizontal: 20,
-    marginTop: 20,
-    borderRadius: 18,
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.14)",
-    backgroundColor: "rgba(18,18,21,0.45)",
-  },
-  container: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingLeft: 18,
-    paddingRight: 8,
-    height: 56,
-  },
-  input: {
-    marginLeft: 12,
-    flex: 1,
-    color: "white",
-    fontSize: 16,
-  },
-  filter: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: COLORS.primary,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-});

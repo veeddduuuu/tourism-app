@@ -37,7 +37,7 @@ interface Module {
 const MODULES: Module[] = [
   { title: "Translate", blurb: "Type or speak a travel phrase", href: "/(tabs)/translate", Icon: MessageCircle, tint: COLORS.teal },
   { title: "States & regions", blurb: "Discover India, one region at a time", href: "/states" as Href, Icon: Landmark, tint: COLORS.green },
-  { title: "Ask Bharat", blurb: "Rajasthan traditions · English pilot", href: "/ask-bharat", Icon: MessageCircle, tint: COLORS.blue },
+  { title: "Ask Bharat", blurb: "Teej and Kalbelia in English", href: "/ask-bharat", Icon: MessageCircle, tint: COLORS.blue },
   {
     title: "A Journey Through Time",
     blurb: "History timeline and Taj Mahal photos",
@@ -117,7 +117,7 @@ export default function ExploreScreen() {
           Discover India
         </Text>
         <Text style={styles.subheading}>
-          Search the catalogue or browse by interest.
+          Search by name or browse by interest.
         </Text>
 
         <View style={styles.search}>

@@ -8,7 +8,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useReducedMotion } from "react-native-reanimated";
 import * as Speech from "expo-speech";
-import { Languages, X } from "lucide-react-native";
+import { ArrowLeft, Languages, X } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
 import LanguageBar from "../../components/translate/LanguageBar";
@@ -98,9 +98,7 @@ function TranslateContent({ initial }: { initial: string }) {
     () => languagesQuery.data ?? [],
     [languagesQuery.data]
   );
-  const languagesError = languagesQuery.error
-    ? describeApiError(languagesQuery.error)
-    : null;
+  const languagesError = languagesQuery.error;
 
   const [source, setSource] = useState<string>(DEFAULT_SOURCE);
   const [target, setTarget] = useState<string>(DEFAULT_TARGET);
@@ -122,6 +120,20 @@ function TranslateContent({ initial }: { initial: string }) {
   const speechTokenRef = useRef(0);
   const shownResultRef = useRef<DisplayResult | null>(null);
   const scrollRef = useRef<ScrollView>(null);
+  const { section } = useLocalSearchParams<{ section?: string }>();
+  const [phraseTop, setPhraseTop] = useState(0);
+  const previousSection = useRef(section);
+  const jumped = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (section === "phrases" && phraseTop && !jumped.current) {
+      jumped.current = true;
+      scrollRef.current?.scrollTo({ y: phraseTop, animated: false });
+    } else if (!section && previousSection.current === "phrases") {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+    previousSection.current = section;
+    if (!section) jumped.current = false;
+  }, [section, phraseTop]));
   const resultYRef = useRef(0);
 
   const languageName = useCallback(
@@ -422,9 +434,13 @@ function TranslateContent({ initial }: { initial: string }) {
         automaticallyAdjustKeyboardInsets
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.heading} accessibilityRole="header">
-          Translate
-        </Text>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <PressableScale accessibilityLabel="Back" style={{ justifyContent: "center", alignItems: "center" }}
+            onPress={() => router.canGoBack() ? router.back() : router.replace("/tools")}>
+            <ArrowLeft size={24} color={COLORS.text} />
+          </PressableScale>
+          <Text style={[styles.heading, { flexShrink: 1 }]} accessibilityRole="header">Translate</Text>
+        </View>
         <Text style={styles.subheading}>
           Type or speak a phrase and hear it in another Indian language. Online
           translations by Bhashini.
@@ -454,12 +470,7 @@ function TranslateContent({ initial }: { initial: string }) {
         ) : languagesError ? (
           <StatusMessage
             tone="error"
-            message={`Couldn't load the language list. ${languagesError.message}`}
-            detail={
-              languagesError.requestId
-                ? `Reference: ${languagesError.requestId}`
-                : null
-            }
+            message="Couldn’t load languages. You can still use the Hindi phrasebook below."
             action={{
               label: "Retry",
               onPress: languagesQuery.refetch,
@@ -563,11 +574,13 @@ function TranslateContent({ initial }: { initial: string }) {
           />
         </View>
 
+        <View onLayout={event => setPhraseTop(event.nativeEvent.layout.y)}>
         <QuickPhrasesSection
           phrases={QUICK_PHRASES}
           activeId={activeQuickId}
           onSelect={onQuickPhrase}
         />
+        </View>
 
         <SavedPhrasesSection
           refreshKey={savedRefreshKey}
