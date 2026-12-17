@@ -33,6 +33,14 @@ Read the architecture, task allocation and relevant progress files before starti
 
 For every task involving visible UI/UX changes, capture before-and-after screenshots wherever browser access is available. Save them with the corresponding task ID.
 
+## Deploy to Render
+
+The live Render service is `tourism-app` (`srv-dchnmion74is73aec9v0`) in **My Workspace** (`tea-dchbtp49v7es73ancak0`). It serves the web app and API at [tourism-app-1xve.onrender.com](https://tourism-app-1xve.onrender.com). GitHub pushes and merges to `main` trigger deploys automatically. Use the existing service for releases. The `render.yaml` Blueprint is available for provisioning a separate environment.
+
+On the workstation, `render login` stores the CLI login locally. Select the workspace with `render workspace set tea-dchbtp49v7es73ancak0 --output text --confirm`. In a separate unattended environment, inject `RENDER_API_KEY` through its secret store and select the same workspace.
+
+After a release reaches `main`, use `render deploys list srv-dchnmion74is73aec9v0 --output json --confirm` to check that the expected GitHub commit is live. If a manual redeploy of the tip of `main` is needed, run `render deploys create srv-dchnmion74is73aec9v0 --wait --output json --confirm`. After deployment, check the homepage, `/health`, and `/health/ready` on the live URL.
+
 ## Additional Instructions
 
 Maintain a consolidated PROFESSOR_UPDATES.md file containing concise, ready-to-send progress messages and navigation walkthroughs for completed features. Use separate task-specific report files if multiple agents are writing simultaneously to avoid overwriting each other's updates.
