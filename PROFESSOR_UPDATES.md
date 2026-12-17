@@ -7,3 +7,10 @@ Travellers can choose their route, budget and travel style, then review the trip
 - **Schedule** Itinerary → select a day → Map or Edit stops → select a stop → Apply changes.
 - **Costs** Itinerary → Trip details → Budget.
 - **Budget changes** Itinerary → Trip tools → Edit this trip with chat. If the rebuild exceeds the cap, the planner asks for a revision.
+
+## UX02 · Phase 1A · 17 December 2026 · Web verified · 55cbb4f
+
+Sir, we’ve made Search and the empty trip screen easier to use. Travellers can retry without retyping and start planning directly. We checked both on mobile and desktop web layouts. Android and signed-in testing are pending.
+
+- Explore → enter Taj Mahal → Search → View place details → Back.
+- Open /itinerary without an active plan → Choose trip preferences or Back to saved trips.

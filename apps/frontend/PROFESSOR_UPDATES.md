@@ -54,3 +54,10 @@ My Trips → Plan a new trip → choose destination and dates → Set budget →
 The redesign plan now includes the existing travel styles, adjustable budget and visit timing checks. We also verified how the planner handles stops that cannot fit before departure. Android testing is pending.
 
 Walkthrough — Trips → Plan a new trip → Budget → Adjust → Style → Review. On a generated trip, open Trip details → Budget or Edit stops.
+
+## UX02 · Phase 1A · 17 December 2026 · Web verified · 55cbb4f
+
+Sir, we’ve made Search and the empty trip screen easier to use. Travellers can retry without retyping and start planning directly. We checked both on mobile and desktop web layouts. Android and signed-in testing are pending.
+
+- Explore → enter Taj Mahal → Search → View place details → Back.
+- Open /itinerary without an active plan → Choose trip preferences or Back to saved trips.

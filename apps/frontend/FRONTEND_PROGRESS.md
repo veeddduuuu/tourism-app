@@ -300,3 +300,23 @@ Separated feasible and conflicting visit checks in scripts/qa/domain-functional.
 **Verification** 53 frontend, 135 backend and 10 domain tests passed. Root typecheck and prototype checks passed. Live generation with custom spending, private trip reload, native Android and release remain pending.
 
 **Professor update** The redesign plan now includes the existing travel styles, adjustable budget and visit timing checks. We also verified how the planner handles stops that cannot fit before departure.
+
+## UX02 · Phase 1A · 17 December 2026 · Implemented and web verified · 55cbb4f
+
+**Work completed**
+
+- Updated shared colours, text, controls and startup styling while keeping existing dark screens readable.
+- Search now validates input, keeps the query during retry and handles unexpected replies safely.
+- Empty itineraries offer planning and saved trips. Private links explain when sign-in is unavailable.
+
+**UI/UX** Search and the empty itinerary use a warm background, larger controls and visible focus. Weather keeps its dark layout and shows one clear failure message.
+
+**Navigation** Explore → enter Taj Mahal → Search → View place details → Back. Open /itinerary with no current plan → Choose trip preferences or Back to saved trips. Open /weather offline → Try again.
+
+**Verification** 62 frontend tests passed. Typecheck and web export passed. Lint had 0 errors and 23 existing warnings after restoring the missing Linux resolver locally. Chromium checked guest launch, typing, validation, clear, offline retry, loading, no matches, changed queries, missing imagery, detail and Back using captured public API responses. Checked keyboard, reduced motion, Suvidha, doubled browser text, short viewport, private guest gate, planner entry without generation, Weather, Credits and Trips. Saved 25 pairs at 320, 360, 390, 412 and 1280 px plus six extra captures in evidence/UX02/1A.
+
+**Files** app.json, app/{_layout,search,itinerary,weather}, providers/AuthProvider, constants/{colors,typography,spacing}, components/common/{Button,EditorialControls,JourneyScreen,PlaceCarousel,PressableScale,ReadableText}, services/{endpoints/search,userMessage,userMessage.test,http.test}, package.json, scripts/browser-acceptance.mjs and screenshots.
+
+**Pending** No Android device or configured sign-in in this run. Native launch, status bars, keyboard, TalkBack, gesture insets and authenticated trips remain unverified. No deployment. Stop here. Phase 1B app shell is next only on request.
+
+**Professor update** Sir, we’ve made Search and the empty trip screen easier to use. Travellers can retry without retyping and start planning directly. We checked both on mobile and desktop web layouts. Android testing is pending.
