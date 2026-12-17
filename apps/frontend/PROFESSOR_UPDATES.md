@@ -8,3 +8,5 @@
 - **F04** Potli AI is visible before saving a trip and opens the packing list on saved trips. Open My Trips → open itinerary → save trip → Potli AI.
 
 - **F05** Each trip day now has separate shortcuts for stays and food in that city. Open Itinerary → pick a day → Nearby stays or Nearby food.
+
+- **F06** The Cultural Passport explains both visit options and links to places for GPS check-in. Open Profile → Cultural Passport → Visits → Find a place → open a mapped destination.

@@ -21,6 +21,7 @@ import {
 
 import PressableScale from "../../components/common/PressableScale";
 import SavePlaceButton from "../../components/common/SavePlaceButton";
+import CheckInButton from "../../components/passport/CheckInButton";
 import { ManualCheckIn } from "../../components/passport/ManualPassport";
 import COLORS, { EDITORIAL } from "../../constants/colors";
 import { CURATED_BY_ID } from "../../constants/curatedMedia";
@@ -191,6 +192,9 @@ export default function DestinationDetails() {
         })}>
           <Text style={styles.ctaText}>Sthanik Gyaan · Ask about {place.name}</Text>
         </PressableScale>
+        {place.lat != null && place.lng != null && (
+          <CheckInButton key={place.id} placeId={place.id} placeName={place.name} />
+        )}
         <ManualCheckIn place={place} />
 
         <View style={styles.actions}>

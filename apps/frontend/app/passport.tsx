@@ -143,6 +143,17 @@ export default function PassportScreen() {
         </PressableScale>
 
         <PassportCover />
+        {section === "visits" && (
+          <View style={editorialStyles.travelCard}>
+            <Text style={{ color: E.paper, padding: SPACING.md, ...editorialStyles.subtitle }}>
+              Keep a manual record on this device, or sign in and check in with GPS at a mapped place. Only verified visits count toward badges.
+            </Text>
+            <PressableScale accessibilityRole="button" onPress={() => router.push("/states")}
+              style={{ padding: SPACING.md }}>
+              <Text style={{ color: E.marigold, ...editorialStyles.register }}>Find a place to check in →</Text>
+            </PressableScale>
+          </View>
+        )}
         <View accessibilityRole="tablist" style={styles.tabs}>
           {SECTIONS.map((item) => {
             const selected = section === item.id;

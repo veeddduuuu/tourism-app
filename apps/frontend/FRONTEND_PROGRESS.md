@@ -63,3 +63,16 @@ Frontend tests passed. Live listings depend on geocoding and provider availabili
 Files — app/(tabs)/explore.tsx,app/itinerary.tsx,app/trip-companion.tsx
 
 Professor update — Each trip day now has separate shortcuts for stays and food in that city.
+
+## F06 · 2026-12-17 · Implemented · Git subject “F06 Connect GPS check-ins to the Cultural Passport”
+
+Connect GPS check-ins to the Cultural Passport
+Visits explains manual records and GPS verification. Mapped destinations now offer both controls.
+
+Walkthrough — Profile → Cultural Passport → Visits → Find a place → open a mapped destination
+
+Frontend tests passed. GPS permission and server verification require a signed-in device.
+
+Files — app/destination/[id].tsx,app/passport.tsx
+
+Professor update — The Cultural Passport explains both visit options and links to places for GPS check-in.
