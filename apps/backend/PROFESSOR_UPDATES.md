@@ -29,3 +29,7 @@ Walkthrough — POST /api/suraksha/reports then moderator review then POST /api/
 ### B07 · Partial
 Added monument-specific partner and conservation histories with source links. Place and date filtering passed. Partner agreements, DHAROHAR_PROJECTS_FILE, audited funding and adoption pending.
 Walkthrough — GET /api/dharohar/:placeId.
+
+### B08 · Partial
+Added city and craft search for future sessions with artisan inquiry links. Time and craft tests passed. KARIGAR_WORKSHOPS_FILE and verified artisans required. Booking, payments and certificates pending.
+Walkthrough — GET /api/karigar/workshops?city=Jaipur.

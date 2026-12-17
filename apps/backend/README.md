@@ -13,3 +13,7 @@ GET /api/dharohar/:placeId reads DHAROHAR_PROJECTS_FILE. Verify partner authorit
 ## Karigar
 
 GET /api/karigar/workshops?city=...&craft=... filters KARIGAR_WORKSHOPS_FILE. Obtain permission to publish artisan details and verify the inquiry URL. Future sessions are leads only. Seat inventory, checkout, payouts, refunds and certification require partner integration.
+
+## Tirth Yatra
+
+POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set to amritsar. Use existing constraints.accessibility for mobility needs. The separate pilgrimage field cites [SGPC guidance, p. 27](https://sgpc.net/storage/2025/06/Sikh-Rehat-Maryada-English-n.pdf#page=27). This pilot provides visit logistics only. Respect all traditions and avoid inferring beliefs. No prediction of holy dates, access or crowd levels.

@@ -66,3 +66,9 @@ test('workshops filter location, craft, past and reversed times', () => {
   assert.deepEqual(sessions([row],{city:'city',craft:'other'},now),[]);
   assert.deepEqual(sessions([row],{city:'city'},now+4000),[]);
 });
+
+import { pilgrimageGuide } from './pilgrimage';
+test('pilgrimage guidance is cited and restricted to Amritsar', () => {
+  assert.match(pilgrimageGuide('Amritsar, Punjab')!.source,/sgpc\.net/);
+  assert.equal(pilgrimageGuide('Punjab'),null);
+});

@@ -1,3 +1,4 @@
+import { pilgrimageGuide } from '../services/pilgrimage';
 import { tripFestivals } from '../services/tripFestivals';
 import { chatLanguage, chatTurns } from '../services/chatRequest';
 import { Router, Request, Response, NextFunction } from 'express';
@@ -96,10 +97,15 @@ router.post(
         return;
       }
 
+      const pilgrimage = parsed.data.preferences.pilgrimage ? pilgrimageGuide(parsed.data.destination) : null;
+      if (parsed.data.preferences.pilgrimage && !pilgrimage) {
+        res.status(422).json({error:"Pilgrimage guidance is currently limited to Amritsar",code:"unsupported_circuit"});
+        return;
+      }
       const plan = await planTrip(parsed.data);
       const festival_overlay = await tripFestivals(db, parsed.data.destination, plan.itinerary.days)
         .catch(() => ({status: "unavailable", items: []}));
-      const payload = { ...serializePlan(plan), festival_overlay };
+      const payload = { ...serializePlan(plan), ...(pilgrimage ? { pilgrimage } : {}), festival_overlay };
 
       // Trips are owner-only, so only signed-in plans are saved. `saved_trip_id`
       // tells the client whether editing / weather reroute by id is possible.

@@ -36,3 +36,8 @@ Check via POST /api/suraksha/reports then moderator review then POST /api/suraks
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/community.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/reviewed.ts
 Added monument-specific partner and conservation histories with source links.
 Check via GET /api/dharohar/:placeId. Place and date filtering passed. Partner agreements, DHAROHAR_PROJECTS_FILE, audited funding and adoption pending.
+
+## B08 · 2026-12-17 10:37:52 UTC · Partial · fb2035e
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/community.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/reviewed.ts
+Added city and craft search for future sessions with artisan inquiry links.
+Check via GET /api/karigar/workshops?city=Jaipur. Time and craft tests passed. KARIGAR_WORKSHOPS_FILE and verified artisans required. Booking, payments and certificates pending.

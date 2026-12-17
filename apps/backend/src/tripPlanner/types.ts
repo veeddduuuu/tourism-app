@@ -66,6 +66,7 @@ function asStr(v: unknown): string {
 
 const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const preferencesSchema = z.object({
+  pilgrimage: z.literal("amritsar").optional(),
   constraints: z.object({
     arrival: localTime.optional(),
     departure: localTime.optional(),
