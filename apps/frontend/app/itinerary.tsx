@@ -257,8 +257,8 @@ function ItineraryContent() {
     const rateLimited = error?.status === 429;
     const needsPreferences = error?.code === "budget_unmet" || error?.code === "transport_unmet";
     const errorMessage = rateLimited
-      ? "AI request limit reached. Please try again in a few minutes."
-      : error?.message ?? "Couldn't plan your trip right now. Is the backend running?";
+      ? "Please try again in a few minutes."
+      : needsPreferences ? "Try different travel dates, transport or a larger budget." : "Check your connection and try again.";
 
     const handleRetry = () => {
       avatar.react("retry");
@@ -491,8 +491,8 @@ function ItineraryDeck({
                   <SlideShell key={s.kind}>
                     <Text style={styles.slideKicker}>Weather</Text>
                     <Text style={styles.slideTitle}>Pack for the sky</Text>
-                    <Text style={styles.body}>{plan.weather.source === 'open-meteo' ? 'Open-Meteo forecast with AI interpretation' : 'Live forecast unavailable for these dates'}</Text>
-                    {plan.weather.source !== 'open-meteo' ? <Text style={styles.note}>Seasonal / AI background · not a forecast</Text> : null}
+                    <Text style={styles.body}>{plan.weather.source === 'open-meteo' ? 'Forecast from Open-Meteo' : 'Live forecast unavailable for these dates'}</Text>
+                    {plan.weather.source !== 'open-meteo' ? <Text style={styles.note}>Typical seasonal conditions</Text> : null}
                     <Text style={styles.body}>{plan.weather.summary}</Text>
                     {plan.weather.packing_tips?.slice(0, 4).map((t, i) => (
                       <Text key={i} style={styles.activity}>

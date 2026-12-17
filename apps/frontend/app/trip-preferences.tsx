@@ -173,7 +173,7 @@ function TripField({
 export default function TripPreferences() {
   const suvidha = useSuvidha();
   // Optional target month (1–12), e.g. from "Plan a trip for this festival".
-  const params = useLocalSearchParams<{ month?: string; pace?: string; resume?: string; city?: string }>();
+  const params = useLocalSearchParams<{ month?: string; pace?: string; resume?: string; city?: string; review?: string }>();
   const monthParam = Number(params.month);
   const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
   const destinationState = useAppStore((s) => s.destinationState);
@@ -224,7 +224,7 @@ export default function TripPreferences() {
   const [interests, setInterests] = useState<string[]>(previous?.interests ?? []);
   const [interestDraft, setInterestDraft] = useState("");
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(previous && params.review==="1" ? 3 : 0);
   const [unit, setUnit] = useState("group");
   const [needs, setNeeds] = useState<NonNullable<TripPrefs["constraints"]>>(previous?.constraints ?? {});
   const steps = ["Route", "Budget", "Style", "Review"];

@@ -42,7 +42,16 @@ import {
 import { TripBudgetUnmetError } from '../tripPlanner/orchestrator';
 import { TripTransportUnmetError } from '../tripPlanner/agents/travel';
 
+import {briefInput,readBrief} from '../tripPlanner/brief';
+
 const router = Router();
+
+router.post('/trip/brief', aiLimiter, async (req,res)=>{
+  const input=briefInput.safeParse(req.body);
+  if(!input.success){res.status(400).json({error:"Check your trip details and try again."});return;}
+  try {res.json(await readBrief(input.data));}
+  catch {res.status(503).json({error:"Could not read that message. Please try again."});}
+});
 
 const historyQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),

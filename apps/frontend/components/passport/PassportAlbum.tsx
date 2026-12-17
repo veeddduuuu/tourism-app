@@ -85,7 +85,7 @@ export function PassportMemories() {
     void load(() => current);
     return () => { current = false; };
   }, [load]));
-  const openJournal = () => router.push({ pathname: "/feature/[id]", params: { id: "safarnama" } });
+  const openJournal = () => router.push({ pathname: "/feature/[id]", params: { id: "safarnama", compose: "1" } });
   return (
     <View style={styles.memorySection}>
       <View style={styles.memoryIntro}>

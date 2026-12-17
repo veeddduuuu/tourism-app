@@ -1,12 +1,15 @@
-import { launchImageLibraryAsync } from 'expo-image-picker';
+import { launchImageLibraryAsync, type ImagePickerAsset } from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import type { JournalPhoto } from './journal';
 
-export async function pickJournalPhoto(): Promise<JournalPhoto | undefined> {
-  const result = await launchImageLibraryAsync({ mediaTypes: ['images'], exif: false, selectionLimit: 1 });
-  if (result.canceled) return;
-  const photo = result.assets[0];
-  if (!photo) return;
+export async function pickJournalPhotos(limit: number) {
+  const result = await launchImageLibraryAsync({
+    mediaTypes: ['images'], exif: false, allowsMultipleSelection: true, selectionLimit: limit, orderedSelection: true
+  });
+  return (result.assets ?? []).map(photo => () => preparePhoto(photo));
+}
+
+async function preparePhoto(photo: ImagePickerAsset): Promise<JournalPhoto> {
   const context = ImageManipulator.manipulate(photo.uri);
   if (Math.max(photo.width, photo.height) > 1200) {
     context.resize(photo.width >= photo.height ? { width: 1200 } : { height: 1200 });

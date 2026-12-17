@@ -76,8 +76,8 @@ try {
   await page.waitForURL(/\/feature\/safarnama/);
   assert.equal(await page.getByRole('textbox', { name: 'Journal location' }).inputValue(), 'Hawa Mahal');
   await page.getByRole('textbox', { name: 'Your travel memory' }).fill('The sandstone changed colour as the sun rose.');
-  await button('Save memory on this browser').click();
-  await exact('Saved on this browser.').waitFor();
+  await button('Save memory').click();
+  await button('Edit').waitFor();
   await page.goto(web + '/passport?section=memories', { waitUntil: 'domcontentloaded' });
   await exact('The sandstone changed colour as the sun rose.').waitFor();
   await page.getByRole('tab', { name: 'Visits' }).click();

@@ -150,10 +150,13 @@ export default function StateSelector() {
           <Text style={styles.label}>Back</Text>
         </PressableScale>
         <PlannerBanner
-          step="Step 1 of 2 · Destination"
+
           title="Choose where to go"
           detail="Select a state or territory. You can narrow it to a city on the next screen."
         />
+        <PressableScale style={{alignSelf:"flex-start",paddingHorizontal:18,justifyContent:"center",backgroundColor:"#12665B",borderRadius:12,minHeight:48}} onPress={()=>router.push("/plan-with-aarohi" as never)}>
+          <Text style={{color:"#FFFDF7",fontFamily:"PlusJakartaSans_700Bold",fontSize:16}}>Plan with Aarohi →</Text>
+        </PressableScale>
         <View style={styles.panels}>
           <View style={styles.directory}>
             <Text accessibilityRole="header" style={styles.section}>Find a destination</Text>
