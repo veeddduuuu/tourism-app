@@ -1,3 +1,4 @@
+import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
 import { EDITORIAL } from "../../constants/colors";
 import React, { useRef, useState } from "react";
@@ -5,7 +6,6 @@ import {
   Image,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { router } from "expo-router";
@@ -86,6 +86,11 @@ export default function ProfileScreen() {
                 accessibilityLabel="My trips"
               >
                 <Text style={styles.item}>🧳 My trips</Text>
+              </PressableScale>
+              <PressableScale
+                style={styles.itemPress} accessibilityRole="button"
+                onPress={() => router.push("/feature/suvidha")}>
+                <Text style={styles.item}>Suvidha · Larger text and motion</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/passport" as any)}

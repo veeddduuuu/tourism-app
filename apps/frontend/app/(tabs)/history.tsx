@@ -1,6 +1,7 @@
+import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable } from "../../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";

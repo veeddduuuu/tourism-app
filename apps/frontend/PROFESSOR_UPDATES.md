@@ -14,3 +14,5 @@
 - **F07** Stories, Ask Bharat and local chat now let travellers send text to Translate without retyping. Open State stories → Translate this text → select language → Translate.
 
 - **F08** The cultural calendar now shows where to find saved reminders and explains that there are no push alerts. Open Explore → Festivals & calendar → month → festival → save reminder.
+
+- **F09** Suvidha is easier to find and larger text now reaches Home, Explore and trip planning. Open Profile → Suvidha → Larger text → Explore.

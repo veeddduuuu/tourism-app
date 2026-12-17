@@ -1,6 +1,7 @@
+import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AccessibilityInfo, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { AccessibilityInfo, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { TextInput } from "../../components/common/EditorialControls";
 import { translationDraft } from "../../components/common/TranslateAction";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";

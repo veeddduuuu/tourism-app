@@ -1,5 +1,6 @@
+import Text from "@/components/common/ReadableText";
 import React, { useEffect, useMemo, useState } from "react";
-import { Image, useWindowDimensions, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, useWindowDimensions, ScrollView, StyleSheet, View } from "react-native";
 import { TextInput, Pressable } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";

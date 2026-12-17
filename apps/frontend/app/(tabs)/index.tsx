@@ -1,9 +1,10 @@
-﻿import React from "react";
+﻿import Text from "@/components/common/ReadableText";
+import React from "react";
 import { Image } from "expo-image";
 import { useIsFocused } from "@react-navigation/native";
 import { router } from "expo-router";
 import { ArrowRight, Compass, MessageCircle, Luggage, UserRound } from "lucide-react-native";
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import PressableScale from "../../components/common/PressableScale";

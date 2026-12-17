@@ -102,3 +102,16 @@ Frontend tests passed. Account storage requires sign-in. Push delivery is unavai
 Files — app/(tabs)/explore.tsx,app/(tabs)/festivals.tsx,types/festival.ts
 
 Professor update — The cultural calendar now shows where to find saved reminders and explains that there are no push alerts.
+
+## F09 · 2026-12-17 · Implemented · Git subject “F09 Extend Suvidha text sizing and device preferences”
+
+Extend Suvidha text sizing and device preferences
+Profile links to accessibility preferences. Larger type and line spacing now reach nine screens. Native settings use device storage.
+
+Walkthrough — Profile → Suvidha → Larger text → Explore
+
+Frontend tests passed. Native restart and screen-reader testing pending.
+
+Files — components/common/ReadableText.tsx,app/(tabs)/explore.tsx,app/(tabs)/festivals.tsx,app/(tabs)/food.tsx,app/(tabs)/history.tsx,app/(tabs)/index.tsx,app/(tabs)/profile.tsx,app/(tabs)/translate.tsx,app/itinerary.tsx,app/trip-preferences.tsx,components/previews/Suvidha.tsx,stores/suvidhaStore.ts
+
+Professor update — Suvidha is easier to find and larger text now reaches Home, Explore and trip planning.
