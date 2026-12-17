@@ -37,3 +37,16 @@ Frontend tests passed. AI replies need a connected service.
 Files — app/destination/[id].tsx,app/place-hub.tsx,constants/showcase.ts
 
 Professor update — Sthanik Gyaan opens directly from a place so travellers can ask about that location.
+
+## F04 · 2026-12-17 · Implemented · Git subject “F04 Show Potli AI before saving”
+
+Show Potli AI before saving
+Unsaved trips explain how to unlock packing. Saved trips link to their checklist.
+
+Walkthrough — My Trips → open itinerary → save trip → Potli AI
+
+Frontend tests passed. Account and generation service required to verify packing.
+
+Files — app/itinerary.tsx,constants/showcase.ts
+
+Professor update — Potli AI is visible before saving a trip and opens the packing list on saved trips.

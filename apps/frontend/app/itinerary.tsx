@@ -399,6 +399,9 @@ function ItineraryDeck({
           </View>
         </PressableScale>
         {saveError ? <Text accessibilityRole="alert" style={{ color: '#FCA5A5' }}>{saveError}</Text> : null}
+        {!plan.saved_trip_id && (
+          <Text style={styles.editText}>Potli AI · Save this trip to unlock a packing checklist for your itinerary.</Text>
+        )}
         {!plan.saved_trip_id && <PressableScale disabled={saving} style={styles.saveAction} onPress={() => {
           if (auth.isSignedIn) void save();
           else {
@@ -426,7 +429,7 @@ function ItineraryDeck({
           <PressableScale style={styles.editBtn} onPress={() => router.push("/(tabs)/translate")}><Text style={styles.editText}>Translate</Text></PressableScale>
           <PressableScale style={styles.editBtn} onPress={() => router.push("/offline")}><Text style={styles.editText}>Offline downloads</Text></PressableScale>
         </View>}
-        {plan.saved_trip_id && <PressableScale style={styles.editBtn} onPress={() => router.push(`/packing-list/${plan.saved_trip_id}`)}><Text style={styles.editText}>Open Potli packing list</Text></PressableScale>}
+        {plan.saved_trip_id && <PressableScale style={styles.editBtn} onPress={() => router.push(`/packing-list/${plan.saved_trip_id}`)}><Text style={styles.editText}>Potli AI · Open packing list</Text></PressableScale>}
         <Text accessibilityRole="header" style={styles.title}>Day by day</Text>
         {!!days.length && <ScrollView horizontal showsHorizontalScrollIndicator style={styles.dayScroller} contentContainerStyle={styles.daySelector} accessibilityRole="tablist">
           {days.map((day, idx) => (
