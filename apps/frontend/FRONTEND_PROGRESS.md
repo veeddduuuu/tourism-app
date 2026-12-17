@@ -352,3 +352,23 @@ The handoff ZIP bundles the specification and PNGs. These are design references 
 **Pending** Draft resume covers valid edited forms in the current session. Signed-in trips, live provider results and Android hardware Back, TalkBack, keyboard and insets remain unverified. No deployment. Stop before Phase 2A.
 
 **Professor update** Sir, Aaroh now has five clear tabs. Travellers can search, resume planning and find translation, weather and nearby places more easily. We tested the web version at phone and desktop sizes. Android testing is pending.
+
+## UX02 · Phase 2A · 17 December 2026 · Implemented and web verified · 506175c
+
+**Work completed**
+
+- First visits open Welcome. Returning users with a completed introduction go to Home.
+- Added three illustrated steps, guest access, Skip and a separate saved step for interrupted visits.
+- Added replay from You, a return from sign-in and access to Suvidha before starting.
+
+**UI/UX** Aarohi welcomes travellers with a muted video or still image. Swipe or use Next and Back. The last step opens Home. No permissions are requested by the introduction.
+
+**Walkthrough** Fresh launch → Get started → Next twice → Explore on my own. You → Help & about → Replay introduction. From Welcome, open Suvidha and use Back, or choose Continue as guest.
+
+**Verification** 65 frontend tests, typecheck and Expo web export passed. Lint had 17 warnings and no errors. Chromium verified fresh and returning launches, reload at step two, every Skip, touch and mouse swipes, guest access with blocked preferences, cancelled sign-in, direct Search and callback, replay, reduced motion and retained settings. The app-shell regression timed out once waiting for Translate and passed on rerun. All 57 screenshots remain local in evidence/UX02/2A, including 20 pairs across 320, 360, 390, 412 and 1280 px.
+
+**Files** app/index.tsx, welcome.tsx, (auth)/login.tsx, (tabs)/profile.tsx, components/welcome/{BackdropVideo.web,IntroPager}.tsx, lib/prefs.ts and scripts/{intro-acceptance,app-shell-acceptance,browser-acceptance,ui-redesign-acceptance}.mjs.
+
+**Pending** Live sign-in completion and Android device testing including process termination, TalkBack and hardware Back. Storage failure allows entry but preferences may be lost. Phase 2B remains untouched. No deployment.
+
+**Professor update** Sir, new users can now see a short introduction, skip it or continue as guests. They can resume it later and replay it from their profile. We tested these flows on mobile and desktop web layouts. Android testing is pending.

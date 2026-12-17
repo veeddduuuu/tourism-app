@@ -22,3 +22,10 @@ Sir, Aaroh now has five clear tabs. Travellers can search, resume planning and f
 - Home → Search India, Plan a trip or Ask Bharat. A valid edited plan can be resumed during the same session.
 - Tools → Translate, Pocket phrasebook, Nearby stays & food or Weather.
 - You → Cultural Passport or Feature guide → search for packing.
+
+## UX02 · Phase 2A · 17 December 2026 · Web verified · 506175c
+
+Sir, new users can now see a short introduction, skip it or continue as guests. They can resume it later and replay it from their profile. We tested these flows on mobile and desktop web layouts. Android and live sign-in checks are pending.
+
+- First visit → Get started → Next twice → Explore on my own.
+- You → Help & about → Replay introduction.
