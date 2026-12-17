@@ -1,4 +1,4 @@
-﻿import Text from "@/components/common/ReadableText";
+import Text from "@/components/common/ReadableText";
 import React from "react";
 import { Image } from "expo-image";
 import { useIsFocused } from "@react-navigation/native";

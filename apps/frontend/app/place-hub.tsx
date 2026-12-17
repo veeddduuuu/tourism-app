@@ -500,7 +500,7 @@ function TryOnTab({
         {(["anyone", "women", "men"] as const).map((g) => (
           <Pressable
             key={g}
-            style={[styles.chip, gender === g && { backgroundColor: accent, borderColor: accent }]}
+            style={[styles.chip, gender === g && { backgroundColor: EDITORIAL.marigold, borderColor: EDITORIAL.marigold }]}
             disabled={busy} accessibilityState={{ selected: gender === g }} onPress={() => { setGender(g); setImageUrl(null); }}
           >
             <Text style={[styles.chipText, gender === g && styles.chipTextActive]}>{g}</Text>
@@ -552,12 +552,12 @@ const styles = StyleSheet.create({
   tabBar: {
     flexGrow: 0,
     flexShrink: 0,
-    height: 60,
+    minHeight: 60,
     justifyContent: "center",
   },
   tabScroll: {
     flexGrow: 0,
-    maxHeight: 60,
+    width: "100%",
   },
   tabRow: {
     paddingHorizontal: 16,
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textTransform: "capitalize",
   },
-  chipTextActive: { color: "white" },
+  chipTextActive: { color: EDITORIAL.ink },
 
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
   loadingText: { color: "white", marginTop: 16, fontWeight: "700" },
@@ -679,6 +679,7 @@ const styles = StyleSheet.create({
     borderTopColor: "rgba(255,255,255,0.08)",
   },
   input: {
+    minWidth: 0,
     flex: 1,
     minHeight: 44,
     maxHeight: 100,
@@ -692,7 +693,8 @@ const styles = StyleSheet.create({
   genderRow: { flexDirection: "row", flexWrap: "wrap", marginVertical: 10, gap: 8 },
   tryOnImage: {
     width: "100%",
-    height: 420,
+    aspectRatio: 0.8,
+    maxHeight: 520,
     borderRadius: 18,
     marginTop: 16,
     backgroundColor: "rgba(0,0,0,0.25)",

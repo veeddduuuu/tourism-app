@@ -1,7 +1,8 @@
 import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
+import { useSuvidha } from "../../stores/suvidhaStore";
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { TextInput } from "../../components/common/EditorialControls";
 import { router, type Href } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -96,6 +97,11 @@ const GROUPS = [
 ];
 
 export default function ExploreScreen() {
+  const { width, fontScale } = useWindowDimensions();
+  const { largeText } = useSuvidha();
+  const available = width / Math.max(1, fontScale) / (largeText ? 1.22 : 1);
+  const compact = available < 420;
+  const cellWidth = compact ? "100%" : available >= 1000 ? "24%" : available >= 720 ? "32%" : "48.5%";
   const [query, setQuery] = useState("");
 
   const submit = () => {
@@ -120,7 +126,7 @@ export default function ExploreScreen() {
             value={query}
             onChangeText={setQuery}
             onSubmitEditing={submit}
-            placeholder="Search places, food and festivals"
+            placeholder={compact ? "Search India" : "Search places, food and festivals"}
             placeholderTextColor={EDITORIAL.border}
             returnKeyType="search"
             style={styles.input}
@@ -136,7 +142,7 @@ export default function ExploreScreen() {
           <Text accessibilityRole="header" style={styles.groupTitle}>{group.title}</Text>
           <View style={styles.grid}>
           {group.links.map((m) => (
-            <View key={m.title} style={styles.cell}>
+            <View key={m.title} style={{ width: cellWidth }}>
               <PressableScale
                 style={[styles.tile, { backgroundColor: group.color }]}
                 onPress={() => router.push(m.href)}
@@ -199,25 +205,26 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minWidth: 0,
+    borderWidth: 0,
+    paddingHorizontal: 2,
     paddingVertical: SPACING.sm,
     color: EDITORIAL.ink,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
   },
-  searchButton: { backgroundColor: EDITORIAL.marigold, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 8 },
+  searchButton: { minHeight: 44, justifyContent: "center", backgroundColor: EDITORIAL.marigold, paddingHorizontal: 10, paddingVertical: 10, borderRadius: 8 },
   searchLabel: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sansBold },
   groupTitle: { marginTop: 26, color: EDITORIAL.ink, fontSize: 25, ...editorialStyles.title },
   grid: {
     flexDirection: "row",
     flexWrap: "wrap",
-    justifyContent: "space-between",
+    columnGap: "1%",
     rowGap: SPACING.md - 4,
     marginTop: SPACING.lg,
   },
-  cell: {
-    width: "48.5%",
-  },
+
   tile: {
+    flexGrow: 1,
     minHeight: 132,
     padding: SPACING.md,
     borderRadius: 18,

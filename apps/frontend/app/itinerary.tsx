@@ -11,7 +11,7 @@ import { checkItinerary } from "../lib/tripReview";
 import PressableScale from "../components/common/PressableScale";
 import DayTimeline from "../components/trip/DayTimeline";
 import { getPlaces } from "../services/endpoints/places";
-import type { Place } from "../services/contracts";
+import type { Place, TripPlan } from "../services/contracts";
 
 import PlannerBanner from "../components/home/PlannerBanner";
 import { EDITORIAL } from "../constants/colors";
@@ -23,8 +23,6 @@ import { planTrip, type TripParams } from "../services/endpoints";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { useAvatar } from "../hooks/useAvatar";
 import { useAppStore } from "../stores/appStore";
-
-import type { TripPlan } from "../services/contracts";
 
 import { getTrip, saveTrip } from "../services/endpoints/trips";
 import { useAppAuth } from "../providers/authContext";
@@ -649,7 +647,7 @@ const styles = StyleSheet.create({
   dayTabTextActive: { color: EDITORIAL.ink },
   fill: { flex: 1 },
   page: { width: "100%", maxWidth: 1160, alignSelf: "center", paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
-  saveAction: { alignSelf: "flex-start", minHeight: 48, paddingHorizontal: 16, justifyContent: "center", borderRadius: 10, backgroundColor: EDITORIAL.marigold },
+  saveAction: { maxWidth: "100%", paddingVertical: 10, alignSelf: "flex-start", minHeight: 48, paddingHorizontal: 16, justifyContent: "center", borderRadius: 10, backgroundColor: EDITORIAL.marigold },
   saveLabel: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sansBold },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30 },
   deckArea: { flex: 1, justifyContent: "center" },
@@ -743,7 +741,7 @@ const styles = StyleSheet.create({
   barFill: { height: 8, borderRadius: 4 },
   barPct: { color: "#9EC3EC", width: 40, textAlign: "right", fontSize: 12 },
 
-  dayHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  dayHeader: { flexWrap: "wrap", gap: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   dayBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 },
   dayBadgeText: { color: "white", fontWeight: "800", fontSize: 13 },
   dayCost: { color: "#9EC3EC", fontWeight: "700" },
@@ -790,6 +788,9 @@ const styles = StyleSheet.create({
   packingText: { color: "#DCEEFF", fontWeight: "700", fontSize: 15 },
 
   editBtn: {
+    maxWidth: "100%",
+    minHeight: 46,
+    justifyContent: "center",
     alignSelf: "flex-start",
     paddingHorizontal: 13,
     paddingVertical: 12,

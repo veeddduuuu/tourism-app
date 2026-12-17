@@ -37,7 +37,7 @@ function WardrobePreview(){
  <Text style={s.tag}>REGIONAL ILLUSTRATIONS</Text>
  <Text style={s.muted}>Enter a city to browse its outfits and request a separate AI illustration. Your colour and size choices stay here.</Text>
  <TextInput accessibilityLabel="City for regional outfits" value={city} onChangeText={setCity}
-   style={[s.muted,{borderWidth:1,borderColor:'#B9DDD1',padding:12,borderRadius:12}]} />
+   style={[s.muted,{color:'#18234B',borderWidth:1,borderColor:'#B9DDD1',padding:12,borderRadius:12}]} />
  <Action title="Browse outfits by city" disabled={!city.trim()} onPress={()=>router.push({pathname:'/place-hub',params:{city:city.trim(),tab:'wear'}})} />
  <Text style={s.muted}>A live try-on will explain camera use and request permission when real pose tracking is available. This preview never opens the camera.</Text></View>;
 }

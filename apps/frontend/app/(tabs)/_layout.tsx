@@ -1,9 +1,8 @@
-import { EDITORIAL } from "../../constants/colors";
+import COLORS, { EDITORIAL } from "../../constants/colors";
 import { View, useWindowDimensions } from "react-native";
 import { Tabs, usePathname } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { Compass, Home, Luggage } from "lucide-react-native";
-import COLORS from "../../constants/colors";
 import GuideCompanion from "../../components/guide/GuideCompanion";
 import AnimatedTabBar from "../../components/home/AnimatedTabBar";
 

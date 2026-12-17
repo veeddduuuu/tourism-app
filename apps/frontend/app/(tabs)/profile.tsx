@@ -72,6 +72,19 @@ export default function ProfileScreen() {
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle} accessibilityRole="header">Saved and travel tools</Text>
+          <PressableScale
+            style={styles.itemPress} accessibilityRole="button"
+            onPress={() => router.push("/feature/suvidha")}>
+            <Text style={styles.item}>Suvidha · Larger text and motion</Text>
+          </PressableScale>
+          <PressableScale
+            onPress={() => router.push("/passport")}
+            style={styles.itemPress}
+            accessibilityRole="button"
+            accessibilityLabel="Cultural Passport"
+          >
+            <Text style={styles.item}>🪪 Cultural Passport</Text>
+          </PressableScale>
           <PressableScale onPress={() => router.push("/wishlist" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>♡ Saved on this device</Text></PressableScale>
           <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>Translate</Text></PressableScale>
         </View>
@@ -86,19 +99,6 @@ export default function ProfileScreen() {
                 accessibilityLabel="My trips"
               >
                 <Text style={styles.item}>🧳 My trips</Text>
-              </PressableScale>
-              <PressableScale
-                style={styles.itemPress} accessibilityRole="button"
-                onPress={() => router.push("/feature/suvidha")}>
-                <Text style={styles.item}>Suvidha · Larger text and motion</Text>
-              </PressableScale>
-              <PressableScale
-                onPress={() => router.push("/passport" as any)}
-                style={styles.itemPress}
-                accessibilityRole="button"
-                accessibilityLabel="Cultural Passport"
-              >
-                <Text style={styles.item}>🪪 Cultural Passport</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/reminders" as any)}

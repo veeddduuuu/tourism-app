@@ -24,3 +24,9 @@
 - **F12** The duplicate Kaal Darshan listing is removed. The historical photo comparison remains accessible through History. Open Showcase → monument companion → History → photo comparison.
 
 - **F13** Food, festivals and history now share a consistent heading design and trip planning uses the same fonts. Open Explore → Food & recipes → back → Festivals & calendar → History via A Journey Through Time.
+
+- **F14** Discover India now adapts from a single column on phones to a wider grid. Guests can access larger text and manual passport visits from Profile. Open Explore at phone width → rotate or widen window → Profile → Suvidha → Larger text.
+
+## Session summary · 2026-12-17
+
+I completed the frontend changes for F01–F14. Travellers can find cultural guides, translation, festivals and trip tools more easily. I checked the main guest paths in a browser and tested Discover India at phone and desktop widths. Account features, live services and GPS still need connected testing.

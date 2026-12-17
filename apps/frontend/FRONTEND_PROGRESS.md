@@ -1,8 +1,13 @@
+# Frontend progress
 
-## F01 · 2026-12-17 · Implemented · Git subject “F01 Refresh Discover India”
+All paths are relative to apps/frontend. Each task includes both progress documents. Firefox captures compare the baseline with the cumulative frontend changes. They show the available guest UI, including offline states. They do not verify provider responses.
+
+## F01 · 2026-12-17 · Implemented · `0802f7e`
 
 Refresh Discover India
 Search and grouped links come first on a warm background. Photo journeys follow.
+
+[Before](evidence/F01-before.png) · [After](evidence/F01-after.png)
 
 Walkthrough — Explore → States & regions or enter two letters and choose Search
 
@@ -12,10 +17,12 @@ Files — app/(tabs)/explore.tsx,components/home/ExploreEditorial.tsx
 
 Professor update — Discover India now puts search and travel categories above the photo gallery.
 
-## F02 · 2026-12-17 · Implemented · Git subject “F02 Surface Ask Bharat in Home and trip tools”
+## F02 · 2026-12-17 · Implemented · `c5b791d`
 
 Surface Ask Bharat in Home and trip tools
 A labelled Home card gives sample subjects. Explore explains the pilot scope.
+
+[Before](evidence/F02-before.png) · [After](evidence/F02-after.png)
 
 Walkthrough — Home → Ask Bharat → choose a question
 
@@ -25,10 +32,12 @@ Files — app/(tabs)/explore.tsx,app/(tabs)/index.tsx,app/itinerary.tsx
 
 Professor update — Ask Bharat is now on Home and in Trip tools, with examples of questions it supports.
 
-## F03 · 2026-12-17 · Implemented · Git subject “F03 Open Sthanik Gyaan from place details”
+## F03 · 2026-12-17 · Implemented · `5d7bb1e`
 
 Open Sthanik Gyaan from place details
 The chat tab sits beside Nearby. The place shortcut keeps city and destination context.
+
+[Before](evidence/F03-before.png) · [After](evidence/F03-after.png)
 
 Walkthrough — Explore → States & regions → select a place → Sthanik Gyaan
 
@@ -38,10 +47,12 @@ Files — app/destination/[id].tsx,app/place-hub.tsx,constants/showcase.ts
 
 Professor update — Sthanik Gyaan opens directly from a place so travellers can ask about that location.
 
-## F04 · 2026-12-17 · Implemented · Git subject “F04 Show Potli AI before saving”
+## F04 · 2026-12-17 · Implemented · `9bcf22f`
 
 Show Potli AI before saving
 Unsaved trips explain how to unlock packing. Saved trips link to their checklist.
+
+[Before](evidence/F04-before.png) · [After](evidence/F04-after.png)
 
 Walkthrough — My Trips → open itinerary → save trip → Potli AI
 
@@ -51,10 +62,12 @@ Files — app/itinerary.tsx,constants/showcase.ts
 
 Professor update — Potli AI is visible before saving a trip and opens the packing list on saved trips.
 
-## F05 · 2026-12-17 · Implemented · Git subject “F05 Link stays and food to each trip day”
+## F05 · 2026-12-17 · Implemented · `35d09f9`
 
 Link stays and food to each trip day
 Both itinerary and Trip Companion open the right listings filter for the selected city.
+
+[Before](evidence/F05-before.png) · [After](evidence/F05-after.png)
 
 Walkthrough — Itinerary → pick a day → Nearby stays or Nearby food
 
@@ -64,10 +77,12 @@ Files — app/(tabs)/explore.tsx,app/itinerary.tsx,app/trip-companion.tsx
 
 Professor update — Each trip day now has separate shortcuts for stays and food in that city.
 
-## F06 · 2026-12-17 · Implemented · Git subject “F06 Connect GPS check-ins to the Cultural Passport”
+## F06 · 2026-12-17 · Implemented · `08f4591`
 
 Connect GPS check-ins to the Cultural Passport
 Visits explains manual records and GPS verification. Mapped destinations now offer both controls.
+
+[Before](evidence/F06-before.png) · [After](evidence/F06-after.png)
 
 Walkthrough — Profile → Cultural Passport → Visits → Find a place → open a mapped destination
 
@@ -77,10 +92,12 @@ Files — app/destination/[id].tsx,app/passport.tsx
 
 Professor update — The Cultural Passport explains both visit options and links to places for GPS check-in.
 
-## F07 · 2026-12-17 · Implemented · Git subject “F07 Translate selected answers and stories”
+## F07 · 2026-12-17 · Implemented · `332089f`
 
 Translate selected answers and stories
 Translate opens with editable text and discloses the input limit. Explore also links to the translator.
+
+[Before](evidence/F07-before.png) · [After](evidence/F07-after.png)
 
 Walkthrough — State stories → Translate this text → select language → Translate
 
@@ -90,10 +107,12 @@ Files — components/common/TranslateAction.tsx,app/(tabs)/explore.tsx,app/(tabs
 
 Professor update — Stories, Ask Bharat and local chat now let travellers send text to Translate without retyping.
 
-## F08 · 2026-12-17 · Implemented · Git subject “F08 Connect the cultural calendar to reminders”
+## F08 · 2026-12-17 · Implemented · `c1af768`
 
 Connect the cultural calendar to reminders
 The calendar links directly to saved reminders and explains delivery. Removed the unused sample festival list.
+
+[Before](evidence/F08-before.png) · [After](evidence/F08-after.png)
 
 Walkthrough — Explore → Festivals & calendar → month → festival → save reminder
 
@@ -103,10 +122,12 @@ Files — app/(tabs)/explore.tsx,app/(tabs)/festivals.tsx,types/festival.ts
 
 Professor update — The cultural calendar now shows where to find saved reminders and explains that there are no push alerts.
 
-## F09 · 2026-12-17 · Implemented · Git subject “F09 Extend Suvidha text sizing and device preferences”
+## F09 · 2026-12-17 · Implemented · `215522f`
 
 Extend Suvidha text sizing and device preferences
 Profile links to accessibility preferences. Larger type and line spacing now reach nine screens. Native settings use device storage.
+
+[Before](evidence/F09-before.png) · [After](evidence/F09-after.png)
 
 Walkthrough — Profile → Suvidha → Larger text → Explore
 
@@ -116,10 +137,12 @@ Files — components/common/ReadableText.tsx,app/(tabs)/explore.tsx,app/(tabs)/f
 
 Professor update — Suvidha is easier to find and larger text now reaches Home, Explore and trip planning.
 
-## F10 · 2026-12-17 · Implemented · Git subject “F10 Connect traditional attire previews and city illustrations”
+## F10 · 2026-12-17 · Implemented · `6c5d935`
 
 Connect traditional attire previews and city illustrations
 The wardrobe links to city outfits. The Attire tab links back and prevents concurrent generation requests.
+
+[Before](evidence/F10-before.png) · [After](evidence/F10-after.png)
 
 Walkthrough — Explore → Traditional attire → select a garment → enter city → Browse outfits by city
 
@@ -129,10 +152,12 @@ Files — app/(tabs)/explore.tsx,app/feature/[id].tsx,app/place-hub.tsx,constant
 
 Professor update — The wardrobe connects garment colours and patterns with city-based outfit illustrations. Live camera fitting is unavailable.
 
-## F11 · 2026-12-17 · Implemented · Git subject “F11 Place A Journey Through Time in Explore and History”
+## F11 · 2026-12-17 · Implemented · `1956107`
 
 Place A Journey Through Time in Explore and History
 History now introduces the Taj Mahal photo comparison before the era filters. The timeline remains available.
+
+[Before](evidence/F11-before.png) · [After](evidence/F11-after.png)
 
 Walkthrough — Explore → A Journey Through Time → Compare photographs → move the slider
 
@@ -142,10 +167,12 @@ Files — app/(tabs)/explore.tsx,app/(tabs)/history.tsx,app/monument-time.tsx
 
 Professor update — The history timeline now links directly to a comparison of two Taj Mahal photographs.
 
-## F12 · 2026-12-17 · Implemented · Git subject “F12 Remove retired time travel showcase entry”
+## F12 · 2026-12-17 · Implemented · `191dbec`
 
 Remove retired time travel showcase entry
 The duplicate showcase entry is gone. The monument link now leads through History.
+
+[Before](evidence/F12-before.png) · [After](evidence/F12-after.png)
 
 Walkthrough — Showcase → monument companion → History → photo comparison
 
@@ -155,10 +182,12 @@ Files — constants/showcase.ts
 
 Professor update — The duplicate Kaal Darshan listing is removed. The historical photo comparison remains accessible through History.
 
-## F13 · 2026-12-17 · Implemented · Git subject “F13 Share editorial headers and planner typography”
+## F13 · 2026-12-17 · Implemented · `c122fbe`
 
 Share editorial headers and planner typography
 Food, calendar, History and Journey screens share cream headers. Trip preferences use the common font family.
+
+[Before](evidence/F13-before.png) · [After](evidence/F13-after.png)
 
 Walkthrough — Explore → Food & recipes → back → Festivals & calendar → History via A Journey Through Time
 
@@ -167,3 +196,26 @@ Frontend tests passed. Dark content panels retained. Device rendering pending.
 Files — app/(tabs)/_layout.tsx,app/(tabs)/festivals.tsx,app/(tabs)/food.tsx,app/(tabs)/history.tsx,app/trip-preferences.tsx,components/common/JourneyScreen.tsx,constants/editorialStyles.ts,constants/showcase.ts
 
 Professor update — Food, festivals and history now share a consistent heading design and trip planning uses the same fonts.
+
+## F14 · 2026-12-17 · Implemented · Git subject “F14 Adapt discovery and trip controls to narrow screens”
+
+Adapt discovery and trip controls to narrow screens
+Explore now adjusts columns to screen width and text size. Itinerary buttons wrap, companion results stack and chat input can shrink. Guest travel tools include Suvidha and Passport.
+
+[Before](evidence/F14-before.png) · [After](evidence/F14-after.png)
+
+Walkthrough — Explore at phone width → rotate or widen window → Profile → Suvidha → Larger text
+
+Frontend tests passed. Firefox checked Explore at 320, 390, 700 and 1440 pixels. Signed-in trip layouts and native devices still need validation.
+
+Files — app/(tabs)/_layout.tsx,app/(tabs)/explore.tsx,app/(tabs)/index.tsx,app/(tabs)/profile.tsx,app/feature/[id].tsx,app/itinerary.tsx,app/place-hub.tsx,app/trip-companion.tsx
+
+Professor update — Discover India now adapts from a single column on phones to a wider grid. Guests can access larger text and manual passport visits from Profile.
+
+## Session verification · 2026-12-17
+
+- F01–F14 implemented in order. All 10 frontend test files passed after each item. TypeScript and Expo web export passed. Lint completed with 23 warnings and zero errors.
+- Firefox on the production export verified guest Profile → Suvidha, larger text persistence after reload, Profile → Cultural Passport, Explore → History → comparison, calendar → reminders, Explore → Translate and Home → Ask Bharat.
+- F14 includes the 28 PNG captures in evidence/. F04 and F05 use the guest feature and Explore pages. F07 shows the Translate entry. F12 shows the showcase count. API-dependent screens may show their offline state.
+- Remaining checks need Clerk configuration, the running backend and providers, a saved itinerary and physical devices. GPS submission, real reminders, AI generation, translations, live listings, screen readers and native storage remain unverified. Push delivery and live camera fitting are unavailable.
+- No backend or API contract changes. Reports are local to the frontend worktree to respect the worktree boundary.

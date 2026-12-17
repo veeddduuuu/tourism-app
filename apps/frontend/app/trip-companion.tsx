@@ -49,7 +49,9 @@ export default function TripCompanionScreen() {
 }
 
 function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }) {
-  const wide = useWindowDimensions().width >= 960;
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 420;
+  const wide = width / fontScale >= 960;
   const { tripId, fix, signal, busy, canAskAgain, start, end } = useTripTracking();
   const running = tripId === plan.trip_id;
   const days = plan.itinerary.days;
@@ -232,7 +234,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               const descriptor = CATEGORIES[kind];
               const Icon = descriptor.icon;
               return <PressableScale key={kind} onPress={() => void lookup(kind)} accessibilityState={{ selected: category === kind, busy: category === kind && loading }}
-                style={[styles.category, { backgroundColor: descriptor.tint }, category === kind && styles.categorySelected]}>
+                style={[styles.category, compact && { flexBasis: "100%" }, { backgroundColor: descriptor.tint }, category === kind && styles.categorySelected]}>
                 <Icon size={22} color={E.ink} /><Text style={styles.categoryLabel}>{descriptor.title}</Text>
               </PressableScale>;
             })}
@@ -243,12 +245,12 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
             {nearbyError && <><Text accessibilityRole="alert" style={styles.copy}>Nearby search is temporarily unavailable.</Text>
               {!!gps && <Action title="Retry nearby search" onPress={() => void lookup(category)} />}</>}
             {results?.items.length === 0 && <Text style={styles.copy}>OpenStreetMap has no matching listings within 5 km of that location.</Text>}
-            {visibleServices.map((item, i) => <PressableScale key={item.id} style={[styles.result, i === 0 && styles.nearest]}
+            {visibleServices.map((item, i) => <PressableScale key={item.id} style={[styles.result, compact && { flexDirection: "column", alignItems: "stretch" }, i === 0 && styles.nearest]}
               accessibilityLabel={`Get directions to ${item.name}, ${formatDistance(item.distanceKm)} away`}
               onPress={() => open(mapsDirections(item))}>
               <View style={styles.resultCopy}><Text style={styles.resultName}>{item.name}</Text>
                 <Text style={styles.copy}>{[formatDistance(item.distanceKm), item.address].filter(Boolean).join(' · ')}</Text></View>
-              <View style={styles.resultAction}><Navigation size={18} color={E.ink} /><Text style={styles.categoryLabel}>Directions</Text></View>
+              <View style={[styles.resultAction, compact && { maxWidth: "100%", justifyContent: "flex-start" }]}><Navigation size={18} color={E.ink} /><Text style={styles.categoryLabel}>Directions</Text></View>
             </PressableScale>)}
             {results && results.items.length > 3 && <PressableScale style={styles.moreNearby} accessibilityState={{ expanded: showAll }}
               onPress={() => setShowAll((value) => !value)}>
