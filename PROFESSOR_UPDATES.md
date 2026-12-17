@@ -42,3 +42,17 @@ The app remembers progress separately for guests and each account on the device.
 **Verification** Guest web checks passed for the tour, unavailable shortcut, pause and reload, replay, introduction and navigation. Account separation passed storage tests. Live account switching, Android Back and TalkBack remain unverified. Help is attached to Feature guide entries. In-screen hints remain with their respective later screen batches. No deployment.
 
 **Professor update** Sir, users can now try Search, trip planning, Translate and Cultural Passport through a guided tour. They can pause and return later, and the checklist also tracks features they open on their own. We tested this on the web. Android checks are pending.
+
+## UX02 · Phase 3A · 17 December 2026 · Completed on web · f42143d
+
+**Work completed**
+
+Explore now has a destination photo, culture links and direct Map and List buttons.
+Search groups regions, places, dishes and festivals. Visitors can also find a region by its capital.
+The map opens immediately and keeps the selected region when switching views. Plan here fills in the destination.
+
+**Walkthrough** Open Explore → search for Rajasthan → Discover Rajasthan → Next places → View place details. Go back twice to check the page, scroll position and search. Then open Explore → Map → List, choose Andaman & Nicobar and switch back to Map. Choose View places or Plan here.
+
+**Verification** Guest browser checks passed for search and return, map and list selection, page changes, offline retry, large text and planner handoff. Signed-in and native Android checks remain pending. No deployment.
+
+**Professor update** Sir, users can now search for a state or its capital, browse places on the map or in a list, and start a trip with their destination already selected. We also checked that going back keeps their search and place in the list. These flows passed on the web.

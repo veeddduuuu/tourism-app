@@ -389,3 +389,23 @@ The app remembers progress separately for guests and each account on the device.
 **Files** apps/frontend app routes (_layout, welcome, showcase, search, state-selector, trips, passport and tabs index, tools, translate, profile), components/tour/{Guidance,TourProvider}, home/AnimatedTabBar, welcome/IntroPager, lib/tour.ts and tour.test.ts, package.json and scripts/tour-acceptance.mjs.
 
 **Checks** TypeScript and web export passed. 68 tests passed. Lint had 17 existing warnings and no errors. Local evidence in apps/frontend/evidence/UX02/2B contains 30 matching before/after pairs across 320, 360, 390, 412 and 1280 px, plus six tour states. Screenshots excluded from Git. Phase 3A has not started.
+
+## UX02 · Phase 3A · 17 December 2026 · Completed on web · f42143d
+
+**Work completed**
+
+Explore now has a destination photo, culture links and direct Map and List buttons.
+Search groups regions, places, dishes and festivals. Visitors can also find a region by its capital.
+The map opens immediately and keeps the selected region when switching views. Plan here fills in the destination.
+
+**Walkthrough** Open Explore → search for Rajasthan → Discover Rajasthan → Next places → View place details. Go back twice to check the page, scroll position and search. Then open Explore → Map → List, choose Andaman & Nicobar and switch back to Map. Choose View places or Plan here.
+
+**Verification** Guest browser checks passed for search and return, map and list selection, page changes, offline retry, large text and planner handoff. Signed-in and native Android checks remain pending. No deployment.
+
+**Professor update** Sir, users can now search for a state or its capital, browse places on the map or in a list, and start a trip with their destination already selected. We also checked that going back keeps their search and place in the list. These flows passed on the web.
+
+**Files** apps/frontend/app/{(tabs)/explore,search,states,state,map}.tsx, components/{common/JourneyScreen,discovery/Regions,home/ExploreEditorial}.tsx, lib/regions.ts and regions.test.ts, package.json and scripts/{browser,discovery,map}-acceptance.mjs.
+
+**Checks** 70 tests passed. TypeScript and web export passed. Lint reported 17 existing warnings, zero errors. Chromium discovery, map, app-shell and tour acceptance passed. Verified real Rajasthan second-page return, Tamil Nadu pins against two pages of places, a disconnected request and retry, and the destination field. At 320 px with doubled text checked Andaman & Nicobar, Arunachal Pradesh and Dadra & Nagar Haveli. The local API reached its request limit during repeated captures. After restarting the test server and retrying intermittent catalog timeouts, live-data checks passed. No API changes.
+
+**Evidence and next step** 25 before/after pairs at 320, 360, 390, 412 and 1280 px plus three enlarged-text captures under apps/frontend/evidence/UX02/3A, all local only. Android keyboard, hardware Back, TalkBack and authenticated sessions still need testing. Stop here. Phase 3B place detail work remains unstarted.
