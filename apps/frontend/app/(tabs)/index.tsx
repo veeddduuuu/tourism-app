@@ -2,7 +2,7 @@
 import { Image } from "expo-image";
 import { useIsFocused } from "@react-navigation/native";
 import { router } from "expo-router";
-import { ArrowRight, Compass, Luggage, UserRound } from "lucide-react-native";
+import { ArrowRight, Compass, MessageCircle, Luggage, UserRound } from "lucide-react-native";
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -98,6 +98,16 @@ function HomeContent() {
         </View>
 
         <View style={[styles.links, wide && styles.linksWide]}>
+          <PressableScale accessibilityRole="button" accessibilityLabel="Ask Bharat about Rajasthan traditions in English"
+            style={[styles.link, wide && styles.linkWide, { backgroundColor: "#FFC84D" }]}
+            onPress={() => router.push("/ask-bharat")}>
+            <View style={styles.linkIcon}><MessageCircle size={23} color={INK} /></View>
+            <View style={styles.linkCopy}>
+              <Text style={styles.linkTitle}>Ask Bharat</Text>
+              <Text style={styles.linkBody}>Ask about Teej or Kalbelia in English.</Text>
+            </View>
+            <ArrowRight color={INK} size={20} />
+          </PressableScale>
           <PressableScale
             style={[styles.destinationLink, styles.link, wide && styles.linkWide]}
             onPress={() => router.navigate("/(tabs)/explore")}

@@ -34,7 +34,7 @@ interface Module {
 // Discovery modules from the spec's screen list, all reachable from one tab.
 const MODULES: Module[] = [
   { title: "States & regions", blurb: "Discover India, one region at a time", href: "/states" as Href, Icon: Landmark, tint: COLORS.green },
-  { title: "Ask Bharat", blurb: "Get help choosing where to go and what to see", href: "/ask-bharat", Icon: MessageCircle, tint: COLORS.blue },
+  { title: "Ask Bharat", blurb: "Rajasthan traditions · English pilot", href: "/ask-bharat", Icon: MessageCircle, tint: COLORS.blue },
   {
     title: "History timeline",
     blurb: "Ancient, medieval and modern India",

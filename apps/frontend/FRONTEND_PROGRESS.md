@@ -11,3 +11,16 @@ Frontend tests passed. Catalogue results require the API.
 Files — app/(tabs)/explore.tsx,components/home/ExploreEditorial.tsx
 
 Professor update — Discover India now puts search and travel categories above the photo gallery.
+
+## F02 · 2026-12-17 · Implemented · Git subject “F02 Surface Ask Bharat in Home and trip tools”
+
+Surface Ask Bharat in Home and trip tools
+A labelled Home card gives sample subjects. Explore explains the pilot scope.
+
+Walkthrough — Home → Ask Bharat → choose a question
+
+Frontend tests passed. English Rajasthan pilot only. Live answers untested.
+
+Files — app/(tabs)/explore.tsx,app/(tabs)/index.tsx,app/itinerary.tsx
+
+Professor update — Ask Bharat is now on Home and in Trip tools, with examples of questions it supports.

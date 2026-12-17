@@ -417,6 +417,9 @@ function ItineraryDeck({
           </PressableScale>
         </View>
         {showTools && <View style={styles.toolsPanel}>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/ask-bharat")}>
+            <Text style={styles.editText}>Ask Bharat · Rajasthan traditions</Text>
+          </PressableScale>
           <PressableScale style={styles.editBtn} onPress={() => router.push("/weather")}><Text style={styles.editText}>Weather forecast</Text></PressableScale>
           <PressableScale style={styles.editBtn} onPress={() => router.push("/route-order")}><Text style={styles.editText}>Route order</Text></PressableScale>
           <PressableScale style={styles.editBtn} onPress={() => router.push("/budget")}><Text style={styles.editText}>Track actual spending</Text></PressableScale>
