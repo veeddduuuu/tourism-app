@@ -3,6 +3,12 @@ import { EDITORIAL as E } from "./colors";
 import { FONT_FAMILY as F } from "./typography";
 
 export const editorialStyles = StyleSheet.create({
+  masthead: {
+    backgroundColor: E.card, borderRadius: 22, padding: 20,
+    borderBottomWidth: 5, borderBottomColor: E.coral, gap: 8,
+  },
+  mastheadTitle: { color: E.ink, fontFamily: F.displayBold, fontSize: 32, letterSpacing: -0.35 },
+  mastheadCopy: { color: E.border, fontFamily: F.sans, fontSize: 16, lineHeight: 24 },
   title: { fontFamily: F.displayBold, fontWeight: "normal", letterSpacing: -0.35 },
   subtitle: { fontFamily: F.sans, lineHeight: 23 },
   raisedCard: {

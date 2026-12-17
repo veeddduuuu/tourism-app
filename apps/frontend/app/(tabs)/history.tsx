@@ -118,12 +118,14 @@ export default function HistoryScreen() {
               <Text style={styles.backText}>Back</Text>
             </PressableScale>
 
-            <Text style={styles.heading} accessibilityRole="header">
-              History
-            </Text>
-            <Text style={styles.subheading}>
-              Browse events by era or compare two views of the Taj Mahal.
-            </Text>
+            <View style={[editorialStyles.masthead, { marginBottom: 16 }]}>
+              <Text style={editorialStyles.mastheadTitle} accessibilityRole="header">
+                History
+              </Text>
+              <Text style={editorialStyles.mastheadCopy}>
+                Browse events by era or compare two views of the Taj Mahal.
+              </Text>
+            </View>
             <PressableScale style={[editorialStyles.cultureCard, { padding: 16, marginVertical: 14 }]}
               accessibilityRole="button" onPress={() => router.push("/monument-time")}>
               <Text style={{ color: COLORS.text, fontSize: 21, ...editorialStyles.title }}>A Journey Through Time</Text>
@@ -261,19 +263,6 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.body,
     marginLeft: 2,
   },
-  heading: {
-    color: COLORS.white,
-    fontSize: 34,
-    marginTop: 4,
-    ...editorialStyles.title,
-  },
-  subheading: {
-    marginTop: 8,
-    marginBottom: 16,
-    color: COLORS.subtitle,
-    fontSize: FONT_SIZE.body,
-    ...editorialStyles.subtitle,
-  },
   chipScroll: {
     flexGrow: 0,
     marginBottom: 8,
@@ -293,8 +282,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pillActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryStrong,
+    borderColor: COLORS.primaryStrong,
   },
   pillText: {
     color: COLORS.subtitle,
@@ -349,7 +338,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     minHeight: TOUCH_TARGET,
     justifyContent: "center",
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.primaryStrong,
     borderRadius: 28,
     paddingHorizontal: 24,
     paddingVertical: 12,
@@ -366,12 +355,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryStrong,
     paddingHorizontal: 24,
     paddingVertical: 10,
   },
   ctaGhostText: {
-    color: COLORS.primary,
+    color: COLORS.primaryStrong,
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.body,
   },

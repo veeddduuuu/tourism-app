@@ -1,3 +1,4 @@
+import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useMemo } from 'react';
 import { useSuvidha } from '../../stores/suvidhaStore';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -41,8 +42,8 @@ export const journeyStyles = StyleSheet.create({
   nav:{flexDirection:'row',justifyContent:'space-between',gap:12},
   navButton:{flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:11,borderRadius:10,backgroundColor:EDITORIAL.panel},
   navLabel:{color:EDITORIAL.paper,fontFamily:FONT_FAMILY.sansBold,fontSize:13},
-  masthead:{backgroundColor:EDITORIAL.card,borderRadius:24,borderBottomWidth:5,borderBottomColor:EDITORIAL.coral,padding:23,gap:8},
-  title:{color:EDITORIAL.ink,fontSize:38,fontFamily:FONT_FAMILY.displayBold},intro:{color:'#484963',fontSize:16,lineHeight:24,maxWidth:760},
+  masthead:editorialStyles.masthead,
+  title:editorialStyles.mastheadTitle,intro:{...editorialStyles.mastheadCopy,maxWidth:760},
   heading:{color:COLORS.text,fontSize:21,fontFamily:FONT_FAMILY.sansBold},muted:{color:COLORS.subtitle,fontSize:15,lineHeight:24},
   panel:{padding:18,borderRadius:16,backgroundColor:COLORS.surface,borderColor:EDITORIAL.border,borderWidth:1,gap:12},
   action:{paddingHorizontal:16,paddingVertical:12,borderRadius:10,backgroundColor:EDITORIAL.paper,minHeight:46,justifyContent:'center'},actionText:{color:EDITORIAL.ink,fontFamily:FONT_FAMILY.sansBold,fontSize:14},

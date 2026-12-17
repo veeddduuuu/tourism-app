@@ -22,3 +22,5 @@
 - **F11** The history timeline now links directly to a comparison of two Taj Mahal photographs. Open Explore → A Journey Through Time → Compare photographs → move the slider.
 
 - **F12** The duplicate Kaal Darshan listing is removed. The historical photo comparison remains accessible through History. Open Showcase → monument companion → History → photo comparison.
+
+- **F13** Food, festivals and history now share a consistent heading design and trip planning uses the same fonts. Open Explore → Food & recipes → back → Festivals & calendar → History via A Journey Through Time.

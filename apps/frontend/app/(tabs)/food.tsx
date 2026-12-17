@@ -156,12 +156,14 @@ export default function FoodScreen() {
               <Text style={styles.backText}>Back</Text>
             </PressableScale>
 
-            <Text style={styles.heading} accessibilityRole="header">
-              Local Cuisine
-            </Text>
-            <Text style={styles.subheading}>
-              Taste the authentic flavours of {place}.
-            </Text>
+            <View style={[editorialStyles.masthead, { marginBottom: 16 }]}>
+              <Text style={editorialStyles.mastheadTitle} accessibilityRole="header">
+                Local Cuisine
+              </Text>
+              <Text style={editorialStyles.mastheadCopy}>
+                Taste the authentic flavours of {place}.
+              </Text>
+            </View>
             <Text style={styles.count}>Filters use catalog categories. Recipes and ingredient substitutions vary; recipe availability is shown on each dish.</Text>
 
             <View style={styles.search}>
@@ -349,19 +351,6 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.body,
     marginLeft: 2,
   },
-  heading: {
-    color: COLORS.white,
-    fontSize: 34,
-    marginTop: 4,
-    ...editorialStyles.title,
-  },
-  subheading: {
-    marginTop: 8,
-    marginBottom: 16,
-    color: COLORS.subtitle,
-    fontSize: FONT_SIZE.body,
-    ...editorialStyles.subtitle,
-  },
   search: {
     flexDirection: "row",
     alignItems: "center",
@@ -400,8 +389,8 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   pillActive: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: COLORS.primaryStrong,
+    borderColor: COLORS.primaryStrong,
   },
   pillText: {
     color: COLORS.subtitle,
@@ -450,7 +439,7 @@ const styles = StyleSheet.create({
     marginTop: 18,
     minHeight: TOUCH_TARGET,
     justifyContent: "center",
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.primaryStrong,
     borderRadius: 28,
     paddingHorizontal: 24,
     paddingVertical: 12,
@@ -467,12 +456,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: COLORS.primary,
+    borderColor: COLORS.primaryStrong,
     paddingHorizontal: 24,
     paddingVertical: 10,
   },
   ctaGhostText: {
-    color: COLORS.primary,
+    color: COLORS.primaryStrong,
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.body,
   },

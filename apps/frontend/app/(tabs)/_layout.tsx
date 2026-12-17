@@ -57,7 +57,7 @@ export default function TabLayout() {
         <Tabs.Screen name="history" options={{ title: "History", href: null }} />
       </Tabs>
 
-      {isHome && <StatusBar style="dark" />}
+      {(isHome || pathname === "/explore") && <StatusBar style="dark" />}
       {pathname === "/explore" && <GuideCompanion />}
     </View>
   );

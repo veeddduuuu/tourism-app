@@ -1,3 +1,4 @@
+import { FONT_FAMILY } from "../constants/typography";
 import Text from "@/components/common/ReadableText";
 import React, { useEffect, useMemo, useState } from "react";
 import { Image, useWindowDimensions, ScrollView, StyleSheet, View } from "react-native";
@@ -101,9 +102,9 @@ function isValidISODate(value: string) {
 const ink = "#17264A",
   green = "#12665B",
   ivory = "#FFFDF7";
-const bold = "PlusJakartaSans_700Bold",
-  body = "PlusJakartaSans_500Medium",
-  serif = "PlayfairDisplay_700Bold";
+const bold = FONT_FAMILY.sansBold,
+  body = FONT_FAMILY.sansMedium,
+  serif = FONT_FAMILY.displayBold;
 function Choice({ text, selected, onPress }: { text: string; selected: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityState={{ selected }} onPress={onPress} style={[s.choice, selected && s.active]}>

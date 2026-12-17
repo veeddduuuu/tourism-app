@@ -110,13 +110,15 @@ export default function FestivalsScreen() {
               <Text style={styles.backText}>Back</Text>
             </PressableScale>
 
-            <Text style={styles.heading} accessibilityRole="header">
-              Cultural calendar
-            </Text>
-            <Text style={styles.subheading}>
-              Exact dates shift from year to year, so each festival is listed under
-              the month it usually falls in.
-            </Text>
+            <View style={[editorialStyles.masthead, { marginBottom: 16 }]}>
+              <Text style={editorialStyles.mastheadTitle} accessibilityRole="header">
+                Cultural calendar
+              </Text>
+              <Text style={editorialStyles.mastheadCopy}>
+                Exact dates shift from year to year, so each festival is listed under
+                the month it usually falls in.
+              </Text>
+            </View>
 
             {state ? <View style={{marginVertical:12,gap:8}}><Text style={styles.subheading}>Regional festivals: {state}</Text><Action title="Show all regions" onPress={() => router.replace('/(tabs)/festivals')} /></View> : null}
             <Text style={styles.subheading}>
@@ -183,12 +185,6 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontFamily: FONT_FAMILY.sansSemiBold,
     fontSize: FONT_SIZE.body,
-  },
-  heading: {
-    color: COLORS.white,
-    fontSize: 34,
-    marginTop: 4,
-    ...editorialStyles.title,
   },
   subheading: {
     marginTop: 8,

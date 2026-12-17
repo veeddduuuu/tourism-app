@@ -154,3 +154,16 @@ Frontend tests passed. Checked the catalogue for the retired ID.
 Files — constants/showcase.ts
 
 Professor update — The duplicate Kaal Darshan listing is removed. The historical photo comparison remains accessible through History.
+
+## F13 · 2026-12-17 · Implemented · Git subject “F13 Share editorial headers and planner typography”
+
+Share editorial headers and planner typography
+Food, calendar, History and Journey screens share cream headers. Trip preferences use the common font family.
+
+Walkthrough — Explore → Food & recipes → back → Festivals & calendar → History via A Journey Through Time
+
+Frontend tests passed. Dark content panels retained. Device rendering pending.
+
+Files — app/(tabs)/_layout.tsx,app/(tabs)/festivals.tsx,app/(tabs)/food.tsx,app/(tabs)/history.tsx,app/trip-preferences.tsx,components/common/JourneyScreen.tsx,constants/editorialStyles.ts,constants/showcase.ts
+
+Professor update — Food, festivals and history now share a consistent heading design and trip planning uses the same fonts.
