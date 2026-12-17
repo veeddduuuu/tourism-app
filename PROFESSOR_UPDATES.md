@@ -14,3 +14,11 @@ Sir, we’ve made Search and the empty trip screen easier to use. Travellers can
 
 - Explore → enter Taj Mahal → Search → View place details → Back.
 - Open /itinerary without an active plan → Choose trip preferences or Back to saved trips.
+
+## UX02 · Phase 1B · 17 December 2026 · Web verified · 626e984
+
+Sir, Aaroh now has five clear tabs. Travellers can search, resume planning and find translation, weather and nearby places more easily. We tested the web version at phone and desktop sizes. Android and signed-in testing are pending.
+
+- Home → Search India, Plan a trip or Ask Bharat. A valid edited plan can be resumed during the same session.
+- Tools → Translate, Pocket phrasebook, Nearby stays & food or Weather.
+- You → Cultural Passport or Feature guide → search for packing.

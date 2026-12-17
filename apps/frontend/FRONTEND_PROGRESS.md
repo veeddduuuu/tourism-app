@@ -332,3 +332,23 @@ The handoff ZIP bundles the specification and PNGs. These are design references 
 **Verification** Rendered all eight mockups at 320, 390 and 412 CSS px in Chromium. Checked font and image loading, horizontal overflow, action heights and gallery links. Saved eight 780 × 1688 PNGs. Existing Planner and TP04 screenshots provide the before references. Pending Expo implementation and Android verification.
 
 **Professor update** The mobile trip planner designs are ready. They show how travellers choose dates, set a budget, pick a travel style and review the daily itinerary.
+
+## UX02 · Phase 1B · 17 December 2026 · Implemented and web verified · 626e984
+
+**Work completed**
+
+- Added Home, Explore, Trips, Tools and You. Tab selection follows related screens and each tab retains its place.
+- Home starts with Search India and one trip action. It prioritises the next stop, then an edited draft, an upcoming trip or a new plan.
+- Connected travel tools, a searchable feature guide and four future tour targets. Fixed Back loops on cold links.
+
+**UI/UX** Compact previews replace the large Home poster. Ask Bharat is near the top. Tools opens Translate, the Hindi phrasebook, nearby stays and food, weather, browser downloads and trip spending. Active trips can also access nearby services. Existing detail themes remain in place.
+
+**Walkthrough** Home → Plan a trip → Rajasthan → Set trip details → enter departure city → Back twice → Continue planning. Tools → Pocket phrasebook → Back. You → Cultural Passport. Home or You → Feature guide → search for packing.
+
+**Verification** 65 frontend and 10 domain tests passed. Typecheck and Expo web export passed. Lint reported 22 warnings and 0 errors. Chromium passed scripts/app-shell-acceptance.mjs, guest actions, five scroll positions, retained search and translation text, alias and cold exits, offline navigation and the Jaipur fixture’s next stop. Checked ₹40,000 across three travellers, a 40/25/35 split for two, Local culture, Relaxed and Review. Evidence in evidence/UX02/1B contains 75 before/after pairs at 320, 360, 390, 412 and 1280 px plus five Tools captures, two Home states and five enlarged-text captures. Explore and Translate show the previous tools entry path.
+
+**Files** app/(tabs) layouts and screens, app/{trips,trip-preferences,showcase}, category and place detail routes, components/home/{AppHeader,GlassSearch,AnimatedTabBar}, constants/navigation, lib/{homeAction,tripCompanion} and tests, stores/appStore, providers/ClerkTree, package.json, scripts/{app-shell-acceptance,browser-acceptance}.mjs and screenshots.
+
+**Pending** Draft resume covers valid edited forms in the current session. Signed-in trips, live provider results and Android hardware Back, TalkBack, keyboard and insets remain unverified. No deployment. Stop before Phase 2A.
+
+**Professor update** Sir, Aaroh now has five clear tabs. Travellers can search, resume planning and find translation, weather and nearby places more easily. We tested the web version at phone and desktop sizes. Android testing is pending.

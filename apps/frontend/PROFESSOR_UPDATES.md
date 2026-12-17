@@ -67,3 +67,11 @@ Sir, we’ve made Search and the empty trip screen easier to use. Travellers can
 The mobile trip planner designs are ready. They show how travellers choose dates, set a budget, pick a travel style and review the daily itinerary.
 
 Review docs/planner-mockups/index.html, starting from Route through Itinerary. The screenshots and component notes are also in Phase 4 of the implementation sheet.
+
+## UX02 · Phase 1B · 17 December 2026 · Web verified · 626e984
+
+Sir, Aaroh now has five clear tabs. Travellers can search, resume planning and find translation, weather and nearby places more easily. We tested the web version at phone and desktop sizes. Android and signed-in testing are pending.
+
+- Home → Search India, Plan a trip or Ask Bharat. A valid edited plan can be resumed during the same session.
+- Tools → Translate, Pocket phrasebook, Nearby stays & food or Weather.
+- You → Cultural Passport or Feature guide → search for packing.
