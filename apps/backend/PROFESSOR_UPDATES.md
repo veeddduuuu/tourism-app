@@ -9,3 +9,7 @@ Walkthrough — apps/backend/API_AUDIT.md.
 ### B02 · Local pass, live pending
 Translation rejects blank results and directs legacy clients to the current service. Invalid, identical and unconfigured language checks passed. Bhashini keys needed for live speech and text.
 Walkthrough — GET /api/translation/capabilities?source=en&target=hi.
+
+### B03 · Local pass
+Ask local accepts an optional language code and returns catalog context IDs in sources. Removed an unrelated place brief. Build and chat validation passed. Live answers require Neon and Groq.
+Walkthrough — Place Hub → Ask local → POST /api/ai/place-chat.

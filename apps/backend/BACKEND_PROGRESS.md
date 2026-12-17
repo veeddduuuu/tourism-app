@@ -11,3 +11,8 @@ Check via apps/backend/API_AUDIT.md. Build and 19 test files passed. Live data r
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/package.json apps/backend/src/routes/translate.ts apps/backend/src/services/bhashini.ts apps/backend/src/services/integrations.test.ts
 Translation rejects blank results and directs legacy clients to the current service.
 Check via GET /api/translation/capabilities?source=en&target=hi. Invalid, identical and unconfigured language checks passed. Bhashini keys needed for live speech and text.
+
+## B03 · 2026-12-17 10:17:57 UTC · Local pass · 3007fca
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/src/routes/ai.ts apps/backend/src/services/chatRequest.ts apps/backend/src/services/groq.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/placeHub.ts
+Ask local accepts an optional language code and returns catalog context IDs in sources. Removed an unrelated place brief.
+Check via Place Hub → Ask local → POST /api/ai/place-chat. Build and chat validation passed. Live answers require Neon and Groq.
