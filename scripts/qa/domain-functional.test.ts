@@ -266,10 +266,27 @@ test('frontend/daySchedule handles relaxed start, arrival/departure windows, lun
   assert.equal(result[0].duration, 120); // fort => 120m
   assert.deepEqual(result[0].point, { lat: 26.9855, lng: 75.8513 });
   assert.ok(result[1].km !== undefined && result[1].km > 6);
-  // First stop ends at 690 + 120 = 810; transfer pushes cursor past 810 -> triggers 45m lunch before stop 2
-  assert.equal(result[1].breakTime, 45);
-  // Departure 17:00 (1020) - 90 = finish 930 => stop 3 exceeds finish -> null
+  // The 17:00 departure leaves only until 15:30. Skipped visits use no time.
+  assert.equal(result[1].conflict, 'Outside available time');
+  assert.equal(result[1].start, null);
+  assert.equal(result[1].transfer, 0);
+  assert.equal(result[1].breakTime, 0);
   assert.equal(result[2].start, null);
+
+  // A later departure allows the palace visit and a single lunch break.
+  const later = schedule({
+    ...plan,
+    request: {
+      ...plan.request,
+      preferences: {
+        ...plan.request!.preferences,
+        constraints: { arrival: '10:30', departure: '19:00' },
+      },
+    },
+  } as TripPlan, day, catalog);
+  assert.equal(later[1].breakTime, 45);
+  assert.equal(later[1].start, 810 + later[1].transfer + 45);
+  assert.equal(later[2].conflict, 'Outside available time');
 });
 
 test('frontend/itineraryStops extracts city and capped stops cleanly', () => {

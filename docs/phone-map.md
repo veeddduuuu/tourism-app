@@ -57,15 +57,15 @@ First launch → Welcome → three skippable slides → optional tour → Home. 
 | Screen | Weight | Scope | Entry or route | Components in order | Guided action |
 |---|---|---|---|---|---|
 | My Trips | 5 | UI | `(tabs)/my-trips · trips · (tabs)/ai-plan` | New trip • active map • resume draft • saved and past trips • account state | Open trip preferences |
-| Plan a trip | 5 | UI | `state-selector → trip-preferences` | PlanningDesk • destination • origin • TripCalendar • days • party • INR budget • pace • interests • review • generate | Pick travel dates |
+| Plan a trip | 5 | UI | `state-selector → trip-preferences` | PlanningDesk • Route and TripCalendar • Budget and party • group/per-person INR • BudgetSplit targets • Style photo presets and custom preferences • Review • generate | Pick travel dates |
 | Plan with Aarohi | 4 | Limited | `Trips → plan-with-aarohi` | Free text • follow-up • per-person or total budget • editable preference handoff | Review parsed details |
 | Tirtha Yatra | 3 | Proposed | `Preferences → feature/tirtha` | Pilgrimage switch • Amritsar pilot • mobility • rest • source guidance • unsupported circuit state | Read supported route |
-| Day-by-day itinerary | 5 | Limited | `Plan → itinerary` | Progress • stop waiting • retry • DayTimeline • DayRouteEditor • estimate • place links • festival overlap • feasibility warnings • save • Start trip | Switch days |
-| Edit with chat | 3 | Limited | `Itinerary → trip-chat` | Change request • revision • cost and day comparison • confirm • history | Review a change |
+| Day-by-day itinerary | 5 | Limited | `Plan → itinerary` | Progress • stop waiting • retry • Start trip • Trip tools • save • DayTimeline • place links • festival overlap • DayRouteEditor • visiting conflicts • category, group and individual estimates | Switch days |
+| Edit with chat | 3 | Limited | `Itinerary → trip-chat` | Change request • revision • cost and day comparison • over-cap revision prompt • confirm • history | Review a change |
 | Route order | 3 | Limited | `Itinerary → route-order` | City search • stop list • move up/down • optimize distance • undo • web-only saving | Move a stop |
 | Rain alternatives | 3 | Limited | `Itinerary → rain-plan` | Forecast time • affected stops • alternatives • review before applying | Inspect an alternative |
 | Potli AI | 4 | Limited | `Saved trip → packing-list/[tripId]` | Sign-in and saved trip required • weather and customs • grouped checklist • progress | Tick a packed item |
-| Expense tracker | 4 | Limited | `Itinerary → budget` | Estimated versus spent • amount • category • ledger • edit and delete • web-only saving | Open add expense |
+| Expense tracker | 4 | Limited | `Itinerary → budget` | Plan estimate versus actual expenses • amount • category • ledger • edit and delete • web-only saving | Open add expense |
 | Trip companion | 5 | Limited | `Itinerary → trip-companion` | TripMap • day stops list • next stop • visited • nearby services • directions • memory • end tracking | Select the next stop |
 
 ## Tools
