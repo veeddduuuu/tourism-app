@@ -128,3 +128,16 @@ Frontend tests passed. Static preview only. External image generation unverified
 Files — app/(tabs)/explore.tsx,app/feature/[id].tsx,app/place-hub.tsx,constants/showcase.ts
 
 Professor update — The wardrobe connects garment colours and patterns with city-based outfit illustrations. Live camera fitting is unavailable.
+
+## F11 · 2026-12-17 · Implemented · Git subject “F11 Place A Journey Through Time in Explore and History”
+
+Place A Journey Through Time in Explore and History
+History now introduces the Taj Mahal photo comparison before the era filters. The timeline remains available.
+
+Walkthrough — Explore → A Journey Through Time → Compare photographs → move the slider
+
+Frontend tests passed. Historical event records depend on the API.
+
+Files — app/(tabs)/explore.tsx,app/(tabs)/history.tsx,app/monument-time.tsx
+
+Professor update — The history timeline now links directly to a comparison of two Taj Mahal photographs.

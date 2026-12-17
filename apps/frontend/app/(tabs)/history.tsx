@@ -122,8 +122,13 @@ export default function HistoryScreen() {
               History
             </Text>
             <Text style={styles.subheading}>
-              A timeline of India&apos;s glorious past.
+              Browse events by era or compare two views of the Taj Mahal.
             </Text>
+            <PressableScale style={[editorialStyles.cultureCard, { padding: 16, marginVertical: 14 }]}
+              accessibilityRole="button" onPress={() => router.push("/monument-time")}>
+              <Text style={{ color: COLORS.text, fontSize: 21, ...editorialStyles.title }}>A Journey Through Time</Text>
+              <Text style={{ color: COLORS.subtitle, ...editorialStyles.subtitle }}>Compare photographs · circa 1900 and 2016 →</Text>
+            </PressableScale>
 
             <ScrollView
               horizontal

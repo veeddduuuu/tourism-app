@@ -38,8 +38,8 @@ const MODULES: Module[] = [
   { title: "States & regions", blurb: "Discover India, one region at a time", href: "/states" as Href, Icon: Landmark, tint: COLORS.green },
   { title: "Ask Bharat", blurb: "Rajasthan traditions · English pilot", href: "/ask-bharat", Icon: MessageCircle, tint: COLORS.blue },
   {
-    title: "History timeline",
-    blurb: "Ancient, medieval and modern India",
+    title: "A Journey Through Time",
+    blurb: "History timeline and Taj Mahal photos",
     href: "/history",
     Icon: ScrollText,
     tint: COLORS.gold,

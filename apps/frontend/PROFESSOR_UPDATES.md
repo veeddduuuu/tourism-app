@@ -18,3 +18,5 @@
 - **F09** Suvidha is easier to find and larger text now reaches Home, Explore and trip planning. Open Profile → Suvidha → Larger text → Explore.
 
 - **F10** The wardrobe connects garment colours and patterns with city-based outfit illustrations. Live camera fitting is unavailable. Open Explore → Traditional attire → select a garment → enter city → Browse outfits by city.
+
+- **F11** The history timeline now links directly to a comparison of two Taj Mahal photographs. Open Explore → A Journey Through Time → Compare photographs → move the slider.

@@ -14,7 +14,7 @@ export default function MonumentTimeScreen() {
   const history = useApiQuery(signal => getHistory({placeId:TAJ_ID,limit:20},signal));
   const move = (e:GestureResponderEvent) => setPercent(Math.max(0,Math.min(100,Math.round(e.nativeEvent.locationX / width * 100))));
   const measure = (e:LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  return <JourneyScreen title="A monument across time" intro="Move between a historical photochrom from around 1890–1900 and a modern photograph of the Taj Mahal. The viewpoints differ; this is a photographic comparison, not an AR reconstruction.">
+  return <JourneyScreen title="A Journey Through Time" intro="Move between a historical photochrom from around 1890–1900 and a modern photograph of the Taj Mahal. The viewpoints differ; this is a photographic comparison, not an AR reconstruction.">
     <View style={[s.panel,{padding:12}]}>
       <View onLayout={measure} onStartShouldSetResponder={()=>true} onMoveShouldSetResponder={()=>true} onResponderGrant={move} onResponderMove={move} accessibilityLabel="Then and now photo comparison" style={{height:Math.min(width*0.62,470),minHeight:240,overflow:'hidden',borderRadius:16,backgroundColor:'#171B22'}}>
         <Image source={TODAY.image} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover" accessibilityLabel="Taj Mahal contemporary photograph"/>
