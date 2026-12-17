@@ -72,3 +72,11 @@ test('pilgrimage guidance is cited and restricted to Amritsar', () => {
   assert.match(pilgrimageGuide('Amritsar, Punjab')!.source,/sgpc\.net/);
   assert.equal(pilgrimageGuide('Punjab'),null);
 });
+
+import { candidateNames, photoRequest } from './monument';
+test('vision abstains on low scores, invalid photos and missing consent', () => {
+  assert.deepEqual(candidateNames(JSON.stringify({candidates:[{name:'A',confidence:0.5},{name:'B',confidence:0.85}]})),['b']);
+  assert.equal(photoRequest.safeParse({city:'city',consent:true,jpeg:'aaaaaaaa'}).success,false);
+  assert.throws(()=>candidateNames('unknown'));
+  assert.equal(photoRequest.shape.consent.safeParse(false).success,false);
+});

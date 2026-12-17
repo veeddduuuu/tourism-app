@@ -1,3 +1,6 @@
+import { photoRequest, recognize } from '../services/monument';
+import { places, cities } from '../db/schema';
+import { and, inArray } from 'drizzle-orm';
 import { pilgrimageGuide } from '../services/pilgrimage';
 import { tripFestivals } from '../services/tripFestivals';
 import { chatLanguage, chatTurns } from '../services/chatRequest';
@@ -601,3 +604,21 @@ router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: N
 });
 
 export default router;
+
+router.post('/monument', aiLimiter, async (req,res,next)=>{
+  res.set('Cache-Control','no-store');
+  const body = photoRequest.safeParse(req.body);
+  if (!body.success) { res.status(400).json({error:'Supply consent, city and a compressed JPEG without EXIF'}); return; }
+  const {GROQ_API_KEY:key,GROQ_VISION_MODEL:model} = process.env;
+  if (!key || !model) { res.status(503).json({error:'Monument recognition unavailable'}); return; }
+  const names = await recognize(body.data.jpeg,model,key).catch(()=>null);
+  if (!names) { res.status(502).json({error:'Image analysis failed'}); return; }
+  try {
+    const items = names.length ? await db.select({
+      id:places.id, name:places.name, brief:places.historyBrief, source:places.wikipediaUrl,
+    }).from(places).innerJoin(cities,eq(cities.id,places.cityId))
+      .where(and(eq(sql`lower(${cities.name})`,body.data.city.toLowerCase()),
+        inArray(sql`lower(${places.name})`,names))).limit(2) : [];
+    res.json({status:items.length?'confirm':'unknown',items});
+  } catch (err) { next(err); }
+});

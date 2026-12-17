@@ -33,3 +33,7 @@ Walkthrough — GET /api/dharohar/:placeId.
 ### B08 · Partial
 Added city and craft search for future sessions with artisan inquiry links. Time and craft tests passed. KARIGAR_WORKSHOPS_FILE and verified artisans required. Booking, payments and certificates pending.
 Walkthrough — GET /api/karigar/workshops?city=Jaipur.
+
+### B09 · Pilot
+Added a Golden Temple planning option with visitor guidance and time for queues and rest. Build, grounding and region checks passed. Live planning, closures and additional circuits pending.
+Walkthrough — POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set to amritsar.

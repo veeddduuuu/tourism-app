@@ -17,3 +17,7 @@ GET /api/karigar/workshops?city=...&craft=... filters KARIGAR_WORKSHOPS_FILE. Ob
 ## Tirth Yatra
 
 POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set to amritsar. Use existing constraints.accessibility for mobility needs. The separate pilgrimage field cites [SGPC guidance, p. 27](https://sgpc.net/storage/2025/06/Sikh-Rehat-Maryada-English-n.pdf#page=27). This pilot provides visit logistics only. Respect all traditions and avoid inferring beliefs. No prediction of holy dates, access or crowd levels.
+
+## Photo privacy
+
+POST /api/ai/monument requires city, consent true and jpeg (raw base64, max 2.8M characters). The client must request camera and third-party processing consent, strip metadata and avoid identifiable people. The server checks JPEG markers and rejects EXIF, forwards to Groq only when GROQ_VISION_MODEL and GROQ_API_KEY are configured and does not store photos. Review provider retention terms before enabling. Model scores are uncalibrated. Ask for confirmation before opening /api/places/:id or offer manual search on unknown.
