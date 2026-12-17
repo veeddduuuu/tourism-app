@@ -53,3 +53,16 @@ test('conservation restricts updates to reviewed dates and the selected place', 
   assert.deepEqual(projectHistory([row],'other'),[]);
   assert.deepEqual(projectHistory([row],row.placeId)[0].updates,[]);
 });
+
+import { sessions, workshop } from './reviewed';
+test('workshops filter location, craft, past and reversed times', () => {
+  const now = Date.now();
+  const source = 'https://example.org/';
+  const row = workshop.parse({approved:true,reviewedAt:new Date(now).toISOString(),
+    expiresAt:new Date(now+1000).toISOString(), startsAt:new Date(now+2000).toISOString(),
+    endsAt:new Date(now+3000).toISOString(),id:'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',
+    artisan:'test',craft:'test',city:'city',source,inquiryUrl:source});
+  assert.deepEqual(sessions([row,{...row,endsAt:row.startsAt}],{city:'CITY'},now),[row]);
+  assert.deepEqual(sessions([row],{city:'city',craft:'other'},now),[]);
+  assert.deepEqual(sessions([row],{city:'city'},now+4000),[]);
+});

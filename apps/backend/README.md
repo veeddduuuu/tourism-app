@@ -9,3 +9,7 @@ Enable only after consent, moderation staffing and retention review. POST /api/s
 ## Dharohar
 
 GET /api/dharohar/:placeId reads DHAROHAR_PROJECTS_FILE. Verify partner authority, catalog place UUID and each source before publishing a conservation record. Only updates published by review time are shown. No financial or adoption actions.
+
+## Karigar
+
+GET /api/karigar/workshops?city=...&craft=... filters KARIGAR_WORKSHOPS_FILE. Obtain permission to publish artisan details and verify the inquiry URL. Future sessions are leads only. Seat inventory, checkout, payouts, refunds and certification require partner integration.

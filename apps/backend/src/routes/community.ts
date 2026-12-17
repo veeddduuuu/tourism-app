@@ -1,3 +1,4 @@
+import { workshop, workshopQuery, sessions } from "../services/reviewed";
 import { conservation, projectHistory } from "../services/reviewed";
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
@@ -40,5 +41,14 @@ router.get('/dharohar/:placeId', async (req,res,next) => {
     const projects = projectHistory(rows,id);
     if (!projects.length) { res.status(404).json({error:'No approved project for this place'}); return; }
     res.json({placeId:id,projects});
+  } catch (err) { next(err); }
+});
+
+router.get('/karigar/workshops', async (req,res,next) => {
+  try {
+    const query = workshopQuery.parse(req.query);
+    const rows = await reviewed('KARIGAR_WORKSHOPS_FILE',workshop);
+    if (!rows) { res.status(503).json({error:'Reviewed workshops unavailable'}); return; }
+    res.json({items:sessions(rows,query,Date.now()),notice:'Confirm availability directly with the artisan.'});
   } catch (err) { next(err); }
 });

@@ -31,3 +31,8 @@ Check via POST /api/ai/trip/plan → festival_overlay → GET /api/festivals/:id
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/community.ts apps/backend/src/routes/index.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/reviewed.ts
 Added short-lived signed-in report intake and nearby category alerts from reviewed reports only.
 Check via POST /api/suraksha/reports then moderator review then POST /api/suraksha/nearby. Build, distance, duplicate and expiry tests passed. Requires Redis, consent, moderators and SURAKSHA_REPORTS_FILE. Push and fare feeds pending.
+
+## B07 · 2026-12-17 10:37:25 UTC · Partial · f613a19
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/community.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/reviewed.ts
+Added monument-specific partner and conservation histories with source links.
+Check via GET /api/dharohar/:placeId. Place and date filtering passed. Partner agreements, DHAROHAR_PROJECTS_FILE, audited funding and adoption pending.

@@ -45,3 +45,19 @@ export function projectHistory(rows:z.infer<typeof conservation>[], placeId:stri
       .sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)),
   }));
 }
+
+export const workshop = review.extend({
+  id:z.string().uuid(), artisan:z.string().trim().min(1), craft:z.string().trim().min(1),
+  city:z.string().trim().min(1), source, startsAt:z.string().datetime(),
+  endsAt:z.string().datetime(), inquiryUrl:source,
+});
+export const workshopQuery = z.object({
+  city:z.string().trim().min(1).max(100), craft:z.string().trim().min(1).max(100).optional(),
+}).strict();
+
+export function sessions(rows:z.infer<typeof workshop>[], query:z.infer<typeof workshopQuery>, now:number) {
+  return rows.filter(row=>row.city.toLowerCase()===query.city.toLowerCase() &&
+    (!query.craft || row.craft.toLowerCase()===query.craft.toLowerCase()) &&
+    Date.parse(row.startsAt)>now && Date.parse(row.endsAt)>Date.parse(row.startsAt))
+    .sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+}

@@ -25,3 +25,7 @@ Walkthrough — POST /api/ai/trip/plan → festival_overlay → GET /api/festiva
 ### B06 · Partial
 Added short-lived signed-in report intake and nearby category alerts from reviewed reports only. Build, distance, duplicate and expiry tests passed. Requires Redis, consent, moderators and SURAKSHA_REPORTS_FILE. Push and fare feeds pending.
 Walkthrough — POST /api/suraksha/reports then moderator review then POST /api/suraksha/nearby.
+
+### B07 · Partial
+Added monument-specific partner and conservation histories with source links. Place and date filtering passed. Partner agreements, DHAROHAR_PROJECTS_FILE, audited funding and adoption pending.
+Walkthrough — GET /api/dharohar/:placeId.
