@@ -61,3 +61,12 @@ Check via Place Hub → Try on → POST /api/ai/try-on. URL test passed. Externa
 apps/backend/API_AUDIT.md apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md
 Checked backend code, migrations and content for obsolete Kaal Darshan dependencies. Preserved history.
 Check via GET /api/history. Repository search found no matching assets or code to delete. Frontend removal belongs to F12.
+
+## B13 · 2026-12-17 10:42:53 UTC · Local pass · 1f892ff
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/package.json apps/backend/src/middleware/errorHandler.ts apps/backend/src/routes/ai.ts apps/backend/src/routes/api.test.ts apps/backend/src/routes/community.ts apps/backend/src/services/groq.ts apps/backend/src/services/potli.ts apps/backend/src/services/translation.ts apps/backend/src/services/tripFestivals.ts
+Added strict trip IDs, clearer request errors and delayed AI startup. Required explicit safety report consent and avoided ambiguous festival regions.
+Check via POST /api/ai/trip/brief with an empty object → 400 and request ID. Backend build and 133 tests passed, including local HTTP and reviewed-feed checks. Weather and nearby caches already bounded. Deployment verification pending.
+
+## Integration handover
+
+All implementation commits are on refinement/backend. No shared types, migrations or screens changed. Frontend should consume optional sources, festival_overlay and pilgrimage fields, present confirmation for photo candidates, and show availability errors for disabled feeds. See README.md for provider gates, privacy requirements and review operations. Keep signed-in Potli generation and the saved forecast disclaimer. Deploy only after live database, auth and provider checks. No production records were created.
