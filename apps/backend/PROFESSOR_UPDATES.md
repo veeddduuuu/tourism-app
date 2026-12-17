@@ -13,3 +13,7 @@ Walkthrough — GET /api/translation/capabilities?source=en&target=hi.
 ### B03 · Local pass
 Ask local accepts an optional language code and returns catalog context IDs in sources. Removed an unrelated place brief. Build and chat validation passed. Live answers require Neon and Groq.
 Walkthrough — Place Hub → Ask local → POST /api/ai/place-chat.
+
+### B04 · Local pass
+Saved packing lists now support removing personal additions while retaining generated advice. Checklist and edit tests passed. Clerk, Neon and Groq needed for live generation. No new button.
+Walkthrough — Saved itinerary → Potli → PATCH /api/trips/:id/packing-list with action remove and itemId.

@@ -22,3 +22,8 @@ test('local chat validates language and final user turn', () => {
   assert.equal(chatTurns.safeParse([{role:'assistant', content:'hello'}]).success, false);
   assert.equal(chatTurns.safeParse([{role:'user', content:' '}]).success, false);
 });
+
+import { visitMonths } from './tripFestivals';
+test('festival lookup covers actual itinerary months across new year', () => {
+  assert.deepEqual(visitMonths(['2026-12-30','2026-12-31','2027-01-01'].map(date=>({date}))),[12,1]);
+});

@@ -16,3 +16,8 @@ Check via GET /api/translation/capabilities?source=en&target=hi. Invalid, identi
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/src/routes/ai.ts apps/backend/src/services/chatRequest.ts apps/backend/src/services/groq.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/placeHub.ts
 Ask local accepts an optional language code and returns catalog context IDs in sources. Removed an unrelated place brief.
 Check via Place Hub → Ask local → POST /api/ai/place-chat. Build and chat validation passed. Live answers require Neon and Groq.
+
+## B04 · 2026-12-17 10:18:43 UTC · Local pass · 0f68c11
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/src/services/packingChecklist.test.ts apps/backend/src/services/packingChecklist.ts
+Saved packing lists now support removing personal additions while retaining generated advice.
+Check via Saved itinerary → Potli → PATCH /api/trips/:id/packing-list with action remove and itemId. Checklist and edit tests passed. Clerk, Neon and Groq needed for live generation. No new button.

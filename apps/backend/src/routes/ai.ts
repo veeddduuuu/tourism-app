@@ -1,3 +1,4 @@
+import { tripFestivals } from '../services/tripFestivals';
 import { chatLanguage, chatTurns } from '../services/chatRequest';
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
@@ -96,7 +97,9 @@ router.post(
       }
 
       const plan = await planTrip(parsed.data);
-      const payload = serializePlan(plan);
+      const festival_overlay = await tripFestivals(db, parsed.data.destination, plan.itinerary.days)
+        .catch(() => ({status: "unavailable", items: []}));
+      const payload = { ...serializePlan(plan), festival_overlay };
 
       // Trips are owner-only, so only signed-in plans are saved. `saved_trip_id`
       // tells the client whether editing / weather reroute by id is possible.
