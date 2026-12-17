@@ -54,12 +54,11 @@ function budgetBars(budget: {
   const total = budget.total || 1;
   const pct = (n: number) => Math.max(0, Math.min(100, Math.round((n / total) * 100)));
   return [
-    { label: "Stay", pct: pct(budget.lodging), color: "#E8581A" },
-    { label: "Transport", pct: pct(budget.travel), color: "#22C55E" },
-    { label: "Food", pct: pct(budget.food), color: "#FFB703" },
-    { label: "Activities", pct: pct(budget.activities), color: "#2563EB" },
-    { label: "Misc", pct: pct(budget.misc), color: "#A78BFA" },
-  ];
+    { label: "Stay", amount: budget.lodging, color: "#E8581A" },
+    { label: "Transport", amount: budget.travel, color: "#22C55E" },
+    { label: "Food & activities", amount: budget.food + budget.activities, color: "#FFB703" },
+    { label: "Other", amount: budget.misc, color: "#A78BFA" },
+  ].filter(item => item.amount > 0).map(item => ({ ...item, pct: pct(item.amount) }));
 }
 
 type Slide =
@@ -346,7 +345,7 @@ function ItineraryDeck({
     if (saving) return;
     setSaving(true); setSaveError('');
     try {
-      const row = await saveTrip({ budget: Math.round(plan.budget.total), duration: plan.itinerary.days.length, preferences: prefs ?? { destination: plan.destination, start_date: plan.start_date, end_date: plan.end_date }, itinerary: plan });
+      const row = await saveTrip({ budget: Math.round(plan.request?.budget.amount ?? plan.budget.total), duration: plan.itinerary.days.length, preferences: plan.request ?? prefs ?? { destination: plan.destination, start_date: plan.start_date, end_date: plan.end_date }, itinerary: plan });
       setSavedPlan({ ...plan, saved_trip_id: row.id });
       router.replace({ pathname: '/itinerary', params: { id: row.id } });
     } catch (err) { setSaveError(err instanceof Error ? err.message : 'Could not save. Try again.'); }
@@ -355,7 +354,11 @@ function ItineraryDeck({
 
   const bars = budgetBars(plan.budget);
   const currency = plan.budget.currency || "INR";
-  const hotel = plan.hotels.recommendations[0];
+  const cap = plan.request?.budget;
+  const variance = cap?.currency === currency ? plan.budget.total - cap.amount : plan.budget.variance;
+  const hotel = plan.hotels.recommendations.find(stay =>
+    Math.abs(stay.total_estimate - plan.budget.lodging) < 0.01
+  ) ?? plan.hotels.recommendations[0];
   const weatherWarn =
     plan.weather.alerts?.[0] ??
     (plan.critique.issues.find((i) => i.area.toLowerCase().includes("weather"))?.message ||
@@ -511,16 +514,25 @@ function ItineraryDeck({
                   <SlideShell key={s.kind}>
                     <Text style={styles.slideKicker}>Budget</Text>
                     <Text style={styles.slideTitle}>{money(plan.budget.total, currency)}</Text>
-                    {!plan.budget.within_budget ? (
+                    {variance > 0 ? (
                       <Text style={styles.overBudget}>
-                        Over budget by {money(Math.abs(plan.budget.variance), currency)}
+                        Over budget by {money(Math.abs(variance), currency)}
                       </Text>
                     ) : (
-                      <Text style={styles.underBudget}>Within budget ✓</Text>
+                      <Text style={styles.underBudget}>{money(Math.abs(variance), currency)} remaining in your budget</Text>
+                    )}
+                    {!!plan.request?.travelers && (
+                      <Text style={styles.body}>
+                        {money(plan.budget.total / plan.request.travelers, currency)} per person
+                        {days.length > 0 ? " · " + money(plan.budget.total / days.length, currency) + " per day for the group" : ""}
+                      </Text>
                     )}
                     {bars.map((b) => (
                       <View key={b.label} style={styles.barRow}>
-                        <Text style={styles.barLabel}>{b.label}</Text>
+                        <View style={styles.costLine}>
+                          <Text style={styles.barLabel}>{b.label}</Text>
+                          <Text style={styles.barLabel}>{money(b.amount, currency)} · {b.pct}%</Text>
+                        </View>
                         <View style={styles.barTrack}>
                           <View
                             style={[
@@ -529,7 +541,6 @@ function ItineraryDeck({
                             ]}
                           />
                         </View>
-                        <Text style={styles.barPct}>{b.pct}%</Text>
                       </View>
                     ))}
                   </SlideShell>
@@ -583,7 +594,7 @@ function ItineraryDeck({
                     Critic · {plan.critique.overall_score}/10
                   </Text>
                   <Text style={styles.slideTitle}>Checks and unknowns</Text>
-                  {checkItinerary(plan.itinerary.days,plan.budget.total,prefs?.budget).map((check,i) => <Text key={`check-${i}`} style={styles.note}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
+                  {checkItinerary(plan.itinerary.days,plan.budget.total,cap?.amount).map((check,i) => <Text key={`check-${i}`} style={styles.note}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
                   <Text style={styles.note}>Confirm local conditions before departure.</Text>
                   {plan.critique.strengths?.slice(0, 3).map((item, i) => (
                     <Text key={`s${i}`} style={styles.note}>
@@ -641,7 +652,7 @@ const styles = StyleSheet.create({
   dayTabTextActive: { color: EDITORIAL.ink },
   fill: { flex: 1 },
   page: { width: "100%", maxWidth: 1160, alignSelf: "center", paddingHorizontal: 16, paddingBottom: 40, gap: 14 },
-  saveAction: { maxWidth: "100%", paddingVertical: 10, alignSelf: "flex-start", minHeight: 48, paddingHorizontal: 16, justifyContent: "center", borderRadius: 10, backgroundColor: EDITORIAL.marigold },
+  saveAction: { maxWidth: "100%", minHeight: 44, paddingHorizontal: 6, justifyContent: "center" },
   saveLabel: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sansBold },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 30 },
   deckArea: { flex: 1, justifyContent: "center" },
@@ -723,17 +734,16 @@ const styles = StyleSheet.create({
   overBudget: { color: "#FCA5A5", fontSize: 13, fontWeight: "700", marginBottom: 10 },
   underBudget: { color: "#86EFAC", fontSize: 13, fontWeight: "700", marginBottom: 10 },
 
-  barRow: { flexDirection: "row", alignItems: "center", marginBottom: 10 },
-  barLabel: { color: "#C9DCF2", width: 78, fontSize: 13 },
+  barRow: { gap: 6, marginTop: 16 },
+  costLine: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: 6 },
+  barLabel: { color: "#C9DCF2", fontSize: 14 },
   barTrack: {
-    flex: 1,
     height: 8,
     borderRadius: 4,
     backgroundColor: "rgba(255,255,255,0.1)",
     overflow: "hidden",
   },
   barFill: { height: 8, borderRadius: 4 },
-  barPct: { color: "#9EC3EC", width: 40, textAlign: "right", fontSize: 12 },
 
   dayHeader: { flexWrap: "wrap", gap: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   dayBadge: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 14 },
