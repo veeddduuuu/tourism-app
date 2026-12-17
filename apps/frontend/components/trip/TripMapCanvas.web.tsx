@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { GeoJSONSource, Map as StreetMap } from 'maplibre-gl';
+import type { GeoJSONSource, Map as StreetMap, MapSourceDataEvent } from 'maplibre-gl';
 import { mapViewport, markerData, STREET_STYLE, type TripMapProps } from './tripMapModel';
 
 export default function TripMapCanvas({ markers, focus, zoom, onStatus }: TripMapProps) {
@@ -21,7 +21,10 @@ export default function TripMapCanvas({ markers, focus, zoom, onStatus }: TripMa
         attributionControl: false, maxZoom: 18, keyboard: false, scrollZoom: false,
       });
       streetMap.current = map;
-      map.once('load', () => {
+      const showStreetMap = ({ source, tile }: MapSourceDataEvent) => {
+        // A slow tile or glyph elsewhere in the viewport can hold up the map's load event.
+        if (stopped || source?.type !== 'vector' || tile?.state !== 'loaded') return;
+        map.off('sourcedata', showStreetMap);
         map.addSource('trip-pins', { type: 'geojson', data: markerData([]) });
         map.addLayer({
           id: 'trip-pins', type: 'circle', source: 'trip-pins',
@@ -34,7 +37,8 @@ export default function TripMapCanvas({ markers, focus, zoom, onStatus }: TripMa
         });
         map.getCanvas().tabIndex = -1;
         if (!stopped) { setLoaded(true); onStatus('ready'); }
-      });
+      };
+      map.on('sourcedata', showStreetMap);
     };
     void load().catch(() => { if (!stopped) onStatus('unavailable'); });
     return () => {

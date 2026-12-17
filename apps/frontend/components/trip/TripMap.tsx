@@ -10,12 +10,13 @@ import { E, fitViewport, type MapMarker, type MapStatus } from './tripMapModel';
 export function TripMap({ markers, focus }: { markers: MapMarker[]; focus: string }) {
   const [status, setStatus] = useState<MapStatus>('loading');
   const [retry, setRetry] = useState(0);
+  const [slow, setSlow] = useState(false);
   const [center, setCenter] = useState(0);
   const [zoom, setZoom] = useState({ step: 0, delta: 0 });
   const [creditError, setCreditError] = useState(false);
   useEffect(() => {
     if (status !== 'loading') return;
-    const timeout = setTimeout(() => setStatus('unavailable'), 32_000);
+    const timeout = setTimeout(() => setSlow(true), 32_000);
     return () => clearTimeout(timeout);
   }, [status, retry]);
   const zoomBy = (delta: number) => setZoom((value) => ({ step: value.step + 1, delta }));
@@ -41,11 +42,12 @@ export function TripMap({ markers, focus }: { markers: MapMarker[]; focus: strin
       <Legend tint="#26376C" title="Trip stop" />
       <Legend tint="#A33B32" title="Nearby service" />
     </View>
-    {status === 'loading' && <Text accessibilityLiveRegion="polite" style={styles.note}>Loading streets…</Text>}
-    {status === 'unavailable' && <PressableScale style={styles.attribution} onPress={() => {
+    {status === 'loading' && !slow && <Text accessibilityLiveRegion="polite" style={styles.note}>Loading streets…</Text>}
+    {(status === 'unavailable' || (status === 'loading' && slow)) && <PressableScale style={styles.attribution} onPress={() => {
       setStatus('loading');
+      setSlow(false);
       setRetry((value) => value + 1);
-    }}><Text style={styles.note}>Street map unavailable · Retry</Text></PressableScale>}
+    }}><Text style={styles.note}>{status === 'unavailable' ? 'Street map unavailable · Retry' : 'Street map is taking longer than usual · Retry'}</Text></PressableScale>}
     {status === 'ready' && <PressableScale accessibilityRole="link" style={styles.attribution} onPress={() => {
       void Linking.openURL('https://openfreemap.org/').catch(() => setCreditError(true));
     }}><Text style={styles.note}>OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors</Text></PressableScale>}
