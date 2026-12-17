@@ -48,3 +48,9 @@ Review docs/AAROH_UI_IMPLEMENTATION.md → Phase 1 → 1A for the first implemen
 Travellers can now choose a travel style using photos and adjust spending on stays, transport, food and sightseeing without changing the total. We tested the web layout at phone and desktop sizes with a sample trip. Live generation and native testing are pending.
 
 My Trips → Plan a new trip → choose destination and dates → Set budget → Adjust → Done → Travel style → Local culture → Review trip.
+
+## UX03 · 17 December 2026 · Roadmap integrated · 066963d
+
+The redesign plan now includes the existing travel styles, adjustable budget and visit timing checks. We also verified how the planner handles stops that cannot fit before departure. Android testing is pending.
+
+Walkthrough — Trips → Plan a new trip → Budget → Adjust → Style → Review. On a generated trip, open Trip details → Budget or Edit stops.

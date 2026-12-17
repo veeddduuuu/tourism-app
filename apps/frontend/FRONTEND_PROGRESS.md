@@ -288,3 +288,15 @@ Travellers can start with a photo card and refine the pace, stay and transport o
 **Verification** 53 frontend and 135 backend tests passed, along with type checks and web export. Lint reported 23 warnings and zero errors. Chromium checked widths of 320, 390 and 1280 px with a Jaipur fixture. The request kept ₹40,000 for two travellers with 40% for stays and 25% for transport. Targets guide estimates. Live generation, native device checks and release of the split controls remain pending.
 
 **Professor update** Travellers can choose a travel style and adjust how they spend their budget. We checked the web flow on phone and desktop screen sizes.
+
+## UX03 · 17 December 2026 · Roadmap integration complete · 066963d
+
+Integrated the existing planner improvements through 94cd693 into Phase 4 of docs/AAROH_UI_IMPLEMENTATION.md.
+Updated docs/phone-map.md, docs/phone-map.html and the local ignored project-tracking/PROJECT_COMPLETION_ROADMAP.md.
+Separated feasible and conflicting visit checks in scripts/qa/domain-functional.test.ts.
+
+**UI and walkthrough** The phone map now covers Trips → Plan a trip → Budget → Adjust → Style → Review, then itinerary → Edit stops and Trip details → Budget. No runtime UI changes in this task.
+
+**Verification** 53 frontend, 135 backend and 10 domain tests passed. Root typecheck and prototype checks passed. Live generation with custom spending, private trip reload, native Android and release remain pending.
+
+**Professor update** The redesign plan now includes the existing travel styles, adjustable budget and visit timing checks. We also verified how the planner handles stops that cannot fit before departure.
