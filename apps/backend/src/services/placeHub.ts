@@ -98,9 +98,6 @@ function monthFromDate(date?: string): number | null {
 
 function factsBlock(hub: PlaceHubPayload): string {
   const lines: string[] = [];
-  if (hub.resolved.placeName && hub.relatedPlaces[0]?.historyBrief) {
-    lines.push(`Place brief: ${hub.relatedPlaces[0].historyBrief}`);
-  }
   const focused = hub.relatedPlaces.find(
     (p) => p.id === hub.resolved.placeId
   );
@@ -393,7 +390,13 @@ export async function loadPlaceHub(
   };
 }
 
-export async function loadPlaceFactsOnly(q: PlaceHubQuery): Promise<string> {
+export async function loadPlaceFactsOnly(q: PlaceHubQuery) {
   const hub = await loadPlaceHub(q, { includeStory: false });
-  return buildPlaceFacts(hub);
+  const sources = [
+    ...hub.relatedPlaces.map(({id}) => ({type: 'place', id})),
+    ...hub.foods.map(({id}) => ({type: 'food', id})),
+    ...hub.history.map(({id}) => ({type: 'history', id})),
+    ...hub.festivals.map(({id}) => ({type: 'festival', id})),
+  ];
+  return { facts: buildPlaceFacts(hub), sources };
 }

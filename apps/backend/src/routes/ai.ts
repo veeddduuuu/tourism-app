@@ -1,3 +1,9 @@
+import { photoRequest, recognize } from '../services/monument';
+import { places, cities } from '../db/schema';
+import { and, inArray } from 'drizzle-orm';
+import { pilgrimageGuide } from '../services/pilgrimage';
+import { tripFestivals } from '../services/tripFestivals';
+import { chatLanguage, chatTurns } from '../services/chatRequest';
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { eq, desc, sql } from 'drizzle-orm';
@@ -48,14 +54,14 @@ const router = Router();
 
 router.post('/trip/brief', aiLimiter, async (req,res)=>{
   const input=briefInput.safeParse(req.body);
-  if(!input.success){res.status(400).json({error:"Check your trip details and try again."});return;}
+  if(!input.success){res.status(400).json({error:"Check your trip details and try again.",code:"validation_error"});return;}
   try {res.json(await readBrief(input.data));}
-  catch {res.status(503).json({error:"Could not read that message. Please try again."});}
+  catch {res.status(503).json({error:"Could not read that message. Please try again.",code:"brief_unavailable"});}
 });
 
 const historyQuerySchema = z.object({
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 /** Serialize travel legs with both from/to and from_place/to_place for clients. */
@@ -94,8 +100,15 @@ router.post(
         return;
       }
 
+      const pilgrimage = parsed.data.preferences.pilgrimage ? pilgrimageGuide(parsed.data.destination) : null;
+      if (parsed.data.preferences.pilgrimage && !pilgrimage) {
+        res.status(422).json({error:"Pilgrimage guidance is currently limited to Amritsar",code:"unsupported_circuit"});
+        return;
+      }
       const plan = await planTrip(parsed.data);
-      const payload = serializePlan(plan);
+      const festival_overlay = await tripFestivals(db, parsed.data.destination, plan.itinerary.days)
+        .catch(() => ({status: "unavailable", items: []}));
+      const payload = { ...serializePlan(plan), ...(pilgrimage ? { pilgrimage } : {}), festival_overlay };
 
       // Trips are owner-only, so only signed-in plans are saved. `saved_trip_id`
       // tells the client whether editing / weather reroute by id is possible.
@@ -116,8 +129,8 @@ router.post(
             })
             .returning({ id: aiTrips.id });
           savedTripId = saved?.id ?? null;
-        } catch (saveErr) {
-          console.error(`[ai/trip/plan] rid=${req.id} failed to persist trip:`, saveErr);
+        } catch {
+          console.error(`[ai/trip/plan] rid=${req.id} failed to persist trip:`);
         }
       }
 
@@ -370,7 +383,7 @@ router.post(
 router.post('/trip/:id/edit-decision', tripAssistLimiter, requireAuth, async (req, res, next) => {
   try {
     const body = z.object({ action: z.enum(['apply','reject','undo']), proposal_id: z.string().optional() }).parse(req.body);
-    const trip = await findTripForUser(req.params.id, getAuthUserId(req));
+    const trip = await findTripForUser(z.string().uuid().parse(req.params.id), getAuthUserId(req));
     if (!trip) { res.status(404).json({ error: 'Trip not found' }); return; }
     res.json({ plan: await decideTripEdit(trip, body.action, body.proposal_id) });
   } catch (err) {
@@ -386,7 +399,7 @@ router.post('/trip/:id/day-route', requireAuth, async (req,res,next) => {
       index:z.number().int().nonnegative(), date:z.string(), expected:z.string(),
       stops:z.array(z.object({key:z.string().min(1),locked:z.boolean()})).min(1).max(50)
     }).parse(req.body);
-    const trip = await findTripForUser(req.params.id,getAuthUserId(req));
+    const trip = await findTripForUser(z.string().uuid().parse(req.params.id),getAuthUserId(req));
     if(!trip){res.status(404).json({error:'Trip not found'});return;}
     res.json({plan:await updateDayRoute(trip,body)});
   } catch(err) {
@@ -399,7 +412,7 @@ router.post('/trip/:id/day-route', requireAuth, async (req,res,next) => {
 router.post('/trip/:id/edit-lock', requireAuth, async (req, res, next) => {
   try {
     const body = z.object({day: z.number().int().nonnegative(), name: z.string().min(1), locked: z.boolean()}).parse(req.body);
-    const trip = await findTripForUser(req.params.id, getAuthUserId(req));
+    const trip = await findTripForUser(z.string().uuid().parse(req.params.id), getAuthUserId(req));
     if (!trip) { res.status(404).json({error:'Trip not found'}); return; }
     res.json({plan:await lockTripStop(trip,body.day,body.name,body.locked)});
   } catch (err) {
@@ -431,15 +444,8 @@ const placeChatBodySchema = z.object({
   place: z.string().max(120).optional(),
   destination: z.string().max(80).optional(),
   date: z.string().max(32).optional(),
-  messages: z
-    .array(
-      z.object({
-        role: z.enum(['user', 'assistant']),
-        content: z.string().min(1).max(4000),
-      })
-    )
-    .min(1)
-    .max(20),
+  language: chatLanguage,
+  messages: chatTurns,
 });
 
 const tryOnBodySchema = z.object({
@@ -538,20 +544,21 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = placeChatBodySchema.parse(req.body);
-      const facts = await loadPlaceFactsOnly({
+      const { facts, sources } = await loadPlaceFactsOnly({
         city: body.city,
         place: body.place,
         destination: body.destination,
         date: body.date,
       });
       const reply = await generatePlaceChatReply({
+        language: body.language,
         city: body.city,
         place: body.place,
         destination: body.destination,
         facts,
         messages: body.messages,
       });
-      res.json({ reply });
+      res.json({ reply, sources });
     } catch (err) {
       if (err instanceof PlaceChatError) {
         logUpstreamError(req, 'ai/place-chat', err);
@@ -582,7 +589,7 @@ router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: N
       res.status(404).json({ error: 'Outfit not found' });
       return;
     }
-    const imageUrl = tryOnImageUrl(outfit, body.gender, body.city);
+    const imageUrl = tryOnImageUrl(outfit, body.gender);
     res.json({
       outfit,
       gender: body.gender,
@@ -596,4 +603,22 @@ router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: N
   }
 });
 
+
+router.post('/monument', aiLimiter, async (req,res,next)=>{
+  res.set('Cache-Control','no-store');
+  const body = photoRequest.safeParse(req.body);
+  if (!body.success) { res.status(400).json({error:'Supply consent, city and a compressed JPEG without EXIF'}); return; }
+  const {GROQ_API_KEY:key,GROQ_VISION_MODEL:model} = process.env;
+  if (!key || !model) { res.status(503).json({error:'Monument recognition unavailable'}); return; }
+  const names = await recognize(body.data.jpeg,model,key).catch(()=>null);
+  if (!names) { res.status(502).json({error:'Image analysis failed'}); return; }
+  try {
+    const items = names.length ? await db.select({
+      id:places.id, name:places.name, brief:places.historyBrief, source:places.wikipediaUrl,
+    }).from(places).innerJoin(cities,eq(cities.id,places.cityId))
+      .where(and(eq(sql`lower(${cities.name})`,body.data.city.toLowerCase()),
+        inArray(sql`lower(${places.name})`,names))).limit(2) : [];
+    res.json({status:items.length?'confirm':'unknown',items});
+  } catch (err) { next(err); }
+});
 export default router;

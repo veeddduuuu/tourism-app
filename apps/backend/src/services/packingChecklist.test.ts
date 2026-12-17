@@ -28,3 +28,9 @@ test('saved Open-Meteo forecast remains explicitly dated trip context', () => {
   const context = packingContext({duration:1,preferences:{},generatedItinerary:{weather:{source:'Open-Meteo',daily:[{date:'2026-12-01',high_c:25}]}}});
   assert.equal(context.hasForecast,true);assert.match(context.warnings[0],/not refreshed/);
 });
+test('traveler can remove a custom item without losing generated advice', () => {
+  const added = mutateChecklist(list, {action:'add', name:'Bag', quantity:'1'});
+  const remove = packingMutationSchema.parse({action:'remove', itemId:added.items[1].id});
+  assert.deepEqual(mutateChecklist(added, remove), list);
+  assert.throws(() => mutateChecklist(added, {action:'remove',itemId:'id'}));
+});

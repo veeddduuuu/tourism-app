@@ -3,11 +3,16 @@ import { z } from 'zod';
 import type { PackingList } from '@aaroh/shared';
 
 export const packingMutationSchema = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('remove'), itemId: z.string().min(1).max(100) }).strict(),
   z.object({ action: z.literal('check'), itemId: z.string().min(1).max(100), checked: z.boolean() }).strict(),
   z.object({ action: z.literal('add'), name: z.string().trim().min(1).max(120), quantity: z.string().trim().min(1).max(40).default('1') }).strict(),
 ]);
 
 export function mutateChecklist(list: PackingList, mutation: z.infer<typeof packingMutationSchema>): PackingList {
+  if (mutation.action === 'remove') {
+    if (!list.items.some(item => item.id === mutation.itemId && item.custom)) throw new Error('Custom item not found');
+    return { ...list, items: list.items.filter(item => item.id !== mutation.itemId || !item.custom) };
+  }
   if (mutation.action === 'check') {
     if (!list.items.some(item => item.id === mutation.itemId)) throw new Error('Item not found');
     return { ...list, items: list.items.map(item => item.id === mutation.itemId ? { ...item, checked: mutation.checked } : item) };

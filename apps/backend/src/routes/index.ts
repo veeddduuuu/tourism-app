@@ -1,3 +1,4 @@
+import community from './community';
 import { Router } from 'express';
 import { apiLimiter } from '../middleware/rateLimit';
 import authRouter from './auth';
@@ -25,6 +26,7 @@ const router = Router();
 
 // Apply rate limiting to all routes
 router.use(apiLimiter);
+router.use(community);
 
 router.use('/catalog', catalogRouter);
 router.use('/weather', weatherRouter);

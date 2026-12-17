@@ -1,6 +1,6 @@
 //Imports
 
-import { groq } from './groq';
+import { getGroq } from './groq';
 import { DEFAULT_GROQ_MODEL, reasoningParams } from '../utils/groqParams';
 import type { PackingList } from '@aaroh/shared';
 import { z } from 'zod';
@@ -61,7 +61,7 @@ export async function generatePackingList(trip: AiTripRow, inputHash: string): P
 
   try {
     const model = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL; // gemma2-9b-it was retired by Groq
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroq().chat.completions.create({
       model,
       ...reasoningParams(model),
       messages: [

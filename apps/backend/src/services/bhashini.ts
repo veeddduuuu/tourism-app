@@ -145,6 +145,7 @@ async function resolveConfig(
   const authHeaderName: string | undefined = endpoint?.inferenceApiKey?.name;
   const authHeaderValue: string | undefined = endpoint?.inferenceApiKey?.value;
 
+  if (serviceId && (!callbackUrl || !authHeaderName || !authHeaderValue)) throw new BhashiniError('Incomplete inference configuration');
   if (!serviceId || !callbackUrl || !authHeaderName || !authHeaderValue) {
     throw new BhashiniError(
       `no ${task} model available for ${source}${target ? `→${target}` : ''}`,
@@ -237,7 +238,7 @@ export async function translate(
   const translatedText: string | undefined =
     json?.pipelineResponse?.[0]?.output?.[0]?.target;
 
-  if (typeof translatedText !== 'string') {
+  if (typeof translatedText !== 'string' || !translatedText.trim()) {
     throw new BhashiniError('Bhashini translation returned no output');
   }
 
@@ -290,7 +291,7 @@ export async function transcribe(
   const json = await compute(cfg, payload);
   const text: string | undefined = json?.pipelineResponse?.[0]?.output?.[0]?.source;
 
-  if (typeof text !== 'string') {
+  if (typeof text !== 'string' || !text.trim()) {
     throw new BhashiniError('Bhashini ASR returned no output');
   }
 
