@@ -17,6 +17,7 @@ const translateSchema = z.object({
 // POST /api/translate
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    res.set("Link", '</api/translation/translate>; rel="successor-version"');
     const { text, source, target } = translateSchema.parse(req.body);
 
     // Build cache key based on source, target, and the first 50 chars of text (like the plan)
