@@ -49,12 +49,13 @@ export default function DayTimeline({
             {city} · {plan.budget.currency} {day.estimated_cost.toLocaleString("en-IN")} estimated
           </Text>
         </Pressable>
+        <View style={s.row}>
+        <Action title={editing?"Close editor":"Edit stops"} onPress={()=>setEditing(!editing)}/>
         {!wide && !!markers.length && (
           <Action title={showMap ? "Timeline" : "Map"} onPress={() => setShowMap(!showMap)} />
         )}
-      </View>
-      {editing ? <DayRouteEditor plan={plan} index={index} catalog={catalog} close={()=>setEditing(false)}/> :
-        <View style={s.row}><Action title="Edit stops" onPress={()=>setEditing(true)}/></View>}
+      </View></View>
+      {editing && <DayRouteEditor plan={plan} index={index} catalog={catalog} close={()=>setEditing(false)}/>}
       {!!day.weather_note && <Text style={s.light}>{day.weather_note}</Text>}
       <View style={{ flexDirection: wide ? "row" : "column", gap: 16 }}>
         {(wide || !showMap || !markers.length) && (

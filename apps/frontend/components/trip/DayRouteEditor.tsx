@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Text, View } from "react-native";
 import { dayStops, stopKey, reviseDay, routeVersion, type DayStop } from "@aaroh/shared";
 import { Action, useJourneyStyles } from "../common/JourneyScreen";
-import { TextInput } from "../common/EditorialControls";
+import { Pressable, TextInput } from "../common/EditorialControls";
 import type { Place, TripPlan } from "../../services/contracts";
 import { getPlaces } from "../../services/endpoints/places";
 import { apiPost } from "../../services/http";
@@ -26,6 +26,7 @@ export default function DayRouteEditor({
   const day = plan.itinerary.days[index];
   const city = cityForDay(day, plan.destination);
   const original = dayStops(day);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [draft, setDraft] = useState(original);
   const [picked, setPicked] = useState<Place[]>([]);
   const [target, setTarget] = useState<number | null>(null);
@@ -110,10 +111,16 @@ export default function DayRouteEditor({
         <>
           {draft.map((stop, i) => (
             <View key={stopKey(stop)} style={{ gap: 6 }}>
-              <Text style={styles.muted}>
-                {i + 1}. {stop.name}
-              </Text>
-              <View style={styles.row}>
+              <Pressable accessibilityLabel={"Options for " + stop.name}
+                accessibilityState={{expanded:expanded===stopKey(stop)}}
+                onPress={()=>setExpanded(expanded===stopKey(stop)?null:stopKey(stop))}
+                style={{flexDirection:"row",alignItems:"center",gap:12,borderBottomWidth:1,borderColor:"#536083",paddingVertical:10}}>
+                <Text style={styles.tag}>{i+1}</Text>
+                <Text style={[styles.muted,{flex:1}]}>{stop.name}</Text>
+                {stop.locked && <Text style={styles.tag}>Locked</Text>}
+                <Text style={styles.muted}>{expanded===stopKey(stop)?"Close":"•••"}</Text>
+              </Pressable>
+              {expanded===stopKey(stop)&&<View style={styles.row}>
                 <Action
                   title={stop.locked ? "Unlock" : "Lock"}
                   disabled={busy}
@@ -137,7 +144,7 @@ export default function DayRouteEditor({
                     )}
                   </>
                 )}
-              </View>
+              </View>}
             </View>
           ))}
           <View style={styles.row}>

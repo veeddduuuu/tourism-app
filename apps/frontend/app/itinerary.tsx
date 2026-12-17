@@ -385,22 +385,19 @@ function ItineraryDeck({
     <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
       <SafeAreaView style={styles.fill} edges={["top"]}>
         <ScrollView contentContainerStyle={styles.page}>
-        <PressableScale accessibilityLabel="Back to saved trips" style={styles.ghostBtn} onPress={() => router.canGoBack() ? router.back() : router.replace("/trips")}><Text style={styles.ghostText}>← Back</Text></PressableScale>
+        <PressableScale accessibilityLabel="Back to saved trips" style={{alignSelf:"flex-start",justifyContent:"center"}} onPress={() => router.canGoBack() ? router.back() : router.replace("/trips")}><Text style={styles.ghostText}>← Back</Text></PressableScale>
         <PlannerBanner compact step="YOUR TRIP" title={plan.destination}
           detail={`${plan.start_date} to ${plan.end_date} · ${plan.itinerary.days.length} days · Estimated ${money(plan.budget.total, currency)}`} />
-        <PressableScale style={styles.companionAction} onPress={() => router.push({
-          pathname: "/trip-companion", params: { trip: plan.trip_id, day: selectedDay?.date ?? "" },
-        })}>
-          <MapPin size={22} color={EDITORIAL.ink} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.saveLabel}>{tracking.tripId === plan.trip_id ? "Return to trip map" : "Start trip · Open map"}</Text>
-            <Text style={styles.companionCopy}>Directions, nearby services, and memories</Text>
-          </View>
-        </PressableScale>
-        {saveError ? <Text accessibilityRole="alert" style={{ color: '#FCA5A5' }}>{saveError}</Text> : null}
-        {!plan.saved_trip_id && (
-          <Text style={styles.editText}>Potli AI · Save this trip to unlock a packing checklist for your itinerary.</Text>
-        )}
+        <View style={styles.quickActions}>
+          <PressableScale style={styles.companionAction} onPress={() => router.push({
+            pathname: "/trip-companion", params: { trip: plan.trip_id, day: selectedDay?.date ?? "" },
+          })}>
+            <MapPin size={18} color={EDITORIAL.ink} />
+            <Text style={styles.saveLabel}>{tracking.tripId === plan.trip_id ? "Return to map" : "Start trip"}</Text>
+          </PressableScale>
+          <PressableScale style={styles.editBtn} accessibilityState={{ expanded: showTools }} onPress={() => setShowTools(!showTools)}>
+            <Text style={styles.editText}>{showTools ? "Hide trip tools" : "Trip tools"}</Text>
+          </PressableScale>
         {!plan.saved_trip_id && <PressableScale disabled={saving} style={styles.saveAction} onPress={() => {
           if (auth.isSignedIn) void save();
           else {
@@ -408,17 +405,18 @@ function ItineraryDeck({
             router.push({ pathname: '/login', params: { next: '/itinerary' } });
           }
         }}>
-          <Text style={styles.saveLabel}>{saving ? 'Saving…' : auth.isSignedIn ? 'Save trip to my account' : 'Sign in to save trip'}</Text>
+          <Text style={styles.editText}>{saving ? 'Saving…' : auth.isSignedIn ? 'Save trip to my account' : 'Sign in to save'}</Text>
         </PressableScale>}
-        <View style={styles.quickActions}>
-          <PressableScale style={styles.editBtn} accessibilityState={{ expanded: showTools }} onPress={() => setShowTools(!showTools)}>
-            <Text style={styles.editText}>{showTools ? "Hide trip tools" : "Trip tools"}</Text>
-          </PressableScale>
-          <PressableScale style={styles.editBtn} onPress={() => router.push("/trip-chat")}>
-            <Text style={styles.editText}>Edit this trip with chat</Text>
-          </PressableScale>
+          {plan.saved_trip_id && <Text style={styles.editText}>Saved</Text>}
         </View>
-        {showTools && <View style={styles.toolsPanel}>
+        {!!saveError && <Text accessibilityRole="alert" style={styles.warningText}>{saveError}</Text>}
+        {showTools && <View style={styles.quickActions}>
+          <PressableScale style={styles.editBtn} onPress={() => router.push("/trip-chat")}><Text style={styles.editText}>Edit this trip with chat</Text></PressableScale>
+        {selectedDay && <View style={styles.quickActions}>
+          <PressableScale style={styles.editBtn} onPress={() => router.push({ pathname: "/listings", params: { city: selectedDay.city || plan.destination, kind: "hotels" } })}><Text style={styles.editText}>Nearby stays</Text></PressableScale>
+          <PressableScale style={styles.editBtn} onPress={() => router.push({ pathname: "/listings", params: { city: selectedDay.city || plan.destination, kind: "restaurants" } })}><Text style={styles.editText}>Nearby food</Text></PressableScale>
+        </View>}
+        <View style={styles.toolsPanel}>
           <PressableScale style={styles.editBtn} onPress={() => router.push("/ask-bharat")}>
             <Text style={styles.editText}>Ask Bharat · Rajasthan traditions</Text>
           </PressableScale>
@@ -427,9 +425,9 @@ function ItineraryDeck({
           <PressableScale style={styles.editBtn} onPress={() => router.push("/budget")}><Text style={styles.editText}>Track actual spending</Text></PressableScale>
           <PressableScale style={styles.editBtn} onPress={() => router.push("/(tabs)/translate")}><Text style={styles.editText}>Translate</Text></PressableScale>
           <PressableScale style={styles.editBtn} onPress={() => router.push("/offline")}><Text style={styles.editText}>Offline downloads</Text></PressableScale>
-        </View>}
+        </View>
         {plan.saved_trip_id && <PressableScale style={styles.editBtn} onPress={() => router.push(`/packing-list/${plan.saved_trip_id}`)}><Text style={styles.editText}>Potli AI · Open packing list</Text></PressableScale>}
-        <Text accessibilityRole="header" style={styles.title}>Day by day</Text>
+        </View>}
         {!!days.length && <ScrollView horizontal showsHorizontalScrollIndicator style={styles.dayScroller} contentContainerStyle={styles.daySelector} accessibilityRole="tablist">
           {days.map((day, idx) => (
             <PressableScale key={`${day.date}-${idx}`} accessibilityRole="tab"
@@ -442,10 +440,6 @@ function ItineraryDeck({
             </PressableScale>
           ))}
         </ScrollView>}
-        {selectedDay && <View style={styles.quickActions}>
-          <PressableScale style={styles.editBtn} onPress={() => router.push({ pathname: "/listings", params: { city: selectedDay.city || plan.destination, kind: "hotels" } })}><Text style={styles.editText}>Nearby stays</Text></PressableScale>
-          <PressableScale style={styles.editBtn} onPress={() => router.push({ pathname: "/listings", params: { city: selectedDay.city || plan.destination, kind: "restaurants" } })}><Text style={styles.editText}>Nearby food</Text></PressableScale>
-        </View>}
         {catalog.error && <PressableScale onPress={catalog.refetch} style={styles.ghostBtn}>
           <Text style={styles.ghostText}>Retry loading place photos and details</Text>
         </PressableScale>}
@@ -635,9 +629,9 @@ function SlideShell({ children }: { children: React.ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  companionAction: { flexDirection: "row", gap: 11, alignItems: "center", padding: 14, borderRadius: 14, backgroundColor: EDITORIAL.marigold },
+  companionAction: { flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 12, borderRadius: 10, backgroundColor: EDITORIAL.marigold },
   companionCopy: { color: EDITORIAL.ink, fontFamily: FONT_FAMILY.sans, fontSize: 13 },
-  quickActions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  quickActions: { alignItems:"center", flexDirection: "row", flexWrap: "wrap", gap: 8 },
   toolsPanel: { flexDirection: "row", flexWrap: "wrap", gap: 8, padding: 12, backgroundColor: EDITORIAL.panel, borderRadius: 14 },
   dayScroller: { flexGrow: 0, flexShrink: 0 },
   daySelector: { gap: 8, paddingBottom: 8, alignItems: "flex-start" },
