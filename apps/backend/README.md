@@ -21,3 +21,7 @@ POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set 
 ## Photo privacy
 
 POST /api/ai/monument requires city, consent true and jpeg (raw base64, max 2.8M characters). The client must request camera and third-party processing consent, strip metadata and avoid identifiable people. The server checks JPEG markers and rejects EXIF, forwards to Groq only when GROQ_VISION_MODEL and GROQ_API_KEY are configured and does not store photos. Review provider retention terms before enabling. Model scores are uncalibrated. Ask for confirmation before opening /api/places/:id or offer manual search on unknown.
+
+## Outfit feasibility
+
+A user may select a catalog outfit and request a fictional illustration. Pollinations receives catalog details and the selected presentation when the client loads the URL. The public URL gives no guarantee of delivery. Show the catalog description if image loading fails. No upload, garment segmentation, sizing or pose matching exists. Personal previews need licensed garment assets, an evaluated image provider, opt-in processing, deletion controls and device tests before release.

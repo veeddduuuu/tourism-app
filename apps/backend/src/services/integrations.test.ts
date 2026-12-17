@@ -80,3 +80,12 @@ test('vision abstains on low scores, invalid photos and missing consent', () => 
   assert.throws(()=>candidateNames('unknown'));
   assert.equal(photoRequest.shape.consent.safeParse(false).success,false);
 });
+
+import { outfitsForLocation, tryOnImageUrl } from './tryOn';
+test('external illustration uses catalog region without caller location', () => {
+  const [outfit] = outfitsForLocation('private-city');
+  const url = new URL(tryOnImageUrl(outfit,'anyone'));
+  assert.equal(url.hostname,'image.pollinations.ai');
+  assert.doesNotMatch(decodeURIComponent(url.pathname),/private-city/);
+  assert.match(decodeURIComponent(url.pathname),/fictional adult/);
+});

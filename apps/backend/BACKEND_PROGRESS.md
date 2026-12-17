@@ -46,3 +46,8 @@ Check via GET /api/karigar/workshops?city=Jaipur. Time and craft tests passed. K
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/ai.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/pilgrimage.ts apps/backend/src/tripPlanner/agents/itinerary.ts apps/backend/src/tripPlanner/types.ts
 Added a Golden Temple planning option with visitor guidance and time for queues and rest.
 Check via POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set to amritsar. Build, grounding and region checks passed. Live planning, closures and additional circuits pending.
+
+## B10 · 2026-12-17 10:39:34 UTC · Partial · fe3022a
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/ai.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/monument.ts
+Added opt-in image analysis that asks users to confirm possible catalog matches.
+Check via POST /api/ai/monument → confirm → GET /api/places/:id. Build, input and uncertainty checks passed. Camera UI, Groq vision configuration, Neon and accuracy study with 15 labeled photos across five monuments pending.

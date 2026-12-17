@@ -126,34 +126,34 @@ export function getOutfit(id: string): ClothingOutfit | undefined {
   return OUTFITS.find((o) => o.id === id);
 }
 
-function buildTryOnPrompt(outfit: ClothingOutfit, gender: string, city: string): string {
+function buildTryOnPrompt(outfit: ClothingOutfit, gender: string): string {
   const person =
     gender === 'men'
-      ? 'a South Asian man, 28 years old'
+      ? 'a fictional adult man'
       : gender === 'women'
-        ? 'a South Asian woman, 26 years old'
-        : 'a South Asian traveler, mid-20s';
+        ? 'a fictional adult woman'
+        : 'a fictional adult traveler';
 
   return [
     'Photorealistic full-body fashion photograph,',
     person,
     `wearing authentic ${outfit.name} (${outfit.description})`,
-    `standing in ${city || outfit.region}, India,`,
+    `standing in ${outfit.region}, India,`,
     'natural daylight, shallow depth of field, travel magazine style,',
     'no text, no watermark, no logo',
   ].join(' ');
 }
 
 /** Public image URL via Pollinations (no API key). Cached by prompt on their CDN. */
-export function tryOnImageUrl(outfit: ClothingOutfit, gender: string, city: string): string {
-  const prompt = buildTryOnPrompt(outfit, gender, city);
+export function tryOnImageUrl(outfit: ClothingOutfit, gender: string): string {
+  const prompt = buildTryOnPrompt(outfit, gender);
   const params = new URLSearchParams({
     width: '768',
     height: '1024',
     nologo: 'true',
     seed: String(
       Math.abs(
-        [...outfit.id, gender, city].reduce((a, c) => a + c.charCodeAt(0), 0)
+        [...outfit.id, gender].reduce((a, c) => a + c.charCodeAt(0), 0)
       )
     ),
   });

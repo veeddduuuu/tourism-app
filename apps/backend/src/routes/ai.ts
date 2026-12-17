@@ -589,7 +589,7 @@ router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: N
       res.status(404).json({ error: 'Outfit not found' });
       return;
     }
-    const imageUrl = tryOnImageUrl(outfit, body.gender, body.city);
+    const imageUrl = tryOnImageUrl(outfit, body.gender);
     res.json({
       outfit,
       gender: body.gender,

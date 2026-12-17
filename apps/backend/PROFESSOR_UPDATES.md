@@ -37,3 +37,7 @@ Walkthrough — GET /api/karigar/workshops?city=Jaipur.
 ### B09 · Pilot
 Added a Golden Temple planning option with visitor guidance and time for queues and rest. Build, grounding and region checks passed. Live planning, closures and additional circuits pending.
 Walkthrough — POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set to amritsar.
+
+### B10 · Partial
+Added opt-in image analysis that asks users to confirm possible catalog matches. Build, input and uncertainty checks passed. Camera UI, Groq vision configuration, Neon and accuracy study with 15 labeled photos across five monuments pending.
+Walkthrough — POST /api/ai/monument → confirm → GET /api/places/:id.
