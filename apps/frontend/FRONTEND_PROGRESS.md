@@ -89,3 +89,16 @@ Frontend tests passed. Service and speech results untested. Text stays out of th
 Files — components/common/TranslateAction.tsx,app/(tabs)/explore.tsx,app/(tabs)/translate.tsx,app/ask-bharat.tsx,app/place-hub.tsx,app/story.tsx
 
 Professor update — Stories, Ask Bharat and local chat now let travellers send text to Translate without retyping.
+
+## F08 · 2026-12-17 · Implemented · Git subject “F08 Connect the cultural calendar to reminders”
+
+Connect the cultural calendar to reminders
+The calendar links directly to saved reminders and explains delivery. Removed the unused sample festival list.
+
+Walkthrough — Explore → Festivals & calendar → month → festival → save reminder
+
+Frontend tests passed. Account storage requires sign-in. Push delivery is unavailable.
+
+Files — app/(tabs)/explore.tsx,app/(tabs)/festivals.tsx,types/festival.ts
+
+Professor update — The cultural calendar now shows where to find saved reminders and explains that there are no push alerts.

@@ -51,7 +51,7 @@ const MODULES: Module[] = [
     tint: COLORS.green,
   },
   {
-    title: "Festivals",
+    title: "Festivals & calendar",
     blurb: "Month by month, with reminders",
     href: "/festivals",
     Icon: CalendarDays,

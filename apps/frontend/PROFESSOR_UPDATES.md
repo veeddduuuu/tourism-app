@@ -12,3 +12,5 @@
 - **F06** The Cultural Passport explains both visit options and links to places for GPS check-in. Open Profile → Cultural Passport → Visits → Find a place → open a mapped destination.
 
 - **F07** Stories, Ask Bharat and local chat now let travellers send text to Translate without retyping. Open State stories → Translate this text → select language → Translate.
+
+- **F08** The cultural calendar now shows where to find saved reminders and explains that there are no push alerts. Open Explore → Festivals & calendar → month → festival → save reminder.

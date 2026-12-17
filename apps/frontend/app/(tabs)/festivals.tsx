@@ -110,7 +110,7 @@ export default function FestivalsScreen() {
             </PressableScale>
 
             <Text style={styles.heading} accessibilityRole="header">
-              Festivals
+              Cultural calendar
             </Text>
             <Text style={styles.subheading}>
               Exact dates shift from year to year, so each festival is listed under
@@ -118,6 +118,10 @@ export default function FestivalsScreen() {
             </Text>
 
             {state ? <View style={{marginVertical:12,gap:8}}><Text style={styles.subheading}>Regional festivals: {state}</Text><Action title="Show all regions" onPress={() => router.replace('/(tabs)/festivals')} /></View> : null}
+            <Text style={styles.subheading}>
+              Open a festival to save a reminder to your account. Check reminders here as push notifications are unavailable.
+            </Text>
+            <Action title="My festival reminders" onPress={() => router.push("/reminders")} />
             <MonthSelector value={month} onChange={setMonth} />
 
             <View style={styles.sectionRow}>
