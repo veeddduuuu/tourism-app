@@ -1,12 +1,26 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { TextInput } from "../components/common/EditorialControls";
+import { Image, useWindowDimensions, ScrollView, StyleSheet, Text, View } from "react-native";
+import { TextInput, Pressable } from "../components/common/EditorialControls";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 
-import PressableScale from "../components/common/PressableScale";
-import TripCalendar from "../components/trip/TripCalendar";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Minus,
+  Plus,
+  MapPin,
+  Route,
+  Users,
+  Wallet,
+  SlidersHorizontal,
+  ChevronDown,
+  Pencil,
+  CalendarDays,
+} from "lucide-react-native";
+import TripCalendar, { pretty } from "../components/trip/TripCalendar";
 import { citiesForState, ORIGIN_CITIES } from "../constants/tripCities";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { getCities } from "../services/endpoints";
@@ -83,63 +97,82 @@ function isValidISODate(value: string) {
   return !Number.isNaN(d.getTime()) && toISODate(d) === value;
 }
 
-type SegmentProps<T extends string> = {
-  options: { key: T; label: string }[];
-  value: T | null;
-  onChange: (v: T) => void;
-  accent: string;
-  wrap?: boolean;
-};
-
-function Segmented<T extends string>({ options, value, onChange, accent, wrap }: SegmentProps<T>) {
+const ink = "#17264A",
+  green = "#12665B",
+  ivory = "#FFFDF7";
+const bold = "PlusJakartaSans_700Bold",
+  body = "PlusJakartaSans_500Medium",
+  serif = "PlayfairDisplay_700Bold";
+function Choice({ text, selected, onPress }: { text: string; selected: boolean; onPress: () => void }) {
   return (
-    <View style={[styles.segmentRow, wrap && styles.segmentWrap]}>
-      {options.map((opt) => {
-        const active = value === opt.key;
-        return (
-          <PressableScale
-            key={opt.key}
-            haptic={false}
-            accessibilityState={{ selected: active }}
-            aria-pressed={active}
-            style={[
-              styles.segment,
-              wrap && styles.segmentWrapItem,
-              active && { backgroundColor: accent, borderColor: accent },
-            ]}
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              onChange(opt.key);
-            }}
-          >
-            <Text style={[styles.segmentText, active && styles.segmentTextActive]}>{opt.label}</Text>
-          </PressableScale>
-        );
-      })}
+    <Pressable accessibilityState={{ selected }} onPress={onPress} style={[s.choice, selected && s.active]}>
+      {selected && <Check size={15} color={ivory} />}
+      <Text style={[s.choiceText, selected && { color: ivory }]}>{text}</Text>
+    </Pressable>
+  );
+}
+
+function Choices<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { key: T; label: string }[];
+  value: T;
+  onChange: (v: T) => void;
+}) {
+  return (
+    <View style={s.group}>
+      <Text style={s.label}>{label}</Text>
+      <View style={s.wrap}>
+        {options.map((option) => (
+          <Choice
+            key={option.key}
+            text={option.label}
+            selected={value === option.key}
+            onPress={() => onChange(option.key)}
+          />
+        ))}
+      </View>
     </View>
   );
 }
 
-type FieldProps = {
+function TripField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  maxLength,
+  identifier,
+}: {
   label: string;
-  children: React.ReactNode;
-  hint?: string;
-  flex?: number;
-};
-
-function Field({ label, children, hint, flex }: FieldProps) {
+  value?: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  maxLength?: number;
+  identifier?: string;
+}) {
   return (
-    <View style={[styles.field, flex != null && { flex }]}>
-      <Text style={styles.label}>{label}</Text>
-      {children}
-      {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
+    <View style={s.group}>
+      <Text style={s.label}>{label}</Text>
+      <TextInput
+        accessibilityLabel={identifier ?? label}
+        value={value ?? ""}
+        style={s.input}
+        maxLength={maxLength}
+        placeholder={placeholder}
+        onChangeText={onChange}
+      />
     </View>
   );
 }
 
 export default function TripPreferences() {
   const suvidha = useSuvidha();
-  // Optional target month (1â€“12), e.g. from "Plan a trip for this festival".
+  // Optional target month (1–12), e.g. from "Plan a trip for this festival".
   const params = useLocalSearchParams<{ month?: string; pace?: string; resume?: string; city?: string }>();
   const monthParam = Number(params.month);
   const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
@@ -149,7 +182,12 @@ export default function TripPreferences() {
   const setTripPrefs = useAppStore((s) => s.setTripPrefs);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
 
-  const accent = "#18234B";
+  const { width } = useWindowDimensions();
+  const wide = width >= 880;
+  const [details, setDetails] = useState(false);
+  const [times, setTimes] = useState(!!previous?.constraints?.arrival || !!previous?.constraints?.departure);
+  const [expanded, setExpanded] = useState(false);
+  const [editing, setEditing] = useState(false);
   const place = destinationState ?? "India";
   // Catalog cities first (busiest first) so the planner can ground the plan in
   // Aaroh's places; the static list is only an offline fallback.
@@ -189,7 +227,7 @@ export default function TripPreferences() {
   const [step, setStep] = useState(0);
   const [unit, setUnit] = useState("group");
   const [needs, setNeeds] = useState<NonNullable<TripPrefs["constraints"]>>(previous?.constraints ?? {});
-  const steps = ["Route & dates", "Travel style", "Review"];
+  const steps = ["Route", "Budget", "Style", "Review"];
   const days = 1 + (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
   const timeOk = (time?: string) => !time || /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   const timesOk =
@@ -214,10 +252,6 @@ export default function TripPreferences() {
     if (!value) return;
     setInterests((prev) => (prev.includes(value) ? prev : [...prev, value]));
     setInterestDraft("");
-  };
-
-  const removeInterest = (key: string) => {
-    setInterests((prev) => prev.filter((i) => i !== key));
   };
 
   const toggleSuggestion = (key: string) => {
@@ -255,499 +289,519 @@ export default function TripPreferences() {
   };
 
   const proceed = step === 0 ? routeOk : canSubmit;
-  const nextTitle = step === 0 ? "Travel style" : step === 1 ? "Review trip" : "Plan My Trip";
   const price = (n: number) => "₹" + Math.round(n).toLocaleString("en-IN");
+  const nextTitle =
+    step === 3
+      ? "Plan My Trip"
+      : editing
+        ? "Review trip"
+        : ["Set budget", "Travel style", "Review trip"][step];
+  const edit = (i: number) => {
+    setStep(i);
+    setEditing(true);
+  };
+  const goBack = () => {
+    if (step === 0 && !editing) {
+      if (router.canGoBack()) router.back();
+      else router.replace("/state-selector");
+      return;
+    }
+    if (editing && canSubmit) {
+      setStep(3);
+      setEditing(false);
+      return;
+    }
+    if (step > 0) setStep(step - 1);
+    else if (router.canGoBack()) router.back();
+  };
+  const labels = [
+    "Where are you going?",
+    "Who's coming along?",
+    "Find your travel style",
+    "Your trip at a glance",
+  ];
+  const extras = [
+    ["group", "Travelling with", "Family, friends, solo…"],
+    ["food", "Food preferences", "Vegetarian, Jain, local dishes…"],
+    ["accessibility", "Getting around", "Short walks, step-free access…"],
+    ["mustVisit", "Must visit", "Places to include"],
+    ["avoid", "Avoid", "Crowds, steep climbs…"],
+  ] as const;
+  const preferences = [...interests, interestDraft.trim()].filter(Boolean);
+  const route = (origin.trim() || "From") + " → " + (destination.trim() || "Destination");
+  const dates = pretty(startDate) + " – " + pretty(endDate);
+  const summary = [
+    [
+      route,
+      dates,
+      [needs.arrival && "Arrive " + needs.arrival, needs.departure && "Depart " + needs.departure]
+        .filter(Boolean)
+        .join(" · "),
+    ],
+    [
+      price(budgetNum) + " for " + travelersNum + (travelersNum === 1 ? " traveller" : " travellers"),
+      price(budgetNum / travelersNum) + " per person · " + price(budgetNum / days) + " per day",
+    ],
+    [
+      pace + " pace · " + stayType + " stay",
+      transportMode === "any" ? "Flexible transport" : "Travel by " + transportMode,
+      preferences.join(", "),
+      ...extras.map(([key, label]) => (needs[key] ? label + " · " + needs[key] : "")),
+    ],
+  ];
+  const ticket = (
+    <View style={s.ticket}>
+      <Image
+        accessibilityLabel="Illustrated India travel poster"
+        source={require("../assets/images/aaroh-travel-poster.jpg")}
+        style={{ width: "100%", aspectRatio: 1.8 }}
+      />
+      <View style={{ padding: 22, gap: 15 }}>
+        <View style={s.inline}>
+          <Route size={20} color="#FFCE62" />
+          <Text style={s.ticketLabel}>YOUR JOURNEY</Text>
+        </View>
+        <Text style={{ color: ivory, fontFamily: serif, fontSize: 27 }}>{route}</Text>
+        <View style={{ borderTopWidth: 1, borderStyle: "dashed", borderColor: "#9099AF" }} />
+        {[
+          [CalendarDays, dates],
+          [Users, travelers + " travelling · " + days + (days === 1 ? " day" : " days")],
+          [Wallet, canSubmit ? price(budgetNum) + " total" : "Set your budget"],
+          [
+            SlidersHorizontal,
+            [pace, stayType, transportMode === "any" ? "Flexible" : transportMode].join("  ·  "),
+          ],
+        ].map(([Icon, text]) => {
+          const Symbol = Icon as typeof Users;
+          return (
+            <View key={String(text)} style={s.inline}>
+              <Symbol color="#ffce62" size={18} />
+              <Text style={{ color: ivory, fontFamily: body, fontSize: 15, flexShrink: 1 }}>
+                {String(text)}
+              </Text>
+            </View>
+          );
+        })}
+      </View>
+    </View>
+  );
+  const actions = (
+    <View style={s.actions}>
+      <Pressable style={s.back} onPress={goBack}>
+        <ArrowLeft size={18} color={ink} />
+        <Text style={s.label}>Back</Text>
+      </Pressable>
+      <Pressable
+        accessibilityLabel={nextTitle}
+        style={s.primary}
+        disabled={!proceed}
+        onPress={() => {
+          if (step === 3) submit();
+          else {
+            setStep(editing ? 3 : step + 1);
+            setEditing(false);
+            setExpanded(false);
+          }
+        }}
+      >
+        <Text style={s.label}>{nextTitle}</Text>
+        <ArrowRight color={ink} size={19} />
+      </Pressable>
+    </View>
+  );
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
-      <ScrollView key={step} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.row}>
-          {steps.map((name, i) => (
-            <PressableScale
-              key={name}
-              disabled={i > step}
-              onPress={() => setStep(i)}
-              style={{
-                flex: 1,
-                borderTopWidth: 4,
-                borderColor: i <= step ? "#176354" : "#dedacd",
-                paddingVertical: 10,
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#FAF5E9" }}>
+      <ScrollView
+        key={step}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[s.page, wide && { paddingHorizontal: 36, paddingTop: 34 }]}
+      >
+        <View style={[s.inline, { gap: 6 }]}>
+          {steps.map((label, i) => (
+            <Pressable
+              key={label}
+              accessibilityLabel={"Step " + (i + 1) + " " + label}
+              disabled={i >= step}
+              style={[s.step, { borderColor: i <= step ? green : "#D6D0C5" }]}
+              onPress={() => {
+                setEditing(false);
+                setStep(i);
               }}
             >
-              <Text style={[styles.label, { fontSize: 13 }]}>{name}</Text>
-            </PressableScale>
+              <Text style={[s.note, { fontFamily: bold, color: i <= step ? green : ink }]}>{label}</Text>
+            </Pressable>
           ))}
         </View>
-        <Text style={[styles.section, { fontSize: 30 }]}>
-          {["Where are you going?", "Make it yours", "Your trip at a glance"][step]}
-        </Text>
-        {step === 0 && (
-          <>
-            <View style={[styles.card, styles.routeCard]}>
-              <Text accessibilityRole="header" style={styles.section}>
-                Your route
-              </Text>
-              <View style={styles.row}>
-                <Field label="Destination" flex={1}>
-                  <TextInput
-                    style={styles.input}
-                    value={destination}
-                    onChangeText={setDestination}
-                    accessibilityLabel="Destination"
-                    placeholder="City or region"
-                    placeholderTextColor="#53566B"
-                    autoCapitalize="words"
-                  />
-                </Field>
-                <Field label="Origin" flex={1}>
-                  <TextInput
-                    style={styles.input}
-                    value={origin}
-                    onChangeText={setOrigin}
-                    accessibilityLabel="Origin"
-                    placeholder="Departure city"
-                    placeholderTextColor="#53566B"
-                    autoCapitalize="words"
-                  />
-                </Field>
-              </View>
-
-              {focusCities.length > 0 ? (
-                <View style={styles.quickRow}>
-                  <Text style={styles.label}>Explore</Text>
-                  <PressableScale
-                    haptic={false}
-                    style={[
-                      styles.quickChip,
-                      destination === place && { borderColor: accent, backgroundColor: accent + "22" },
-                    ]}
-                    onPress={() => setDestination(place)}
-                  >
-                    <Text style={styles.quickText}>Whole {place}</Text>
-                  </PressableScale>
-                  {focusCities.slice(0, 5).map((city) => (
-                    <PressableScale
-                      key={city}
-                      haptic={false}
-                      style={[
-                        styles.quickChip,
-                        destination === `${city}, ${place}` && {
-                          borderColor: accent,
-                          backgroundColor: accent + "22",
-                        },
-                      ]}
-                      onPress={() => setDestination(`${city}, ${place}`)}
-                    >
-                      <Text style={styles.quickText}>{city}</Text>
-                    </PressableScale>
-                  ))}
+        <View style={{ flexDirection: wide ? "row" : "column", gap: wide ? 48 : 12 }}>
+          <View style={{ gap: 21, minWidth: 0, ...(wide ? { flex: 1.55 } : {}) }}>
+            <Text
+              accessibilityRole="header"
+              style={{ fontFamily: serif, fontSize: wide ? 41 : 31, color: ink }}
+            >
+              {labels[step]}
+            </Text>
+            {step === 0 && (
+              <>
+                <View style={s.route}>
+                  {(["Origin", "Destination"] as const).map((label, i) => {
+                    const value = i ? destination : origin;
+                    const update = i ? setDestination : setOrigin;
+                    const options = i
+                      ? focusCities.length
+                        ? [place, ...focusCities.slice(0, 4).map((c) => c + ", " + place)]
+                        : []
+                      : ORIGIN_CITIES.slice(0, 5);
+                    return (
+                      <View key={label} style={s.inline}>
+                        <View style={{ alignSelf: "flex-start", marginTop: 37 }}>
+                          <MapPin color={i ? "#B94732" : green} size={22} />
+                        </View>
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <TripField
+                            label={label}
+                            value={value}
+                            onChange={update}
+                            placeholder={i ? "City or region" : "Departure city"}
+                          />
+                          {!!options.length && (
+                            <View style={s.wrap}>
+                              {options.map((item) => (
+                                <Pressable
+                                  key={item}
+                                  onPress={() => update(item)}
+                                  style={{ justifyContent: "center", paddingHorizontal: 3 }}
+                                >
+                                  <Text
+                                    style={[
+                                      s.note,
+                                      {
+                                        color: green,
+                                        fontFamily: item === value ? bold : body,
+                                        textDecorationLine: item === value ? "underline" : "none",
+                                      },
+                                    ]}
+                                  >
+                                    {item.split(",")[0]}
+                                  </Text>
+                                </Pressable>
+                              ))}
+                            </View>
+                          )}
+                        </View>
+                      </View>
+                    );
+                  })}
                 </View>
-              ) : null}
-
-              <View style={styles.quickRow}>
-                <Text style={styles.label}>From</Text>
-                {ORIGIN_CITIES.slice(0, 6).map((city) => (
-                  <PressableScale
-                    key={city}
-                    haptic={false}
-                    style={[
-                      styles.quickChip,
-                      origin === city && { borderColor: accent, backgroundColor: accent + "22" },
-                    ]}
-                    onPress={() => setOrigin(city)}
-                  >
-                    <Text style={styles.quickText}>{city}</Text>
-                  </PressableScale>
-                ))}
-              </View>
-            </View>
-
-            <View style={[styles.card, styles.datesCard]}>
-              <Text accessibilityRole="header" style={styles.section}>
-                Travel dates
-              </Text>
-              <TripCalendar
-                start={startDate}
-                end={endDate}
-                onChange={(a, b) => {
-                  setStartDate(a);
-                  setEndDate(b);
-                }}
-              />
-              <Text style={styles.preferenceHint}>
-                {days} {days === 1 ? "day" : "days"} · {days - 1} nights
-              </Text>
-              <View style={styles.row}>
-                {(["arrival", "departure"] as const).map((key) => (
-                  <Field
-                    key={key}
-                    flex={1}
-                    label={key === "arrival" ? "Arrival · optional" : "Departure · optional"}
-                  >
-                    <TextInput
-                      accessibilityLabel={key}
-                      style={styles.input}
-                      value={needs[key] ?? ""}
-                      maxLength={5}
-                      placeholder="HH:MM"
-                      onChangeText={(v) => setNeeds({ ...needs, [key]: v || undefined })}
-                    />
-                  </Field>
-                ))}
-              </View>
-              <Text style={styles.fieldHint}>Use 24-hour local time at your destination.</Text>
-              {!timesOk && (
-                <Text style={styles.errorHint}>
-                  Enter times like 18:30. For a day trip, depart after arrival.
-                </Text>
-              )}
-            </View>
-          </>
-        )}
-        {step === 1 && (
-          <>
-            <View style={[styles.card, styles.budgetCard]}>
-              <Text accessibilityRole="header" style={styles.section}>
-                Budget and travelers
-              </Text>
-              <Segmented
-                options={[
-                  { key: "group", label: "Whole trip" },
-                  { key: "person", label: "Per person" },
-                ]}
-                value={unit}
-                onChange={setUnit}
-                accent={accent}
-              />
-              <View style={styles.row}>
-                <Field label="Budget (INR)" flex={1.4}>
-                  <TextInput
-                    style={styles.input}
-                    value={budget}
-                    onChangeText={setBudget}
-                    accessibilityLabel="Budget in INR"
-                    placeholder="40000"
-                    placeholderTextColor="#53566B"
-                    keyboardType="numeric"
+                <View style={s.group}>
+                  <View style={s.between}>
+                    <Text style={s.sub}>Travel dates</Text>
+                    <Text style={s.note}>
+                      {days} {days === 1 ? "day" : "days"} · {days - 1} nights
+                    </Text>
+                  </View>
+                  <TripCalendar
+                    start={startDate}
+                    end={endDate}
+                    onChange={(a, b) => {
+                      setStartDate(a);
+                      setEndDate(b);
+                    }}
                   />
-                </Field>
-                <Field label="Travelers" flex={0.8}>
-                  <TextInput
-                    style={styles.input}
-                    value={travelers}
-                    onChangeText={setTravelers}
-                    accessibilityLabel="Travelers"
-                    placeholder="2"
-                    placeholderTextColor="#53566B"
-                    keyboardType="number-pad"
-                  />
-                </Field>
-              </View>
-            </View>
-
-            {canSubmit && (
-              <Text style={styles.preferenceHint}>
-                {price(budgetNum)} total · {price(budgetNum / travelersNum)} per person ·{" "}
-                {price(budgetNum / days)} per day for the group
-              </Text>
+                  <Pressable
+                    style={s.inline}
+                    accessibilityState={{ expanded: times }}
+                    onPress={() => setTimes(!times)}
+                  >
+                    <ChevronDown size={17} color={green} />
+                    <Text style={s.link}>Arrival and departure times</Text>
+                  </Pressable>
+                  {times && (
+                    <View style={s.inline}>
+                      {(["arrival", "departure"] as const).map((key) => (
+                        <View key={key} style={{ flex: 1 }}>
+                          <TripField
+                            label={key === "arrival" ? "Arrival" : "Departure"}
+                            identifier={key}
+                            placeholder="HH:MM"
+                            value={needs[key]}
+                            maxLength={5}
+                            onChange={(v) => setNeeds({ ...needs, [key]: v || undefined })}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                  )}
+                  {!timesOk && (
+                    <Text style={s.error}>Use local time like 18:30. Departure must follow arrival.</Text>
+                  )}
+                </View>
+              </>
             )}
-            {!Number.isFinite(budgetNum) || budgetNum < 5000 ? (
-              <Text accessibilityLiveRegion="polite" style={styles.errorHint}>
-                The minimum group budget is ₹5,000.
-              </Text>
-            ) : null}
-            {!Number.isSafeInteger(travelersNum) || travelersNum < 1 ? (
-              <Text accessibilityLiveRegion="polite" style={styles.errorHint}>
-                Travelers must be a whole number of at least 1.
-              </Text>
-            ) : null}
-            <View style={styles.card}>
-              <Text accessibilityRole="header" style={styles.section}>
-                Travel preferences
-              </Text>
-              <Text style={styles.preferenceHint}>
-                Keep the defaults or tailor your pace, stay, and interests.
-              </Text>
-
-              <Text style={styles.label}>Pace</Text>
-              <Segmented options={PACE_OPTIONS} value={pace} onChange={setPace} accent={accent} />
-              {!previous && suvidha.relaxedPace && pace === "relaxed" && (
-                <Text style={styles.fieldHint}>
-                  Suvidha relaxed pace is your default. You can change it below.
-                </Text>
-              )}
-
-              <Text style={[styles.label, { marginTop: 12 }]}>Stay type</Text>
-              <Segmented
-                options={STAY_OPTIONS}
-                value={stayType}
-                onChange={setStayType}
-                accent={accent}
-                wrap
-              />
-
-              <Text style={[styles.label, { marginTop: 12 }]}>Transport</Text>
-              <Segmented
-                options={TRANSPORT_OPTIONS}
-                value={transportMode}
-                onChange={setTransportMode}
-                accent={accent}
-                wrap
-              />
-
-              <Text style={[styles.label, { marginTop: 12 }]}>Interests</Text>
-              <View style={styles.interestInputRow}>
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  value={interestDraft}
-                  onChangeText={setInterestDraft}
-                  placeholder="Type an interest, then add"
-                  placeholderTextColor="#53566B"
-                  onSubmitEditing={() => addInterest(interestDraft)}
-                  returnKeyType="done"
-                />
-                <PressableScale
-                  style={[styles.addBtn, { backgroundColor: accent }]}
-                  onPress={() => addInterest(interestDraft)}
-                >
-                  <Text style={styles.addBtnText}>Add</Text>
-                </PressableScale>
-              </View>
-
-              {interests.length > 0 ? (
-                <View style={styles.tagRow}>
-                  {interests.map((item) => (
-                    <PressableScale
-                      key={item}
-                      haptic={false}
-                      style={[styles.tag, { borderColor: accent, backgroundColor: accent + "22" }]}
-                      onPress={() => removeInterest(item)}
+            {step === 1 && (
+              <>
+                <View style={s.between}>
+                  <Text style={s.sub}>Travellers</Text>
+                  <View style={[s.inline, s.stepper]}>
+                    <Pressable
+                      accessibilityLabel="Remove traveller"
+                      style={s.center}
+                      disabled={travelersNum <= 1}
+                      onPress={() => setTravelers(String(Math.max(1, travelersNum - 1)))}
                     >
-                      <Text style={styles.tagText}>{item} ×</Text>
-                    </PressableScale>
-                  ))}
-                </View>
-              ) : null}
-
-              <View style={styles.quickRow}>
-                {INTEREST_SUGGESTIONS.map((item) => {
-                  const active = interests.includes(item);
-                  return (
-                    <PressableScale
-                      key={item}
-                      haptic={false}
-                      style={[
-                        styles.quickChip,
-                        active && { borderColor: accent, backgroundColor: accent + "22" },
-                      ]}
-                      onPress={() => toggleSuggestion(item)}
-                    >
-                      <Text style={[styles.quickText, active && { color: "#18234B" }]}>{item}</Text>
-                    </PressableScale>
-                  );
-                })}
-              </View>
-            </View>
-            <View style={styles.card}>
-              <Text style={styles.section}>What matters to you?</Text>
-              {(
-                [
-                  ["group", "Travelling with", "Family, friends, solo…"],
-                  ["food", "Food preferences", "Vegetarian, Jain, local dishes…"],
-                  ["accessibility", "Getting around", "Short walks, step-free access…"],
-                  ["mustVisit", "Must visit", "Places you want to include"],
-                  ["avoid", "Avoid", "Crowds, steep climbs…"],
-                ] as const
-              ).map(([key, label, placeholder]) => (
-                <View key={key} style={{ marginTop: 10 }}>
-                  <Field label={label} flex={1}>
+                      <Minus color={ink} size={20} />
+                    </Pressable>
                     <TextInput
-                      accessibilityLabel={label}
-                      style={styles.input}
-                      placeholder={placeholder}
-                      maxLength={key === "group" ? 80 : key === "avoid" || key === "mustVisit" ? 300 : 160}
-                      value={needs[key] ?? ""}
-                      onChangeText={(v) => setNeeds({ ...needs, [key]: v || undefined })}
+                      accessibilityLabel="Travelers"
+                      keyboardType="number-pad"
+                      placeholder="2"
+                      value={travelers}
+                      onChangeText={(v) => setTravelers(v)}
+                      style={[s.input, { width: 70, textAlign: "center", borderWidth: 0 }]}
                     />
-                  </Field>
+                    <Pressable
+                      accessibilityLabel="Add traveller"
+                      style={s.center}
+                      onPress={() =>
+                        setTravelers(String((Number.isSafeInteger(travelersNum) ? travelersNum : 0) + 1))
+                      }
+                    >
+                      <Plus color={ink} size={20} />
+                    </Pressable>
+                  </View>
+                </View>
+                {(!Number.isSafeInteger(travelersNum) || travelersNum < 1) && (
+                  <Text style={s.error}>Travellers must be a whole number of at least 1.</Text>
+                )}
+                <View style={s.rule} />
+                <Choices
+                  label="Budget in rupees"
+                  value={unit}
+                  options={[
+                    { key: "group", label: "Whole trip" },
+                    { key: "person", label: "Per person" },
+                  ]}
+                  onChange={setUnit}
+                />
+                <TextInput
+                  accessibilityLabel="Budget in INR"
+                  keyboardType="numeric"
+                  placeholder="40000"
+                  style={[s.input, { fontSize: 26, fontFamily: bold, minHeight: 64 }]}
+                  value={budget}
+                  onChangeText={setBudget}
+                />
+                {canSubmit ? (
+                  <View style={[s.wrap, { justifyContent: "space-between" }]}>
+                    {[
+                      [price(budgetNum), "Whole trip"],
+                      [price(budgetNum / travelersNum), "Per person"],
+                      [price(budgetNum / days), "Group per day"],
+                    ].map(([n, label]) => (
+                      <View key={label} style={s.group}>
+                        <Text style={s.note}>{label}</Text>
+                        <Text style={s.sub}>{n}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <Text style={s.error}>
+                    Enter a group budget of at least ₹5,000 and a valid traveller count.
+                  </Text>
+                )}
+              </>
+            )}
+            {step === 2 && (
+              <>
+                <Choices label="Pace" options={PACE_OPTIONS} value={pace} onChange={setPace} />
+                <Choices label="Stay" options={STAY_OPTIONS} value={stayType} onChange={setStayType} />
+                <Choices
+                  label="Transport"
+                  options={TRANSPORT_OPTIONS}
+                  value={transportMode}
+                  onChange={setTransportMode}
+                />
+                <View style={s.rule} />
+                <View style={s.group}>
+                  <Text style={s.sub}>What draws you in?</Text>
+                  <View style={s.wrap}>
+                    {[...new Set([...INTEREST_SUGGESTIONS, ...interests])].map((item) => (
+                      <Choice
+                        key={item}
+                        text={item}
+                        selected={interests.includes(item)}
+                        onPress={() => toggleSuggestion(item)}
+                      />
+                    ))}
+                  </View>
+                  <View style={s.inline}>
+                    <TextInput
+                      style={[s.input, { flex: 1 }]}
+                      accessibilityLabel="Other interest"
+                      value={interestDraft}
+                      onChangeText={setInterestDraft}
+                      onSubmitEditing={() => addInterest(interestDraft)}
+                      placeholder="Another interest"
+                    />
+                    <Pressable
+                      disabled={!interestDraft.trim()}
+                      style={s.choice}
+                      onPress={() => addInterest(interestDraft)}
+                    >
+                      <Plus size={16} color={ink} />
+                      <Text style={s.label}>Add</Text>
+                    </Pressable>
+                  </View>
+                </View>
+                <Pressable
+                  style={s.inline}
+                  accessibilityState={{ expanded: details }}
+                  onPress={() => setDetails(!details)}
+                >
+                  <ChevronDown color={green} size={18} />
+                  <Text style={s.link}>Must-visits, food and accessibility</Text>
+                </Pressable>
+                {details &&
+                  extras.map(([key, label, placeholder]) => (
+                    <TripField
+                      key={key}
+                      label={label}
+                      placeholder={placeholder}
+                      value={needs[key]}
+                      maxLength={key === "group" ? 80 : key === "avoid" || key === "mustVisit" ? 300 : 160}
+                      onChange={(v) => setNeeds({ ...needs, [key]: v || undefined })}
+                    />
+                  ))}
+              </>
+            )}
+            {step === 3 &&
+              summary.map((lines, i) => (
+                <View style={s.group} key={i}>
+                  <View style={s.between}>
+                    <Text style={s.label}>{steps[i]}</Text>
+                    <Pressable
+                      accessibilityLabel={"Edit " + steps[i]}
+                      style={s.inline}
+                      onPress={() => edit(i)}
+                    >
+                      <Pencil size={16} color={green} />
+                      <Text style={s.link}>Edit</Text>
+                    </Pressable>
+                  </View>
+                  {lines.map((line, j) =>
+                    line ? (
+                      <Text key={j} style={j === 0 ? s.sub : s.copy}>
+                        {line}
+                      </Text>
+                    ) : null,
+                  )}
+                  <View style={s.rule} />
                 </View>
               ))}
-            </View>
-          </>
-        )}
-        {step === 2 && (
-          <>
-            <View style={styles.card}>
-              <Text style={styles.section}>
-                {origin} → {destination}
-              </Text>
-              <Text style={styles.preferenceHint}>
-                {startDate} {needs.arrival} – {endDate} {needs.departure} · {days} days
-              </Text>
-              <Text style={styles.preferenceHint}>
-                {travelersNum} travelling · {price(budgetNum)} total · {price(budgetNum / travelersNum)} each
-              </Text>
-              <Text style={styles.preferenceHint}>
-                {pace} pace · {stayType} stay · {transportMode} transport
-              </Text>
-              {[...interests, interestDraft, needs.group, needs.food, needs.accessibility].some(Boolean) && (
-                <Text style={styles.preferenceHint}>
-                  {[...interests, interestDraft, needs.group, needs.food, needs.accessibility]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </Text>
-              )}
-              {!!needs.mustVisit && <Text style={styles.preferenceHint}>Must visit · {needs.mustVisit}</Text>}
-              {!!needs.avoid && <Text style={styles.preferenceHint}>Avoid · {needs.avoid}</Text>}
-            </View>
-          </>
-        )}
+            {wide && actions}
+          </View>
+          {wide ? <View style={{ flex: 1 }}>{ticket}</View> : null}
+        </View>
       </ScrollView>
-
-      <View style={styles.actions}>
-        <PressableScale
-          haptic={false}
-          style={styles.backBtn}
-          onPress={() =>
-            step > 0
-              ? setStep(step - 1)
-              : router.canGoBack()
-                ? router.back()
-                : router.replace("/state-selector")
-          }
-        >
-          <Text style={styles.backText}>Back</Text>
-        </PressableScale>
-        <PressableScale
-          style={[styles.nextBtn, { opacity: proceed ? 1 : 0.45 }]}
-          onPress={() => (step < 2 ? setStep(step + 1) : submit())}
-          disabled={!proceed}
-          accessibilityRole="button"
-          accessibilityLabel={nextTitle}
-          accessibilityState={{ disabled: !proceed }}
-        >
-          <Text style={styles.nextText}>{nextTitle}</Text>
-        </PressableScale>
-      </View>
+      {!wide && (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 8, borderTopWidth: 1, borderColor: "#ded7c9" }}>
+          {step < 3 && (
+            <Pressable
+              style={s.between}
+              onPress={() => setExpanded(!expanded)}
+              accessibilityState={{ expanded }}
+            >
+              <Text numberOfLines={1} style={[s.note, { flex: 1 }]}>
+                {route} · {days}d
+              </Text>
+              <ChevronDown size={18} color={green} />
+            </Pressable>
+          )}
+          {expanded && step < 3 && (
+            <Text style={s.note}>
+              {dates} · {travelers} travelling · {canSubmit ? price(budgetNum) : "Budget pending"}
+            </Text>
+          )}
+          {actions}
+        </View>
+      )}
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: "#F8F5EC" },
-  content: { width: "100%", maxWidth: 900, alignSelf: "center", padding: 16, gap: 14 },
-  routeCard: { backgroundColor: "#FFFDF8" },
-  datesCard: { backgroundColor: "#FFFDF8" },
-  budgetCard: { backgroundColor: "#FFFDF8" },
-  preferenceHint: { color: "#3E4260", fontSize: 14, marginBottom: 12 },
-  card: {
-    backgroundColor: "#FFFDF8",
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#EADAB9",
-    padding: 16,
-  },
-  section: {
-    color: "#18234B",
-    fontSize: 21,
-    fontWeight: "800",
-    marginBottom: 10,
-  },
-
-  row: { flexDirection: "row", gap: 10 },
-  field: { marginBottom: 2, minWidth: 0 },
-  label: {
-    color: "#18234B",
-    fontSize: 13,
-    fontWeight: "700",
-    marginBottom: 6,
-    letterSpacing: 0.3,
-  },
-  fieldHint: { color: "#53566B", fontSize: 13, marginTop: 6 },
-  errorHint: { color: "#852E22", fontSize: 13, marginTop: 8, fontWeight: "600" },
-
-  input: {
-    backgroundColor: "#FFFDF7",
-    borderWidth: 1,
-    borderColor: "#786D65",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: Platform.OS === "web" ? 10 : 11,
-    color: "#18234B",
-    fontSize: 14,
-    fontWeight: "600",
-    minHeight: 46,
-  },
-
-  segmentRow: { flexDirection: "row", gap: 6 },
-  segmentWrap: { flexWrap: "wrap" },
-  segment: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 9,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#786D65",
-    backgroundColor: "#F8F5EC",
-  },
-  segmentWrapItem: { flexGrow: 0, flexBasis: "auto", paddingHorizontal: 12 },
-  segmentText: { color: "#18234B", fontSize: 12, fontWeight: "700" },
-  segmentTextActive: { color: "#F8F5EC" },
-
-  quickRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
-  quickChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: "#786D65",
-    backgroundColor: "#F8F5EC",
-  },
-  quickText: { color: "#18234B", fontSize: 13, fontWeight: "600" },
-
-  interestInputRow: { flexDirection: "row", gap: 8, alignItems: "center" },
-  addBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 11,
-    borderRadius: 12,
-    minHeight: 44,
-    justifyContent: "center",
-  },
-  addBtnText: { color: "#F8F5EC", fontWeight: "800", fontSize: 13 },
-
-  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
-  tag: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-  },
-  tagText: { color: "#18234B", fontSize: 13, fontWeight: "700" },
-
-  actions: {
-    width: "100%",
-    maxWidth: 900,
-    alignSelf: "center",
-    borderTopWidth: 1,
-    borderColor: "#CBB995",
+const s = StyleSheet.create({
+  page: { width: "100%", maxWidth: 1150, padding: 18, paddingBottom: 44, alignSelf: "center", gap: 22 },
+  inline: { flexDirection: "row", gap: 10, alignItems: "center" },
+  between: {
     flexDirection: "row",
-    alignItems: "center",
     gap: 10,
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+  },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
+  step: { flex: 1, borderTopWidth: 3, justifyContent: "center", alignItems: "center" },
+  center: { alignItems: "center", justifyContent: "center" },
+  sub: { fontFamily: serif, fontSize: 23, color: ink },
+  copy: { fontFamily: body, fontSize: 16, lineHeight: 24, color: ink },
+  label: { fontFamily: bold, fontSize: 15, color: ink },
+  link: { fontFamily: bold, fontSize: 15, color: green, flexShrink: 1 },
+  note: { fontFamily: body, fontSize: 13, lineHeight: 20, color: "#485469" },
+  error: { fontFamily: bold, fontSize: 14, color: "#9C3025" },
+  ticket: { backgroundColor: ink, borderRadius: 18, overflow: "hidden" },
+  ticketLabel: { fontFamily: bold, fontSize: 12, letterSpacing: 2, color: "#ffce62" },
+  group: { gap: 10 },
+  route: { gap: 12 },
+  input: {
+    borderColor: "#878579",
+    borderRadius: 10,
+    backgroundColor: ivory,
+    fontFamily: body,
+    fontSize: 16,
     paddingHorizontal: 14,
     paddingVertical: 12,
+    minHeight: 50,
+    minWidth: 0,
+    color: ink,
   },
-  backBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderRadius: 26,
-    backgroundColor: "#EADAB9",
-  },
-  backText: { color: "#18234B", fontWeight: "700", fontSize: 14 },
-  nextBtn: {
-    backgroundColor: "#FFC84D",
-    flex: 1,
+  choice: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 14,
-    borderRadius: 26,
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#938c7d",
+    backgroundColor: ivory,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    gap: 5,
+    borderRadius: 10,
+    maxWidth: "100%",
   },
-  nextText: { color: "#18234B", fontWeight: "800", fontSize: 15 },
+  active: { backgroundColor: green, borderColor: green },
+  choiceText: {
+    fontFamily: bold,
+    color: ink,
+    fontSize: 14,
+    lineHeight: 21,
+    textTransform: "capitalize",
+    flexShrink: 1,
+  },
+  stepper: { backgroundColor: ivory, borderWidth: 1, borderRadius: 12, borderColor: "#878579" },
+  rule: { borderTopWidth: 1, borderColor: "#ded7c9", marginTop: 6 },
+  actions: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    paddingTop: 6,
+  },
+  back: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 4 },
+  primary: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    backgroundColor: "#f5b82e",
+    minHeight: 50,
+  },
 });

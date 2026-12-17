@@ -5,7 +5,7 @@ import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react-native";
 
 const ink = "#18234b";
 const iso = (date: Date) => date.toISOString().slice(0, 10);
-const pretty = (day: string) =>
+export const pretty = (day: string) =>
   new Date(day + "T12:00:00").toLocaleDateString("en-IN", {
     day: "numeric",
     month: "short",
@@ -43,9 +43,13 @@ export default function TripCalendar({
                 setActive(active === label ? null : label);
               }}
             >
-              <CalendarDays color={ink} size={18} />
-              <Text style={s.text}>{label}</Text>
-              <Text style={[s.text, { fontWeight: "700" }]}>{pretty(date)}</Text>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+                <CalendarDays color="#12665B" size={16} />
+                <Text style={s.text}>{label}</Text>
+              </View>
+              <Text style={[s.text, { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15 }]}>
+                {pretty(date)}
+              </Text>
             </Pressable>
           );
         })}
@@ -116,14 +120,21 @@ export default function TripCalendar({
 const s = StyleSheet.create({
   field: {
     borderWidth: 1,
-    borderColor: "#d3cfc3",
+    borderColor: "#918f82",
     backgroundColor: "#fffdf7",
-    borderRadius: 14,
+    borderRadius: 10,
     padding: 12,
     flex: 1,
     gap: 5,
   },
-  text: { color: ink, fontSize: 14, textAlign: "center" },
-  cell: { width: "14.28%", minWidth: 0, alignItems: "center", justifyContent: "center", paddingVertical: 6 },
+  text: { color: ink, fontSize: 14, fontFamily: "PlusJakartaSans_500Medium" },
+  cell: {
+    width: "14.28%",
+    minWidth: 0,
+    textAlign: "center",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 6,
+  },
   nav: { alignItems: "center", justifyContent: "center" },
 });

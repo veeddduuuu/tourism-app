@@ -3,6 +3,9 @@ import { ActivityIndicator, Image, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import Head from "expo-router/head";
 import { StatusBar } from "expo-status-bar";
+import { PlayfairDisplay_700Bold } from "@expo-google-fonts/playfair-display/700Bold";
+import { PlusJakartaSans_500Medium } from "@expo-google-fonts/plus-jakarta-sans/500Medium";
+import { PlusJakartaSans_700Bold } from "@expo-google-fonts/plus-jakarta-sans/700Bold";
 import { useFonts } from "expo-font";
 import {
   NotoSerifDevanagari_700Bold,
@@ -22,6 +25,9 @@ import { TripTrackingProvider } from "../providers/TripTrackingProvider";
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
+    PlayfairDisplay_700Bold,
+    PlusJakartaSans_500Medium,
+    PlusJakartaSans_700Bold,
     NotoSerifDevanagari_700Bold,
     NotoSerifDevanagari_800ExtraBold,
     NotoSans_400Regular,
