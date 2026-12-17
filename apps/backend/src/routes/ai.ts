@@ -26,7 +26,7 @@ import {
   storyEvidenceCount,
   storyFallbackNotice,
 } from '../services/storyGrounding';
-import { lockTripStop, decideTripEdit, editTrip, TripEditConflict, TripEditRejected } from '../services/tripEditor';
+import { updateDayRoute, lockTripStop, decideTripEdit, editTrip, TripEditConflict, TripEditRejected } from '../services/tripEditor';
 import { findTripForUser } from '../services/tripStore';
 import { planWeatherReroute } from '../services/weatherReroute';
 import { itineraryDaySchema } from '../tripPlanner/types';
@@ -367,6 +367,22 @@ router.post('/trip/:id/edit-decision', tripAssistLimiter, requireAuth, async (re
   } catch (err) {
     if (err instanceof TripEditConflict) { res.status(409).json({ error: err.message }); return; }
     if (err instanceof TripEditRejected) { res.status(422).json({ error: err.message }); return; }
+    next(err);
+  }
+});
+
+router.post('/trip/:id/day-route', requireAuth, async (req,res,next) => {
+  try {
+    const body = z.object({
+      index:z.number().int().nonnegative(), date:z.string(), expected:z.string(),
+      stops:z.array(z.object({key:z.string().min(1),locked:z.boolean()})).min(1).max(50)
+    }).parse(req.body);
+    const trip = await findTripForUser(req.params.id,getAuthUserId(req));
+    if(!trip){res.status(404).json({error:'Trip not found'});return;}
+    res.json({plan:await updateDayRoute(trip,body)});
+  } catch(err) {
+    if(err instanceof TripEditConflict){res.status(409).json({error:err.message});return;}
+    if(err instanceof TripEditRejected){res.status(422).json({error:err.message});return;}
     next(err);
   }
 });

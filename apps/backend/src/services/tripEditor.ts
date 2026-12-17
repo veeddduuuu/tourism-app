@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { checkItinerary } from '@aaroh/shared';
-import { and, eq, sql } from 'drizzle-orm';
+import { dayStops, reviseDay, routeVersion, stopKey, checkItinerary } from '@aaroh/shared';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../db';
-import { aiTrips } from '../db/schema';
+import { aiTrips, places } from '../db/schema';
 import { catalogPromptLines } from './catalogMatch';
 import {
   applyPatch,
@@ -365,7 +365,7 @@ export async function editTrip(
   for (const [i, day] of plan.itinerary.days.entries()) {
     for (const stop of day.stops.filter(s => s.locked)) {
       const next = itinerary.days[i];
-      if (!next.stops.some(s => s.name === stop.name && s.place_id === stop.place_id) ||
+      if (next.stops.findIndex(s => s.name === stop.name && s.place_id === stop.place_id) !== day.stops.indexOf(stop) ||
           ['morning', 'afternoon', 'evening'].some(slot => (day as any)[slot].includes(stop.name) && (next as any)[slot] !== (day as any)[slot]))
         throw new TripEditRejected(`Day ${i+1}: locked stop ${stop.name} must be preserved.`);
       next.stops = next.stops.map(s => s.name === stop.name ? { ...s, locked: true } : s);
@@ -430,5 +430,39 @@ export async function lockTripStop(row: AiTripRow, dayIndex: number, name: strin
   stop.locked = locked;
   delete next.edit_proposal; delete next.edit_undo;
   if (!await saveTripGuarded(row.id, original, {generatedItinerary:next})) throw new TripEditConflict();
+  return next;
+}
+
+export async function updateDayRoute(row: AiTripRow, input: {
+  index:number; date:string; expected:string; stops:{key:string;locked:boolean}[]
+}) {
+  const original = row.generatedItinerary as Record<string,any>;
+  const next = structuredClone(original);
+  const day = next.itinerary?.days?.[input.index];
+  if (!day || day.date!==input.date || next.edit_proposal) throw new TripEditConflict();
+  const existing = dayStops(day);
+  if (routeVersion(existing)!==input.expected) throw new TripEditConflict();
+  const available = new Map(existing.map(stop=>[stopKey(stop),stop]));
+  const ids = input.stops.filter(({key})=>!available.has(key)).map(({key})=>{
+    const parsed=z.string().uuid().safeParse(key.slice(3));
+    if (!key.startsWith('id:') || !parsed.success) throw new TripEditRejected('Choose an available place.');
+    return parsed.data;
+  });
+  if(ids.length){
+    const records=await db.select().from(places).where(inArray(places.id,ids));
+    for(const p of records) available.set('id:'+p.id,{
+      name:p.name,place_id:p.id,from_catalog:true,category:p.category,
+      lat:p.lat===null?null:Number(p.lat),lng:p.lng===null?null:Number(p.lng)
+    });
+  }
+  const stops=input.stops.map(({key,locked})=>{
+    const stop=available.get(key);
+    if(!stop)throw new TripEditRejected('A selected place is no longer available.');
+    return {...stop,locked};
+  });
+  try { next.itinerary.days[input.index]=reviseDay(day,stops); }
+  catch(error){throw new TripEditRejected((error as Error).message);}
+  delete next.edit_undo;
+  if(!await saveTripGuarded(row.id,original,{generatedItinerary:next}))throw new TripEditConflict();
   return next;
 }

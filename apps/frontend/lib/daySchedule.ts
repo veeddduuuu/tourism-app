@@ -1,18 +1,5 @@
-import { distanceKm, validCoordinates } from "@aaroh/shared";
-import type { ItineraryDay, ItineraryStop, Place, TripPlan } from "../services/contracts";
-import { placesForDay } from "./itineraryStops";
-
-export function dayStops(day: ItineraryDay): ItineraryStop[] {
-  const stops = [...(day.stops ?? [])];
-  const names = stops.length ? (day.places ?? []) : placesForDay(day);
-  for (const name of names) {
-    if (!stops.some((stop) => stop.name.toLowerCase() === name.toLowerCase())) {
-      stops.push({ name, place_id: null, from_catalog: false, category: null, lat: null, lng: null });
-    }
-  }
-  return stops;
-}
-
+import { dayStops, distanceKm, validCoordinates } from "@aaroh/shared";
+import type { ItineraryDay, Place, TripPlan } from "../services/contracts";
 function minutes(time: string) {
   const [hour, minute] = time.split(":").map(Number);
   return hour * 60 + minute;

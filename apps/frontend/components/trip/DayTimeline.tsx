@@ -11,6 +11,7 @@ import { mapsDirections } from "../../lib/tripCompanion";
 import { cityForDay } from "../../lib/itineraryStops";
 import { schedule, clockTime } from "../../lib/daySchedule";
 import type { Place, TripPlan } from "../../services/contracts";
+import DayRouteEditor from "./DayRouteEditor";
 import { TripMap } from "./TripMap";
 import type { MapMarker } from "./tripMapModel";
 
@@ -28,6 +29,8 @@ export default function DayTimeline({
   const day = plan.itinerary.days[index];
   const city = cityForDay(day, plan.destination);
   const wide = useWindowDimensions().width >= 880;
+  const [editing,setEditing]=useState(false);
+  const [notes,setNotes]=useState(false);
   const [showMap, setShowMap] = useState(false);
   const [error, setError] = useState("");
   const rows = schedule(plan, day, catalog);
@@ -50,6 +53,8 @@ export default function DayTimeline({
           <Action title={showMap ? "Timeline" : "Map"} onPress={() => setShowMap(!showMap)} />
         )}
       </View>
+      {editing ? <DayRouteEditor plan={plan} index={index} catalog={catalog} close={()=>setEditing(false)}/> :
+        <View style={s.row}><Action title="Edit stops" onPress={()=>setEditing(true)}/></View>}
       {!!day.weather_note && <Text style={s.light}>{day.weather_note}</Text>}
       <View style={{ flexDirection: wide ? "row" : "column", gap: 16 }}>
         {(wide || !showMap || !markers.length) && (
@@ -113,7 +118,9 @@ export default function DayTimeline({
               );
             })}
             {!!error && <Text style={s.light}>{error}</Text>}
-            {!rows.length &&
+            {!!rows.length && !!(day.morning || day.afternoon || day.evening) &&
+              <Action title={notes?"Hide day notes":"Day notes"} onPress={()=>setNotes(!notes)}/>}
+            {(!rows.length || notes) &&
               [day.morning, day.afternoon, day.evening].filter(Boolean).map((text, i) => (
                 <Text key={i} style={s.light}>
                   {text}

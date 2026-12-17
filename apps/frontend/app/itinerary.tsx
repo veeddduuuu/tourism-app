@@ -174,10 +174,10 @@ function ItineraryContent() {
   }, [loadingPlan]);
 
   useEffect(() => {
-    if (basePlan && activePlan?.trip_id !== basePlan.trip_id) {
+    if (basePlan && (id || activePlan?.trip_id !== basePlan.trip_id)) {
       setActivePlan(basePlan);
     }
-  }, [basePlan, activePlan?.trip_id, setActivePlan]);
+  }, [basePlan, id, activePlan?.trip_id, setActivePlan]);
 
   useEffect(() => {
     let timer1: ReturnType<typeof setTimeout> | null = null;

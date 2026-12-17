@@ -12,6 +12,8 @@ export function proposeLocalEdit(plan: TripPlan, message: string): LocalRevision
   const unlocked = day.places.filter(name => !day.stops?.some(s => s.name === name && s.locked));
   if (day.places.length < 2 || !unlocked.length) throw new Error('No removable stops on this day. Locked stops are preserved.');
   const remove = unlocked[unlocked.length-1];
+  if (day.stops.slice(day.stops.findIndex(stop => stop.name === remove) + 1).some(stop => stop.locked))
+    throw new Error('Unlock later stops before changing their position.');
   day.places = day.places.filter(p => p !== remove);
   day.stops = day.stops.filter(s => s.name !== remove);
   for (const slot of ['morning','afternoon','evening'] as const) {
