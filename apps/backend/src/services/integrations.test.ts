@@ -41,3 +41,15 @@ test('alert threshold counts distinct recent local accounts only and hides ident
   assert.deepEqual(nearbyReports([...two,third],point,now),[{kind:row.kind}]);
   assert.deepEqual(nearbyReports([...two,third],point,now+21600001),[]);
 });
+
+import { projectHistory, conservation } from './reviewed';
+test('conservation restricts updates to reviewed dates and the selected place', () => {
+  const source = 'https://example.org/';
+  const reviewedAt = new Date().toISOString();
+  const expiresAt = new Date(Date.now()+10000).toISOString();
+  const row = conservation.parse({approved:true,reviewedAt,expiresAt,partner:'test',source,
+    placeId:'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',
+    updates:[{summary:'test',publishedAt:expiresAt,source}]});
+  assert.deepEqual(projectHistory([row],'other'),[]);
+  assert.deepEqual(projectHistory([row],row.placeId)[0].updates,[]);
+});

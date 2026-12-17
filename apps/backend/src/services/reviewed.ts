@@ -33,3 +33,15 @@ export function nearbyReports(rows:z.infer<typeof reports>[], point:z.infer<type
     return accounts.size >= 3 ? [{kind}] : [];
   });
 }
+
+export const conservation = review.extend({
+  placeId:z.string().uuid(), partner:z.string().trim().min(1), source,
+  updates:z.array(z.object({publishedAt:z.string().datetime(), summary:z.string().trim().min(1), source})),
+});
+export function projectHistory(rows:z.infer<typeof conservation>[], placeId:string) {
+  return rows.filter(row=>row.placeId===placeId).map(row=>({
+    partner:row.partner, source:row.source, reviewedAt:row.reviewedAt,
+    updates:row.updates.filter(update=>Date.parse(update.publishedAt) <= Date.parse(row.reviewedAt))
+      .sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)),
+  }));
+}

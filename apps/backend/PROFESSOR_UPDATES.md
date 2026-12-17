@@ -21,3 +21,7 @@ Walkthrough — Saved itinerary → Potli → PATCH /api/trips/:id/packing-list 
 ### B05 · Local pass
 Plans now include festival_overlay with regional and national suggestions by travel month. Lookup failure leaves planning available. Build and year boundary checks passed. Neon verification pending. Exact dates and reminder delivery unavailable.
 Walkthrough — POST /api/ai/trip/plan → festival_overlay → GET /api/festivals/:id.
+
+### B06 · Partial
+Added short-lived signed-in report intake and nearby category alerts from reviewed reports only. Build, distance, duplicate and expiry tests passed. Requires Redis, consent, moderators and SURAKSHA_REPORTS_FILE. Push and fare feeds pending.
+Walkthrough — POST /api/suraksha/reports then moderator review then POST /api/suraksha/nearby.

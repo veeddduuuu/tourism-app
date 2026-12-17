@@ -26,3 +26,8 @@ Check via Saved itinerary → Potli → PATCH /api/trips/:id/packing-list with a
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/src/routes/ai.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/tripFestivals.ts
 Plans now include festival_overlay with regional and national suggestions by travel month. Lookup failure leaves planning available.
 Check via POST /api/ai/trip/plan → festival_overlay → GET /api/festivals/:id. Build and year boundary checks passed. Neon verification pending. Exact dates and reminder delivery unavailable.
+
+## B06 · 2026-12-17 10:36:53 UTC · Partial · d5009f2
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/community.ts apps/backend/src/routes/index.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/reviewed.ts
+Added short-lived signed-in report intake and nearby category alerts from reviewed reports only.
+Check via POST /api/suraksha/reports then moderator review then POST /api/suraksha/nearby. Build, distance, duplicate and expiry tests passed. Requires Redis, consent, moderators and SURAKSHA_REPORTS_FILE. Push and fare feeds pending.

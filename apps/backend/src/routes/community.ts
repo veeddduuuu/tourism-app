@@ -1,3 +1,4 @@
+import { conservation, projectHistory } from "../services/reviewed";
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import redis from '../db/redis';
@@ -30,3 +31,14 @@ router.post('/suraksha/nearby', async (req,res,next) => {
   } catch (err) { next(err); }
 });
 export default router;
+
+router.get('/dharohar/:placeId', async (req,res,next) => {
+  try {
+    const id = conservation.shape.placeId.parse(req.params.placeId);
+    const rows = await reviewed('DHAROHAR_PROJECTS_FILE',conservation);
+    if (!rows) { res.status(503).json({error:'Reviewed projects unavailable'}); return; }
+    const projects = projectHistory(rows,id);
+    if (!projects.length) { res.status(404).json({error:'No approved project for this place'}); return; }
+    res.json({placeId:id,projects});
+  } catch (err) { next(err); }
+});

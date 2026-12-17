@@ -5,3 +5,7 @@ Reviewed feeds are private operator-controlled JSON arrays matching the correspo
 ## Suraksha
 
 Enable only after consent, moderation staffing and retention review. POST /api/suraksha/reports takes authenticated lat, lng and kind. Redis pending keys suraksha:pending:<id> expire after six hours. Moderators verify each report privately, discard rejected keys, and publish only approved records with original account identifier and observation time plus approved, reviewedAt and expiresAt to SURAKSHA_REPORTS_FILE. Purge expired records and protect location and account data from logs and backups. POST /api/suraksha/nearby accepts lat and lng and exposes categories only after three different accounts within 500 m of the query over six hours. No push, emergency response or official fare service.
+
+## Dharohar
+
+GET /api/dharohar/:placeId reads DHAROHAR_PROJECTS_FILE. Verify partner authority, catalog place UUID and each source before publishing a conservation record. Only updates published by review time are shown. No financial or adoption actions.
