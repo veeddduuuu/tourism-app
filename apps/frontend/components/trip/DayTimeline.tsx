@@ -60,7 +60,7 @@ export default function DayTimeline({
       <View style={{ flexDirection: wide ? "row" : "column", gap: 16 }}>
         {(wide || !showMap || !markers.length) && (
           <View style={{ gap: 10, minWidth: 0, ...(wide ? { flex: 1 } : {}) }}>
-            {rows.map(({ stop, point, place, start, duration, transfer, km, breakTime }, i) => {
+            {rows.map(({ stop, point, place, start, conflict, duration, transfer, km, breakTime }, i) => {
               const source = CURATED_BY_ID.get(stop.place_id ?? "")?.image ?? place?.images[0];
               return (
                 <View key={i} style={{ gap: 8 }}>
@@ -73,7 +73,7 @@ export default function DayTimeline({
                   <View style={s.card}>
                     <View style={s.row}>
                       <Text style={s.time}>
-                        {i + 1} · {start === null ? "Outside available time" : clockTime(start)} · {duration}{" "}
+                        {i + 1} · {start === null ? conflict : clockTime(start)} · {duration}{" "}
                         min
                       </Text>
                       {stop.locked && <Text style={s.time}>Locked</Text>}

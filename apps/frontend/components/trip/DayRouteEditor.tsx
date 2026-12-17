@@ -165,9 +165,9 @@ export default function DayRouteEditor({
                   ? "Some entry fees are unknown. Keep the original day budget as a guide."
                   : "Listed entry fees per person · ₹" + fees(before) + " → ₹" + fees(after)}
               </Text>
-              {after.some((r) => r.start === null) && (
-                <Text style={styles.muted}>Some stops fall outside your available time.</Text>
-              )}
+              {after.filter(row => row.conflict).map(row => (
+                <Text key={stopKey(row.stop)} style={styles.muted}>{row.stop.name} · {row.conflict}</Text>
+              ))}
             </>
           )}
           <View style={styles.row}>
