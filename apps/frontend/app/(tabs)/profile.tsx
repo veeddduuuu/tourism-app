@@ -1,3 +1,4 @@
+import { TourAnchor } from "../../components/tour/Guidance";
 import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
 import { EDITORIAL } from "../../constants/colors";
@@ -26,6 +27,7 @@ function displayName(first: string | null, last: string | null, email: string | 
 }
 
 export default function ProfileScreen() {
+  const tourScroll = useRef<ScrollView>(null);
   const { isLoaded, isSignedIn, user, signOut } = useAppAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState('');
@@ -46,7 +48,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView ref={tourScroll} contentContainerStyle={styles.scroll}>
         <View style={styles.identity}>
         {user?.imageUrl ? (
           <Image
@@ -77,7 +79,7 @@ export default function ProfileScreen() {
             onPress={() => router.push("/feature/suvidha")}>
             <Text style={styles.item}>Suvidha · Larger text and motion</Text>
           </PressableScale>
-          <PressableScale
+          <TourAnchor id="passport" scroll={tourScroll}><PressableScale
             nativeID={tourTargets.passport}
             onPress={() => router.push("/passport")}
             style={styles.itemPress}
@@ -85,7 +87,7 @@ export default function ProfileScreen() {
             accessibilityLabel="Cultural Passport"
           >
             <Text style={styles.item}>🪪 Cultural Passport</Text>
-          </PressableScale>
+          </PressableScale></TourAnchor>
           <PressableScale onPress={() => router.push("/feature/safarnama")} style={styles.itemPress}>
             <Text style={styles.item}>Safarnama · Travel journal</Text>
           </PressableScale>

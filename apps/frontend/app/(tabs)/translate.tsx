@@ -1,3 +1,4 @@
+import { useTourVisit } from "../../components/tour/TourProvider";
 import Text from "@/components/common/ReadableText";
 import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -87,6 +88,7 @@ export default function TranslateScreen() {
   return <TranslateContent key={JSON.stringify([userId, draftId])} initial={translationDraft(draftId)} />;
 }
 function TranslateContent({ initial }: { initial: string }) {
+  useTourVisit("translate");
   const { isLoaded: authLoaded, isSignedIn } = useAppAuth();
   const reducedMotion = useReducedMotion();
 

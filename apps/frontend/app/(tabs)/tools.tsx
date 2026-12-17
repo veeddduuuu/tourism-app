@@ -1,3 +1,5 @@
+import { useRef as useScrollRef } from "react";
+import { TourAnchor } from "../../components/tour/Guidance";
 import { router, type Href } from "expo-router";
 import {
   BookOpen, ChevronRight, CloudSun, Download, Languages, MapPin, Navigation, Wallet, type LucideIcon,
@@ -29,15 +31,16 @@ function Tool({ title, detail, href, icon: Icon, id }: {
 }
 
 export default function ToolsScreen() {
+  const tourScroll = useScrollRef<ScrollView>(null);
   const plan = useAppStore(state => state.activePlan);
   const { isSignedIn } = useAppAuth();
   return (
     <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={s.page}>
+      <ScrollView ref={tourScroll} contentContainerStyle={s.page}>
         <Text accessibilityRole="header" style={s.title}>Travel tools</Text>
         <View style={s.group}>
-          <Tool id={tourTargets.translate} title="Translate" detail="Type or speak a phrase" icon={Languages}
-            href="/(tabs)/translate" />
+          <TourAnchor id="translate" scroll={tourScroll}><Tool id={tourTargets.translate} title="Translate" detail="Type or speak a phrase" icon={Languages}
+            href="/(tabs)/translate" /></TourAnchor>
           <Tool title="Nearby stays & food" detail="Search by city or use your location" icon={MapPin} href="/listings" />
           <Tool title="Weather" detail="Check the seven-day forecast" icon={CloudSun} href="/weather" />
         </View>

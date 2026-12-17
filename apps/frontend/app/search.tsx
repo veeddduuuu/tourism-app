@@ -1,3 +1,4 @@
+import { useTourVisit } from "../components/tour/TourProvider";
 import React, { useRef, useState } from "react";
 import { Image, Keyboard, StyleSheet, View, type TextInput as Input } from "react-native";
 import { ArrowUpRight, Landmark, Search, Sparkles, Utensils, X } from "lucide-react-native";
@@ -20,6 +21,7 @@ const suggestions = [
 ];
 
 export default function SearchScreen() {
+  useTourVisit("search");
   const { q } = useLocalSearchParams<{ q?: string }>();
   const initial = typeof q === "string" ? q : "";
   const [draft, setDraft] = useState(initial);

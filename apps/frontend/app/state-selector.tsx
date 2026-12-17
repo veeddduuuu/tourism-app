@@ -1,3 +1,4 @@
+import { useTourVisit } from "../components/tour/TourProvider";
 import React, { useEffect, useRef, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { TextInput } from "../components/common/EditorialControls";
@@ -54,6 +55,7 @@ const GREETINGS: Record<string, string> = {
 };
 
 export default function StateSelector() {
+  useTourVisit("plan");
   // Forwarded to the planner (e.g. a festival's month) to pre-fill dates.
   const { month } = useLocalSearchParams<{ month?: string }>();
   const setDestinationState = useAppStore((state) => state.setDestinationState);

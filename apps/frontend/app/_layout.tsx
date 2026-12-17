@@ -1,3 +1,5 @@
+import { TourProvider, TourBackHandler } from "../components/tour/TourProvider";
+import { TourReturn } from "../components/tour/Guidance";
 import { GUIDE } from "../constants/colors";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import { Stack } from "expo-router";
@@ -50,6 +52,7 @@ export default function RootLayout() {
   return (
     <AppAuthProvider>
       <TripTrackingProvider>
+      <TourProvider>
       <Head><title>Aaroh · Your India travel guide</title></Head>
       <StatusBar style="light" />
       <Stack
@@ -97,6 +100,9 @@ export default function RootLayout() {
         <Stack.Screen name="place-view" />
         <Stack.Screen name="(tabs)" />
       </Stack>
+      <TourReturn />
+      <TourBackHandler />
+      </TourProvider>
       </TripTrackingProvider>
 
     </AppAuthProvider>

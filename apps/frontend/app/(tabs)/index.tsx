@@ -1,3 +1,5 @@
+import { useRef as useScrollRef } from "react";
+import { TourAnchor, GetStartedCard } from "../../components/tour/Guidance";
 import { Image } from "expo-image";
 import { useIsFocused } from "@react-navigation/native";
 import { router, type Href } from "expo-router";
@@ -96,12 +98,13 @@ function NextActionForUser() {
 }
 
 export default function HomeScreen() {
+  const tourScroll = useScrollRef<ScrollView>(null);
   return (
     <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
-      <ScrollView contentContainerStyle={s.page}>
+      <ScrollView ref={tourScroll} contentContainerStyle={s.page}>
         <View style={s.top}>
           <AppHeader />
-          <GlassSearch />
+          <TourAnchor id="search" scroll={tourScroll}><GlassSearch /></TourAnchor>
         </View>
         {/* Refresh recorded visits when returning from the map. Keep the scroll view mounted. */}
         <NextAction />
@@ -114,6 +117,7 @@ export default function HomeScreen() {
           </View>
           <ChevronRight color={G.action} size={20} />
         </PressableScale>
+        <GetStartedCard />
         <View style={s.top}>
           <View style={s.section}>
             <Text accessibilityRole="header" style={s.heading}>Explore destinations</Text>

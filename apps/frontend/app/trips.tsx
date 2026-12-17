@@ -1,3 +1,4 @@
+import { TourAnchor } from "../components/tour/Guidance";
 import { userMessage } from "../services/userMessage";
 import { tourTargets } from "../constants/navigation";
 import { EDITORIAL } from "../constants/colors";
@@ -36,6 +37,7 @@ export function TripsScreenContent({ inTabs = false }: { inTabs?: boolean }) {
   return <TripsContent key={userId ?? 'guest'} inTabs={inTabs} />;
 }
 function TripsContent({ inTabs }: { inTabs: boolean }) {
+  const tourScroll = React.useRef<ScrollView>(null);
   const { isSignedIn, isLoaded, enabled } = useAppAuth();
   const isFocused = useIsFocused();
   const activePlan = useAppStore((state) => state.activePlan);
@@ -52,7 +54,7 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.page}>
+      <ScrollView ref={tourScroll} contentContainerStyle={styles.page}>
       <View style={styles.header}>
         {!inTabs && <PressableScale onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/my-trips" as never)}>
           <Text style={styles.back}>‹ Back</Text>
@@ -63,9 +65,9 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
           <MapPin size={20} color={EDITORIAL.ink} />
           <Text style={styles.ctaText}>Return to trip map</Text>
         </PressableScale>}
-        <PressableScale nativeID={inTabs ? tourTargets.plan : undefined} accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
+        <TourAnchor id="plan" scroll={tourScroll}><PressableScale nativeID={inTabs ? tourTargets.plan : undefined} accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
           <Text style={styles.ctaText}>Plan a new trip</Text>
-        </PressableScale>
+        </PressableScale></TourAnchor>
         {(localPlan || draft) && <Text accessibilityRole="header" style={styles.section}>In progress</Text>}
         {localPlan && (
           <TripCard destination={localPlan.destination} plan={localPlan} label="Open current itinerary" onPress={() => {

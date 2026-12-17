@@ -1,3 +1,4 @@
+import { useTour } from "../components/tour/TourProvider";
 import { useIsFocused } from "@react-navigation/native";
 import { Image } from "expo-image";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -38,22 +39,25 @@ function Film() {
 export default function Welcome() {
   const { replay, finish } = useLocalSearchParams<{ replay?: string; finish?: string }>();
   const { enabled, isSignedIn } = useAppAuth();
+  const { store } = useTour();
   const focused = useIsFocused();
   const reduced = useReducedMotion();
   const prefs = useSuvidha();
   const [index, setIndex] = useState<number>();
   const leaving = useRef(false);
   const scroll = useRef<ScrollView>(null);
-  const complete = useCallback(async () => {
+  const complete = useCallback(async (tour = false) => {
     if (leaving.current) return;
     leaving.current = true;
     if (!replay) {
       await setPref(PREF_KEYS.onboardingDone, "1");
       await setPref(PREF_KEYS.introSlide, null);
     }
-    if (replay && router.canGoBack()) router.back();
+    if (tour) store.start("search", true);
+    if (tour && replay) router.dismissTo("/(tabs)");
+    else if (replay && router.canGoBack()) router.back();
     else router.replace("/(tabs)");
-  }, [replay]);
+  }, [replay, store]);
 
   useEffect(() => {
     if (finish === "1") { void complete(); return; }
@@ -83,10 +87,10 @@ export default function Welcome() {
         <View style={s.row}>
           <Image source={require("../assets/images/aaroh-mark-small.png")} style={s.mark} />
           <Text style={s.brand}>Aaroh</Text>
-          <PressableScale style={s.link} onPress={complete}><Text style={s.action}>Skip</Text></PressableScale>
+          <PressableScale style={s.link} onPress={() => complete()}><Text style={s.action}>Skip</Text></PressableScale>
         </View>
         {index === undefined ? null : index >= 0 ? (
-          <IntroPager index={index} move={move} finish={complete} />
+          <IntroPager index={index} move={move} finish={() => complete()} tour={() => complete(true)} />
         ) : <>
           <View style={s.hero}>
             <Image source={require("../assets/images/aaroh-travel-poster.jpg")} style={StyleSheet.absoluteFill} />
@@ -98,7 +102,7 @@ export default function Welcome() {
           </View>
           <View style={{ gap: 12 }}>
             <Button title="Get started" onPress={() => move(0)} />
-            <Button title="Continue as guest" variant="secondary" onPress={complete} />
+            <Button title="Continue as guest" variant="secondary" onPress={() => complete()} />
             {!isSignedIn && enabled && <Button title="Sign in" variant="secondary"
               onPress={() => router.push({ pathname: "/login", params: { next: "/welcome?finish=1" } })} />}
             {!enabled && <Text style={s.note}>Sign-in is unavailable. You can still explore as a guest.</Text>}

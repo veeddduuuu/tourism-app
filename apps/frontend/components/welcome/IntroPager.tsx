@@ -32,8 +32,8 @@ export function resumeSlide(raw: string | null) {
   return raw !== null && String(index) === raw && slides[index] ? index : -1;
 }
 
-export default function IntroPager({ index, move, finish }: {
-  index: number; move: (index: number) => void; finish: () => void;
+export default function IntroPager({ index, move, finish, tour }: {
+  index: number; move: (index: number) => void; finish: () => void; tour: () => void;
 }) {
   const slide = slides[index];
   const last = index === slides.length - 1;
@@ -59,7 +59,8 @@ export default function IntroPager({ index, move, finish }: {
           <Text style={s.body}>{slide.body}</Text>
         </View>
       </View>
-      <Button title={last ? "Explore on my own" : "Next"} onPress={last ? finish : () => move(index + 1)} />
+      {last && <Button title="Try the tour" onPress={tour} />}
+      <Button variant={last ? "secondary" : "primary"} title={last ? "Explore on my own" : "Next"} onPress={last ? finish : () => move(index + 1)} />
       <Button title="Back" variant="secondary" onPress={() => move(index - 1)} />
     </View>
   );

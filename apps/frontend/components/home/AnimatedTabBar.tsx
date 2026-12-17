@@ -1,3 +1,5 @@
+import { TourTabPrompt } from "../tour/Guidance";
+import { useTour } from "../tour/TourProvider";
 import { StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
@@ -9,12 +11,14 @@ import { Pressable } from "../common/EditorialControls";
 export default function AnimatedTabBar({
   state, descriptors, navigation, wide,
 }: BottomTabBarProps & { wide: boolean }) {
+  const { step } = useTour();
   const insets = useSafeAreaInsets();
   const routeName = state.routes[state.index].name;
   const current = owningTab(routeName);
   return (
     <View style={wide ? [styles.rail, { paddingTop: Math.max(insets.top, 24) }] :
       [styles.bottom, { paddingBottom: Math.max(insets.bottom, 6) }]}>
+      <TourTabPrompt route={routeName} />
       {wide && <Text style={styles.wordmark}>Aaroh</Text>}
       <View style={[styles.tabs, wide && styles.railTabs]} accessibilityRole="tablist">
         {primaryTabs.map(name => {
@@ -29,7 +33,7 @@ export default function AnimatedTabBar({
               accessibilityLabel={options.title}
               accessibilityState={{ selected }}
               aria-selected={selected}
-              style={[styles.tab, wide && styles.railTab, selected && styles.active]}
+              style={[styles.tab, wide && styles.railTab, selected && styles.active, step?.tab === name && routeName !== name && styles.target]}
               onLongPress={() => navigation.emit({ type: "tabLongPress", target: route.key })}
               onPress={() => {
                 const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
@@ -59,6 +63,7 @@ const styles = StyleSheet.create({
   railTabs: { flexDirection: "column", flexWrap: "nowrap", gap: 8 },
   tab: { flexGrow: 1, flexBasis: "auto", paddingHorizontal: 4, minHeight: 58, alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 8, borderRadius: 12 },
   railTab: { flexGrow: 0, flexDirection: "row", justifyContent: "flex-start", gap: 12, paddingHorizontal: 16 },
+  target: { backgroundColor: G.accent, borderColor: G.action, borderWidth: 2 },
   active: { backgroundColor: G.subtle },
   mark: { position: "absolute", top: 0, width: 24, height: 3, borderRadius: 4, backgroundColor: G.action },
   sideMark: { position: "absolute", left: 0, height: 24, width: 3, borderRadius: 4, backgroundColor: G.action },

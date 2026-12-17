@@ -1,3 +1,4 @@
+import { useTourVisit } from "../components/tour/TourProvider";
 import { editorialStyles } from "../constants/editorialStyles";
 import React, { useState } from "react";
 import ManualPassport from "../components/passport/ManualPassport";
@@ -55,6 +56,7 @@ function goBack() {
  * Verified badges still come from the server.
  */
 export default function PassportScreen() {
+  useTourVisit("passport");
   const params = useLocalSearchParams<{ section?: string }>();
   const [section, setSection] = useState<Section>(params.section === "memories" || params.section === "badges" ? params.section : "visits");
   const { isLoaded, isSignedIn } = useAppAuth();
