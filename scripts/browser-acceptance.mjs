@@ -68,7 +68,7 @@ await check('Offline regional snapshot reads with network disconnected',async()=
  await goto('/offline');await button('Download Rajasthan').click();await page.getByText(/OFFLINE SNAPSHOT ·/).filter({visible:true}).waitFor({timeout:35000});await context.setOffline(true);await page.getByRole('textbox',{name:'Search offline snapshot'}).fill('Hawa');await visible('Hawa Mahal').waitFor();await shot('snapshot-offline');await context.setOffline(false);return {region:'Rajasthan',network:'offline',search:'Hawa Mahal'};
 });
 await check('State discovery opens its real place catalog',async()=>{
- await goto('/states');await page.getByRole('textbox',{name:'Filter states'}).fill('Rajasthan');await button('Discover Rajasthan').click();await page.getByText('VIEW PLACE →',{exact:true}).filter({visible:true}).first().click();await page.waitForURL(/\/destination\//);await page.getByRole('button',{name:/Save on this device|Remove from device wishlist/}).waitFor();return {place:page.url()};
+ await goto('/states');await page.getByRole('textbox',{name:/^Filter states/}).fill('Rajasthan');await button('Discover Rajasthan').click();await page.getByRole('button',{name:/^View details for/}).filter({visible:true}).first().click();await page.waitForURL(/\/destination\//);await page.getByRole('button',{name:/Save on this device|Remove from device wishlist/}).waitFor();return {place:page.url()};
 });
 await check('Festival month filter opens a cultural guide',async()=>{
  await goto('/festivals');await button('October').click();await page.getByRole('button',{name:/^Diwali,/}).click();await page.waitForURL(/\/festival\//);await visible('Diwali').waitFor();await shot('festival-detail');return {festival:'Diwali',month:'October'};
@@ -81,7 +81,7 @@ await check('Weather city search returns an actual forecast',async()=>{
 });
 await check('Mobile Home, Explore and Planner fit the viewport',async()=>{
  await page.setViewportSize({width:390,height:844});const evidence=[];
- for(const [path,name,text] of [['/(tabs)','home-mobile','Explore destinations'],['/explore','explore-mobile','Start somewhere unforgettable.'],['/my-trips','planner-mobile','Pick up a plan in progress or reopen a saved itinerary.']]){
+ for(const [path,name,text] of [['/(tabs)','home-mobile','Explore destinations'],['/explore','explore-mobile','Culture & travel'],['/my-trips','planner-mobile','Pick up a plan in progress or reopen a saved itinerary.']]){
   await goto(path);await visible(text).waitFor();await shot(name);const width=await page.evaluate(()=>({viewport:innerWidth,document:document.documentElement.scrollWidth}));assert.ok(width.document<=width.viewport+1,JSON.stringify(width));evidence.push({path,...width});
  }await page.setViewportSize({width:1440,height:1000});return evidence;
 });

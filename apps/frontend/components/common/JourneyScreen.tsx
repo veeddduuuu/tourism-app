@@ -52,15 +52,15 @@ export function QueryFeedback({ loading, error, retry, empty }: {
   ) : null;
 }
 
-export default function JourneyScreen({ title, intro, children, light = false, parent = "/(tabs)" }: {
-  title: string; intro?: string; children: React.ReactNode; light?: boolean; parent?: Href;
+export default function JourneyScreen({ scrollRef, title, intro, children, light = false, parent = "/(tabs)" }: {
+  scrollRef?: React.RefObject<ScrollView | null>; title: string; intro?: string; children: React.ReactNode; light?: boolean; parent?: Href;
 }) {
   const focused = useIsFocused();
   const back = () => router.canGoBack() ? router.back() : router.replace(parent);
   if (light) return (
     <SafeAreaView style={guideStyles.screen}>
       {focused && <StatusBar style="dark" />}
-      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+      <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         contentContainerStyle={guideStyles.content}>
         <View style={guideStyles.toolbar}>
           <PressableScale accessibilityLabel="Back" onPress={back} style={guideStyles.back}>
@@ -73,7 +73,7 @@ export default function JourneyScreen({ title, intro, children, light = false, p
       </ScrollView>
     </SafeAreaView>
   );
-  return <SafeAreaView style={journeyStyles.screen}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={journeyStyles.content}>
+  return <SafeAreaView style={journeyStyles.screen}><ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={journeyStyles.content}>
     <View style={journeyStyles.nav}>
       <PressableScale style={journeyStyles.navButton} onPress={back}><ArrowLeft color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>Back</Text></PressableScale>
       <PressableScale style={journeyStyles.navButton} onPress={() => router.navigate('/(tabs)/explore')}><Compass color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>Explore</Text></PressableScale>

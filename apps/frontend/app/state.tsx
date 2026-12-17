@@ -1,28 +1,64 @@
-import React, { useState } from 'react';
-import { Image, Text, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import JourneyScreen, { Action, QueryFeedback, journeyStyles as s } from '../components/common/JourneyScreen';
-import PressableScale from '../components/common/PressableScale';
-import { useApiQuery } from '../hooks/useApiQuery';
-import { getPlaces } from '../services/endpoints/places';
-import { getCatalogStates } from '../services/endpoints/catalog';
-import { useAppStore } from '../stores/appStore';
+import { useRef, useState } from "react";
+import { View, type ScrollView } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../components/common/JourneyScreen";
+import { PlacePreviewCard } from "../components/common/PlaceCarousel";
+import Text from "../components/common/ReadableText";
+import { PlanHere } from "../components/discovery/Regions";
+import { useApiQuery } from "../hooks/useApiQuery";
+import { getPlaces } from "../services/endpoints/places";
+import { getCatalogStates } from "../services/endpoints/catalog";
+import { useAppStore } from "../stores/appStore";
+
+const limit = 20;
 
 export default function StateScreen() {
-  const params=useLocalSearchParams<{name?:string}>();
-  const name=typeof params.name === 'string' ? params.name : '';
-  const [page,setPage]=useState(1);
-  const setDestinationState=useAppStore(store => store.setDestinationState);
-  const states=useApiQuery(getCatalogStates);
-  const region=states.data?.find(state => state.name===name);
-  const result=useApiQuery(signal => name ? getPlaces({state:name,page,limit:20},signal) : Promise.resolve(null),[name,page]);
-  return <JourneyScreen title={name || 'Choose a region'} intro={region?.description ?? 'Discover landmarks, local flavours and stories from this region.'}>
-    {!name ? <Action title="Browse states" onPress={()=>router.replace('/states' as never)} /> : <>
-      <View style={s.panel}><Text style={s.tag}>{region?.capital ? `CAPITAL: ${region.capital}` : 'REGIONAL GUIDE'}</Text><Text style={s.muted}>{[region?.bestSeason && `Best season: ${region.bestSeason}`,region?.language && `Languages: ${region.language}`].filter(Boolean).join(' · ') || 'Season and language details are expanding soon.'}</Text><Action title={`Plan a trip to ${name}`} onPress={()=>{setDestinationState(name);router.push('/trip-preferences');}} /><Action title={`Hear the story of ${name}`} onPress={()=>router.push({pathname:'/story',params:{state:name}} as never)} /><View style={s.row}><Action title="Regional food" onPress={()=>{setDestinationState(name);router.push('/(tabs)/food');}} /><Action title="Festivals" onPress={()=>{router.push({pathname:'/(tabs)/festivals',params:{state:name}} as never);}} /></View></View>
-      <Action title={`Watch videos from ${name}`} onPress={() => router.push({ pathname: '/videos', params: { state: name } })} />
-      <Text style={s.heading}>{result.data?.total ?? '…'} places in the catalog</Text><QueryFeedback loading={result.loading} error={result.error} retry={result.refetch} empty={!result.data?.items.length ? 'Place coverage for this region is expanding soon. Explore another state or plan your route.' : undefined} />
-      {!result.loading && !result.error && <View style={s.row}>{result.data?.items.map(place=><View key={place.id} style={{flexBasis:300,flexGrow:1,maxWidth:520}}><PressableScale accessibilityRole="button" onPress={()=>router.push(`/destination/${place.id}`)} style={s.panel}>{place.images[0] ? <Image source={{uri:place.images[0]}} style={{height:170,width:'100%',borderRadius:14}} /> : null}<Text style={s.tag}>{place.category?.toUpperCase()} · {place.cityName}</Text><Text style={s.heading}>{place.name}</Text><Text numberOfLines={3} style={s.muted}>{place.historyBrief ?? 'Open this place to explore available details.'}</Text><Text style={s.tag}>VIEW PLACE →</Text></PressableScale></View>)}</View>}
-      <View style={s.row}>{page>1 ? <Action title="Previous places" onPress={()=>setPage(p=>p-1)} /> : null}{result.data && page*20<result.data.total ? <Action title="Next places" onPress={()=>setPage(p=>p+1)} /> : null}</View>
+  const params = useLocalSearchParams<{ name?: string }>();
+  const name = typeof params.name === "string" ? params.name.trim() : "";
+  const [page, setPage] = useState(1);
+  const scroll = useRef<ScrollView>(null);
+  const setDestination = useAppStore(store => store.setDestinationState);
+  const states = useApiQuery(getCatalogStates);
+  const region = states.data?.find(state => state.name === name);
+  const facts = [region?.capital, region?.bestSeason && `Best season: ${region.bestSeason}`, region?.language].filter(Boolean);
+  const result = useApiQuery(async signal => name ?
+    { ...await getPlaces({ state: name, page, limit }, signal), name, page } : null, [name, page]);
+  const data = result.data?.page === page && result.data.name === name ? result.data : null;
+  function move(next: number) {
+    setPage(next);
+    scroll.current?.scrollTo({ y: 0, animated: false });
+  }
+  return <JourneyScreen light scrollRef={scroll} title={name || "Choose a region"} parent="/states">
+    {!name ? <Action title="Browse states" onPress={() => router.replace("/states")} /> : <>
+      <View style={s.group}>
+        {!!region?.description && <Text style={s.body}>{region.description}</Text>}
+        {!!facts.length && <Text style={s.secondary}>{facts.join(" · ")}</Text>}
+        <View style={s.row}>
+          <PlanHere name={name} />
+          <Action title="Show on map" onPress={() => router.push({ pathname: "/map", params: { selected: name } })} />
+        </View>
+      </View>
+      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>
+        Places to visit{data?.total ? ` · ${(page - 1) * limit + 1}–${Math.min(page * limit, data.total)} of ${data.total}` : ""}
+      </Text>
+      <QueryFeedback loading={result.loading} error={result.error} retry={result.refetch}
+        empty={data && !data.items.length ? "No places available in this region yet." : undefined} />
+      {!!data && !data.items.length && <Action title="Browse states" onPress={() => router.push("/states")} />}
+      <View style={s.row}>{data?.items.map(place => <View key={place.id} style={{ flexGrow: 1, flexBasis: 280, minWidth: 0, maxWidth: "100%" }}>
+        <PlacePreviewCard light place={{ id: place.id, name: place.name, cityName: place.cityName,
+          category: place.category, images: place.images, historyBrief: place.historyBrief }} />
+      </View>)}</View>
+      <View style={s.row}>
+        {page > 1 && <Action title="Previous places" onPress={() => move(page - 1)} />}
+        {data && page * limit < data.total && <Action title="Next places" onPress={() => move(page + 1)} />}
+      </View>
+      <Text style={s.heading}>More in {name}</Text>
+      <View style={s.row}>
+        <Action title="Regional food" onPress={() => { setDestination(name); router.push("/(tabs)/food"); }} />
+        <Action title="Festivals" onPress={() => router.push({ pathname: "/(tabs)/festivals", params: { state: name } })} />
+        <Action title="Hear the story" onPress={() => router.push({ pathname: "/story", params: { state: name } })} />
+        <Action title="Watch videos" onPress={() => router.push({ pathname: "/videos", params: { state: name } })} />
+      </View>
     </>}
   </JourneyScreen>;
 }

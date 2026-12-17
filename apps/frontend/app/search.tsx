@@ -13,6 +13,9 @@ import { typeStyles } from "../constants/typography";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { useSuvidha } from "../stores/suvidhaStore";
 import { search } from "../services/endpoints/search";
+import { DiscoveryLabel, RegionCard } from "../components/discovery/Regions";
+import { getCatalogStates } from "../services/endpoints/catalog";
+import { matchesRegion } from "../lib/regions";
 
 const suggestions = [
   { name: "Taj Mahal", icon: Landmark },
@@ -26,13 +29,16 @@ export default function SearchScreen() {
   const initial = typeof q === "string" ? q : "";
   const [draft, setDraft] = useState(initial);
   const [query, setQuery] = useState(initial.trim());
-  const [invalid, setInvalid] = useState(initial.trim().length > 200);
+  const [invalid, setInvalid] = useState(initial.trim().length === 1 || initial.trim().length > 200);
   const input = useRef<Input>(null);
   const { largeText } = useSuvidha();
   const active = query.length >= 2 && query.length <= 200;
   const result = useApiQuery(signal => active
     ? search({ q: query, limit: 12 }, signal) : Promise.resolve(null), [query]);
-  const busy = active && result.loading;
+  const directory = useApiQuery(signal => active ? getCatalogStates(signal) : Promise.resolve(null), [active]);
+  const regions = directory.data?.filter(state => matchesRegion(state.name, query) ||
+    (!!state.capital && matchesRegion(state.capital, query))) ?? [];
+  const busy = active && (result.loading || directory.loading);
   // useApiQuery retains the last response during refresh. Never show it for a different search.
   const data = active && result.data?.query === query ? result.data : null;
   const groups = [
@@ -40,7 +46,7 @@ export default function SearchScreen() {
     { label: "Festivals", items: data?.festivals ?? [], route: "/festival/" },
   ];
   const places = data?.places ?? [];
-  const count = groups.reduce((sum, group) => sum + group.items.length, places.length);
+  const count = groups.reduce((sum, group) => sum + group.items.length, places.length + regions.length);
 
   function edit(value: string) {
     setDraft(value);
@@ -66,7 +72,8 @@ export default function SearchScreen() {
   return (
     <JourneyScreen light title="Search India">
       <View style={s.group}>
-        <Text style={styles.label}>Place, dish or festival</Text>
+        <DiscoveryLabel label="Place, region, dish or festival" activity={draft}
+          hint="Enter a place or capital, then open a result to see its details." />
         <View style={styles.field}>
           <TextInput ref={input} style={[styles.input, largeText && { fontSize: 20 }, invalid && styles.invalid]}
             value={draft} onChangeText={edit} placeholder="Try Jaipur" accessibilityLabel="Search all content"
@@ -93,9 +100,14 @@ export default function SearchScreen() {
         </View>
       ) : (
         <>
-          <QueryFeedback loading={busy} error={result.error} retry={result.refetch}
+          <QueryFeedback loading={busy} error={result.error ?? directory.error}
+            retry={() => { if (result.error) result.refetch(); if (directory.error) directory.refetch(); }}
             empty={!count ? `No matches for “${query}”. Try another spelling or a broader word.` : undefined} />
           {busy && !data && <View accessible={false} style={styles.placeholder} />}
+          {!!regions.length && <View style={s.group}>
+            <Text accessibilityRole="header" style={s.heading}>Regions · {regions.length}</Text>
+            <View style={s.row}>{regions.map(region => <RegionCard compact key={region.id} region={region} />)}</View>
+          </View>}
           {!!places.length && <View style={s.group}>
             <Text accessibilityRole="header" style={s.heading}>Places · {places.length}</Text>
             <View style={s.row}>{places.map(place => (
@@ -111,7 +123,15 @@ export default function SearchScreen() {
                 <PressableScale key={item.id} accessibilityLabel={`Open ${item.name}`} style={styles.item}
                   onPress={() => router.push(`${group.route}${item.id}` as never)}>
                   {"imageUrl" in item && item.imageUrl ? <Image source={{ uri: item.imageUrl }} style={styles.photo} /> : null}
-                  <Text style={styles.itemName}>{item.name}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.itemName}>{item.name}</Text>
+                    {"category" in item && !!item.category && <Text style={s.secondary}>{item.category}</Text>}
+                    {"month" in item && <Text style={s.secondary}>{[
+                      item.month && item.month >= 1 && item.month <= 12 ?
+                        new Date(2000, item.month - 1, 1).toLocaleString("en-IN", { month: "long" }) : null,
+                      item.isNational ? "Across India" : null,
+                    ].filter(Boolean).join(" · ")}</Text>}
+                  </View>
                   <ArrowUpRight color={G.action} size={20} />
                 </PressableScale>
               ))}
@@ -124,7 +144,6 @@ export default function SearchScreen() {
 }
 
 const styles = StyleSheet.create({
-  label: { ...typeStyles.action, color: G.text },
   field: { justifyContent: "center" },
   input: { fontSize: 16, minHeight: 52, paddingVertical: 12, paddingRight: 52 },
   invalid: { borderColor: G.danger },
