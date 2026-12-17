@@ -37,7 +37,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "chat", label: "Sthanik Gyaan" },
   { id: "story", label: "Story" },
   { id: "food", label: "Food" },
-  { id: "wear", label: "Try on" },
+  { id: "wear", label: "Attire" },
 ];
 
 const FALLBACK_FOOD =
@@ -59,7 +59,7 @@ export default function PlaceHubScreen() {
   const destination = (params.destination ?? "").trim();
   const date = (params.date ?? "").trim();
 
-  const [tab, setTab] = useState<Tab>(params.tab === "chat" ? "chat" : "explore");
+  const [tab, setTab] = useState<Tab>(params.tab === "chat" ? "chat" : params.tab === "wear" ? "wear" : "explore");
 
   const query = useMemo(
     () => ({
@@ -493,12 +493,15 @@ function TryOnTab({
       <Text style={styles.bodyText}>
         Choose a regional outfit for an optional AI concept illustration of a fictional traveller. This does not use your photo, open a camera, simulate fit or provide live AR.
       </Text>
+      <PressableScale style={styles.plainCard} onPress={() => router.push("/feature/try-on")}>
+        <Text style={styles.cardTitle}>Explore colours and patterns in the wardrobe →</Text>
+      </PressableScale>
       <View style={styles.genderRow}>
         {(["anyone", "women", "men"] as const).map((g) => (
           <Pressable
             key={g}
             style={[styles.chip, gender === g && { backgroundColor: accent, borderColor: accent }]}
-            onPress={() => setGender(g)}
+            disabled={busy} accessibilityState={{ selected: gender === g }} onPress={() => { setGender(g); setImageUrl(null); }}
           >
             <Text style={[styles.chipText, gender === g && styles.chipTextActive]}>{g}</Text>
           </Pressable>
@@ -508,7 +511,7 @@ function TryOnTab({
         <PressableScale
           key={o.id}
           style={[styles.plainCard, selected === o.id && { borderColor: accent }]}
-          onPress={() => run(o.id)}
+          disabled={busy} accessibilityLabel={`Generate an illustration of ${o.name}`} onPress={() => run(o.id)}
         >
           <Text style={styles.cardTitle}>{o.name}</Text>
           <Text style={styles.meta}>

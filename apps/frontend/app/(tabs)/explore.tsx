@@ -44,6 +44,7 @@ const MODULES: Module[] = [
     Icon: ScrollText,
     tint: COLORS.gold,
   },
+  { title: "Traditional attire", blurb: "Explore garments, colours and patterns", href: "/feature/try-on", Icon: Landmark, tint: COLORS.purple },
   {
     title: "Food & recipes",
     blurb: "Regional dishes, veg and non-veg",

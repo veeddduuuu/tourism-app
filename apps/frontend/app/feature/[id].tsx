@@ -5,6 +5,7 @@ import JourneyScreen,{Action,useJourneyStyles} from '../../components/common/Jou
 import PressableScale from '../../components/common/PressableScale';
 import {SHOWCASE} from '../../constants/showcase';
 import GarmentIllustration from '../../components/previews/GarmentIllustration';
+import { TextInput } from '../../components/common/EditorialControls';
 import Suvidha from '../../components/previews/Suvidha';
 import TravelJournal from '../../components/previews/TravelJournal';
 const GARMENTS=[
@@ -22,6 +23,7 @@ const GARMENTS=[
  {name:'Phulkari Dupatta',region:'Punjab',fabric:'Embroidered cloth',detail:'Phulkari is associated with floral embroidery and Punjabi textile heritage.'},
 ];
 function WardrobePreview(){
+ const [city, setCity] = useState('');
  const s=useJourneyStyles();
  const [garment,setGarment]=useState(0);const [colour,setColour]=useState('#BE3D37');const [size,setSize]=useState('M');const [pattern,setPattern]=useState<'zari'|'phulkari'|'plain'>('zari');const g=GARMENTS[garment];
  return <View style={s.panel}><Text style={s.tag}>STATIC STYLE PREVIEW · NO 3D OR CAMERA EFFECT</Text><View style={s.row}>{GARMENTS.map((item,i)=><Action key={item.name} title={`${i===garment?'✓ ':''}${item.name}`} onPress={()=>setGarment(i)}/>)}</View>
@@ -32,7 +34,12 @@ function WardrobePreview(){
  <View style={s.row}>{['#BE3D37','#235F52','#283D80','#8C407C'].map((c,i)=><PressableScale key={c} accessibilityRole="button" accessibilityLabel={`Choose ${['terracotta','forest','indigo','plum'][i]}`} accessibilityState={{selected:c===colour}} onPress={()=>setColour(c)} style={{width:48,height:48,borderRadius:24,backgroundColor:c,borderWidth:c===colour?3:1,borderColor:c===colour?'#FFF4DF':'#888'}}><Text style={{textAlign:'center',color:'white',paddingTop:11}}>{c===colour?'✓':''}</Text></PressableScale>)}</View>
  <Text style={s.tag}>DECORATIVE PATTERN</Text><View style={s.row}>{(['zari','phulkari','plain'] as const).map(v=><Action key={v} title={`${pattern===v?'✓ ':''}${v}`} onPress={()=>setPattern(v)}/>)}</View>
  <View style={s.row}>{['S','M','L','XL'].map(v=><Action key={v} title={`${size===v?'✓ ':''}${v}`} onPress={()=>setSize(v)}/>)}</View>
- <Text style={s.tag}>INTERACTIVE 3D PREVIEW — COMING SOON</Text><Text style={s.muted}>A live try-on will explain camera use and request permission when real pose tracking is available. This preview never opens the camera.</Text></View>;
+ <Text style={s.tag}>REGIONAL ILLUSTRATIONS</Text>
+ <Text style={s.muted}>Enter a city to browse its outfits and request a separate AI illustration. Your colour and size choices stay here.</Text>
+ <TextInput accessibilityLabel="City for regional outfits" value={city} onChangeText={setCity}
+   style={[s.muted,{borderWidth:1,borderColor:'#B9DDD1',padding:12,borderRadius:12}]} />
+ <Action title="Browse outfits by city" disabled={!city.trim()} onPress={()=>router.push({pathname:'/place-hub',params:{city:city.trim(),tab:'wear'}})} />
+ <Text style={s.muted}>A live try-on will explain camera use and request permission when real pose tracking is available. This preview never opens the camera.</Text></View>;
 }
 export default function FeatureDetail(){
  const s=useJourneyStyles();

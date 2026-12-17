@@ -115,3 +115,16 @@ Frontend tests passed. Native restart and screen-reader testing pending.
 Files — components/common/ReadableText.tsx,app/(tabs)/explore.tsx,app/(tabs)/festivals.tsx,app/(tabs)/food.tsx,app/(tabs)/history.tsx,app/(tabs)/index.tsx,app/(tabs)/profile.tsx,app/(tabs)/translate.tsx,app/itinerary.tsx,app/trip-preferences.tsx,components/previews/Suvidha.tsx,stores/suvidhaStore.ts
 
 Professor update — Suvidha is easier to find and larger text now reaches Home, Explore and trip planning.
+
+## F10 · 2026-12-17 · Implemented · Git subject “F10 Connect traditional attire previews and city illustrations”
+
+Connect traditional attire previews and city illustrations
+The wardrobe links to city outfits. The Attire tab links back and prevents concurrent generation requests.
+
+Walkthrough — Explore → Traditional attire → select a garment → enter city → Browse outfits by city
+
+Frontend tests passed. Static preview only. External image generation unverified. No camera or fit simulation.
+
+Files — app/(tabs)/explore.tsx,app/feature/[id].tsx,app/place-hub.tsx,constants/showcase.ts
+
+Professor update — The wardrobe connects garment colours and patterns with city-based outfit illustrations. Live camera fitting is unavailable.
