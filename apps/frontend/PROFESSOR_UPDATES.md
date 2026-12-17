@@ -6,3 +6,5 @@
 - **F03** Sthanik Gyaan opens directly from a place so travellers can ask about that location. Open Explore → States & regions → select a place → Sthanik Gyaan.
 
 - **F04** Potli AI is visible before saving a trip and opens the packing list on saved trips. Open My Trips → open itinerary → save trip → Potli AI.
+
+- **F05** Each trip day now has separate shortcuts for stays and food in that city. Open Itinerary → pick a day → Nearby stays or Nearby food.

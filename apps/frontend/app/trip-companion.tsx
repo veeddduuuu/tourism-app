@@ -194,6 +194,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     </View>
 
     <View style={[styles.dayStrip, wide && styles.dayWide]}>
+      <Action title="Nearby stays" onPress={() => router.push({ pathname: "/listings", params: { city: day.city || plan.destination, kind: "hotels" } })} />
+      <Action title="Nearby food" onPress={() => router.push({ pathname: "/listings", params: { city: day.city || plan.destination, kind: "restaurants" } })} />
       <View style={styles.statusTitle}><Compass size={21} color={E.marigold} /><Text accessibilityRole="header" style={styles.lightTitle}>Day {index + 1} · {day.city || plan.destination}</Text></View>
       <Text style={styles.lightCopy}>{day.date} · {stops.length - pendingStops.length} of {stops.length} stops visited</Text>
       {days.length > 1 && <View accessibilityRole="tablist" style={styles.actions}>{days.map((option, i) =>

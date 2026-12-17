@@ -50,3 +50,16 @@ Frontend tests passed. Account and generation service required to verify packing
 Files — app/itinerary.tsx,constants/showcase.ts
 
 Professor update — Potli AI is visible before saving a trip and opens the packing list on saved trips.
+
+## F05 · 2026-12-17 · Implemented · Git subject “F05 Link stays and food to each trip day”
+
+Link stays and food to each trip day
+Both itinerary and Trip Companion open the right listings filter for the selected city.
+
+Walkthrough — Itinerary → pick a day → Nearby stays or Nearby food
+
+Frontend tests passed. Live listings depend on geocoding and provider availability.
+
+Files — app/(tabs)/explore.tsx,app/itinerary.tsx,app/trip-companion.tsx
+
+Professor update — Each trip day now has separate shortcuts for stays and food in that city.

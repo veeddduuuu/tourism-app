@@ -443,6 +443,10 @@ function ItineraryDeck({
             </PressableScale>
           ))}
         </ScrollView>}
+        {selectedDay && <View style={styles.quickActions}>
+          <PressableScale style={styles.editBtn} onPress={() => router.push({ pathname: "/listings", params: { city: selectedDay.city || plan.destination, kind: "hotels" } })}><Text style={styles.editText}>Nearby stays</Text></PressableScale>
+          <PressableScale style={styles.editBtn} onPress={() => router.push({ pathname: "/listings", params: { city: selectedDay.city || plan.destination, kind: "restaurants" } })}><Text style={styles.editText}>Nearby food</Text></PressableScale>
+        </View>}
         {catalog.error && <PressableScale onPress={catalog.refetch} style={styles.ghostBtn}>
           <Text style={styles.ghostText}>Retry loading place photos and details</Text>
         </PressableScale>}

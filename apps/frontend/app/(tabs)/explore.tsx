@@ -71,7 +71,7 @@ const MODULES: Module[] = [
     tint: COLORS.purple,
   },
   {
-    title: "Hotels & restaurants",
+    title: "Nearby stays & food",
     blurb: "Stays and food near you",
     href: "/listings",
     Icon: BedDouble,
