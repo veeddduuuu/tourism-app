@@ -276,3 +276,15 @@ app/itinerary.tsx now saves the requested cap, matches the stay to the budgeted 
 **Verification** Chromium verified ₹24,400 remaining from a ₹40,000 cap and ₹15,600 example plan. Frontend type check and Expo web build passed. Evidence in Planner-Costs-before.png and Planner-Costs-after.png. Live prices and native layout were outside this check.
 
 **Professor update** Travellers can see the remaining budget and estimated cost per person and per day.
+
+## TP04 · 17 December 2026 · Verified on web · 8b28730 and 8a373a5
+
+Travellers can start with a photo card and refine the pace, stay and transport options. Switching between group and individual views preserves the total. A colour bar and 5% controls show how much is available for stays, transport, food and visits. Day trips skip lodging.
+
+**Walkthrough** My Trips → Plan a new trip → choose destination → enter route and dates → Set budget → Adjust → increase Stay → Done → Travel style → Local culture → Review trip.
+
+**Files** Frontend app/trip-preferences.tsx, components/trip/BudgetSplit.tsx, services/contracts.ts and evidence/TP04-*.png. Backend src/tripPlanner covers types.ts, budgetMath.ts, agents/{hotels,travel,itinerary}.ts and evidence.test.ts.
+
+**Verification** 53 frontend and 135 backend tests passed, along with type checks and web export. Lint reported 23 warnings and zero errors. Chromium checked widths of 320, 390 and 1280 px with a Jaipur fixture. The request kept ₹40,000 for two travellers with 40% for stays and 25% for transport. Targets guide estimates. Live generation, native device checks and release of the split controls remain pending.
+
+**Professor update** Travellers can choose a travel style and adjust how they spend their budget. We checked the web flow on phone and desktop screen sizes.

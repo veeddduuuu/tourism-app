@@ -42,3 +42,9 @@ Open docs/phone-map.html → Get started → Next twice → Try the guided tour.
 The mobile redesign plan is ready. It covers navigation, onboarding and consistent layouts across the app. The latest planner changes passed automated checks. The full redesign and Android review are still pending.
 
 Review docs/AAROH_UI_IMPLEMENTATION.md → Phase 1 → 1A for the first implementation batch.
+
+## TP04 · 17 December 2026 · Verified on web · 8b28730 and 8a373a5
+
+Travellers can now choose a travel style using photos and adjust spending on stays, transport, food and sightseeing without changing the total. We tested the web layout at phone and desktop sizes with a sample trip. Live generation and native testing are pending.
+
+My Trips → Plan a new trip → choose destination and dates → Set budget → Adjust → Done → Travel style → Local culture → Review trip.
