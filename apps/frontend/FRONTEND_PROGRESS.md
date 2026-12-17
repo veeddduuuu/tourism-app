@@ -219,3 +219,18 @@ Professor update — Discover India now adapts from a single column on phones to
 - F14 includes the 28 PNG captures in evidence/. F04 and F05 use the guest feature and Explore pages. F07 shows the Translate entry. F12 shows the showcase count. API-dependent screens may show their offline state.
 - Remaining checks need Clerk configuration, the running backend and providers, a saved itinerary and physical devices. GPS submission, real reminders, AI generation, translations, live listings, screen readers and native storage remain unverified. Push delivery and live camera fitting are unavailable.
 - No backend or API contract changes. Reports are local to the frontend worktree to respect the worktree boundary.
+
+## UX01 · 2026-12-17 · Design complete · e408583
+
+**Work completed**  
+Mapped 51 Expo screen files into 64 existing and proposed screen specifications.
+Assigned each a visibility weight, destination, component order and guided action.
+Built a clickable first-launch and navigation review in docs/phone-map.html with a companion docs/phone-map.md index.
+
+**UI/UX changes** The prototype adds Tools beside Trips and puts a four-task checklist on Home. The running app is unchanged.
+
+**Navigation walkthrough** Open docs/phone-map.html → Get started → Next twice → Try the guided tour → Search India → Trips → Plan a trip → Tools → Translate → You → Cultural Passport. Use the inventory to inspect other screens.
+
+**Verification** Node checks passed for 64 outlines, 51 route references, tour completion, Skip, exit and search. Firefox 390 × 844 welcome capture in apps/frontend/evidence/UX01-welcome.png. New design artifact only, so no previous app screen was changed. Pending Expo integration, native storage, provider checks, Android device and Play testing.
+
+**Professor update** I mapped Aaroh’s features into five phone tabs and created a clickable walkthrough with a skippable introduction and progress checklist. The design is ready for review before Android integration.

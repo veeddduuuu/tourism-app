@@ -30,3 +30,9 @@
 ## Session summary · 2026-12-17
 
 I completed the frontend changes for F01–F14. Travellers can find cultural guides, translation, festivals and trip tools more easily. I checked the main guest paths in a browser and tested Discover India at phone and desktop widths. Account features, live services and GPS still need connected testing.
+
+## UX01 · 17 December 2026 · Design complete · e408583
+
+I mapped Aaroh’s features into five phone tabs and created a clickable walkthrough with a skippable introduction and progress checklist. The design is ready for review before Android integration.
+
+Open docs/phone-map.html → Get started → Next twice → Try the guided tour. Follow Search India, Trips → Plan a trip, Tools → Translate and You → Cultural Passport to see progress reach 4/4.
