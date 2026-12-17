@@ -1,4 +1,4 @@
-import { EDITORIAL } from "../constants/colors";
+import { GUIDE } from "../constants/colors";
 import { ActivityIndicator, Image, Text, View } from "react-native";
 import { Stack } from "expo-router";
 import Head from "expo-router/head";
@@ -39,10 +39,11 @@ export default function RootLayout() {
   });
 
   if (!fontsLoaded && !fontError) return (
-    <View style={{ flex: 1, backgroundColor: "#151F4B", alignItems: "center", justifyContent: "center", gap: 16 }}>
+    <View style={{ flex: 1, backgroundColor: GUIDE.canvas, alignItems: "center", justifyContent: "center", gap: 16 }}>
+      <StatusBar style="dark" />
       <Image source={require("../assets/images/aaroh-mark-small.png")} style={{ width: 112, height: 112, borderRadius: 22 }} />
-      <Text style={{ color: EDITORIAL.paper, fontSize: 27, fontWeight: "700" }}>Aaroh</Text>
-      <ActivityIndicator color={EDITORIAL.marigold} accessibilityLabel="Loading Aaroh" />
+      <Text style={{ color: GUIDE.text, fontSize: 27, fontWeight: "700" }}>Aaroh</Text>
+      <ActivityIndicator color={GUIDE.action} accessibilityLabel="Loading Aaroh" />
     </View>
   );
 
@@ -55,7 +56,7 @@ export default function RootLayout() {
         initialRouteName="index"
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: EDITORIAL.deep },
+          contentStyle: { backgroundColor: GUIDE.canvas },
         }}
       >
         <Stack.Screen name="index" />

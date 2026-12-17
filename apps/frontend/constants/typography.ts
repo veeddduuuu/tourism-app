@@ -44,3 +44,11 @@ const FONT_SIZE = {
 
 export { FONT_FAMILY, FONT_SIZE };
 export default { family: FONT_FAMILY, size: FONT_SIZE };
+
+export const typeStyles = {
+  headline: { fontFamily: "PlayfairDisplay_700Bold", fontSize: 30, lineHeight: 36 },
+  section: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 21, lineHeight: 28 },
+  action: { fontFamily: "PlusJakartaSans_700Bold", fontSize: 16, lineHeight: 22 },
+  body: { fontFamily: FONT_FAMILY.sans, fontSize: 16, lineHeight: 24 },
+  secondary: { fontFamily: FONT_FAMILY.sans, fontSize: 14, lineHeight: 20 },
+} as const;

@@ -1,5 +1,6 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { search } from './endpoints/search';
 import { ApiError, request, setAuthTokenGetter } from './http';
 
 const originalFetch = globalThis.fetch;
@@ -35,4 +36,10 @@ test('successful body is parsed and account authorization is retained', async ()
   setAuthTokenGetter(async () => 'test-token');
   globalThis.fetch = async (_input, init) => { assert.equal((init?.headers as Record<string,string>).Authorization, 'Bearer test-token'); return new Response('{"ok":true}'); };
   assert.deepEqual(await request('/test'), {ok:true});
+});
+
+test('search rejects a malformed success response before rendering results', async () => {
+  globalThis.fetch = async () => new Response('{}');
+  await assert.rejects(search({ q: 'Taj' }), (error: unknown) =>
+    error instanceof ApiError && error.code === 'unexpected_response');
 });

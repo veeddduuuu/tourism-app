@@ -35,7 +35,7 @@ await check('Device wishlist survives reload and browser restart',async()=>{
  await context.close();context=await launch();page=await context.newPage();observe();await goto('/wishlist');await visible('Taj Mahal').waitFor();await shot('wishlist-persisted');return {reload:true,browserRestart:true};
 });
 await check('Search opens actual catalog places and handles empty results',async()=>{
- await goto('/search');await page.getByRole('textbox',{name:'Search all content'}).fill('Taj Mahal');await button('Search catalog').click();await button('View details for Taj Mahal').click();await button('Remove from device wishlist').waitFor();
+ await goto('/search');await page.getByRole('textbox',{name:'Search all content'}).fill('Taj Mahal');await button('Search').click();await button('View details for Taj Mahal').click();await button('Remove from device wishlist').waitFor();
  await goto('/search?q=zzzxxyy-no-match');await page.getByText(/No matches for/).filter({visible:true}).waitFor();return {resultDetail:true,emptyState:true};
 });
 await check('Reviewed recipe scaling and guided steps',async()=>{

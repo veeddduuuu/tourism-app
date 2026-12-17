@@ -4,8 +4,8 @@ import { router } from "expo-router";
 import { ArrowLeft, ArrowRight, MapPin } from "lucide-react-native";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { CURATED_BY_ID } from "../../constants/curatedMedia";
-import { EDITORIAL as E } from "../../constants/colors";
-import { FONT_FAMILY as F } from "../../constants/typography";
+import { EDITORIAL as E, GUIDE as G } from "../../constants/colors";
+import { FONT_FAMILY as F, typeStyles } from "../../constants/typography";
 import PressableScale from "./PressableScale";
 
 export type PlacePreview = {
@@ -20,21 +20,23 @@ export type PlacePreview = {
   onOpen?: () => void;
 };
 
-export function PlacePreviewCard({ place }: { place: PlacePreview }) {
+export function PlacePreviewCard({ place, light }: { place: PlacePreview; light?: boolean }) {
   const curated = place.id ? CURATED_BY_ID.get(place.id) : undefined;
   const source = curated?.image ?? (place.images?.[0] ? { uri: place.images[0] } : undefined);
   const sourceKey = typeof source === "number" ? String(source) : JSON.stringify(source);
   const [failedSource, setFailedSource] = useState<string>();
   const showPhoto = !!source && sourceKey !== failedSource;
   return (
-    <View style={styles.card}>
-      <View style={styles.media}>
-        {showPhoto ? <Image source={source} contentFit="cover" style={StyleSheet.absoluteFill} onError={() => setFailedSource(sourceKey)} /> : <MapPin size={42} color={E.marigold} />}
+    <View style={[styles.card, light && { backgroundColor: G.surface, borderColor: G.line }]}>
+      <View style={[styles.media, light && { height: undefined, aspectRatio: 4 / 3, backgroundColor: G.subtle }]}>
+        <MapPin size={42} color={light ? G.action : E.marigold} />
+        {showPhoto && <Image accessibilityLabel={place.name} source={source} contentFit="cover"
+          style={StyleSheet.absoluteFill} onError={() => setFailedSource(sourceKey)} />}
         {!!place.category && <Text style={styles.category}>{place.category}</Text>}
       </View>
       <View style={styles.copy}>
         {!!place.cityName && <Text style={styles.location}>{place.cityName}</Text>}
-        <Text accessibilityRole="header" style={styles.title}>{place.name}</Text>
+        <Text accessibilityRole="header" style={[styles.title, light && { ...typeStyles.section, color: G.text }]}>{place.name}</Text>
         {!!place.historyBrief && <Text numberOfLines={4} style={styles.detail}>{place.historyBrief}</Text>}
         {!!place.id && ("timings" in place || "entryFee" in place) && <View style={styles.facts}>
           <Text style={styles.hours}>{place.timings || "Hours unavailable"}</Text>
@@ -42,13 +44,13 @@ export function PlacePreviewCard({ place }: { place: PlacePreview }) {
         </View>}
         {!place.id && <Text style={styles.detail}>Suggested stop · Check local details before visiting.</Text>}
         {(place.id || place.onOpen) && <PressableScale
-          style={styles.action}
+          style={[styles.action, light && { backgroundColor: G.subtle, minHeight: 48 }]}
           accessibilityLabel={`${place.id ? "View details for" : "Explore"} ${place.name}`}
           onPress={place.onOpen ?? (() => {
             if (place.id) router.push({ pathname: "/destination/[id]", params: { id: place.id } });
           })}
         >
-          <Text style={styles.actionText}>{place.id ? "View place details" : "Explore the area"}</Text>
+          <Text style={[styles.actionText, light && { ...typeStyles.action, color: G.action }]}>{place.id ? "View place details" : "Explore the area"}</Text>
           <ArrowRight size={18} color={E.ink} />
         </PressableScale>}
       </View>

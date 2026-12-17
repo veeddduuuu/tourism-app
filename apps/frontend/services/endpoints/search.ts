@@ -1,4 +1,4 @@
-import { apiGet } from "../http";
+import { ApiError, apiGet } from "../http";
 import type { SearchQuery, SearchResponse, SearchResults } from "../contracts";
 
 /**
@@ -18,6 +18,15 @@ export async function search(
     },
     { signal }
   );
+
+  const groups = [res?.results?.places, res?.results?.foods, res?.results?.festivals];
+  if (res?.query !== query.q.trim() || groups.some(items =>
+    !Array.isArray(items) || items.some(item =>
+      typeof item?.id !== "string" || typeof item.name !== "string"
+    )
+  )) {
+    throw new ApiError("Unexpected search response", 200, { code: "unexpected_response" });
+  }
 
   return {
     query: res.query,

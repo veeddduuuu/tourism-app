@@ -13,6 +13,8 @@ import DayTimeline from "../components/trip/DayTimeline";
 import { getPlaces } from "../services/endpoints/places";
 import type { Place, TripPlan } from "../services/contracts";
 
+import JourneyScreen, { Action, guideStyles } from "../components/common/JourneyScreen";
+import { Image } from "expo-image";
 import PlannerBanner from "../components/home/PlannerBanner";
 import { EDITORIAL } from "../constants/colors";
 import { AvatarLoadingScreen } from "../components/guide/AvatarLoadingScreen";
@@ -218,7 +220,25 @@ function ItineraryContent() {
   }, [loadingPlan, error, fetchedPlan, planDestination, react, setExpression, speak]);
 
   if ((id && auth.isLoaded && !auth.isSignedIn) || (!id && !prefs && !savedPlan)) {
-    return <SafeAreaView style={{ flex: 1, padding: 24, backgroundColor: '#FFFDF8', gap: 20 }}><Text style={{ fontSize: 22 }}>{id ? 'Sign in to load this private trip.' : 'Choose your trip preferences to begin.'}</Text><PressableScale onPress={() => router.replace(id ? { pathname: '/login', params: { next: `/itinerary?id=${encodeURIComponent(id)}` } } : '/trip-preferences')}><Text>{id ? 'Sign in' : 'Choose trip preferences'}</Text></PressableScale><PressableScale onPress={() => router.replace('/trips')}><Text>Back to saved trips</Text></PressableScale></SafeAreaView>;
+    return (
+      <JourneyScreen light title="Your itinerary" parent="/trips">
+        <Image source={require("../assets/images/aaroh-travel-poster.jpg")}
+          style={{ width: "100%", aspectRatio: 1672 / 941, borderRadius: 18 }} contentFit="cover" />
+        <View style={guideStyles.group}>
+          <Text style={guideStyles.heading}>{id ? "This trip is private" : "Where will you go?"}</Text>
+          <Text style={guideStyles.body}>{id
+            ? auth.enabled ? "Sign in with the account that saved this trip." : "Sign-in is unavailable right now. You can still plan a new trip."
+            : "Choose a destination, dates and budget to build your day-by-day plan."}</Text>
+        </View>
+        <View style={guideStyles.group}>
+          <Action variant="primary" title={id && auth.enabled ? "Sign in" : "Choose trip preferences"}
+            onPress={() => router.replace(id && auth.enabled
+              ? { pathname: "/login", params: { next: `/itinerary?id=${encodeURIComponent(id)}` } }
+              : "/trip-preferences")} />
+          <Action title="Back to saved trips" onPress={() => router.replace("/trips")} />
+        </View>
+      </JourneyScreen>
+    );
   }
   if (loadingPlan) {
     return (

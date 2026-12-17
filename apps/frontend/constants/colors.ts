@@ -1,25 +1,23 @@
-/**
- * Color system.
- *
- * Brand tokens come from the Aaroh technical specification (§4.2):
- * saffron #E8581A, India green #138808, navy #1A1F5E, gold #C8922A and
- * cream #FAF7F2. The app keeps its dark, layered surfaces; cream is the text
- * color on them and saffron/gold/green carry accents. On top of the flat
- * colors sit `gradients` — reusable LinearGradient stops so cards, heroes and
- * badges share one consistent sense of depth instead of flat fills.
- */
+/** Default travel guide palette. Existing dark pages migrate as a unit. */
+export const GUIDE = {
+  canvas: "#F8F5EE", surface: "#FFFFFF", subtle: "#E7F0EB",
+  text: "#182E30", secondary: "#506361", inverse: "#FFFFFF",
+  action: "#075B53", pressed: "#06443E", focus: "#075B53",
+  accent: "#F4B94F", emphasis: "#994323", line: "#D9E0DA", edge: "#71817D",
+  success: "#176342", warning: "#824608", danger: "#A02C32",
+} as const;
+
+const legacy = {
+  canvas: "#101936", surface: "#18234B", panel: "#23325D", raised: "#2C3B68",
+  text: "#FAF7F2", secondary: "#C4CBE1", line: "#465684",
+  paper: "#FFF3DC", card: "#FFF8EA", accent: "#FFC84D",
+  coral: "#F6AE9A", teal: "#B9DDD1",
+} as const;
+
 export const EDITORIAL = {
-  ink: "#18234B",
-  deep: "#101936",
-  panel: "#23325D",
-  raised: "#2C3B68",
-  paper: "#FFF3DC",
-  card: "#FFF8EA",
-  marigold: "#FFC84D",
-  coral: "#F6AE9A",
-  teal: "#B9DDD1",
-  muted: "#C4CBE1",
-  border: "#465684",
+  ink: legacy.surface, deep: legacy.canvas, panel: legacy.panel, raised: legacy.raised,
+  paper: legacy.paper, card: legacy.card, marigold: legacy.accent,
+  coral: legacy.coral, teal: legacy.teal, muted: legacy.secondary, border: legacy.line,
 } as const;
 
 const BRAND = {
@@ -27,11 +25,12 @@ const BRAND = {
   green: "#138808",
   navy: "#1A1F5E",
   gold: "#C8922A",
-  cream: "#FAF7F2",
+  cream: legacy.text,
 } as const;
 
 const COLORS = {
   ...BRAND,
+  guide: GUIDE,
 
   primary: BRAND.saffron,
   /** Fill for buttons with white text: white on brand saffron is only ~3.6:1. */
@@ -47,7 +46,7 @@ const COLORS = {
   card: EDITORIAL.panel,
   elevated: EDITORIAL.raised,
 
-  white: "#FFFFFF",
+  white: GUIDE.surface,
   black: "#000000",
 
   text: BRAND.cream,

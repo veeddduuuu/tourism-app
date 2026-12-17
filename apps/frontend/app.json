@@ -6,7 +6,9 @@
     "orientation": "portrait",
     "icon": "./assets/images/aaroh-mark.png",
     "scheme": "frontend",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F8F5EE",
+    "androidStatusBar": { "barStyle": "dark-content" },
     "ios": {
       "supportsTablet": true
     },
@@ -43,10 +45,7 @@
           "image": "./assets/images/aaroh-mark.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#151F4B",
-          "dark": {
-            "backgroundColor": "#151F4B"
-          }
+          "backgroundColor": "#F8F5EE"
         }
       ],
       "expo-video",

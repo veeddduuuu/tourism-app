@@ -1,3 +1,5 @@
+import { GUIDE } from "../constants/colors";
+import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Text, View } from 'react-native';
 
@@ -46,7 +48,13 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   // Mount navigation once. Rendering it before the optional auth module loads
   // reparents and remounts every screen, clearing typed fields and queries.
   if (isClerkConfigured && !ClerkTree && !loadFailed) {
-    return <View style={{flex:1,backgroundColor:'#09090B',alignItems:'center',justifyContent:'center',gap:16}}><ActivityIndicator color="#E8B45C"/><Text style={{color:'#FAF7F2',fontSize:18}}>Opening your India…</Text></View>;
+    return (
+      <View style={{ flex: 1, backgroundColor: GUIDE.canvas, alignItems: "center", justifyContent: "center", gap: 16 }}>
+        <StatusBar style="dark" />
+        <ActivityIndicator color={GUIDE.action} />
+        <Text style={{ color: GUIDE.text, fontSize: 18 }}>Opening Aaroh…</Text>
+      </View>
+    );
   }
   if (!ClerkTree) {
     return (

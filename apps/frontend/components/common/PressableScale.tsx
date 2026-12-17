@@ -8,12 +8,12 @@ import {
   ViewStyle,
 } from "react-native";
 import * as Haptics from "expo-haptics";
+import { TOUCH_TARGET } from "../../constants/spacing";
 import { focusStyle } from "./EditorialControls";
 import Animated, {
   useReducedMotion,
   useSharedValue,
   useAnimatedStyle,
-  withSpring,
   withTiming,
 } from "react-native-reanimated";
 
@@ -24,6 +24,7 @@ interface Props extends PressableProps {
   scaleTo?: number;
   /** Fire a light haptic tap on press. Default true. */
   haptic?: boolean;
+  pressedColor?: string;
 }
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -37,6 +38,7 @@ export default function PressableScale({
   style,
   scaleTo = 0.96,
   haptic = true,
+  pressedColor,
   onPress,
   onPressIn,
   onPressOut,
@@ -45,6 +47,7 @@ export default function PressableScale({
   accessibilityState,
   ...rest
 }: Props) {
+  const [pressed, setPressed] = useState(false);
   const scale = useSharedValue(1);
   const opacity = useSharedValue(1);
   const [focused, setFocused] = useState(false);
@@ -55,7 +58,7 @@ export default function PressableScale({
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
-    opacity: disabled ? 0.56 : opacity.value,
+    opacity: disabled ? 0.65 : opacity.value,
   }));
 
   return (
@@ -64,7 +67,7 @@ export default function PressableScale({
         {...rest}
         disabled={disabled}
         accessibilityState={{ ...accessibilityState, disabled }}
-        style={[{ minHeight: 44, minWidth: 44 }, style, animatedStyle, focused && focusStyle]}
+        style={[{ minHeight: TOUCH_TARGET, minWidth: TOUCH_TARGET }, style, pressed && pressedColor ? { backgroundColor: pressedColor } : null, animatedStyle, focused && !disabled && focusStyle]}
         onFocus={(event) => { setFocused(true); onFocus?.(event); }}
         onBlur={(event) => { setFocused(false); onBlur?.(event); }}
         onPress={(e) => {
@@ -74,13 +77,15 @@ export default function PressableScale({
           onPress?.(e);
         }}
         onPressIn={(e) => {
-          if (!reduceMotion) scale.value = withSpring(scaleTo, { damping: 15, stiffness: 260 });
-          opacity.value = reduceMotion ? 0.85 : withTiming(0.85, { duration: 90 });
+          if (!reduceMotion) scale.value = withTiming(scaleTo, { duration: 150 });
+          if (pressedColor) setPressed(true);
+          else opacity.value = reduceMotion ? 0.85 : withTiming(0.85, { duration: 150 });
           onPressIn?.(e);
         }}
         onPressOut={(e) => {
-          scale.value = reduceMotion ? 1 : withSpring(1, { damping: 15, stiffness: 260 });
-          opacity.value = reduceMotion ? 1 : withTiming(1, { duration: 120 });
+          if (pressedColor) setPressed(false);
+          scale.value = reduceMotion ? 1 : withTiming(1, { duration: 150 });
+          opacity.value = reduceMotion ? 1 : withTiming(1, { duration: 150 });
           onPressOut?.(e);
         }}
       >
