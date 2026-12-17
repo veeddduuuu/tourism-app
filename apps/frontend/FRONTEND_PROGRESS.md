@@ -246,3 +246,33 @@ Defined common colours, components, wording and checks for each batch.
 **Verification** Confirmed the spec on remote main and checked all five worktrees. Frontend 52/52, backend 134/134, domain 10/10 and root typecheck passed. The earlier guest web captures predate planner changes. Native Android, signed-in screens, live providers and redesign acceptance remain open.
 
 **Professor update** The mobile redesign plan is ready. It covers navigation, onboarding and consistent layouts across the app. The latest planner changes passed automated checks. The full redesign and Android review are still pending.
+
+## Planner-Style and Planner-Editor · 2026-12-17 · Verified on web · ac8dffc, 944c7f8
+
+Trip setup uses four steps, photo-led travel styles and a responsive summary. The itinerary now keeps secondary tools together and opens actions for one stop at a time. Files include app/trip-preferences.tsx, app/itinerary.tsx and components/trip/DayRouteEditor.tsx.
+
+**Walkthrough** Trips → Plan a new trip → choose destination → Route → Budget → Style → Review → Plan My Trip. Open Edit stops and select a stop to lock, replace or remove it.
+
+**Verification** Chromium at 390 and 1280 pixels with a sample Jaipur itinerary. Checked calendar, per-person budget, style selection, map, optimisation, locking, removing and adding. Screenshot pairs in evidence/Planner-Style and evidence/Planner-Editor. Native and live account checks remain pending.
+
+**Professor update** Travellers can pick a travel style and review their choices before planning. Stop controls now open only for the place being edited.
+
+## Planner-Schedule · 2026-12-17 · Verified on web · b4b2e1d
+
+lib/daySchedule.ts checks simple daily opening ranges and explicit closed weekdays. components/trip/DayTimeline.tsx and DayRouteEditor.tsx display conflicts. A closed visit consumes no travel or visiting time.
+
+**Walkthrough** Open an itinerary → select a day → Edit stops. Inspect any timing warnings before applying the route.
+
+**Verification** Added a closure, opening-time and departure regression in lib/routeOrder.test.ts. All 53 frontend tests passed. See evidence/Planner-Schedule-before.png and Planner-Schedule-after.png for the phone timeline. Complex hours still need local confirmation.
+
+**Professor update** The planner flags visits outside listed hours and keeps the next visit on schedule when a stop is closed.
+
+## Planner-Costs · 2026-12-17 · Verified on web · 34f7ff4
+
+app/itinerary.tsx now saves the requested cap, matches the stay to the budgeted estimate where possible, and shows group and individual costs. The combined food and activity estimate reflects the available daily totals.
+
+**Walkthrough** Open an itinerary → Trip details → Budget. Check the remaining amount, daily average and category values.
+
+**Verification** Chromium verified ₹24,400 remaining from a ₹40,000 cap and ₹15,600 example plan. Frontend type check and Expo web build passed. Evidence in Planner-Costs-before.png and Planner-Costs-after.png. Live prices and native layout were outside this check.
+
+**Professor update** Travellers can see the remaining budget and estimated cost per person and per day.

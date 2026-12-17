@@ -70,3 +70,13 @@ Check via POST /api/ai/trip/brief with an empty object → 400 and request ID. B
 ## Integration handover
 
 All implementation commits are on refinement/backend. No shared types, migrations or screens changed. Frontend should consume optional sources, festival_overlay and pilgrimage fields, present confirmation for photo candidates, and show availability errors for disabled feeds. See README.md for provider gates, privacy requirements and review operations. Keep signed-in Potli generation and the saved forecast disclaimer. Deploy only after live database, auth and provider checks. No production records were created.
+
+## Planner-Budget · 2026-12-17 · Verified · 021be71
+
+The chat editor now checks the regenerated trip against the traveller’s limit. It asks for a revision if the estimate exceeds the limit and keeps the original plan. Removed automatic price cuts from tripPlanner/budgetMath.ts and added regression coverage in services/tripEditor.test.ts for services/tripEditor.ts.
+
+**Walkthrough** Open Trips → itinerary → Trip tools → Edit this trip with chat. Request a rebuild that would exceed the budget.
+
+**Verification** Backend type check and 134 tests passed locally. Live generation and account persistence remain unverified.
+
+**Professor update** The trip editor now keeps the original estimates and asks for a cheaper change when a revised trip exceeds the budget.
