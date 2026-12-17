@@ -41,3 +41,7 @@ Walkthrough — POST /api/ai/trip/plan with destination Amritsar and preferences
 ### B10 · Partial
 Added opt-in image analysis that asks users to confirm possible catalog matches. Build, input and uncertainty checks passed. Camera UI, Groq vision configuration, Neon and accuracy study with 15 labeled photos across five monuments pending.
 Walkthrough — POST /api/ai/monument → confirm → GET /api/places/:id.
+
+### B11 · Feasibility verified
+Outfit prompts now use catalog regions and fictional adults without sending typed city details. URL test passed. External image delivery unverified. Personal fitting requires licensed assets and a consent-based provider.
+Walkthrough — Place Hub → Try on → POST /api/ai/try-on.

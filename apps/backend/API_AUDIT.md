@@ -8,3 +8,7 @@
 - Safety, conservation, workshops and pilgrimage have no dedicated routers. Require reviewed sources before publishing claims. Avoid payment and dispatch promises.
 - Camera matching requires an identification source. Outfit previews produce external URLs only. Check Kaal references independently of history.
 - Review trip mutation identifiers, provider failure paths and cache bounds. Live DB, Redis and credentialed providers were outside baseline tests.
+
+## B12 cleanup
+
+No Kaal Darshan or monument-time backend routes, migrations, filenames or content were found by git grep and git ls-files. Retain /api/history and catalog media for the independent history experience. Frontend showcase removal belongs to F12.

@@ -51,3 +51,8 @@ Check via POST /api/ai/trip/plan with destination Amritsar and preferences.pilgr
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/ai.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/monument.ts
 Added opt-in image analysis that asks users to confirm possible catalog matches.
 Check via POST /api/ai/monument → confirm → GET /api/places/:id. Build, input and uncertainty checks passed. Camera UI, Groq vision configuration, Neon and accuracy study with 15 labeled photos across five monuments pending.
+
+## B11 · 2026-12-17 10:39:57 UTC · Feasibility verified · 4f9763f
+apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/ai.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/tryOn.ts
+Outfit prompts now use catalog regions and fictional adults without sending typed city details.
+Check via Place Hub → Try on → POST /api/ai/try-on. URL test passed. External image delivery unverified. Personal fitting requires licensed assets and a consent-based provider.
