@@ -1,0 +1,179 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aaroh • Phone atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1250px;padding:3vw;background:#f6f1e7;color:#172f33;font:16px/1.47 system-ui}h1,h2,h3,p{margin:0 0 14px}h1,h2{font:normal clamp(32px,4vw,56px)/1.08 Georgia}h2{font-size:33px}h3{font: bold 22px Georgia}small,b,summary{font-weight:700;color:#914120}small{letter-spacing:1.4px;font-size:12px}main{display:grid;grid-template-columns:minmax(328px,395px) 1fr;gap:5vw;align-items:start}aside{position:sticky;top:12px}article{background:#fffcf4;border:7px solid #163539;border-radius:31px;overflow:hidden;display:flex;flex-direction:column;height:min(790px,91dvh)}#screen{overflow:auto;padding:18px;flex:1;overflow-wrap:anywhere}button,input,select{font:inherit;min-height:48px;border:1px solid #cfcabb;background:#fffcf4;color:inherit;padding:10px;border-radius:12px;max-width:100%}button,summary,select{cursor:pointer}button:hover,button:focus-visible,.lit{outline:3px solid #d77432;outline-offset:-3px}button{font-weight:600}nav,.row{display:flex;justify-content:space-between;gap:4px;align-items:center}nav{background:#163539;padding:8px 2px;gap:0}nav button{padding:0;flex:1;min-width:48px;font-size:14px;background:none;border:0;color:white}nav .active,.primary{background:#ffbd77;color:#192e32;border:0}.hero{padding:24px 18px;background:#164844;color:#fff9e9;border-radius:20px;margin:14px 0}.hero small{color:#ffc58b}.hero h2{margin-top:12px}.wide{width:100%;margin:4px 0;text-align:left;padding:13px}.wide span{float:right}.tile{padding:12px 0;border-bottom:1px solid #d5ccbd}.hint{background:#ffe1af;padding:12px;border-radius:12px;margin:8px 0}.hint button{background:transparent;border:0}progress{width:100%;accent-color:#126a5c}details{padding:14px 0;border-top:1px solid #cfcabb}summary{padding:10px 0}section{min-width:0}input{width:100%}table{width:100%;border-collapse:collapse;font-size:15px}td{padding:12px 4px;vertical-align:top;border-bottom:1px solid #d5ccbd;overflow-wrap:anywhere}td button{width:100%;text-align:left}td:first-child{width:33%}code{font-size:13px;overflow-wrap:anywhere;color:#536462}#spec{padding:18px;background:#e2ebe2;border-radius:16px;margin:16px 0}a{color:#145b52}#jump{display:none}
+@media(max-width:810px){main{display:block}aside{position:static;max-width:430px;margin:auto}section{padding-top:22px}#jump{display:block;text-align:center;padding:8px}td{display:block;width:100%!important;border:0;padding:5px}tr{display:block;margin:14px 0}article{height:89dvh}}
+@media print{aside,input,select,#jump,#spec{display:none}main{display:block}tr{break-inside:avoid}body{padding:0;font-size:12px}td,button{font-size:12px}}
+</style>
+<main><aside id="phone"><article><div id="screen"></div><nav></nav></article><a id="jump" href="#map">View placement &amp; component notes ↓</a></aside>
+<section id="map"><small>AAROH / ANDROID DESIGN REVIEW &nbsp; • &nbsp; 17 DEC 2026</small>
+<h1>One trip, five tabs</h1>
+<p>Try the first launch on the phone or choose any screen below. This clickable map demonstrates navigation and tour progress. Fields and actions are layout notes only. No account, device sensors or live services are used.</p>
+<div id="spec" aria-live="polite"></div>
+<details open><summary>Where each feature earns space</summary>
+<p><b>Home</b> answers “What next?” Show one main action. Before a trip, offer Plan a trip. With a draft, offer Continue. On a travel day, show the next stop and Open trip map. Keep Search, Ask Bharat and Get started within reach. Below them, rotate regional content by context, never hide essential actions in a carousel.</p>
+<p><b>Explore</b> owns places and culture. <b>Trips</b> owns planning and travel days. <b>Tools</b> gives travellers quick access to translation, nearby services and forecasts without a trip. <b>You</b> owns saved items, memories and preferences. Keep the existing four destinations and insert Tools before You. Shorten My Trips to Trips.</p>
+<p><b>5</b> persistent or first viewport · <b>4</b> prominent hub row · <b>3</b> contextual action beside relevant content · <b>2</b> secondary detail or setting · <b>1</b> reserved space only. Weights reflect frequency, urgency and relevance. Readiness is separate. Hide gated actions until usable, including in the tour.</p>
+<p>UI = screen found in source. Limited = depends on content, platform, account or provider. Preview = bounded experience. Proposed = new UI, even when a service exists. These are design priorities, not Android test results.</p></details>
+<details><summary>First launch, interactive help and return visits</summary>
+<p>Today app/index.tsx redirects to tabs. Welcome writes onboardingDone in lib/prefs.ts. Read that flag before routing a normal cold start. Keep existing installs with a completed flag on Home. Let deep links and sign-in callbacks finish first. If storage fails, allow guest entry. Keep the current welcome artwork, guide and login options.</p>
+<p>Welcome → three swipeable cards with Next, Back, position and Skip → optional guided tour or Home. Skip and Finish persist intro completion independently from checklist progress. No forced sign-in or permission dialogs. Never auto-play slides. Restore an interrupted intro at the last card. Replay from You without clearing progress.</p>
+<p>Use a TourAnchor around each real pressable, measured after layout and scroll. Highlight it with a non-blocking outline. Place the prompt above or below clear of keyboard and system insets. Move TalkBack focus to the instruction then the target. Tapping the target opens the real screen. Advance on successful screen focus only. Android Back pauses the tour. Skip step, End tour and Hide checklist never mark an action done.</p>
+<p>Four starter tasks mirror the highlighted controls in this prototype. Track unique completed IDs even outside the tour. Show count and next unfinished action on Home, collapse at 4/4 and retain replay under You. Save version, dismissed state, last step and done IDs per guest or account locally. Never store inputs or location in tutorial state. Demo progress lasts until reload.</p>
+<p>For every other available feature, use its “Try” instruction below as optional contextual help on first visit or via You → Feature guide. Anchor to the named control, verify the corresponding state change, and return to the same context. Never submit, pay, enable tracking or grant permission for a user. Defer missing targets and offer retry. Keep optional help outside the four-task count.</p></details>
+<details><summary>Expo component and Android handoff</summary>
+<p>Reuse AnimatedTabBar, AppHeader, GlassSearch, PlannerBanner and JourneyScreen. Add a Tools tab, IntroPager, TourAnchor, TourPrompt and GetStartedCard. Use the Indian Travel Almanac styling from docs/ui-revamp.md. In the map, each row lists the proposed parent, Expo route, components in reading order and first guided action. Arrows on the phone are review links. Bracketed IDs require a real selection.</p>
+<p>Use portrait, safe areas, 16 dp gutters, 48 dp minimum targets and a bottom primary action above the keyboard. Stack rows at large font sizes. Preserve tab stacks, filters, scroll and draft on Back. Full-screen media and forms can hide tabs with an explicit return path. Offer list alternatives to maps, buttons for swipes and reordering, captions and reduced motion.</p>
+<p>Use skeleton → content, useful empty action, retry with inputs retained and dated cached content only when available. Ask for foreground location at Nearby or check-in, microphone at Record, photos at Attach and camera only after a supported scan is chosen. Offer city search, typing, text notes and manual lookup on denial. Prompt sign-in at account save, then return to the original action.</p>
+<p>Build order ① navigation and launch state ② discovery and trip screens ③ tools and personal library ④ anchor tour to stable controls ⑤ enable gated integrations individually. Preserve aliases and API contracts. Retire the showcase as the primary menu. Keep Kaal Darshan removed and retain the separate historical comparison.</p>
+<p>Before Play release test fresh install, upgrade, Skip, killed process, replay, guest → login, deep links, permission denial, offline restart, large text, TalkBack and gesture Back on 320/360/412 dp Android devices. Verify native persistence, production API and auth callbacks, Android package ID, versioning, signing, permissions, privacy disclosures, account deletion and internal-track AAB. No release is implied here.</p></details>
+<h3>Screen inventory</h3>
+<input id="query" placeholder="Find a feature, route or component" aria-label="Search inventory">
+<div class="row"><select id="filter" aria-label="Filter area"><option value="">All areas</option></select><span id="count"></span><button id="restart">Welcome</button></div>
+<table aria-label="Screen specifications"><tbody></tbody></table>
+</section></main>
+<script>
+const raw=`
+Launch
+welcome|Welcome|5|UI|index → welcome|Aarohi • BackdropVideo with still fallback • Get started • Guest • Sign in • Suvidha|Choose Get started
+intro|Feature walkthrough|5|Proposed|welcome|IntroPager • position dots • Next • Back • Skip|Advance a slide
+tour|Guided tour|4|Proposed|shared overlay|TourAnchor • spotlight • TourPrompt • Skip step • End tour|Open the highlighted screen
+Home
+home|Home|5|UI|(tabs)/index|AppHeader • GlassSearch • PlannerBanner or next stop • Ask Bharat • GetStartedCard • FeaturedDestinations • FestivalSection • PopularFoods • HistorySection|Open search
+start|Get started|5|Proposed|Home → checklist|ProgressBar • four task rows • Resume • Hide|Open an unfinished task
+search|Search India|5|UI|search|Query • grouped places, dishes and festivals • no matches • retry|Enter a place and open a result
+ask|Ask Bharat|4|Preview|ask-bharat|Reviewed English Teej and Kalbelia prompts • answer • citations • conflicting dates or unknown|Open a source
+Explore
+explore|Explore|5|UI|(tabs)/explore|Search • map/list • region cards • culture categories • feature guide|Choose a region
+states|States & territories|5|UI|states → state|StateCard • region filter • paged sights • plan this state|Select a state
+map|India map|4|UI|map|IndiaMap • StateShape • search • selected state sheet • list alternative|Select a state on the map
+place|Place details|5|UI|States → destination/[id]|PlaceCarousel • facts • SavePlaceButton • Plan • directions • stamp • open guide|Save a place
+hub|Local guide|4|UI|Place → place-hub|Story • food • nearby sights • history and festivals • Sthanik Gyaan|Open nearby sights
+local|Sthanik Gyaan|4|Limited|Place → place-hub|Place name • food and customs prompts • AI answer • retry • no resident claims|Select a local question
+story|Read or listen|3|Limited|Place → story|StoryCard • narration • sources • play/stop • TranslateAction • text fallback|Start narration or read the source
+bearing|On-site compass|3|Limited|Place → place-view|Distance • bearing • foreground location • external directions|Open directions
+scan|Identify a monument|3|Proposed|Place → photo lookup|Consent • camera or gallery • review photo • uncertain matches • confirm place • manual search. Recognition endpoint needs a model. Live AR stays gated|Choose manual lookup
+food|Regional food|4|UI|(tabs)/food|Search • state and diet filters • dish cards • nearby restaurants shortcut|Apply a diet filter
+recipe|Dish & recipe|3|Limited|Food → food/[id]|Dish origin • ingredients • portions where supported • cooking steps • missing recipe state|Expand ingredients
+fest|Festival calendar|4|UI|(tabs)/festivals|Month picker • state • festival cards • reminders|Change month
+festival|Festival guide|3|Limited|Calendar → festival/[id]|Traditions • seasonal versus verified dates • add reminder • plan around event only for confirmed dates|Read date details
+history|A Journey Through Time|4|UI|(tabs)/history|Period filters • event timeline • comparison entry|Choose an era
+event|Historical event|3|UI|Timeline → history/[id]|Date • narrative • sources where available • related places|Open a related place
+then|Then & now|3|Preview|History → monument-time|Taj photographs • dated captions • comparison slider and buttons • attribution|Move comparison slider
+style|Threads of India|3|Preview|Culture → feature/wardrobe|Illustrated garment picker • colour • pattern • size concept|Change a pattern
+tryon|Traditional attire preview|3|Preview|Wardrobe → feature/try-on|City • fictional illustration if supported • static fallback • reserve 3D and live fitting for later|Choose a garment
+cinema|India in motion|3|Preview|Culture → cinema|Licensed photo motion • pause • next • credits|Pause the gallery
+video|Landmark films|1|Limited|Cinema → videos|Video list • player • captions • unavailable state. No generated film promise|Open an available title
+craft|Karigar Connect|3|Proposed|Culture → feature/karigar|Region • craft • reviewed workshop • session • contact artisan. No checkout|Filter workshops
+heritage|Dharohar Sevak|3|Proposed|Place → feature/dharohar|Approved project • partner • dated conservation updates • no donations|Read a project update
+Trips
+trips|My Trips|5|UI|(tabs)/my-trips · trips · (tabs)/ai-plan|New trip • active map • resume draft • saved and past trips • account state|Open trip preferences
+plan|Plan a trip|5|UI|state-selector → trip-preferences|PlanningDesk • destination • origin • TripCalendar • days • party • INR budget • pace • interests • review • generate|Pick travel dates
+brief|Plan with Aarohi|4|Limited|Trips → plan-with-aarohi|Free text • follow-up • per-person or total budget • editable preference handoff|Review parsed details
+pilgrim|Tirtha Yatra|3|Proposed|Preferences → feature/tirtha|Pilgrimage switch • Amritsar pilot • mobility • rest • source guidance • unsupported circuit state|Read supported route
+itinerary|Day-by-day itinerary|5|Limited|Plan → itinerary|Progress • stop waiting • retry • DayTimeline • DayRouteEditor • estimate • place links • festival overlap • feasibility warnings • save • Start trip|Switch days
+edit|Edit with chat|3|Limited|Itinerary → trip-chat|Change request • revision • cost and day comparison • confirm • history|Review a change
+order|Route order|3|Limited|Itinerary → route-order|City search • stop list • move up/down • optimize distance • undo • web-only saving|Move a stop
+rain|Rain alternatives|3|Limited|Itinerary → rain-plan|Forecast time • affected stops • alternatives • review before applying|Inspect an alternative
+potli|Potli AI|4|Limited|Saved trip → packing-list/[tripId]|Sign-in and saved trip required • weather and customs • grouped checklist • progress|Tick a packed item
+budget|Expense tracker|4|Limited|Itinerary → budget|Estimated versus spent • amount • category • ledger • edit and delete • web-only saving|Open add expense
+today|Trip companion|5|Limited|Itinerary → trip-companion|TripMap • day stops list • next stop • visited • nearby services • directions • memory • end tracking|Select the next stop
+Tools
+tools|Travel tools|5|Proposed|(tabs)/tools|Translate • Nearby • Weather • language shortcuts • downloads • trip utilities|Open Translate
+translate|Translate|5|Limited|(tabs)/translate|LanguageBar • LanguagePickerModal • swap • text • VoiceInputPanel • ResultPanel • copy • listen • save • supported pairs only|Swap languages
+phrases|Pocket phrasebook|4|UI|Translate → (tabs)/translate|QuickPhrasesSection • bundled phrases • SavedPhrasesSection for accounts|Choose a quick phrase
+near|Nearby stays & food|5|Limited|listings|City or trip context • hotels / restaurants • results • attribution • directions • unknown prices omitted • no booking|Switch to restaurants
+services|Nearby essentials|4|Limited|Nearby → trip-companion|Location or stop • service types • map pins • list • distance • directions|Choose a service type
+weather|Weather|4|Limited|weather|City • seven-day forecast • cloud and rain • refresh time • rain alternatives|Choose a city
+offline|Offline regions|3|Limited|offline|Text pack list • download • search • remove • browser snapshots only until native storage verified|Inspect pack contents
+safety|Suraksha Shield|4|Proposed|Nearby → feature/suraksha|Reviewed local reports • coverage time • consented account report • pending moderation • no dispatch or guaranteed alerts|Read coverage limits
+trust|Listing reliability|2|Proposed|Nearby → source sheet|Source • freshness • evidence gaps • report issue • suppress unsupported rankings|Inspect a source
+You
+you|You|5|UI|(tabs)/profile|Account • library • reminders • preferences • help • privacy|Open Cultural Passport
+saved|Wishlist|4|UI|wishlist|Device saves • place cards • remove • empty Explore link|Reopen a saved place
+passport|Cultural Passport|4|Limited|passport|ManualPassport • state counts • PassportAlbum • verified visits and badges separate • memories|Open stamp album
+checkin|Record a visit|3|Limited|Place → passport|Manual device stamp • CheckInButton for account GPS verification • eligibility and denial feedback|Inspect stamp options
+journal|Safarnama|4|Limited|Passport → feature/safarnama|Dated notes • trip/stop • up to three photos • search • edit • confirm delete • local narrative • share • web print/PDF|Open a new note
+remind|Festival reminders|3|Limited|reminders|Account list • festival link • remove • saved state distinct from push delivery|Open reminder details
+guide|Choose a guide|2|UI|guide-selector|GuideAvatar • guide choices • preview • select • GuideCompanion|Preview a guide
+access|Suvidha|4|Limited|feature/suvidha|Larger text • reduced motion • relaxed pace • supported screens only|Toggle larger text
+language|App language|2|Proposed|feature/localization|Reviewed locales • preview • apply • English fallback • separate from translation|Preview available language
+auth|Account access|3|Limited|(auth)/login · (auth)/register · sso-callback|Guest • registration • sign-in • verification • SSO return • sign out • reserve deletion and privacy controls|View sign-in options
+privacy|Diagnostics & privacy|2|UI|diagnostics|Analytics choice • service status • retry • privacy help|Review analytics preference
+credits|Photo credits|2|UI|credits|Asset list • creator • licence • source|Open attribution
+directory|Feature guide|3|Proposed|showcase → feature/[id]|Search all enabled features • jump to screen • replay help • previews clearly separated|Choose a feature
+premium|Membership & rewards|1|Proposed|feature/membership|Benefits • terms • entitlements • restore • no purchase until billing ready|Review terms
+feedback|Content corrections|1|Proposed|Detail → report issue|Source • correction form • consent • moderation status • editorial CMS stays internal|Open correction form
+`
+const $=s=>document.querySelector(s), data={},areas=[]
+let area
+for(const line of raw.trim().split('\n')){
+ if(!line.includes('|')){area=line;areas.push(area);$('#filter').add(new Option(area,area));continue}
+ const [id,name,w,state,path,parts,tip]=line.split('|')
+ data[id]={id,name,w,state,path,parts,tip,area}
+}
+const links={
+ home:'search plan ask start explore trips directory',explore:'search states map food fest history style cinema ask directory',states:'place plan',map:'states place',search:'place recipe festival',place:'hub local story bearing checkin saved plan scan heritage',hub:'story local food history near',food:'recipe near',fest:'festival remind',festival:'remind plan',history:'event then',event:'place',style:'tryon craft',cinema:'video',
+ trips:'plan brief itinerary today potli budget',plan:'brief pilgrim itinerary',brief:'plan',itinerary:'today edit order rain potli budget weather translate offline ask',today:'place services near journal checkin',tools:'translate near weather phrases services offline budget safety',translate:'phrases',near:'services trust safety',weather:'rain',you:'passport journal saved remind access guide language auth privacy credits directory start premium',passport:'checkin journal',directory:'intro tour feedback',auth:'you'}
+const tasks=['search','plan','translate','passport'],done=new Set(),tabs=['home','explore','trips','tools','you']
+const slides=[['Discover India','Find places, food and festivals. Ask Bharat about local traditions.'],['Plan your days','Choose dates and a budget. Review your itinerary and packing list.'],['Travel and remember','Find nearby food, translate a phrase and collect stamps in your Passport.']]
+let current='welcome',slide=0,step=-1,stack=[],hidden=false,finished=false
+const button=(label,act,cls='')=>'<button class="'+cls+'" data-act="'+act+'">'+label+'</button>'
+const go=(id,label=data[id].name,cls='')=>button('<span>›</span>'+label,id,'wide '+cls)
+const bar=()=>'<b>Get started · '+done.size+' / 4</b><progress value="'+done.size+'" max="4"></progress>'
+function render(){
+ const d=data[current],target=tasks[step],root=tabs.includes(current),s=$('#screen')
+ let h='<div class="row">'+(stack.length?button('← Back','back'):'<small>AAROH &nbsp; ✦</small>')+(d.area==='Launch'?button('Skip','skip'):'<small>'+d.area.toUpperCase()+'</small>')+'</div>'
+ if(current==='welcome')h+='<div class="hero"><small>WELCOME TO AAROH</small><h2>Where in India will you go first?</h2>Explore at your own pace, from the first idea to the last journal entry.</div>'+go('intro','Get started','primary')+go('home','Continue as guest')+go('auth','Sign in')+go('access','Suvidha · Reading settings')
+ else if(current==='intro'){
+ const [title,body]=slides[slide]
+ h+='<div class="hero"><small>INTRO &nbsp; '+(slide+1)+' / 3</small><h2>'+title+'</h2>'+body+'</div>'+button(slide===2?'Try the guided tour':'Next →',slide===2?'tour':'next','wide primary')+(slide===2?go('home','Explore on my own'):'')
+ }else if(current==='start'||current==='tour'){
+ h+='<h2>Get started</h2>'+bar()+tasks.map(i=>go(i,(done.has(i)?'✓ ':'○ ')+'Open '+data[i].name)).join('')+button('Start guided tour','begin','wide primary')+button('Hide checklist','hide','wide')
+ }else{
+ if(current==='home')h+='<div class="hero"><small>DISCOVER INDIA</small><h2>Where to next?</h2>'+go('search','Search India',target==='search'?'lit':'')+'</div>'
+ else h+='<h2>'+d.name+'</h2>'
+ if(finished)h+='<p class="hint">Tour ended · '+done.size+' of 4 opened</p>'
+ if(target)h+='<div class="hint"><b>Try '+(step+1)+' / 4</b><br>Tap '+data[target].name+' '+(current===tabs[areas.indexOf(data[target].area)-1]?'on this screen':'in '+data[target].area+' using the tab below')+'.<div class="row">'+button('Skip step','pass')+button('End tour','end')+'</div></div>'
+ if(!root)h+='<small>'+d.state.toUpperCase()+' · SCREEN OUTLINE</small>'+d.parts.split(' • ').map(x=>'<div class="tile">'+x+'</div>').join('')+'<p class="hint">Try · '+d.tip+'</p>'
+ if(current==='directory')h+=Object.values(data).filter(x=>x.area!=='Launch'&&x.id!=='directory'&&x.state!=='Proposed').map(x=>go(x.id)).join('')
+ for(const i of (links[current]||'').split(' ').filter(Boolean)){
+ if(current==='home'&&i==='search')continue
+ if(i==='start'&&current==='home'){if(hidden||done.size===4)continue;h+=bar()}
+ h+=go(i,data[i].name+(data[i].state==='Proposed'&&!['start','directory','tour','intro'].includes(i)?' · proposed':''),i===target?'lit':i==='plan'?'primary':'')
+ }
+ }
+ s.innerHTML=h;s.scrollTop=0
+ $('nav').innerHTML=d.area==='Launch'?'':tabs.map((i,n)=>button(areas[n+1],i,(d.area===areas[n+1]?'active ':'')+(target&&data[target].area===areas[n+1]&&d.area!==areas[n+1]?'lit':''))).join('')
+ $('#spec').innerHTML='<small>'+d.area.toUpperCase()+' / WEIGHT '+d.w+' / '+d.state.toUpperCase()+'</small><h3>'+d.name+'</h3><code>'+d.path+'</code><p>'+d.parts+'</p><b>Try · </b>'+d.tip
+ if(target&&target!=='search'){const el=s.querySelector('.lit');if(el&&el.offsetTop>s.clientHeight-60)s.scrollTop=Math.max(0,el.offsetTop-s.clientHeight+78)}
+}
+function act(a){
+ finished=false
+ if(a==='next'){slide++;render();return}
+ if(a==='back'&&current==='intro'&&slide){slide--;render();return}
+ if(a==='back'){step=-1;current=stack.pop()||'home';render();return}
+ if(a==='skip'||a==='hide'||a==='end'){if(a==='hide')hidden=true;step=-1;a='home'}
+ if(a==='begin'||a==='tour'){step=0;a='home';hidden=false}
+ if(tasks.includes(a))done.add(a)
+ if(a==='pass'||a===tasks[step]){if(a==='pass')a=current;if(++step===4){step=-1;finished=true;a='home'}}
+ if(a==='intro')slide=0
+ if(a==='start')hidden=false
+ if(tabs.includes(a)||a==='welcome')stack=[]
+ else if(current!==a)stack.push(current)
+ current=a;render()
+}
+function list(){
+ let q=$('#query').value.toLowerCase(),f=$('#filter').value
+ const rows=Object.values(data).filter(x=>(!f||x.area===f)&&Object.values(x).join(' ').toLowerCase().includes(q))
+ $('#count').textContent=rows.length+' screens'
+ $('tbody').innerHTML=rows.map(x=>'<tr><td>'+button(x.name,x.id)+'<br><small>'+x.area+' · '+x.w+' / 5</small></td><td><b>'+x.state+'</b> · <code>'+x.path+'</code><br>'+x.parts+'<br><i>Try · '+x.tip+'</i></td></tr>').join('')
+}
+$('#query').oninput=$('#filter').onchange=list
+document.onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ if(b.closest('section')){step=-1;stack=[];$('#phone').scrollIntoView()}
+ act(b.id==='restart'?'welcome':b.dataset.act)
+}
+list();render()
+</script></html>
