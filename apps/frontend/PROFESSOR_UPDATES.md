@@ -61,3 +61,9 @@ Sir, we’ve made Search and the empty trip screen easier to use. Travellers can
 
 - Explore → enter Taj Mahal → Search → View place details → Back.
 - Open /itinerary without an active plan → Choose trip preferences or Back to saved trips.
+
+## UX04 · 17 December 2026 · Planner visual references complete · 716014a
+
+The mobile trip planner designs are ready. They show how travellers choose dates, set a budget, pick a travel style and review the daily itinerary.
+
+Review docs/planner-mockups/index.html, starting from Route through Itinerary. The screenshots and component notes are also in Phase 4 of the implementation sheet.

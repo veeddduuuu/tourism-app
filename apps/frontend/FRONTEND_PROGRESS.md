@@ -320,3 +320,15 @@ Separated feasible and conflicting visit checks in scripts/qa/domain-functional.
 **Pending** No Android device or configured sign-in in this run. Native launch, status bars, keyboard, TalkBack, gesture insets and authenticated trips remain unverified. No deployment. Stop here. Phase 1B app shell is next only on request.
 
 **Professor update** Sir, we’ve made Search and the empty trip screen easier to use. Travellers can retry without retyping and start planning directly. We checked both on mobile and desktop web layouts. Android testing is pending.
+
+## UX04 · 17 December 2026 · Planner visual references complete · 716014a
+
+Added eight phone mockups to docs/planner-mockups and embedded the five main screens in Phase 4 of docs/AAROH_UI_IMPLEMENTATION.md.
+Specified control order, selected states, navigation, scroll behaviour and acceptance for 4A and 4B.
+The handoff ZIP bundles the specification and PNGs. These are design references for the coming planner implementation.
+
+**UI and walkthrough** Open docs/planner-mockups/index.html → Route → Budget → Style → Review → Itinerary. See the expanded spending controls, trip budget and stop editor farther down the gallery.
+
+**Verification** Rendered all eight mockups at 320, 390 and 412 CSS px in Chromium. Checked font and image loading, horizontal overflow, action heights and gallery links. Saved eight 780 × 1688 PNGs. Existing Planner and TP04 screenshots provide the before references. Pending Expo implementation and Android verification.
+
+**Professor update** The mobile trip planner designs are ready. They show how travellers choose dates, set a budget, pick a travel style and review the daily itinerary.
