@@ -141,3 +141,16 @@ Frontend tests passed. Historical event records depend on the API.
 Files — app/(tabs)/explore.tsx,app/(tabs)/history.tsx,app/monument-time.tsx
 
 Professor update — The history timeline now links directly to a comparison of two Taj Mahal photographs.
+
+## F12 · 2026-12-17 · Implemented · Git subject “F12 Remove retired time travel showcase entry”
+
+Remove retired time travel showcase entry
+The duplicate showcase entry is gone. The monument link now leads through History.
+
+Walkthrough — Showcase → monument companion → History → photo comparison
+
+Frontend tests passed. Checked the catalogue for the retired ID.
+
+Files — constants/showcase.ts
+
+Professor update — The duplicate Kaal Darshan listing is removed. The historical photo comparison remains accessible through History.

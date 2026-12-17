@@ -20,3 +20,5 @@
 - **F10** The wardrobe connects garment colours and patterns with city-based outfit illustrations. Live camera fitting is unavailable. Open Explore → Traditional attire → select a garment → enter city → Browse outfits by city.
 
 - **F11** The history timeline now links directly to a comparison of two Taj Mahal photographs. Open Explore → A Journey Through Time → Compare photographs → move the slider.
+
+- **F12** The duplicate Kaal Darshan listing is removed. The historical photo comparison remains accessible through History. Open Showcase → monument companion → History → photo comparison.
