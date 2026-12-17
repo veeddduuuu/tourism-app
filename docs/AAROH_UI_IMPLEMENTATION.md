@@ -4,7 +4,7 @@ UX02 · 17 December 2026 · Expo SDK 54 · React Native · Expo Router · apps/f
 
 ## Execution contract for the implementing agent
 
-**“Start implementation” means implement only the next unfinished batch below, beginning with 1A. Then stop and report.** “Continue” resumes the next batch. “Implement phase N” authorizes only the remaining batches of N, in order, with a verification and commit boundary after each. Never run all five phases from a generic start instruction. This sheet contains the complete brief. No screenshots, prior chat, external prototype or earlier design document are required.
+**“Start implementation” means implement only the next unfinished batch below, beginning with 1A. Then stop and report.** “Continue” resumes the next batch. “Implement phase N” authorizes only the remaining batches of N, in order, with a verification and commit boundary after each. Never run all five phases from a generic start instruction. This sheet and the accompanying planner mockups contain the complete brief.
 
 Use this order and visual direction over earlier design briefs, including any instruction in docs/ui-revamp.md to continue automatically. Follow the assigned worktree and AGENTS.md, including Expo version guidance. Read current architecture, allocation, progress and dirty files first. Preserve unrelated work. Use the installed stack, existing artwork, API contracts, links, IDs, route params, accessibility settings and saved data. No backend redesign, fake content, new billing, deployment or Play submission in this scope.
 
@@ -101,6 +101,48 @@ Each checkbox represents one independently resumable implementation request. Low
 - [ ] **3D · Low · History and media.** (tabs)/history, history/[id], monument-time, cinema and videos. Use a timeline spine and era selector, lead comparisons with dated images, keep slider buttons and attribution. Remove cinematic roadmap panels. Distinguish still-photo motion from actual films. Keep Kaal Darshan removed. **Pass** keyboard comparison, missing media, pause, playback exit and reduced motion.
 
 ### Phase 4 · Plan and travel
+
+#### Mobile visual references · UX04
+
+Review the PNGs below before editing 4A or 4B. In the repository, the [planner mockup gallery](planner-mockups/index.html) also shows the scrollable artboards. Match the PNGs for composition, spacing, hierarchy, icons, control styles and the first viewport. Use the existing Expo components and live state to implement them. The trip, prices and schedules shown are design examples. The Hawa Mahal thumbnail is credited to Donvikro under CC BY-SA 4.0. [Photo credit](https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_Jaipur,_Rajasthan,_India_in_2026.jpg)
+
+Use the sand canvas, white form surfaces and sage selections from the shared visual contract. Use Playfair on the main heading, Plus Jakarta on controls and Noto Sans on supporting text. Use 20 dp Lucide line icons. Keep the 56 dp toolbar, 16 dp gutters, 48 dp targets and 52 dp primary action. Put one Route / Budget / Style / Review progress strip beneath the toolbar, with text and underline indicating the current step. Keep one footer above the bottom inset or keyboard. Allow the body to scroll independently. The 390 × 844 reference frames include illustrative system insets. Read the real insets from the device. At 320 dp or large text, stack the paired fields and supporting actions as needed, allow labels to wrap and preserve the order.
+
+##### 4A · Route
+
+<img src="planner-mockups/route.png" width="390" alt="Route mockup showing linked From and To fields, travel dates, arrival and departure times, and the Set budget footer.">
+
+Show full-width **From** and **To** labelled fields with search icons and a thin route line at their left. Use the existing searchable city flow. Put the date range and derived duration together. Start and End open TripCalendar on the corresponding date. Put optional arrival and departure times below. Show field errors next to the corresponding field. Keep **Set budget** and the short route summary in the footer. Missing required fields disable continuing and leave entered values in place.
+
+##### 4A · Budget
+
+<img src="planner-mockups/budget.png" width="390" alt="Budget mockup showing traveller count, budget unit, amount, derived totals and spending targets.">
+
+Use a Traveller row with 48 dp minus and plus controls, then a two-option **Whole trip / Per person** selector, large INR amount field and a compact sage block for derived values. Below it, use the existing BudgetSplit with a proportional bar, labelled amounts and percentages. **Adjust** expands the block inline and scrolls it into view. Use 48 dp controls for the 5-point adjustments to Stay and Transport. Show the remaining Food & visits share and the rule beneath. **Done** collapses the block while retaining current values. For a day trip omit the Stay row and recompute the other shares. Preserve the group cap on unit changes. Keep **Travel style** in the footer. [Expanded spending controls](planner-mockups/budget-adjust.png)
+
+##### 4A · Style
+
+<img src="planner-mockups/style.png" width="390" alt="Style mockup with three stacked travel style options with photographs, Local culture selected, and two expandable preference rows.">
+
+Stack Slow escape, Local culture and Active days as full-width selectable rows with a photo on the left, name and short description in the middle and a selection icon on the right. Use the sage surface and teal outline for the selected row, with a checked icon and announced selected state. Use the project's Kerala, Jaipur and Raigad photos. Expand **Pace, stay & transport** and **Interests & trip needs** inline to show all existing fields. Show the effective choices after manual overrides. Keep **Review trip** in the footer.
+
+##### 4A · Review
+
+<img src="planner-mockups/review.png" width="390" alt="Review mockup with route, dates, budget and travel style in four labelled rows and a Plan my trip footer.">
+
+Use one white summary divided into four rows. Give each row an icon, readable values and an **Edit** action with a specific accessibility label. Route and Dates return to the same Route step and focus the matching control. Budget and Style return to their own steps. Editing returns to Review with other values intact. Use a short estimate notice and a single **Plan my trip** footer action. On submit keep the route summary, show the existing progress and Stop waiting actions and prevent repeat submission. If generation fails, use the same frame with **Try again** and **Edit trip details**. Preserve the draft.
+
+##### 4B · Itinerary
+
+<img src="planner-mockups/itinerary.png" width="390" alt="Itinerary mockup showing the Jaipur trip header, total and remaining budget, selected day, timeline and Start trip and Trip tools actions.">
+
+Replace the four-step strip with a compact itinerary toolbar and **Save** action with saved, busy and sign-in states. Lead with destination, date and one small credited thumbnail when available. Put estimated total and remaining budget together. Follow with the day selector and the selected day's timeline. Show up to three day buttons in the first view. For longer trips keep the strip scrollable and offer a labelled day picker so every day is reachable without a swipe. Keep **Map** and **Edit stops** next to the day heading. Place each stop on the timeline with time or unscheduled state and a place link. Render conflict text and an icon on the affected stop. Keep directions, travel allowances and day notes with their related stop or day.
+
+Keep **Start trip / Return to map** fixed at the bottom alongside the secondary **Trip tools** disclosure. Opening tools retains selected day and scroll position. Below the timeline keep the existing Trip details views, including Budget. The budget view leads with the estimated total, requested cap and remaining or over-budget status, then per-person and group-per-day views and labelled category amounts. **Track spending** opens the supported ledger. Keep estimates and actuals separately labelled. [Itinerary budget detail](planner-mockups/itinerary-budget.png)
+
+**Edit stops** opens the selected day's editor. Expand one stop at a time. Expose lock, move, replace or remove only where each is permitted. Keep Add stop and Optimise day under the list. Show estimated changes before enabling **Apply changes**, and make Cancel return to the original plan. [Stop editor with a timing conflict](planner-mockups/edit-stops.png)
+
+**Visual acceptance.** Compare before and after at 390 × 844 with the same content and state wherever possible. In 4A capture Route, collapsed and expanded Budget, Style and Review. In 4B capture the populated itinerary, its budget detail and an expanded stop. Use the shared verification gate for narrower screens, large text, slow loads and empty states. Existing planner captures remain available as baselines in apps/frontend/evidence/Planner-*.png and TP04-*.png.
 
 #### Existing planner work to preserve · UX03 · reviewed through 94cd693
 

@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aaroh trip planner · Mobile design reference</title>
+<style>
+@font-face{font-family:Playfair;src:url("../../node_modules/@expo-google-fonts/playfair-display/700Bold/PlayfairDisplay_700Bold.ttf");font-weight:700}
+@font-face{font-family:Jakarta;src:url("../../node_modules/@expo-google-fonts/plus-jakarta-sans/700Bold/PlusJakartaSans_700Bold.ttf");font-weight:700}
+@font-face{font-family:Noto;src:url("../../node_modules/@expo-google-fonts/noto-sans/400Regular/NotoSans_400Regular.ttf")}
+:root{--canvas:#F8F5EE;--surface:#FFF;--sage:#E7F0EB;--ink:#182E30;--slate:#506361;--teal:#075B53;--earth:#994323;--line:#D9E0DA;--edge:#71817D;--warning:#824608;--notice:#FBEDD6;--success:#176342;--heading:Jakarta,system-ui,sans-serif;--display:Playfair,Georgia,serif;--body:Noto,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E5DC;color:var(--ink);font:16px/1.5 var(--body)}
+a{color:var(--teal);text-underline-offset:4px}
+p,h1,h2,h3,h4{margin:0}
+strong,b{font-family:var(--heading);font-weight:700}
+.gallery{max-width:1258px;margin:auto;padding:40px 16px}
+.gallery-header{max-width:690px;margin-bottom:32px}
+.gallery-header h1{font:700 clamp(38px,7vw,60px)/1.05 var(--display);margin:12px 0 14px}
+.gallery-header p{color:var(--slate)}
+.gallery-brand{display:flex;align-items:center;gap:10px;font:700 17px var(--heading)}
+.gallery-brand img{width:30px;height:30px;border-radius:8px}
+.gallery nav{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.gallery nav a{display:grid;place-items:center;min-height:48px;padding:0 14px;background:var(--surface);border-radius:8px;font:700 14px var(--heading)}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(390px,100%),1fr));gap:36px 20px}
+.board{width:100%;max-width:390px;justify-self:center;scroll-margin:16px;min-width:0}
+.board h2{font:700 18px/26px var(--heading);margin:0 0 8px}
+.caption{margin-top:10px;color:var(--slate);font-size:14px;min-height:42px}
+.screen{width:100%;height:844px;display:flex;flex-direction:column;background:var(--canvas);border-radius:20px;overflow:hidden;box-shadow:0 0 0 1px #bcc5bd,0 6px 18px #182e3012}
+.top-safe{height:24px;flex:none}
+.toolbar{height:56px;display:flex;align-items:center;gap:8px;padding:0 16px;font:700 16px/22px var(--heading);border-bottom:1px solid var(--line);flex:none}
+.i{width:20px;height:20px;flex:none;display:inline-block;vertical-align:middle}
+.icon-box{width:48px;min-height:48px;display:grid;place-items:center;border-radius:12px;flex:none}
+.icon-box.edge{border:1px solid var(--edge);background:var(--surface);color:var(--teal)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 16px 0;font:700 13px/18px var(--heading);flex:none}
+.step{display:block;padding:6px 2px 7px;border-bottom:2px solid var(--line);text-align:center;color:var(--slate)}
+.step.done{color:var(--teal);border-color:#9bb9ae}
+.step.active{background:var(--sage);color:var(--teal);border-color:var(--teal);border-radius:7px 7px 0 0}
+.content{flex:1;min-height:0;min-width:0;overflow-y:auto;scrollbar-width:thin;padding:20px 16px 14px;overscroll-behavior:contain}
+.content:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+#budget-adjust .content{padding-bottom:46px}
+.intro{margin-bottom:20px}
+.screen h3{font:700 30px/36px var(--display);margin-bottom:5px}
+.screen h4{font:700 21px/28px var(--heading)}
+.copy{color:var(--slate);font-size:14px;line-height:20px}
+.label,.value{font:700 16px/22px var(--heading)}
+.small-label{font:700 14px/20px var(--heading)}
+.field,.card,.notice{border-radius:14px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:10px 12px;background:var(--surface);border:1px solid var(--edge)}
+.field .i,.teal{color:var(--teal)}
+.field-group{display:grid;gap:6px;min-width:0}
+.route-fields{position:relative;display:grid;gap:12px;padding-left:24px}
+.route-fields::before{content:"";position:absolute;top:50px;bottom:26px;left:6px;border-left:1px dashed var(--edge)}
+.point{position:relative}
+.point::before{content:"";position:absolute;left:-22px;top:45px;width:10px;height:10px;border:2px solid var(--teal);border-radius:50%;background:var(--surface)}
+.point.end::before{background:var(--teal)}
+.section{margin-top:20px}
+.section.compact{margin-top:14px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stack{display:grid;gap:8px}
+.field>span,.row-main,.style-copy,.stop-info{min-width:0;overflow-wrap:anywhere}
+.tag{padding:4px 8px;background:var(--sage);border-radius:6px;font:700 13px/18px var(--heading);color:var(--teal)}
+.card{padding:12px;background:var(--surface);border:1px solid var(--line)}
+.notice{display:flex;gap:8px;align-items:flex-start;background:var(--notice);padding:10px 12px;color:var(--warning);font-size:14px;line-height:20px}
+.footer{flex:none;background:var(--canvas);padding:10px 16px 0;border-top:1px solid var(--line)}
+.footer-meta{font-size:14px;line-height:20px;color:var(--slate);margin-bottom:8px}
+.gesture-area{height:24px;display:grid;place-items:center;flex:none}
+.gesture-area::after{content:"";width:104px;height:4px;border-radius:6px;background:var(--ink);opacity:.65}
+.primary,.secondary,.text-action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;color:var(--teal);border-radius:14px;padding:8px 12px;font:700 16px/22px var(--heading)}
+.primary{background:var(--teal);color:white;min-height:52px}
+.primary.disabled{background:var(--sage);color:var(--slate);box-shadow:inset 0 0 0 1px var(--line)}
+.secondary{border:1px solid var(--edge);background:var(--surface)}
+.text-action{padding-inline:6px;min-width:48px;flex:none}
+.stepper{display:flex;align-items:center;gap:8px;color:var(--teal)}
+.amount{font:700 24px/30px var(--heading);font-variant-numeric:tabular-nums}
+.segment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:3px;gap:4px;border:1px solid var(--edge);border-radius:12px;background:var(--surface)}
+.segment span{display:grid;place-items:center;text-align:center;min-height:48px;border-radius:8px;color:var(--slate);font:700 14px/20px var(--heading)}
+.segment .on{color:var(--teal);background:var(--sage);box-shadow:inset 0 0 0 1px var(--teal)}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:var(--sage);padding:10px 12px;border-radius:12px;gap:10px}
+.metrics .value{display:block}
+.allocation-bar{display:flex;gap:2px;height:8px;border-radius:4px;overflow:hidden;margin:4px 0}
+.allocation-bar span{flex:var(--share);background:var(--colour)}
+.category{display:flex;align-items:center;gap:8px;font:700 14px/20px var(--heading)}
+.dot{height:8px;width:8px;flex:none;border-radius:50%;background:var(--colour)}
+.split-rows{display:grid;gap:4px}
+.split-row{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:28px}
+.split-row .stepper{gap:4px}
+.style-list{display:grid;gap:10px}
+.style-card{display:grid;grid-template-columns:100px minmax(0,1fr) 20px;align-items:center;gap:12px;min-height:98px;border:1px solid var(--edge);border-radius:14px;overflow:hidden;background:var(--surface);padding-right:12px}
+.style-card.selected{background:var(--sage);border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.style-image{position:relative;align-self:stretch}
+.style-image img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.style-copy{padding:8px 0}
+.radio{width:20px;height:20px;border:1px solid var(--edge);border-radius:50%;display:grid;place-items:center;color:var(--teal)}
+.selected .radio{border-color:var(--teal);background:var(--teal);color:#fff}
+.radio .i{width:14px;height:14px}
+.disclosure{padding:4px 12px;min-height:56px}
+.review-list{padding:0 12px}
+.review-row{padding:9px 0;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:start;gap:10px}
+.review-row+.review-row{border-top:1px solid var(--line)}
+.review-row>.i{margin-top:2px;color:var(--teal)}
+.review-row .text-action{font-size:14px}
+.itinerary-body{padding-top:16px}
+.trip-cover{display:grid;grid-template-columns:minmax(0,1fr) 94px;align-items:center;gap:10px;margin-bottom:14px}
+.trip-cover img{width:94px;height:84px;object-fit:cover;border-radius:14px}
+.trip-cover h3{margin-bottom:2px}
+.trip-kicker{color:var(--teal);font:700 14px/20px var(--heading);margin-bottom:3px}
+.day-strip{display:grid;grid-auto-columns:minmax(84px,1fr);grid-auto-flow:column;overflow-x:auto;gap:8px;margin:14px 0}
+.day{display:grid;align-content:center;text-align:center;min-height:54px;background:var(--surface);border:1px solid var(--edge);border-radius:10px}
+.day.on{border-color:var(--teal);box-shadow:inset 0 -2px var(--teal);background:var(--sage);color:var(--teal)}
+.timeline{padding-left:16px;border-left:1px solid #abbab2;margin:10px 0 0 6px}
+.stop{position:relative;padding:0 0 10px}
+.stop::before{content:"";position:absolute;top:9px;left:-22px;width:10px;height:10px;border:2px solid var(--teal);background:var(--canvas);border-radius:50%}
+.stop.warn::before{border-color:var(--warning)}
+.stop-link{min-height:48px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.timeline .notice{padding:8px}
+.itinerary-cta{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.details{border-top:1px solid var(--line);margin-top:4px;padding-top:4px}
+.budget-overview{background:var(--sage)}
+.budget-room{color:var(--success);display:flex;align-items:center;gap:8px;margin:10px 0 6px}
+.cost-rows{display:grid;gap:0;margin-top:8px}
+.cost-rows .split-row{min-height:45px;border-bottom:1px solid var(--line)}
+.edit-card{border-color:var(--teal);background:var(--sage)}
+.edit-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.detached .gallery{padding:0}
+.detached .screen{border-radius:0;box-shadow:none}
+@media(max-width:350px){.screen h3{font-size:28px;line-height:34px}.style-card{grid-template-columns:74px minmax(0,1fr) 20px;gap:8px;padding-right:8px}.itinerary-cta{grid-template-columns:1fr}.stepper{gap:4px}.cols .field{padding-inline:8px}}
+</style>
+</head>
+<body>
+<main class="gallery">
+<header class="gallery-header">
+  <div class="gallery-brand"><img src="../../apps/frontend/assets/images/aaroh-mark-small.png" alt="">Aaroh design reference</div>
+  <h1>The trip planner</h1>
+  <p>Mobile mockups for Phase 4. Each artboard shows a 390 × 844 viewport with an example Jaipur trip. Scroll inside a phone to see the rest of the layout. Controls are visual references.</p>
+  <nav aria-label="Mockup index"></nav>
+</header>
+<div class="boards"></div>
+<p class="caption">Hawa Mahal photo by Donvikro, CC BY-SA 4.0. <a href="https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_Jaipur,_Rajasthan,_India_in_2026.jpg">Photo credit</a></p>
+</main>
+<script>
+const photos = "../../apps/frontend/assets/images/";
+const icons = {
+  back:'<path d="m12 19-7-7 7-7M5 12h14"/>',
+  next:'<path d="m12 5 7 7-7 7M5 12h14"/>',
+  chevron:'<path d="m9 18 6-6-6-6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',
+  up:'<path d="m6 15 6-6 6 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  route:'<circle cx="6" cy="18" r="2"/><path d="M8 18h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/><circle cx="18" cy="6" r="2"/>',
+  minus:'<path d="M5 12h14"/>',
+  plus:'<path d="M5 12h14m-7-7v14"/>',
+  check:'<path d="m5 12 4 4L19 6"/>',
+  sliders:'<path d="M4 7h5m4 0h7M4 17h10m4 0h2"/><circle cx="11" cy="7" r="2"/><circle cx="16" cy="17" r="2"/>',
+  compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',
+  wallet:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M21 10h-6v4h6"/>',
+  map:'<path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15"/>',
+  alert:'<path d="M10.3 4.8 3 18a1 1 0 0 0 1 1.5h16a1 1 0 0 0 1-1.5L13.7 4.8a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 3h.01"/>',
+  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+  save:'<path d="M6 4h12v16l-6-4-6 4z"/>',
+  swap:'<path d="M3 7h17m-4-4 4 4-4 4m5 6H4m4-4-4 4 4 4"/>',
+  trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 10v7m4-7v7"/>',
+};
+const icon = name => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+const copy = text => `<div class="copy">${text}</div>`;
+const heading = (title,description) => `<div class="intro"><h3>${title}</h3>${description ? copy(description) : ""}</div>`;
+const action = (label,style="primary",glyph="",after=false) =>
+  `<span class="${style}">${glyph && !after ? icon(glyph):""}${label}${glyph && after ? icon(glyph):""}</span>`;
+const field = (label,value,glyph = "") =>
+  `<div class="field-group"><div class="small-label">${label}</div><div class="field"><span class="value">${value}</span>${glyph ? icon(glyph) : ""}</div></div>`;
+const toolbar = (label,side="") =>
+  `<div class="top-safe"></div><div class="toolbar"><span class="icon-box">${icon("back")}</span><span style="flex:1">${label}</span>${side}</div>`;
+function footer(main,meta=""){
+  return `<div class="footer">${meta ? `<div class="footer-meta">${meta}</div>` : ""}${main}<div class="gesture-area"></div></div>`;
+}
+function steps(active){
+  return `<div class="steps">${["Route","Budget","Style","Review"].map((label,index) =>
+    `<span class="step ${index === active ? "active" : index < active ? "done" : ""}" ${index === active ? 'aria-current="step"' : ""}>${label}</span>`).join("")}</div>`;
+}
+const routeBody = `
+  ${heading("Where are you going?","Choose your route and travel dates.")}
+  <div class="route-fields">
+    <div class="point">${field("From","New Delhi","search")}</div>
+    <div class="point end">${field("To","Jaipur, Rajasthan","search")}</div>
+  </div>
+  <section class="section stack">
+    <div class="spread"><h4>Travel dates</h4><span class="tag">3 days · 2 nights</span></div>
+    <div class="cols">${field("Start","Fri, 12 Feb","calendar")}${field("End","Sun, 14 Feb","calendar")}</div>
+  </section>
+  <section class="section stack">
+    <h4>Arrival and departure</h4>
+    <div class="cols">${field("Arrive in Jaipur","10:30","clock")}${field("Leave Jaipur","17:00","clock")}</div>
+    ${copy("Optional. Times help space out the first and last day.")}
+  </section>`;
+const people = `<div class="card spread">
+  <div class="row-main"><div class="label">Travellers</div>${copy("Include yourself.")}</div>
+  <div class="stepper"><span class="icon-box edge">${icon("minus")}</span><strong>2</strong><span class="icon-box edge">${icon("plus")}</span></div>
+  </div>`;
+const budgetFields = `<div class="stack section compact">
+  <div class="small-label">Budget for</div>
+  <div class="segment"><span class="on">Whole trip</span><span>Per person</span></div>
+  <div class="field-group"><div class="small-label">Trip budget</div><div class="field"><span class="amount">₹40,000</span><span class="copy">INR</span></div></div>
+  <div class="metrics"><div><span class="value">₹20,000</span>${copy("Per person")}</div><div><span class="value">₹13,333</span>${copy("Group per day")}</div></div>
+  </div>`;
+const categories = [
+  {label:"Stay", percent:40, amount:"₹16,000", colour:"#075B53"},
+  {label:"Transport", percent:25, amount:"₹10,000", colour:"#994323"},
+  {label:"Food & visits", percent:35, amount:"₹14,000", colour:"#A26A13"},
+];
+const allocationBar = values => `<div class="allocation-bar" aria-hidden="true">${values.map(item =>
+  `<span style="--share:${item.percent};--colour:${item.colour}"></span>`).join("")}</div>`;
+const categoryLabel = item => `<span class="category"><span class="dot" style="--colour:${item.colour}" aria-hidden="true"></span>${item.label}</span>`;
+function split(expanded){
+  const rows = categories.map((item,index) =>
+    `<div class="split-row">${expanded ? `<div>${categoryLabel(item)}${copy(item.amount + " · " + item.percent + "%")}</div>
+      ${index < 2 ? `<div class="stepper"><span class="icon-box edge">${icon("minus")}</span><span class="icon-box edge">${icon("plus")}</span></div>` : ""}` : `${categoryLabel(item)}${copy(item.amount + " · " + item.percent + "%")}`}</div>`
+  ).join("");
+  return `<section class="section compact card" data-split>
+    <div class="spread"><h4>Spending targets</h4>${action(expanded ? "Done" : "Adjust","text-action",expanded ? "up" : "sliders",true)}</div>
+    ${allocationBar(categories)}
+    <div class="split-rows">${rows}</div>
+    ${expanded ? copy("Adjust by 5 points. Food & visits uses the remaining share.") : copy("Targets guide the itinerary estimates.")}
+  </section>`;
+}
+const budgetBody = expanded => `${heading("Set your budget")}${people}${budgetFields}${split(expanded)}`;
+const styles = [
+  {title:"Slow escape", detail:"Relaxed · Nature & beaches", image:"kerala.jpg"},
+  {title:"Local culture", detail:"Moderate · Food & monuments", image:"jaipur.jpg", selected:true},
+  {title:"Active days", detail:"Packed · Adventure & nature", image:"raigad.jpg"},
+];
+const styleBody = `
+  ${heading("Find your travel style","Pick a starting point and make it yours.")}
+  <div class="style-list">${styles.map(style => `<div class="style-card ${style.selected ? "selected" : ""}">
+    <div class="style-image"><img src="${photos + style.image}" alt=""></div>
+    <div class="style-copy"><div class="label">${style.title}</div>${copy(style.detail)}</div>
+    <span class="radio" aria-label="${style.selected ? 'Selected' : 'Unselected'}">${style.selected ? icon("check") : ""}</span>
+  </div>`).join("")}</div>
+  <div class="stack section compact">
+    <div class="card spread disclosure"><div class="row-main"><strong>Pace, stay & transport</strong>${copy("Moderate · Boutique · Flexible")}</div>${icon("down")}</div>
+    <div class="card spread disclosure"><div class="row-main"><strong>Interests & trip needs</strong>${copy("Food and monuments")}</div>${icon("down")}</div>
+  </div>`;
+const reviewRows = [
+  {glyph:"route", title:"Route", detail:"New Delhi → Jaipur, Rajasthan", extra:"Arrive 10:30 · Depart 17:00"},
+  {glyph:"calendar", title:"Dates", detail:"12–14 Feb 2027 · 3 days, 2 nights"},
+  {glyph:"wallet", title:"Budget", detail:"₹40,000 group cap · 2 travellers", extra:"₹20,000 each · Stay 40% · Transport 25%"},
+  {glyph:"compass", title:"Travel style", detail:"Local culture · Moderate pace", extra:"Food and monuments · Boutique stay"},
+];
+const reviewBody = `
+  ${heading("Review your trip","Check the details before building your itinerary.")}
+  <div class="card review-list">${reviewRows.map(row => `<div class="review-row">
+    ${icon(row.glyph)}<div><div class="label">${row.title}</div>${copy(row.detail)}${row.extra ? copy(row.extra) : ""}</div>
+    ${action("Edit","text-action")}
+  </div>`).join("")}</div>
+  <div class="notice section compact">${icon("alert")}<span>Travel costs and visit times are estimates. Confirm details before you travel.</span></div>`;
+const itineraryBody = `
+  <div class="trip-cover">
+    <div><div class="trip-kicker">12–14 February 2027</div><h3>Jaipur</h3>${copy("3 days · 2 travellers")}</div>
+    <img src="${photos}curated/hawa_mahal_new.jpg" alt="Hawa Mahal, Jaipur">
+  </div>
+  <div class="metrics">
+    <div><span class="value">₹15,600</span>${copy("Estimated total")}</div>
+    <div><span class="value">₹24,400</span>${copy("Remaining budget")}</div>
+  </div>
+  <div class="day-strip">${["Fri 12","Sat 13","Sun 14"].map((date,index) =>
+    `<div class="day ${index === 2 ? "on" : ""}"><span class="small-label">Day ${index + 1}</span>${copy(date)}</div>`).join("")}</div>
+  <h4>Forts and the old city</h4>
+  <div class="spread">${action("Map","text-action","map")}${action("Edit stops","text-action","sliders")}</div>
+  <div class="timeline">
+    <div class="stop"><div class="stop-link"><div class="stop-info">${copy("09:00 · 2 hr")}<div class="label">Amber Fort</div></div>${icon("chevron")}</div></div>
+    <div class="stop"><div class="stop-link"><div class="stop-info">${copy("13:00 · 2 hr")}<div class="label">City Palace</div></div>${icon("chevron")}</div></div>
+    <div class="stop warn"><div class="stop-link"><div class="stop-info">${copy("Unscheduled")}<div class="label">Jantar Mantar</div></div>${icon("chevron")}</div>
+      <div class="notice">${icon("alert")}<span>Outside available time. Review the stop order.</span></div>
+    </div>
+  </div>
+  <div class="spread details"><span class="label">Trip details</span>${action("View budget","text-action","chevron",true)}</div>`;
+const estimated = [
+  {label:"Stay", amount:"₹6,500", percent:42, colour:"#075B53"},
+  {label:"Transport", amount:"₹4,600", percent:29, colour:"#994323"},
+  {label:"Food & activities", amount:"₹4,100", percent:26, colour:"#A26A13"},
+  {label:"Other", amount:"₹400", percent:3, colour:"#52675E"},
+];
+const costsBody = `
+  ${heading("Trip budget","Jaipur · 3 days · 2 travellers")}
+  <div class="card budget-overview">
+    <div class="small-label">Estimated total</div><div class="amount">₹15,600</div>
+    ${copy("Group cap ₹40,000")}
+    <div class="budget-room small-label">${icon("check")}₹24,400 remaining</div>
+  </div>
+  <div class="metrics section compact">
+    <div><span class="value">₹7,800</span>${copy("Per person")}</div>
+    <div><span class="value">₹5,200</span>${copy("Group per day")}</div>
+  </div>
+  <section class="section card">
+    <h4>Estimated costs</h4>
+    ${allocationBar(estimated)}
+    <div class="cost-rows">${estimated.map(item => `<div class="split-row">${categoryLabel(item)}<span class="copy">${item.amount} · ${item.percent}%</span></div>`).join("")}</div>
+  </section>
+  <div class="notice section compact">${icon("wallet")}<span>Record what you actually spend in Track spending.</span></div>`;
+const editStopsBody = `
+  ${heading("Edit stops","Day 3 · Sun, 14 Feb · Jaipur")}
+  <div class="stack">
+    <div class="card spread disclosure"><div class="row-main"><strong>09:00 · Amber Fort</strong>${copy("Locked in place")}</div>${icon("lock")}</div>
+    <div class="card spread disclosure"><div class="row-main"><strong>13:00 · City Palace</strong>${copy("2 hr visit")}</div>${icon("down")}</div>
+    <div class="card edit-card">
+      <div class="spread"><div class="row-main"><div class="label">Jantar Mantar</div>${copy("Unscheduled")}</div>${icon("up")}</div>
+      <div class="notice section compact">${icon("alert")}<span>Outside available time.</span></div>
+      <div class="edit-actions">
+        ${action("Move earlier","secondary","up")}${action("Lock stop","secondary","lock")}
+        ${action("Replace","secondary","swap")}${action("Remove","secondary","trash")}
+      </div>
+    </div>
+  </div>
+  <div class="cols section compact">${action("Add stop","secondary","plus")}${action("Optimise day","secondary","route")}</div>`;
+const screens = [
+  {id:"route", name:"Route", step:0, body:routeBody, footer:footer(action("Set budget","primary","next",true),"New Delhi → Jaipur · 12–14 Feb")},
+  {id:"budget", name:"Budget", step:1, body:budgetBody(false), footer:footer(action("Travel style","primary","next",true))},
+  {id:"style", name:"Style", step:2, body:styleBody, footer:footer(action("Review trip","primary","next",true),"Local culture · 2 travellers")},
+  {id:"review", name:"Review", step:3, body:reviewBody, footer:footer(action("Plan my trip","primary","next",true),"Jaipur · 3 days · ₹40,000 group cap")},
+  {id:"itinerary", name:"Itinerary", title:"Your itinerary", side:action("Save","text-action","save"), body:itineraryBody, footer:footer(`<div class="itinerary-cta">${action("Start trip","primary","map")}${action("Trip tools","secondary","sliders")}</div>`)},
+  {id:"budget-adjust", name:"Budget · adjusting targets", step:1, body:budgetBody(true), footer:footer(action("Travel style","primary","next",true),"₹40,000 group budget")},
+  {id:"itinerary-budget", name:"Itinerary · budget details", title:"Your itinerary", body:costsBody, footer:footer(action("Track spending","secondary","wallet"))},
+  {id:"edit-stops", name:"Itinerary · edit stops", title:"Your itinerary", body:editStopsBody, footer:footer(`<div class="itinerary-cta">${action("Apply changes","primary disabled","check")}${action("Cancel","secondary")}</div>`)},
+];
+const captions = {
+  route:"Use searchable city selectors and one date picker. Arrival and departure remain optional.",
+  budget:"Keep the group cap intact when switching display units. Adjust opens the spending controls.",
+  style:"Show all three photo presets together. Keep custom travel preferences one tap away.",
+  review:"Each Edit returns to the matching step. Keep one clear action to generate the plan.",
+  itinerary:"Lead with the selected day and its stops. Keep Start trip within reach.",
+  "budget-adjust":"Scroll the expanded block into view. The traveller, amount and unit fields sit above it in the same scroll view.",
+  "itinerary-budget":"Compare estimated costs with the requested cap. Record spending separately.",
+  "edit-stops":"Expand one stop at a time. Keep warnings beside the affected visit.",
+};
+const renderScreen = screen => `<section class="board" id="${screen.id}">
+  <h2>${screen.name}</h2>
+  <div class="screen" role="group" aria-label="${screen.name} mobile mockup">
+    ${toolbar(screen.title || "Plan a trip",screen.side)}
+    ${screen.step === undefined ? "" : steps(screen.step)}
+    <div class="content ${screen.id === "itinerary" ? "itinerary-body" : ""}" tabindex="0" role="region" aria-label="${screen.name} screen content">${screen.body}</div>
+    ${screen.footer}
+  </div>
+  <p class="caption">${captions[screen.id]}</p>
+  </section>`;
+const requested = new URLSearchParams(location.search).get("screen");
+const single = screens.find(screen => screen.id === requested);
+if (single) {
+  document.body.classList.add("detached");
+  document.querySelector(".gallery-header").hidden = true;
+}
+document.querySelector(".gallery nav").innerHTML = screens.map(screen =>
+  `<a href="#${screen.id}">${screen.name}</a>`).join("");
+document.querySelector(".boards").innerHTML = (single ? [single] : screens).map(renderScreen).join("");
+const expanded = document.querySelector("#budget-adjust .content");
+if (expanded) expanded.scrollTop = expanded.scrollHeight;
+</script>
+</body>
+</html>
