@@ -57,7 +57,7 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
     return (
       `Build itinerary for ${r.destination} (${r.start_date} → ${r.end_date}).\n` +
       (edit ? '' : 'Return one day per calendar date, including both endpoints, in chronological order using YYYY-MM-DD.\n') +
-      `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers)}\n` +
+      `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers, r.preferences.constraints?.allocation)}\n` +
       `${remainingDailyHint(memory)}\n` +
       `Pace=${r.preferences.pace}, interests=${r.preferences.interests}\n` +
       (r.preferences.pilgrimage ? "Prioritise Sri Harmandir Sahib (Golden Temple) in Amritsar. Allow time for footwear deposit, queues and rest breaks, respecting mobility constraints. Do not infer ritual rules, opening hours or auspicious dates.\n" : "") +

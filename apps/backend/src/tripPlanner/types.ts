@@ -68,6 +68,11 @@ const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const preferencesSchema = z.object({
   pilgrimage: z.literal("amritsar").optional(),
   constraints: z.object({
+    allocation: z.object({
+      stay: z.number().int().min(0).max(90).multipleOf(5),
+      travel: z.number().int().min(5).max(95).multipleOf(5),
+    }).refine(({ stay, travel }) => stay + travel <= 95,
+      'Reserve at least 5% for food and visits').optional(),
     arrival: localTime.optional(),
     departure: localTime.optional(),
     group: z.string().max(80).optional(),
@@ -104,7 +109,12 @@ export const tripPlanRequestSchema = z.object({
   }),
   travelers: z.number().int().min(1).default(1),
   preferences: preferencesSchema.default({}),
-}).refine(value => value.end_date >= value.start_date, {
+}).refine(({start_date, end_date, preferences}) => {
+  const allocation = preferences.constraints?.allocation;
+  if (!allocation) return true;
+  return start_date === end_date ? allocation.stay === 0 : allocation.stay > 0;
+}, { message: 'Include a stay target only for overnight trips', path: ['preferences', 'constraints', 'allocation'] })
+.refine(value => value.end_date >= value.start_date, {
   message: 'End date must be on or after start date', path: ['end_date'],
 }).refine(({ start_date, end_date, preferences: { constraints } }) =>
   start_date !== end_date || !constraints?.arrival || !constraints.departure || constraints.arrival < constraints.departure,

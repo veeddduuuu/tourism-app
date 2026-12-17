@@ -57,7 +57,7 @@ export class TravelAgent extends BaseAgent<TravelPlan> {
     return (
       `Origin: ${origin}\nDestination: ${r.destination}\n` +
       `Dates: ${r.start_date} → ${r.end_date}\n` +
-      `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers)}\n` +
+      `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers, r.preferences.constraints?.allocation)}\n` +
       modeInstruction +
       `${extra}` +
       `Context:\n${this.contextJson(memory)}`

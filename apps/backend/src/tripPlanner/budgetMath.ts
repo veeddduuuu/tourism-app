@@ -6,11 +6,12 @@ export function envelopeHint(
   cap: number,
   currency: string,
   nights: number,
-  travelers: number
+  travelers: number,
+  allocation?: { stay: number; travel: number }
 ): string {
-  const lodging = cap * 0.35;
-  const travel = cap * 0.25;
-  const dailyPool = cap * 0.4;
+  const lodging = nights > 0 ? cap * (allocation?.stay ?? 35) / 100 : 0;
+  const travel = cap * (allocation?.travel ?? 25) / 100;
+  const dailyPool = cap - lodging - travel;
   const perNight = lodging / Math.max(nights, 1);
   const perDay = dailyPool / (nights + 1);
   return (

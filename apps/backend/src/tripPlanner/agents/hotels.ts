@@ -57,7 +57,7 @@ export class HotelsAgent extends BaseAgent<HotelsPlan> {
     return (
       `Find stays in ${r.destination} (${r.start_date} to ${r.end_date}).\n` +
       `Every recommendation must cover all ${nights} nights and all ${r.travelers} travelers.\n` +
-      `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers)}\n` +
+      `${envelopeHint(r.budget.amount, r.budget.currency, nights, r.travelers, r.preferences.constraints?.allocation)}\n` +
       `travelers=${r.travelers}, stay_type=${r.preferences.stay_type}\n` +
       `${extra}` +
       `Request preferences: ${JSON.stringify(r.preferences)}. ` +

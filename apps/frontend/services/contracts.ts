@@ -286,6 +286,7 @@ export interface SearchQuery {
 
 /** Prefs collected in-app. Mapped 1:1 onto TripPlanRequest. */
 export interface TripConstraints {
+  allocation?: { stay: number; travel: number };
   arrival?: string;
   departure?: string;
   group?: string;

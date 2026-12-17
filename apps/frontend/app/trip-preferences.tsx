@@ -22,6 +22,7 @@ import {
   Pencil,
   CalendarDays,
 } from "lucide-react-native";
+import BudgetSplit from "../components/trip/BudgetSplit";
 import TripCalendar, { pretty } from "../components/trip/TripCalendar";
 import { citiesForState, ORIGIN_CITIES } from "../constants/tripCities";
 import { useApiQuery } from "../hooks/useApiQuery";
@@ -240,6 +241,9 @@ export default function TripPreferences() {
   const [needs, setNeeds] = useState<NonNullable<TripPrefs["constraints"]>>(previous?.constraints ?? {});
   const steps = ["Route", "Budget", "Style", "Review"];
   const days = 1 + (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
+  const travel = Math.min(needs.allocation?.travel ?? 25, days === 1 ? 95 : 90);
+  const stay = days === 1 ? 0 : Math.min(needs.allocation?.stay || 35, 95 - travel);
+  const allocation = { stay, travel };
   const timeOk = (time?: string) => !time || /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   const timesOk =
     timeOk(needs.arrival) &&
@@ -303,7 +307,7 @@ export default function TripPreferences() {
       currency: "INR",
       travelers: travelersNum,
       pace,
-      constraints: needs,
+      constraints: { ...needs, allocation },
       interests: interestDraft.trim() ? [...new Set([...interests, interestDraft.trim()])] : interests,
       stayType,
       transportMode,
@@ -385,6 +389,9 @@ export default function TripPreferences() {
     [
       price(budgetNum) + " for " + travelersNum + (travelersNum === 1 ? " traveller" : " travellers"),
       price(budgetNum / travelersNum) + " per person · " + price(budgetNum / days) + " per day",
+      [stay ? stay + "% stay" : "", travel + "% transport", 100 - stay - travel + "% food & visits"]
+        .filter(Boolean)
+        .join(" · "),
     ],
     [
       pace + " pace · " + stayType + " stay",
@@ -642,18 +649,26 @@ export default function TripPreferences() {
                   }}
                 />
                 {canSubmit ? (
-                  <View style={[s.wrap, { justifyContent: "space-between" }]}>
-                    {[
-                      [price(budgetNum), "Whole trip"],
-                      [price(budgetNum / travelersNum), "Per person"],
-                      [price(budgetNum / days), "Group per day"],
-                    ].map(([n, label]) => (
-                      <View key={label} style={s.group}>
-                        <Text style={s.note}>{label}</Text>
-                        <Text style={s.sub}>{n}</Text>
-                      </View>
-                    ))}
-                  </View>
+                  <>
+                    <View style={[s.wrap, { justifyContent: "space-between" }]}>
+                      {[
+                        [price(budgetNum), "Whole trip"],
+                        [price(budgetNum / travelersNum), "Per person"],
+                        [price(budgetNum / days), "Group per day"],
+                      ].map(([n, label]) => (
+                        <View key={label} style={s.group}>
+                          <Text style={s.note}>{label}</Text>
+                          <Text style={s.sub}>{n}</Text>
+                        </View>
+                      ))}
+                    </View>
+                    <BudgetSplit
+                      total={budgetNum}
+                      nights={days - 1}
+                      allocation={allocation}
+                      onChange={(next) => setNeeds({ ...needs, allocation: next })}
+                    />
+                  </>
                 ) : (
                   <Text style={s.error}>
                     Enter a group budget of at least ₹5,000 and a valid traveller count.

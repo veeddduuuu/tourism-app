@@ -111,3 +111,22 @@ test('planner validates explicit intercity mode and the full lodging stay', asyn
   assert.equal(lodging.safeParse({ summary: 'Stay', recommendations: [{ name: 'Stay', nights: 1 }] }).success, false);
   assert.equal(lodging.safeParse({ summary: 'Stay', recommendations: [] }).success, false);
 });
+
+test('spending targets reserve a daily allowance and account for day trips', async () => {
+  const { envelopeHint } = await import('./budgetMath');
+  const request = (stay: number, travel: number, end_date = '2026-12-25') =>
+    tripPlanRequestSchema.safeParse({
+      destination: 'Jaipur', start_date: '2026-12-24', end_date,
+      budget: { amount: 20000, currency: 'INR' },
+      preferences: { constraints: { allocation: { stay, travel } } },
+    }).success;
+  assert.equal(request(40, 30), true);
+  assert.equal(request(60, 40), false);
+  assert.equal(request(0, 30), false);
+  assert.equal(request(0, 30, '2026-12-24'), true);
+  const hint = envelopeHint(20000, 'INR', 1, 2, {stay: 40, travel: 30});
+  assert.match(hint, /lodging ≤8000/);
+  assert.match(hint, /travel ≤6000/);
+  assert.match(hint, /activities ≤6000/);
+  assert.match(envelopeHint(20000, 'INR', 0, 1), /lodging ≤0/);
+});
