@@ -35,4 +35,5 @@ export async function setPref(key: string, value: string | null): Promise<void> 
 
 export const PREF_KEYS = {
   onboardingDone: "onboarding_done",
+  introSlide: "intro_slide",
 } as const;

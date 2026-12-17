@@ -28,6 +28,7 @@ const switchTab = async name => {
 
 try {
   await go("/");
+  await click("Continue as guest");
   await selected("Home");
   assert.equal(await page.getByRole("tab").count(), 5);
   await page.locator("#home-search").press("Enter");

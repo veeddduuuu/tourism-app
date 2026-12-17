@@ -24,6 +24,16 @@ WebBrowser.maybeCompleteAuthSession();
 
 const GOLD = EDITORIAL.marigold;
 
+function CancelWelcome({ next }: { next?: string }) {
+  if (next !== "/welcome?finish=1") return null;
+  return (
+    <PressableScale accessibilityLabel="Cancel sign in" style={{ justifyContent: "center" }}
+      onPress={() => router.canGoBack() ? router.back() : router.replace("/welcome")}>
+      <Text style={styles.link}>Back to Welcome</Text>
+    </PressableScale>
+  );
+}
+
 export default function LoginScreen() {
   const auth = useAppAuth();
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -71,6 +81,7 @@ export default function LoginScreen() {
     return (
       <AuthChrome title="Sign in" subtitle="Loading your session…">
         <ActivityIndicator color={GOLD} />
+        <CancelWelcome next={next} />
       </AuthChrome>
     );
   }
@@ -175,6 +186,7 @@ function LoginForm({ next }: { next?: string }) {
       title="Welcome back"
       subtitle="Sign in to save itineraries and pick up trips on this device."
     >
+      <CancelWelcome next={next} />
       <TextInput
         style={styles.input}
         autoCapitalize="none"

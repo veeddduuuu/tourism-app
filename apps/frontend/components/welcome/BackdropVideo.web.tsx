@@ -14,5 +14,5 @@ export default function BackdropVideo({ source }: { source: number; player: Vide
     element.addEventListener('canplay', start);
     return () => { element.removeEventListener('canplay', start); element.pause(); };
   }, [source]);
-  return <video ref={video} src={Asset.fromModule(source).uri} muted loop playsInline autoPlay aria-hidden="true" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'}} />;
+  return <video onError={event => { event.currentTarget.hidden = true; }} ref={video} src={Asset.fromModule(source).uri} muted loop playsInline autoPlay aria-hidden="true" style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'}} />;
 }

@@ -157,6 +157,7 @@ export default function ProfileScreen() {
 
         <View style={[styles.card, styles.features]}>
           <Text style={styles.sectionTitle} accessibilityRole="header">Help & about</Text>
+          <PressableScale style={styles.itemPress} onPress={() => router.push("/welcome?replay=1")}><Text style={styles.item}>Replay introduction</Text></PressableScale>
           <PressableScale onPress={() => router.push("/diagnostics")} style={styles.itemPress}><Text style={styles.item}>Diagnostics & privacy</Text></PressableScale>
           <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>Photo credits</Text></PressableScale>
         </View>

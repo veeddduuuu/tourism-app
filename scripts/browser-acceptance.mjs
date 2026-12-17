@@ -24,7 +24,7 @@ async function check(name,run){if(process.env.BROWSER_MATCH&&!new RegExp(process
 const taj='7fbb4af3-2850-41cc-92b4-92ed6240f971';
 if(!['ai','failures'].includes(process.env.BROWSER_ONLY)){
 await check('Welcome fits the viewport and browsing handoff is clean',async()=>{
- await goto('/welcome');await page.getByRole('link',{name:'Explore first, without signing in'}).waitFor();await shot('welcome-desktop');const width=await page.evaluate(()=>document.documentElement.scrollWidth);assert.ok(width<=1440);await page.getByRole('link',{name:'Explore first, without signing in'}).click();await visible('Explore destinations').waitFor();return {handoff:true};
+ await goto('/welcome');await button('Continue as guest').waitFor();await shot('welcome-desktop');const width=await page.evaluate(()=>document.documentElement.scrollWidth);assert.ok(width<=1440);await button('Continue as guest').click();await visible('Explore destinations').waitFor();return {handoff:true};
 });
 await check('Desktop editorial cards have full image layouts',async()=>{
  await goto('/explore');await button('Explore Taj Mahal').waitFor();const box=await button('Explore Taj Mahal').boundingBox();assert.ok(box.width>400&&box.height>=280,JSON.stringify(box));await shot('explore-desktop');
@@ -86,7 +86,7 @@ await check('Mobile Home, Explore and Planner fit the viewport',async()=>{
  }await page.setViewportSize({width:1440,height:1000});return evidence;
 });
 await check('Home profile icon opens the feature list',async()=>{
- await goto('/welcome');await page.getByRole('link',{name:'Explore first, without signing in'}).click();await button('Open profile').click();await visible('Help & about').waitFor();await page.getByRole('button',{name:/^Safarnama/}).click();await page.waitForURL('**/feature/safarnama');return {profileFeatureList:true};
+ await goto('/welcome');await button('Continue as guest').click();await button('Open profile').click();await visible('Help & about').waitFor();await page.getByRole('button',{name:/^Safarnama/}).click();await page.waitForURL('**/feature/safarnama');return {profileFeatureList:true};
 });
 await check('Sign-in form renders without bypassing authentication',async()=>{
  await goto('/login');await page.getByRole('textbox').first().waitFor();await shot('signin');return {url:page.url(),note:'No credentials supplied; successful sign-in remains unverified'};

@@ -29,6 +29,7 @@ const screens = [
 const browser = await chromium.launch();
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await context.addInitScript((trip) => {
+  localStorage.setItem("aaroh.onboarding_done", "1");
   if (!localStorage.getItem("aaroh.active-trip.v1")) {
     localStorage.setItem("aaroh.active-trip.v1", JSON.stringify(trip));
   }
