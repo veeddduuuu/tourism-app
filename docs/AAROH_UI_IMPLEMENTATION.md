@@ -1,0 +1,224 @@
+# Aaroh · Android-first UI implementation sheet
+
+UX02 · 17 December 2026 · Expo SDK 54 · React Native · Expo Router · apps/frontend
+
+## Execution contract for the implementing agent
+
+**“Start implementation” means implement only the next unfinished batch below, beginning with 1A. Then stop and report.** “Continue” resumes the next batch. “Implement phase N” authorizes only the remaining batches of N, in order, with a verification and commit boundary after each. Never run all five phases from a generic start instruction. This sheet contains the complete brief. No screenshots, prior chat, external prototype or earlier design document are required.
+
+Use this order and visual direction over earlier design briefs, including any instruction in docs/ui-revamp.md to continue automatically. Follow the assigned worktree and AGENTS.md, including Expo version guidance. Read current architecture, allocation, progress and dirty files first. Preserve unrelated work. Use the installed stack, existing artwork, API contracts, links, IDs, route params, accessibility settings and saved data. No backend redesign, fake content, new billing, deployment or Play submission in this scope.
+
+**Working method for low and medium reasoning settings**
+
+1. Find the last verified UX02 batch in apps/frontend/FRONTEND_PROGRESS.md and confirm against Git. Read the shared rules, that batch and only its inventory rows. Start with the existing component and its callers. Avoid broad replacements. Resolve shared component changes before editing individual screens.
+2. Capture the current route before changing it. Implement the full interaction and feedback states for this batch. If it spans more than four substantial screens, take one listed group at a time, save a checkpoint and resume within the batch. Never expand the scope to fill a session.
+3. Run the batch checks and common gate. Commit by batch, then record ID, date, status, files, tests, screenshots, commit, blockers and exact next step. Update PROFESSOR_UPDATES.md and provide a short walkthrough. Record failures honestly. Continue independent work only within authorized scope. Never mark a skipped check as passed.
+4. A missing provider does not block layout design. Specify its entry, permissions, input, result, unavailable and retry paths. Build the view against existing typed data where possible, withhold unsupported actions from production and keep a safe deep-link fallback. A design-only slot stays documented until real support exists.
+
+## Product direction
+
+A traveller should find a place, plan a trip, get help on the road and collect memories without knowing Aaroh's internal feature names. Use the character of a printed Indian travel guide. Let a photograph, route line, stamp or regional illustration identify the experience. Use one calm canvas throughout. Keep the strongest visual emphasis on the traveller's next action.
+
+| Persistent tab | First useful content | Contextual shortcuts |
+|---|---|---|
+| Home | Search and one adaptive next action | Ask Bharat, Get started, regional picks |
+| Explore | Map/list and region discovery | Food, festivals, history, textiles, cinema, local expertise |
+| Trips | Active journey, draft or Plan a trip | Saved trips, packing, daily itinerary, spending |
+| Tools | Translate, nearby stays and food, weather | Phrases, essentials, available downloads, trip utilities |
+| You | Passport, memories, saved places | Account, reminders, guide, accessibility, privacy, replay help |
+
+Five short labels and consistent line icons. Keep labels visible. A selected destination has icon, text and an indicator. Preserve per-tab position and nested Back. Detail screens use one compact back affordance and title. Remove duplicate Back/Explore blocks. Back on a cold link returns to the logical parent. Preserve old URLs and aliases. Avoid replacing a user's draft when browsing. Keep a searchable feature directory under You, also reachable from Home. Index familiar names and branded names together, such as “Packing · Potli AI”. Keep claims consistent wherever a feature appears.
+
+## Shared visual contract
+
+The proposed default is a warm light theme for the whole product. Use a dark scrim locally over a photograph or immersive player only. Retire alternating navy pages, pale inset posters, orange button walls and arbitrary per-screen gradients. No second theme in this pass. Keep the brand mark and regional artwork.
+
+| Role | Value and use |
+|---|---|
+| Canvas / surface / subtle | Sand #F8F5EE · white #FFFFFF · sage #E7F0EB. Use one canvas from status inset through bottom inset. |
+| Text / secondary | Ink #182E30 · slate #506361. Apply to labels, input values and readable placeholders on light surfaces. |
+| Action / press / inverse | Deep teal #075B53 · #06443E · white. One filled primary per decision area. |
+| Accent / emphasis | Marigold #F4B94F with ink for small highlights. Terracotta #994323 for editorial emphasis. No white on yellow or bright orange. |
+| Line / input edge / focus | #D9E0DA decorative dividers · #71817D meaningful edges · #075B53 focus ring with white separation on dark areas. |
+| Feedback | Success #176342 · warning #824608 · danger #A02C32 on light. Include icon and plain text. |
+
+- Use existing loaded fonts. Playfair Display Bold for one editorial headline at 30/36, optional 34/40 on spacious covers. Plus Jakarta Sans Bold 21/28 for sections and 16/22 for actions. Noto Sans 16/24 body and 14/20 secondary, matching script fonts including Devanagari. Let accessibility scale reflow. Avoid all-caps paragraphs and tiny tracking-heavy badges.
+- Use 4/8/12/16/24/32 dp spacing, 16 dp side gutters, 24 between sections and 12 between related controls. Aim for a 56 dp toolbar plus inset. Root and scrolling content fill the viewport. Apply each inset once. Avoid fixed screenshot heights and extra bottom bands. Verify browser toolbar collapse independently of Android gesture navigation.
+- Primary button minimum 52 dp high, 16 horizontal padding, 14 radius, verb plus optional meaningful 20 dp Lucide icon. Secondary uses a quiet outline or tint. Tertiary uses a text action. Destructive actions require confirmation or undo. Design pressed, focused, selected, busy and disabled states. Preserve label width while busy. Prevent duplicate submissions. All targets at least 48 × 48 dp.
+- Inputs use one background, one outline, persistent label, clear action and inline validation. Multiline answers grow. Use a keyboard-aware footer for forms. Keep the active field and action visible. Segments are mutually exclusive. Chips are for short optional filters only. Use a searchable sheet with full-width wrapping rows for long names. Show active filters and Clear. Back closes the sheet first and restores focus.
+- Distinguish page types. A destination uses a 4:3 photo with a saved toggle and caption. A trip uses a date strip, route line and ordered stops. A utility opens on its controls. A collection uses stamps or journal thumbnails. Settings use grouped rows. Use 16–20 dp image corners, 12–16 dp inner padding, thin separators and minimal elevation. Avoid cards within cards. Keep licensed image credits, accurate crops, text alternatives and a deliberate fallback when artwork is missing.
+- Limit motion to short 150–220 ms feedback. Honour reduced motion and Suvidha. No automatic carousel advance, surprise voice, animated background behind long text or mascot covering actions. Maintain 4.5:1 body and 3:1 large text/control contrast. Provide accessible names, roles, state, focus order, announcements and non-gesture alternatives.
+
+## Copy and system-message policy for every batch
+
+Review rendered strings in routes, shared components, constants, locale resources, toasts, dialogs, loading, account gates, API responses, empty states and accessibility labels. Catch server-originated copy at the presentation boundary. Never edit user notes, source quotations or legitimate answer text through a global string filter.
+
+| Observed issue or pattern | Required treatment |
+|---|---|
+| “Reviewed source pilot”, “question grammar”, passage counts, roadmap targets, “integration pending”, demo status and implementation notes | Remove from traveller views. Keep engineering details in internal documentation. Scope information belongs beside the relevant action. |
+| “An honest limit” and long capability essays | Show one precise limitation when relevant. “I don’t have an answer for that yet. Try a question about Teej or Kalbelia.” Keep real disagreements and sources visible. |
+| “Search catalog”, “No catalog cities match” | Use “Search” and “No cities found. Check the spelling or try another city.” |
+| “AI NARRATION · CATALOG GROUNDED” or “UNGROUNDED” | Use “AI narration” and Sources. For unsupported content show “We couldn’t verify this story” before playback. Never present fiction as history. |
+| Raw error.message, request paths, HTTP codes, stack traces, service names, environment variables, database checks | Map error categories to short, localised messages and a useful action. “We couldn’t load your trips. Try again.” Keep redacted technical diagnostics outside consumer UI. |
+| “Browser local”, storage quotas and test instructions | Say “Saved on this device” or “Saved in this browser” only when true. Explain loss risk before removal. If saving fails, say so and keep the draft. |
+| Unavailable tools, demo links, unsupported payment or booking actions | Suppress dead controls. From an existing link explain availability briefly and link to a working alternative. Preserve external attribution and distinguish outbound links from in-app transactions. |
+
+Retain AI identification where content is generated, estimate labels, verified versus manual visits, dates and uncertainty, location purpose, consent, safety limitations, account boundaries, authorship and licensing. Never hide a failure to create the appearance of success. Use a typed message mapper with tests for offline, timeout, access denied, sign-in required, invalid input, unavailable service and unexpected responses. Keep the previous result during refresh when safe. Provide skeletons matching content, empty states with one recovery action, and Retry that preserves inputs. No synthetic progress or invented place data.
+
+## Baseline audit and acceptance examples
+
+Reviewed five supplied phone screenshots, route source and 60 Firefox entry captures at 390 × 844 from a fresh local Expo web export. Enumerated all 51 non-layout route files, including two index files resolving through the same root, redirects and nine additional named feature variants. Direct opens used a guest profile and unavailable service states. Dynamic ID 1 exercised fallbacks. These captures establish first-viewport evidence only. They do not validate a signed-in session, successful provider responses, real itinerary, device permissions, hardware or native styling. Reopen populated screens with real records during their batches. Do not reproduce browser chrome or system screenshot notifications.
+
+**Three mandatory visual regression cases**
+
+- **Hotels & restaurants, supplied image 1.** The form and three chip grids consume the screen before a result. Remove the double-framed pale field, low-contrast hint, repetitive intro, booking promise and provider terminology. Order the screen as Nearby → Stays / Food → labelled city search with clear and submit → Use my location → Filters with count → results. Show location purpose next to the action. Put distance, rating and price in a sheet with Reset and Apply. Only show supported criteria. State “Only places with a listed price are shown” when that filter applies. Respect unknown values. On an ordinary 390 × 844 screen the first loaded result must begin above the fold. Retain list position when editing a filter.
+- **Ask Bharat, images 2–3.** Multiple introductory panels and four uneven buttons push the actual question off-screen. Order as Back + Ask Bharat → “Ask about Teej or Kalbelia in Rajasthan, in English.” → editable region and optional context disclosure → labelled question → Ask → two short suggested questions and More. Keep the composer and submit visible at default scale. Selecting a suggestion fills the field for editing. On submit scroll to the answer, retain the question, show named source links and flag conflicting dates inline. Keep unsupported questions, retry and genuine uncertainty. Remove the pilot block, canned limitation footer and default resident-testimonial prompt.
+- **Interactive map, images 4–5.** A long wall of orange region buttons precedes the map. Order as Back + Explore India → Map / List → Find a state or territory → visible IndiaMap → selected state sheet with View places and Plan here. Use the same selection in both views. The map starts in the first viewport. List mode and search provide access to every available region, including those without an outline. Test Andaman & Nicobar, Arunachal Pradesh and the longest returned territory at 320 dp and doubled text. No touching text edges, forced abbreviations or clipped names.
+
+## Five phases and bounded batches
+
+Each checkbox represents one independently resumable implementation request. Low suits local presentation changes. Medium suits navigation, persistence and multi-screen interactions. The inventory below supplies the exact component order and guided action for every feature. Stage those actions with their owners.
+
+### Phase 1 · Shared visual system and navigation
+
+- [ ] **1A · Medium · Foundation.** Inspect constants/colors.ts, theme.ts, typography.ts, spacing.ts, editorialStyles.ts, app.json, app/_layout.tsx and components/common. Consolidate EDITORIAL and COLORS behind semantic roles. Inspect inline hex, inherited overrides, placeholder props, gradient stops and per-route status bars. Migrate Button, PressableScale, EditorialControls, ReadableText, JourneyScreen, QueryFeedback and their focus/disabled states. Introduce the error mapper. Use Search and the no-trip itinerary fallback as reference screens. Keep temporary legacy role mappings coherent until consumers migrate. Never globally invert foregrounds. Align splash, loading, navigation background and system icon contrast when switching defaults. **Pass** when Search, empty itinerary and one unmigrated dark consumer are legible throughout launch, typing, loading and failure. Check other shared callers for regressions.
+- [ ] **1B · Medium · App shell.** Update (tabs)/_layout, AnimatedTabBar, AppHeader, Home and the new (tabs)/tools. Keep public route names. Route food, festivals and history back to Explore, Translate to Tools and Profile to You. Preserve Trips aliases. Replace the tall Home poster stack with search, the single adaptive action, Ask Bharat and compact content previews. If a trip is active, prioritise the next stop, then draft resume, then a new plan. Provide anchor IDs for the four tour targets now. Build the Tools list using real destinations. **Pass** when each tab retains state, Home actions work for guests, Back never loops and a detail deep link has a safe exit.
+
+### Phase 2 · First launch and ongoing guidance
+
+- [ ] **2A · Medium · Welcome and introduction.** app/index.tsx currently redirects to tabs. Read lib/prefs.ts onboardingDone during normal bootstrap before rendering Home. Honour existing completed flags. Let deep links, recovery and sso-callback finish first. Storage errors must allow guest entry. Reuse welcome.tsx, Aarohi and BackdropVideo with a still fallback. Show brand, one short welcome line, Get started, Continue as guest, Sign in, Suvidha and Skip. No upfront permissions. Guest or Skip completes intro and opens Home. Successful voluntary login respects the return destination. Cancelling returns to Welcome. Suvidha returns without prematurely completing onboarding.
+  - IntroPager has three swipeable cards, visible Next, Back, Skip and announced position. “Discover India” shows places, dishes and celebrations. “Plan your days” previews dates, budget and packing. “Travel and remember” previews translation, Passport and Safarnama. Use real owned art, one example and a short line per card. Last card offers Try the tour or Explore on my own. Until 2B is wired, only expose working exits.
+  - Store slide position separately from completion. Resume an interrupted first run. Replay never clears personal settings. **Pass** fresh launch, upgrade with flag, killed app, Skip from each slide, guest, cancelled sign-in, deep link and reduced motion.
+- [ ] **2B · Medium · Live tour and Get started.** Add TourAnchor, TourPrompt, GetStartedCard and a shared progress store. Highlight the real tab first when changing areas, then the named control. Scroll into view, measure after focus/layout, remeasure on keyboard or size change and leave the target tappable. Place one short prompt above or below it. No fake screens. TalkBack announces instruction, progress and target. Provide Skip step, End tour, Android Back to pause and Resume. If an anchor cannot mount, stop waiting, offer Open feature or Skip and keep progress intact.
+  - Home → Search India, “Tap Search to find a place.” Trips → Plan a trip, “Open the planner to choose your destination.” Tools → Translate, “Open Translate to try a phrase.” You → Cultural Passport, “Open your Passport to see your visits.” Count each distinct destination on successful focus, including organic visits. Never count tab presses, placeholders, failed navigation or skipped steps. No account, submission or permission is required to earn progress.
+  - Show 0/4 through 4/4, checkmarks, progress bar, next task and Hide on Home. Collapse on completion. You → Feature guide reopens the checklist and replays guidance. Persist version, completed IDs, dismissal and paused step per guest or signed-in account. Never include location, text or images. Keep intro completion separate. Test sign-out isolation, duplicate visits, restart, out-of-order completion, unavailable targets and replay. For every other enabled feature expose optional contextual help using the inventory action, anchored to the real control and dismissed on the corresponding change. Never auto-confirm sensitive actions. Register these hints as later screens land.
+
+### Phase 3 · Discovery and culture
+
+- [ ] **3A · Medium · Find a place.** Explore, search, states, state and map. Replace repeated tinted menu tiles with a destination-led cover, visible categories and a list alternative. Share region selection with the planner where appropriate. Group results by type with useful snippets. Preserve queries, pagination and return position. Apply map regression case. **Pass** search → region → place → Back and map/list selection parity.
+- [ ] **3B · Medium · Place experience.** destination/[id], place-hub, place-view, story and ask-bharat. Prioritise place name, photo, Save, Plan and directions. Keep local food, sights, Sthanik Gyaan and narration in context. Separate local AI guidance from reviewed Ask Bharat answers. Fix the raw network path visible on place-hub and retry-only place pages with no clear exit. Reserve photo recognition and conservation entries behind availability. **Pass** Ask Bharat regression case plus unknown, conflict, unavailable narration, denied GPS and missing place.
+- [ ] **3C · Low · Cuisine and festivals.** (tabs)/food, food/[id], (tabs)/festivals, festival/[id] and reminders. Replace database explanations and duplicate offline errors with a single helpful state. Use dish imagery, readable ingredients and numbered cooking steps. Keep diet filters, portion adjustments, month selection, saved reminders and account return. Seasonal dates cannot prefill a confirmed event. **Pass** filter → detail → Back, missing recipe and signed-out reminder.
+- [ ] **3D · Low · History and media.** (tabs)/history, history/[id], monument-time, cinema and videos. Use a timeline spine and era selector, lead comparisons with dated images, keep slider buttons and attribution. Remove cinematic roadmap panels. Distinguish still-photo motion from actual films. Keep Kaal Darshan removed. **Pass** keyboard comparison, missing media, pause, playback exit and reduced motion.
+
+### Phase 4 · Plan and travel
+
+Re-read the latest planner changes before 4A. The audit predates concurrent edits to trip preferences, itinerary actions, DayRouteEditor and DayTimeline. Preserve their new behaviours and refresh the baseline captures.
+
+- [ ] **4A · Medium · Trips and planning.** (tabs)/my-trips, trips, (tabs)/ai-plan, state-selector, plan-with-aarohi and trip-preferences. Use PlanningDesk, TripCalendar, one step indicator and a sticky summary above the keyboard. Replace repeated artwork and crowded destination chips with a searchable list. Keep manual entry alongside natural-language planning. Preserve origin, dates, party, INR totals versus per-person budget, pace and review. Gate Tirtha Yatra to supported circuits. **Pass** draft resume, direct planner alias, invalid dates, edit parsed brief and large-text keyboard navigation.
+- [ ] **4B · Medium · Itinerary and editing.** itinerary, trip-chat, rain-plan and route-order. Empty itinerary currently resembles unstyled text on a blank screen. Give it a title, clear Plan a trip and Saved trips actions. Use the same treatment for missing chat/day context. On a real plan show day selector, DayTimeline, stop links, estimates, travel warnings, Save and Start trip. Expose edit tools without hiding them behind an unexplained toggle. Present changes before confirmation. Preserve locked stops, undo and retry semantics. Distinguish estimated route distance from directions. **Pass** slow generation, stop waiting, retry without duplicate creation, resume, revised totals and unchanged original on cancel.
+- [ ] **4C · Medium · On the road.** trip-companion, packing-list/[tripId] and budget. Map with next stop sheet, list equivalent, clearly visible tracking state and Stop. Link nearby, directions, check-in and memory entry. Show Potli from the saved trip with sign-in return, real progress and grouped items. Replace ledger instructions with planned, spent and remaining amounts plus entry history, edit, export and delete confirmation. Gate web-only writes. **Pass** no trip, denied location, unavailable coordinates, owner-only trip, packing persistence and failed expense save without losing input.
+
+### Phase 5 · Tools, personal library and final consistency
+
+- [ ] **5A · Medium · Utility screens.** Complete Tools, (tabs)/translate, listings, weather and offline. Apply Nearby regression case. Collapse translator provider and pair errors into one actionable notice. Keep typed input and bundled phrases accessible when voice or network fails. Show city search before forecast details, freshness beside data, and rerouting only for a usable trip. Replace offline testing instructions with saved region, contents, updated time and removal. **Pass** city search without location, filter reset, pair swap, microphone denial, missing weather values, offline phrases and truthful platform limits.
+- [ ] **5B · Medium · Personal collection.** (tabs)/profile, passport, wishlist, feature/safarnama and feature/suvidha. Replace guest configuration copy and oversized avatar with a concise account row and library actions. Keep manual stamps distinct from verified visits and badges. Use Safarnama's photo-led empty view as a reference. Preserve dated notes, search, photo consent, sharing, web export and confirmed deletion. Make Suvidha a real settings screen with switches and immediate feedback. **Pass** guest saves, restart, denied photo access, text-only entry, large type, reduced motion and account switching.
+- [ ] **5C · Low · Account and help.** (auth)/_layout, login, register, sso-callback, guide-selector, diagnostics and credits. Remove visible Clerk setup steps, configuration names, test event buttons and service readiness panels from production. Keep account recovery, consent control, safe retry and guest continuation. Give callback failure an exit. Guide selection should reflect available guides, without an expression test console. Keep licence links. **Pass** unavailable sign-in, cancel, protected return, guest continuation and persisted consent.
+- [ ] **5D · Medium · Feature pages and full review.** Replace showcase and feature/[id] phase codes, source IDs, roadmap benefits and development limits with the searchable directory, real screen links and graceful unknown-ID fallback. Redesign wardrobe and try-on around a prominent garment illustration with labelled colour, pattern and size controls. Preserve fictional-image disclosure. Audit every SHOWCASE ID, including platform and launch metadata, for exposed internal copy. Reserve unsupported features as specified below. Run the complete acceptance matrix. **Pass** every enabled feature has a reachable home and a working exit. Record every unresolved native or provider check separately.
+
+## Common verification gate
+
+- Run from repository root — `npm run test --workspace frontend`, `npm run typecheck --workspace frontend`, `npm run lint --workspace frontend` and `npm run build --workspace frontend`. Add focused tests for new behaviour. Review existing browser assertions and update obsolete copy selectors with accessible task-based assertions. Retain safety, source, ownership and persistence checks.
+- Use a fresh export. Capture before and after for touched screens under apps/frontend/evidence/UX02/<batch>/<route>-<width>-<state>-before.png and -after.png. For new surfaces record the old entry path. Redact personal content. Compare at 390 × 844 plus 320 dp narrow and 412 dp wide. Check 360 dp Android, doubled text, keyboard open, offline, denied permissions, long names, missing images, empty and populated lists, stale data, guest and signed-in states where applicable. Smoke test existing wide web layouts.
+- Inspect scroll ends, dialogs, filters, date pickers, notifications inside the app, permission rationale, tooltips, bottom sheets, floating guide, share/export, full-screen playback, safe areas and Back. No obscured targets, fixed-width clipping, inaccessible horizontal-only choices, duplicate errors, dead ends, alternating themes or engineering labels. Scan rendered output and source for the copy examples including interpolated failures. Review matches manually.
+- At 5D enumerate app/**/*.tsx routes and constants/showcase.ts again, including additions. Maintain one row per route or variant with owner batch, entry path, successful state, failure state, screenshot pair, platform, status and blocker. Re-run all three screenshot regressions and the tour on the final controls. Verify native app launch, deep links, Android hardware Back, TalkBack, keyboard, background/resume, gesture insets and storage on an Android build. Browser evidence alone cannot close native acceptance.
+- Before Play distribution separately verify package identity, versioning, signing, release API and auth redirects, permission declarations, privacy and account deletion paths, release bundle and internal-track testing. No build upload or release is authorized by this sheet.
+
+## Embedded screen inventory
+
+Each row is a design target in reading order. Routes are relative to apps/frontend/app. “UI” means source exists. “Limited” signals a dependency or platform gap. “Preview” indicates a bounded experience. “Proposed” requires UI work. Confirm current capability before enabling any action. Priority and readiness are independent.
+
+**5** persistent or first viewport · **4** prominent hub entry · **3** contextual control · **2** detail or setting · **1** reserved only. The final column defines the optional guided action. For unavailable capabilities document the interaction and omit the prompt. For signed-in actions restore context after sign-in.
+
+### Launch
+
+| Screen | Weight | Scope | Entry or route | Components in order | Guided action |
+|---|---|---|---|---|---|
+| Welcome | 5 | UI | `index → welcome` | Aarohi • BackdropVideo with still fallback • Get started • Guest • Sign in • Suvidha | Choose Get started |
+| Feature walkthrough | 5 | Proposed | `welcome` | IntroPager • position dots • Next • Back • Skip | Advance a slide |
+| Guided tour | 4 | Proposed | `shared overlay` | TourAnchor • spotlight • TourPrompt • Skip step • End tour | Open the highlighted screen |
+
+### Home
+
+| Screen | Weight | Scope | Entry or route | Components in order | Guided action |
+|---|---|---|---|---|---|
+| Home | 5 | UI | `(tabs)/index` | AppHeader • GlassSearch • PlannerBanner or next stop • Ask Bharat • GetStartedCard • FeaturedDestinations • FestivalSection • PopularFoods • HistorySection | Open search |
+| Get started | 5 | Proposed | `Home → checklist` | ProgressBar • four task rows • Resume • Hide | Open an unfinished task |
+| Search India | 5 | UI | `search` | Query • grouped places, dishes and festivals • no matches • retry | Enter a place and open a result |
+| Ask Bharat | 4 | Preview | `ask-bharat` | Reviewed English Teej and Kalbelia prompts • answer • citations • conflicting dates or unknown | Open a source |
+
+### Explore
+
+| Screen | Weight | Scope | Entry or route | Components in order | Guided action |
+|---|---|---|---|---|---|
+| Explore | 5 | UI | `(tabs)/explore` | Search • map/list • region cards • culture categories • feature guide | Choose a region |
+| States & territories | 5 | UI | `states → state` | StateCard • region filter • paged sights • plan this state | Select a state |
+| India map | 4 | UI | `map` | IndiaMap • StateShape • search • selected state sheet • list alternative | Select a state on the map |
+| Place details | 5 | UI | `States → destination/[id]` | PlaceCarousel • facts • SavePlaceButton • Plan • directions • stamp • open guide | Save a place |
+| Local guide | 4 | UI | `Place → place-hub` | Story • food • nearby sights • history and festivals • Sthanik Gyaan | Open nearby sights |
+| Sthanik Gyaan | 4 | Limited | `Place → place-hub` | Place name • food and customs prompts • AI answer • retry • no resident claims | Select a local question |
+| Read or listen | 3 | Limited | `Place → story` | StoryCard • narration • sources • play/stop • TranslateAction • text fallback | Start narration or read the source |
+| On-site compass | 3 | Limited | `Place → place-view` | Distance • bearing • foreground location • external directions | Open directions |
+| Identify a monument | 3 | Proposed | `Place → photo lookup` | Consent • camera or gallery • review photo • uncertain matches • confirm place • manual search. Recognition endpoint needs a model. Live AR stays gated | Choose manual lookup |
+| Regional food | 4 | UI | `(tabs)/food` | Search • state and diet filters • dish cards • nearby restaurants shortcut | Apply a diet filter |
+| Dish & recipe | 3 | Limited | `Food → food/[id]` | Dish origin • ingredients • portions where supported • cooking steps • missing recipe state | Expand ingredients |
+| Festival calendar | 4 | UI | `(tabs)/festivals` | Month picker • state • festival cards • reminders | Change month |
+| Festival guide | 3 | Limited | `Calendar → festival/[id]` | Traditions • seasonal versus verified dates • add reminder • plan around event only for confirmed dates | Read date details |
+| A Journey Through Time | 4 | UI | `(tabs)/history` | Period filters • event timeline • comparison entry | Choose an era |
+| Historical event | 3 | UI | `Timeline → history/[id]` | Date • narrative • sources where available • related places | Open a related place |
+| Then & now | 3 | Preview | `History → monument-time` | Taj photographs • dated captions • comparison slider and buttons • attribution | Move comparison slider |
+| Threads of India | 3 | Preview | `Culture → feature/wardrobe` | Illustrated garment picker • colour • pattern • size concept | Change a pattern |
+| Traditional attire preview | 3 | Preview | `Wardrobe → feature/try-on` | City • fictional illustration if supported • static fallback • reserve 3D and live fitting for later | Choose a garment |
+| India in motion | 3 | Preview | `Culture → cinema` | Licensed photo motion • pause • next • credits | Pause the gallery |
+| Landmark films | 1 | Limited | `Cinema → videos` | Video list • player • captions • unavailable state. No generated film promise | Open an available title |
+| Karigar Connect | 3 | Proposed | `Culture → feature/karigar` | Region • craft • reviewed workshop • session • contact artisan. No checkout | Filter workshops |
+| Dharohar Sevak | 3 | Proposed | `Place → feature/dharohar` | Approved project • partner • dated conservation updates • no donations | Read a project update |
+
+### Trips
+
+| Screen | Weight | Scope | Entry or route | Components in order | Guided action |
+|---|---|---|---|---|---|
+| My Trips | 5 | UI | `(tabs)/my-trips · trips · (tabs)/ai-plan` | New trip • active map • resume draft • saved and past trips • account state | Open trip preferences |
+| Plan a trip | 5 | UI | `state-selector → trip-preferences` | PlanningDesk • destination • origin • TripCalendar • days • party • INR budget • pace • interests • review • generate | Pick travel dates |
+| Plan with Aarohi | 4 | Limited | `Trips → plan-with-aarohi` | Free text • follow-up • per-person or total budget • editable preference handoff | Review parsed details |
+| Tirtha Yatra | 3 | Proposed | `Preferences → feature/tirtha` | Pilgrimage switch • Amritsar pilot • mobility • rest • source guidance • unsupported circuit state | Read supported route |
+| Day-by-day itinerary | 5 | Limited | `Plan → itinerary` | Progress • stop waiting • retry • DayTimeline • DayRouteEditor • estimate • place links • festival overlap • feasibility warnings • save • Start trip | Switch days |
+| Edit with chat | 3 | Limited | `Itinerary → trip-chat` | Change request • revision • cost and day comparison • confirm • history | Review a change |
+| Route order | 3 | Limited | `Itinerary → route-order` | City search • stop list • move up/down • optimize distance • undo • web-only saving | Move a stop |
+| Rain alternatives | 3 | Limited | `Itinerary → rain-plan` | Forecast time • affected stops • alternatives • review before applying | Inspect an alternative |
+| Potli AI | 4 | Limited | `Saved trip → packing-list/[tripId]` | Sign-in and saved trip required • weather and customs • grouped checklist • progress | Tick a packed item |
+| Expense tracker | 4 | Limited | `Itinerary → budget` | Estimated versus spent • amount • category • ledger • edit and delete • web-only saving | Open add expense |
+| Trip companion | 5 | Limited | `Itinerary → trip-companion` | TripMap • day stops list • next stop • visited • nearby services • directions • memory • end tracking | Select the next stop |
+
+### Tools
+
+| Screen | Weight | Scope | Entry or route | Components in order | Guided action |
+|---|---|---|---|---|---|
+| Travel tools | 5 | Proposed | `(tabs)/tools` | Translate • Nearby • Weather • language shortcuts • downloads • trip utilities | Open Translate |
+| Translate | 5 | Limited | `(tabs)/translate` | LanguageBar • LanguagePickerModal • swap • text • VoiceInputPanel • ResultPanel • copy • listen • save • supported pairs only | Swap languages |
+| Pocket phrasebook | 4 | UI | `Translate → (tabs)/translate` | QuickPhrasesSection • bundled phrases • SavedPhrasesSection for accounts | Choose a quick phrase |
+| Nearby stays & food | 5 | Limited | `listings` | City or trip context • hotels / restaurants • results • attribution • directions • unknown prices omitted • no booking | Switch to restaurants |
+| Nearby essentials | 4 | Limited | `Nearby → trip-companion` | Location or stop • service types • map pins • list • distance • directions | Choose a service type |
+| Weather | 4 | Limited | `weather` | City • seven-day forecast • cloud and rain • refresh time • rain alternatives | Choose a city |
+| Offline regions | 3 | Limited | `offline` | Text pack list • download • search • remove • browser snapshots only until native storage verified | Inspect pack contents |
+| Suraksha Shield | 4 | Proposed | `Nearby → feature/suraksha` | Reviewed local reports • coverage time • consented account report • pending moderation • no dispatch or guaranteed alerts | Read coverage limits |
+| Listing reliability | 2 | Proposed | `Nearby → source sheet` | Source • freshness • evidence gaps • report issue • suppress unsupported rankings | Inspect a source |
+
+### You
+
+| Screen | Weight | Scope | Entry or route | Components in order | Guided action |
+|---|---|---|---|---|---|
+| You | 5 | UI | `(tabs)/profile` | Account • library • reminders • preferences • help • privacy | Open Cultural Passport |
+| Wishlist | 4 | UI | `wishlist` | Device saves • place cards • remove • empty Explore link | Reopen a saved place |
+| Cultural Passport | 4 | Limited | `passport` | ManualPassport • state counts • PassportAlbum • verified visits and badges separate • memories | Open stamp album |
+| Record a visit | 3 | Limited | `Place → passport` | Manual device stamp • CheckInButton for account GPS verification • eligibility and denial feedback | Inspect stamp options |
+| Safarnama | 4 | Limited | `Passport → feature/safarnama` | Dated notes • trip/stop • up to three photos • search • edit • confirm delete • local narrative • share • web print/PDF | Open a new note |
+| Festival reminders | 3 | Limited | `reminders` | Account list • festival link • remove • saved state distinct from push delivery | Open reminder details |
+| Choose a guide | 2 | UI | `guide-selector` | GuideAvatar • guide choices • preview • select • GuideCompanion | Preview a guide |
+| Suvidha | 4 | Limited | `feature/suvidha` | Larger text • reduced motion • relaxed pace • supported screens only | Toggle larger text |
+| App language | 2 | Proposed | `feature/localization` | Reviewed locales • preview • apply • English fallback • separate from translation | Preview available language |
+| Account access | 3 | Limited | `(auth)/login · (auth)/register · sso-callback` | Guest • registration • sign-in • verification • SSO return • sign out • reserve deletion and privacy controls | View sign-in options |
+| Diagnostics & privacy | 2 | UI | `diagnostics` | Analytics choice • service status • retry • privacy help | Review analytics preference |
+| Photo credits | 2 | UI | `credits` | Asset list • creator • licence • source | Open attribution |
+| Feature guide | 3 | Proposed | `showcase → feature/[id]` | Search all enabled features • jump to screen • replay help • previews clearly separated | Choose a feature |
+| Membership & rewards | 1 | Proposed | `feature/membership` | Benefits • terms • entitlements • restore • no purchase until billing ready | Review terms |
+| Content corrections | 1 | Proposed | `Detail → report issue` | Source • correction form • consent • moderation status • editorial CMS stays internal | Open correction form |
