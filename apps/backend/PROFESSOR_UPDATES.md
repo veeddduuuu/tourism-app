@@ -45,3 +45,7 @@ Walkthrough — POST /api/ai/monument → confirm → GET /api/places/:id.
 ### B11 · Feasibility verified
 Outfit prompts now use catalog regions and fictional adults without sending typed city details. URL test passed. External image delivery unverified. Personal fitting requires licensed assets and a consent-based provider.
 Walkthrough — Place Hub → Try on → POST /api/ai/try-on.
+
+### B12 · Verified
+Checked backend code, migrations and content for obsolete Kaal Darshan dependencies. Preserved history. Repository search found no matching assets or code to delete. Frontend removal belongs to F12.
+Walkthrough — GET /api/history.

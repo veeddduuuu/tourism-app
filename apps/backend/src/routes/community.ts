@@ -1,16 +1,18 @@
-import { workshop, workshopQuery, sessions } from "../services/reviewed";
-import { conservation, projectHistory } from "../services/reviewed";
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import redis from '../db/redis';
 import { getAuthUserId, requireAuth } from '../middleware/auth';
-import { coordinates, incident, nearbyReports, reports, reviewed } from '../services/reviewed';
+import { z } from 'zod';
+import {
+  conservation, projectHistory, workshop, workshopQuery, sessions,
+  coordinates, incident, nearbyReports, reports, reviewed,
+} from '../services/reviewed';
 
 const router = Router();
 router.post('/suraksha/reports', requireAuth, async (req,res,next) => {
   try {
-    const input = incident.strict().parse(req.body);
-    if (!redis || !process.env.SURAKSHA_REPORTS_FILE) {
+    const input = incident.extend({ consent:z.literal(true) }).strict().parse(req.body);
+    if (!redis || !(await reviewed('SURAKSHA_REPORTS_FILE', reports))) {
       res.status(503).json({error:'Report intake unavailable'});
       return;
     }
@@ -24,6 +26,7 @@ router.post('/suraksha/reports', requireAuth, async (req,res,next) => {
 
 router.post('/suraksha/nearby', async (req,res,next) => {
   try {
+    res.set('Cache-Control','no-store');
     const point = coordinates.strict().parse(req.body);
     const rows = await reviewed('SURAKSHA_REPORTS_FILE',reports);
     if (!rows) { res.status(503).json({error:'Reviewed reports unavailable'}); return; }
@@ -31,7 +34,6 @@ router.post('/suraksha/nearby', async (req,res,next) => {
       notice:'Reviewed community reports only. Coverage may be incomplete. No emergency dispatch.'});
   } catch (err) { next(err); }
 });
-export default router;
 
 router.get('/dharohar/:placeId', async (req,res,next) => {
   try {
@@ -52,3 +54,4 @@ router.get('/karigar/workshops', async (req,res,next) => {
     res.json({items:sessions(rows,query,Date.now()),notice:'Confirm availability directly with the artisan.'});
   } catch (err) { next(err); }
 });
+export default router;

@@ -33,7 +33,10 @@ export interface ChatTurn {
   content: string;
 }
 
-export const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+let client: Groq | undefined;
+export function getGroq() {
+  return client ??= new Groq({ apiKey: process.env.GROQ_API_KEY, timeout: 30000, maxRetries: 1 });
+}
 
 const STORY_MODEL = process.env.GROQ_STORY_MODEL || DEFAULT_GROQ_MODEL;
 const CHAT_MODEL = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
@@ -76,7 +79,7 @@ export async function generateStory(
 
   let content: string | null;
   try {
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroq().chat.completions.create({
       model: STORY_MODEL,
       ...reasoningParams(STORY_MODEL),
       messages: [
@@ -131,7 +134,7 @@ export async function generateGroundedStory(
 
   let content: string | null;
   try {
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroq().chat.completions.create({
       model: STORY_MODEL,
       ...reasoningParams(STORY_MODEL),
       messages: [
@@ -191,7 +194,7 @@ export async function generatePlaceChatReply(opts: {
   }
 
   try {
-    const completion = await groq.chat.completions.create({
+    const completion = await getGroq().chat.completions.create({
       model: CHAT_MODEL,
       ...reasoningParams(CHAT_MODEL),
       messages: [

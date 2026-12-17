@@ -56,3 +56,8 @@ Check via POST /api/ai/monument → confirm → GET /api/places/:id. Build, inpu
 apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md apps/backend/README.md apps/backend/src/routes/ai.ts apps/backend/src/services/integrations.test.ts apps/backend/src/services/tryOn.ts
 Outfit prompts now use catalog regions and fictional adults without sending typed city details.
 Check via Place Hub → Try on → POST /api/ai/try-on. URL test passed. External image delivery unverified. Personal fitting requires licensed assets and a consent-based provider.
+
+## B12 · 2026-12-17 10:40:06 UTC · Verified · ed6060d
+apps/backend/API_AUDIT.md apps/backend/BACKEND_PROGRESS.md apps/backend/PROFESSOR_UPDATES.md
+Checked backend code, migrations and content for obsolete Kaal Darshan dependencies. Preserved history.
+Check via GET /api/history. Repository search found no matching assets or code to delete. Frontend removal belongs to F12.

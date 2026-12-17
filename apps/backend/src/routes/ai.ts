@@ -54,14 +54,14 @@ const router = Router();
 
 router.post('/trip/brief', aiLimiter, async (req,res)=>{
   const input=briefInput.safeParse(req.body);
-  if(!input.success){res.status(400).json({error:"Check your trip details and try again."});return;}
+  if(!input.success){res.status(400).json({error:"Check your trip details and try again.",code:"validation_error"});return;}
   try {res.json(await readBrief(input.data));}
-  catch {res.status(503).json({error:"Could not read that message. Please try again."});}
+  catch {res.status(503).json({error:"Could not read that message. Please try again.",code:"brief_unavailable"});}
 });
 
 const historyQuerySchema = z.object({
-  page: z.coerce.number().min(1).default(1),
-  limit: z.coerce.number().min(1).max(50).default(20),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
 });
 
 /** Serialize travel legs with both from/to and from_place/to_place for clients. */
@@ -129,8 +129,8 @@ router.post(
             })
             .returning({ id: aiTrips.id });
           savedTripId = saved?.id ?? null;
-        } catch (saveErr) {
-          console.error(`[ai/trip/plan] rid=${req.id} failed to persist trip:`, saveErr);
+        } catch {
+          console.error(`[ai/trip/plan] rid=${req.id} failed to persist trip:`);
         }
       }
 
@@ -383,7 +383,7 @@ router.post(
 router.post('/trip/:id/edit-decision', tripAssistLimiter, requireAuth, async (req, res, next) => {
   try {
     const body = z.object({ action: z.enum(['apply','reject','undo']), proposal_id: z.string().optional() }).parse(req.body);
-    const trip = await findTripForUser(req.params.id, getAuthUserId(req));
+    const trip = await findTripForUser(z.string().uuid().parse(req.params.id), getAuthUserId(req));
     if (!trip) { res.status(404).json({ error: 'Trip not found' }); return; }
     res.json({ plan: await decideTripEdit(trip, body.action, body.proposal_id) });
   } catch (err) {
@@ -399,7 +399,7 @@ router.post('/trip/:id/day-route', requireAuth, async (req,res,next) => {
       index:z.number().int().nonnegative(), date:z.string(), expected:z.string(),
       stops:z.array(z.object({key:z.string().min(1),locked:z.boolean()})).min(1).max(50)
     }).parse(req.body);
-    const trip = await findTripForUser(req.params.id,getAuthUserId(req));
+    const trip = await findTripForUser(z.string().uuid().parse(req.params.id),getAuthUserId(req));
     if(!trip){res.status(404).json({error:'Trip not found'});return;}
     res.json({plan:await updateDayRoute(trip,body)});
   } catch(err) {
@@ -412,7 +412,7 @@ router.post('/trip/:id/day-route', requireAuth, async (req,res,next) => {
 router.post('/trip/:id/edit-lock', requireAuth, async (req, res, next) => {
   try {
     const body = z.object({day: z.number().int().nonnegative(), name: z.string().min(1), locked: z.boolean()}).parse(req.body);
-    const trip = await findTripForUser(req.params.id, getAuthUserId(req));
+    const trip = await findTripForUser(z.string().uuid().parse(req.params.id), getAuthUserId(req));
     if (!trip) { res.status(404).json({error:'Trip not found'}); return; }
     res.json({plan:await lockTripStop(trip,body.day,body.name,body.locked)});
   } catch (err) {
@@ -603,7 +603,6 @@ router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: N
   }
 });
 
-export default router;
 
 router.post('/monument', aiLimiter, async (req,res,next)=>{
   res.set('Cache-Control','no-store');
@@ -622,3 +621,4 @@ router.post('/monument', aiLimiter, async (req,res,next)=>{
     res.json({status:items.length?'confirm':'unknown',items});
   } catch (err) { next(err); }
 });
+export default router;
