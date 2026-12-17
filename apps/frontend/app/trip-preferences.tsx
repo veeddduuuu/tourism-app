@@ -175,7 +175,13 @@ function TripField({
 export default function TripPreferences() {
   const suvidha = useSuvidha();
   // Optional target month (1–12), e.g. from "Plan a trip for this festival".
-  const params = useLocalSearchParams<{ month?: string; pace?: string; resume?: string; city?: string; review?: string }>();
+  const params = useLocalSearchParams<{
+    month?: string;
+    pace?: string;
+    resume?: string;
+    city?: string;
+    review?: string;
+  }>();
   const monthParam = Number(params.month);
   const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
   const destinationState = useAppStore((s) => s.destinationState);
@@ -186,14 +192,14 @@ export default function TripPreferences() {
 
   const { width } = useWindowDimensions();
   const wide = width >= 880;
+  const [styleInterests, setStyleInterests] = useState<string[]>([]);
+  const [customize, setCustomize] = useState(false);
   const [details, setDetails] = useState(false);
   const [times, setTimes] = useState(!!previous?.constraints?.arrival || !!previous?.constraints?.departure);
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
   const place = destinationState ?? "India";
   // Catalog cities first (busiest first) so the planner can ground the plan in
-  const [styleInterests, setStyleInterests] = useState<string[]>([]);
-  const [customize, setCustomize] = useState(false);
   // Aaroh's places; the static list is only an offline fallback.
   const { data: catalogCities, error: citiesError } = useApiQuery(
     (signal) => (destinationState ? getCities(destinationState, signal) : Promise.resolve([])),
@@ -228,15 +234,15 @@ export default function TripPreferences() {
   const [interests, setInterests] = useState<string[]>(previous?.interests ?? []);
   const [interestDraft, setInterestDraft] = useState("");
 
-  const [step, setStep] = useState(previous && params.review==="1" ? 3 : 0);
+  const [step, setStep] = useState(previous && params.review === "1" ? 3 : 0);
   const [unit, setUnit] = useState("group");
+  const [enteredUnit, setEnteredUnit] = useState("group");
   const [needs, setNeeds] = useState<NonNullable<TripPrefs["constraints"]>>(previous?.constraints ?? {});
   const steps = ["Route", "Budget", "Style", "Review"];
   const days = 1 + (Date.parse(endDate) - Date.parse(startDate)) / 86400000;
   const timeOk = (time?: string) => !time || /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
   const timesOk =
     timeOk(needs.arrival) &&
-  const [enteredUnit, setEnteredUnit] = useState("group");
     timeOk(needs.departure) &&
     (days !== 1 || !needs.arrival || !needs.departure || needs.departure > needs.arrival);
   const amount = Number(budget.replace(/,/g, ""));
@@ -264,13 +270,13 @@ export default function TripPreferences() {
     Number.isSafeInteger(travelersNum) &&
     travelersNum >= 1;
 
+  const canSubmit = routeOk && validBudget;
   const addInterest = (raw: string) => {
     const value = raw.trim().toLowerCase();
     if (!value) return;
     setInterests((prev) => (prev.includes(value) ? prev : [...prev, value]));
     setInterestDraft("");
   };
-  const canSubmit = routeOk && validBudget;
 
   const toggleSuggestion = (key: string) => {
     Haptics.selectionAsync().catch(() => {});
@@ -345,12 +351,6 @@ export default function TripPreferences() {
     ["mustVisit", "Must visit", "Places to include"],
     ["avoid", "Avoid", "Crowds, steep climbs…"],
   ] as const;
-  const preferences = [...interests, interestDraft.trim()].filter(Boolean);
-  const route = [origin.trim(), destination.trim()].filter(Boolean).join(" → ") || "Choose a route";
-  const dates = pretty(startDate) + " – " + pretty(endDate);
-  const summary = [
-    [
-      route,
   const tripStyles = [
     {
       title: "Slow escape",
@@ -371,6 +371,12 @@ export default function TripPreferences() {
       image: require("../assets/images/raigad.jpg"),
     },
   ] as const;
+  const preferences = [...interests, interestDraft.trim()].filter(Boolean);
+  const route = [origin.trim(), destination.trim()].filter(Boolean).join(" → ") || "Choose a route";
+  const dates = pretty(startDate) + " – " + pretty(endDate);
+  const summary = [
+    [
+      route,
       dates,
       [needs.arrival && "Arrive " + needs.arrival, needs.departure && "Depart " + needs.departure]
         .filter(Boolean)
@@ -410,10 +416,10 @@ export default function TripPreferences() {
             [pace, stayType, transportMode === "any" ? "Flexible" : transportMode].join("  ·  "),
           ],
         ].map(([Icon, text]) => {
-          const Symbol = Icon as typeof Users;
+          const TicketIcon = Icon as typeof Users;
           return (
             <View key={String(text)} style={s.inline}>
-              <Symbol color="#ffce62" size={18} />
+              <TicketIcon color="#ffce62" size={18} />
               <Text style={{ color: ivory, fontFamily: body, fontSize: 15, flexShrink: 1 }}>
                 {String(text)}
               </Text>
@@ -488,7 +494,7 @@ export default function TripPreferences() {
                       ? focusCities.length
                         ? [place, ...focusCities.slice(0, 4).map((c) => c + ", " + place)]
                         : []
-                      : ORIGIN_CITIES.slice(0, 5);
+                      : ORIGIN_CITIES.slice(0, width < 480 ? 3 : 5);
                     return (
                       <View key={label} style={s.inline}>
                         <View style={{ alignSelf: "flex-start", marginTop: 37 }}>
@@ -865,12 +871,6 @@ const s = StyleSheet.create({
   link: { fontFamily: bold, fontSize: 15, color: green, flexShrink: 1 },
   note: { fontFamily: body, fontSize: 13, lineHeight: 20, color: "#485469" },
   error: { fontFamily: bold, fontSize: 14, color: "#9C3025" },
-  ticket: { backgroundColor: ink, borderRadius: 18, overflow: "hidden" },
-  ticketLabel: { fontFamily: bold, fontSize: 12, letterSpacing: 2, color: "#ffce62" },
-  group: { gap: 10 },
-  route: { gap: 12 },
-  input: {
-    borderColor: "#878579",
   styleCard: {
     overflow: "hidden",
     borderRadius: 14,
@@ -890,6 +890,12 @@ const s = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  ticket: { backgroundColor: ink, borderRadius: 18, overflow: "hidden" },
+  ticketLabel: { fontFamily: bold, fontSize: 12, letterSpacing: 2, color: "#ffce62" },
+  group: { gap: 10 },
+  route: { gap: 12 },
+  input: {
+    borderColor: "#878579",
     borderRadius: 10,
     backgroundColor: ivory,
     fontFamily: body,
