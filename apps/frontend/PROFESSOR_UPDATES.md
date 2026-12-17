@@ -36,3 +36,9 @@ I completed the frontend changes for F01–F14. Travellers can find cultural gui
 I mapped Aaroh’s features into five phone tabs and created a clickable walkthrough with a skippable introduction and progress checklist. The design is ready for review before Android integration.
 
 Open docs/phone-map.html → Get started → Next twice → Try the guided tour. Follow Search India, Trips → Plan a trip, Tools → Translate and You → Cultural Passport to see progress reach 4/4.
+
+## UX02 · 17 December 2026 · Design specification verified · 3aa1528
+
+The mobile redesign plan is ready. It covers navigation, onboarding and consistent layouts across the app. The latest planner changes passed automated checks. The full redesign and Android review are still pending.
+
+Review docs/AAROH_UI_IMPLEMENTATION.md → Phase 1 → 1A for the first implementation batch.
