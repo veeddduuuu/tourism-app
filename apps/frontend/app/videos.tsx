@@ -119,7 +119,7 @@ export default function VideosScreen() {
 
   const unavailable = list.error?.code === "video_catalog_not_ready";
   return (
-    <JourneyScreen light scrollRef={scrollRef} parent="/cinema" title={title}>
+    <JourneyScreen light scrollRef={scrollRef} parent="/explore" title={title}>
       {!loading && !current && unavailable ? (
         <View style={s.group}>
           <Text style={s.body}>Landmark films are unavailable right now.</Text>

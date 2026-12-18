@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import Text from "../../components/common/ReadableText";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../../components/common/JourneyScreen";
 import { Choice, RegionPicker } from "../../components/discovery/CultureControls";
@@ -24,7 +24,9 @@ const DIETS: { key: Diet; label: string; a11y: string }[] = [
 const PAGE_SIZE = 20;
 
 export default function FoodScreen() {
-  const destinationState = useAppStore((s) => s.destinationState);
+  const {state} = useLocalSearchParams<{state?:string}>();
+  const selectedState = useAppStore((s) => s.destinationState);
+  const destinationState = state || selectedState;
 
   const [stateName, setStateName] = useState<string | null>(destinationState);
   const [diet, setDiet] = useState<Diet>("all");

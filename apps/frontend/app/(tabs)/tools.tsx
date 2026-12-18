@@ -2,7 +2,7 @@ import { useRef as useScrollRef } from "react";
 import { TourAnchor } from "../../components/tour/Guidance";
 import { router, type Href } from "expo-router";
 import {
-  BookOpen, ChevronRight, CloudSun, Download, Languages, MapPin, Navigation, Wallet, type LucideIcon,
+  ChevronRight, CloudSun, Download, Languages, MapPin, Navigation, Wallet, type LucideIcon,
 } from "lucide-react-native";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -46,8 +46,6 @@ export default function ToolsScreen() {
         </View>
         <Text accessibilityRole="header" style={s.heading}>On the road</Text>
         <View style={s.group}>
-          <Tool title="Pocket phrasebook" detail="English to Hindi, with pronunciation" icon={BookOpen}
-            href={{ pathname: "/(tabs)/translate", params: { section: "phrases" } }} />
           {Platform.OS === "web" && <Tool title="Offline regions" detail="Save text guides in this browser"
             icon={Download} href="/offline" />}
           <Tool title="Trip spending" detail="Set a budget and record expenses in a browser" icon={Wallet} href="/budget" />

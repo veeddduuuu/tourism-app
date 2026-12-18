@@ -20,7 +20,7 @@ export default function WishlistScreen(){
      <SavePlaceButton light id={place.id} />
    </View>)}
  </View>}
- {!result.loading&&!result.error&&result.data&&result.data.total<saved.ids.length?<Text style={s.muted}>Some saved places are no longer available in the catalog.</Text>:null}<Action title="Discover more places" onPress={()=>router.push('/states' as never)}/>
+ {!result.loading&&!result.error&&result.data&&result.data.total<saved.ids.length?<Text style={s.muted}>Some saved places are no longer available in the catalog.</Text>:null}<Action title="Discover more places" onPress={()=>router.push("/explore")}/>
  </JourneyScreen>;
 }
 const styles = StyleSheet.create({

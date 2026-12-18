@@ -169,7 +169,7 @@ function TryOnTab({
       <Text style={s.body}>
         Choose a regional outfit for an optional AI concept illustration of a fictional traveller. This does not use your photo, open a camera, simulate fit or provide live AR.
       </Text>
-      <PressableScale style={styles.card} onPress={() => router.push("/feature/try-on")}>
+      <PressableScale style={styles.card} onPress={() => router.push("/feature/wardrobe")}>
         <Text style={s.heading}>Explore colours and patterns in the wardrobe →</Text>
       </PressableScale>
       <View style={s.row}>

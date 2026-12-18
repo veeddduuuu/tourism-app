@@ -2,12 +2,11 @@ import { Image, View } from "react-native";
 import { router } from "expo-router";
 import PressableScale from "../common/PressableScale";
 import Text from "../common/ReadableText";
-import { CURATED_MEDIA } from "../../constants/curatedMedia";
+import { type CuratedMedia } from "../../constants/curatedMedia";
 import { GUIDE as G } from "../../constants/colors";
 import { guideStyles as s } from "../common/JourneyScreen";
 
-export default function ExploreEditorial() {
-  const cover = CURATED_MEDIA[0];
+export default function ExploreEditorial({ cover }: { cover: CuratedMedia }) {
   return <View style={{ gap: 4 }}>
     <PressableScale accessibilityLabel={`Explore ${cover.place}`} onPress={() => router.push(`/destination/${cover.id}`)}>
       <View
