@@ -2,7 +2,7 @@ import React from 'react';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 type Pattern = 'zari' | 'phulkari' | 'plain';
-export default function GarmentIllustration({name,colour,pattern}:{name:string;colour:string;pattern:Pattern}){
+export default function GarmentIllustration({name,colour,pattern,scale=1}:{scale?:number;name:string;colour:string;pattern:Pattern}){
  const lower=/saree|lehenga|mekhela|dhoti|lungi/i.test(name);
  const wrap=/turban|pagri|dupatta/i.test(name);
  return <Svg width="100%" height={270} viewBox="0 0 360 270" accessibilityLabel={`Illustrative flat silhouette for ${name}`}>
@@ -10,6 +10,7 @@ export default function GarmentIllustration({name,colour,pattern}:{name:string;c
   <Rect width="360" height="270" rx="18" fill="url(#surface)"/>
   <Circle cx="180" cy="120" r="96" fill="#D5A661" opacity={0.06}/>
   <Ellipse cx="180" cy="245" rx="100" ry="9" fill="#05070B" opacity={0.6}/>
+  <G transform={`translate(180 135) scale(${scale}) translate(-180 -135)`}>
   {wrap ? <G>
    <Path d="M88 83 Q112 42 190 48 Q253 57 279 86 L268 111 Q230 88 194 92 Q137 85 94 122 Z" fill="url(#cloth)" stroke="#E9C37C" strokeWidth="4"/>
    <Path d="M99 110 Q144 72 251 97 M112 95 Q177 62 268 88 M134 75 Q196 71 259 104" stroke="#E9C37C" strokeWidth="3" fill="none" opacity={0.9}/>
@@ -25,8 +26,10 @@ export default function GarmentIllustration({name,colour,pattern}:{name:string;c
    <Path d="M180 44 L180 211 M143 211 Q180 220 218 211" stroke="#EAC47C" strokeWidth="4"/>
    {[82,107,132,157,182].map(y=><Circle key={y} cx="188" cy={y} r="3" fill="#F8D995"/>)}
   </G>}
-  {pattern==='zari'?<G opacity={0.8}>{[154,166,194,206].map(x=><Path key={x} d={`M${x} 58 Q${x-10} 115 ${x} 205`} stroke="#F7D489" strokeWidth="1.4" fill="none"/>)}</G>:null}
-  {pattern==='phulkari'?<G>{[95,115,135,155,175,195].map((y,i)=><G key={y}><Circle cx={155+(i%3)*25} cy={y} r="5" fill="#F3C879"/><Circle cx={155+(i%3)*25} cy={y} r="2" fill="#992E51"/></G>)}</G>:null}
+  {pattern==='zari' && wrap?<G opacity={0.8}>{[68,78,88].map(y=><Path key={y} d={`M130 ${y} Q180 ${y-22} 235 ${y}`} stroke="#F7D489" strokeWidth="2"/>)}</G>:null}
+  {pattern==='zari' && !wrap?<G opacity={0.8}>{[154,166,194,206].map(x=><Path key={x} d={`M${x} 58 Q${x-10} 115 ${x} 205`} stroke="#F7D489" strokeWidth="1.4" fill="none"/>)}</G>:null}
+  {pattern==='phulkari'?<G>{(wrap?[65,74,84]:[95,115,135,155,175,195]).map((y,i)=><G key={y}><Circle cx={155+(i%3)*25} cy={y} r="5" fill="#F3C879"/><Circle cx={155+(i%3)*25} cy={y} r="2" fill="#992E51"/></G>)}</G>:null}
+  </G>
   <Path d="M45 240 H315" stroke="#E1B36E" strokeWidth="1" opacity={0.3}/>
  </Svg>;
 }
