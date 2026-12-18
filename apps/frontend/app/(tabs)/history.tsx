@@ -72,7 +72,7 @@ export default function HistoryScreen() {
       {(page > 1 || (!loading && !error)) && shown.length > 0 && (
         <View style={s.group}>
           <Text style={s.secondary} accessibilityLiveRegion="polite">{shown.length} of {total} events</Text>
-          <HistoryTimeline entries={shown} />
+          <HistoryTimeline key={period} entries={shown} />
         </View>
       )}
       <QueryFeedback loading={loading} error={error} retry={refetch}

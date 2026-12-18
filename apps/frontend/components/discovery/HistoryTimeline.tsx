@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
+import { Image, View } from "react-native";
+import { useState } from "react";
+import { CURATED_BY_ID } from "../../constants/curatedMedia";
 import { GUIDE as G } from "../../constants/colors";
 import type { HistoryEntry } from "../../services/endpoints";
-import { guideStyles as s } from "../common/JourneyScreen";
+import { Action, guideStyles as s } from "../common/JourneyScreen";
 import PressableScale from "../common/PressableScale";
 import Text from "../common/ReadableText";
 
@@ -14,22 +15,30 @@ export function eventDate({ year, era }: HistoryEntry) {
 }
 
 export default function HistoryTimeline({ entries }: { entries: HistoryEntry[] }) {
-  return <View>{entries.map((entry, i) => (
-    <View key={entry.id} style={{ flexDirection: "row", gap: 12 }}>
-      <View style={{ alignItems: "center", width: 14 }}>
-        <View style={{ height: 18, width: 2, backgroundColor: i ? G.edge : undefined }}/>
-        <View style={{ width: 14, height: 14, borderRadius: 7, borderColor: G.action, borderWidth: 3, backgroundColor: G.surface }}/>
-        {i < entries.length - 1 && <View style={{ flex: 1, width: 2, backgroundColor: G.edge }}/>}
-      </View>
-      <PressableScale onPress={() => router.push(`/history/${entry.id}`)}
-        style={{ flex: 1, padding: 16, borderRadius: 16, backgroundColor: G.surface, marginBottom: 12, gap: 6 }}>
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Text style={[s.secondary, { color: G.emphasis, flexShrink: 1 }]}>{eventDate(entry)}</Text>
-          <ChevronRight size={18} color={G.action}/>
+  const [index, setIndex] = useState(0);
+  const current = Math.min(index, entries.length - 1);
+  const entry = entries[current];
+  if (!entry) return null;
+  const photo = entry.placeId ? CURATED_BY_ID.get(entry.placeId) : undefined;
+  return <View style={{ backgroundColor:G.surface, borderRadius:20, padding:16, gap:12 }}>
+    <PressableScale key={entry.id} onPress={()=>router.push(`/history/${entry.id}`)} style={{gap:10}}>
+      {photo && <Image source={photo.image} accessibilityLabel={photo.place}
+        style={{width:"100%",height:190,borderRadius:14}}/>}
+      <View style={{backgroundColor:G.subtle,borderRadius:14,padding:16,gap:8}}>
+        <Text style={[s.heading,{color:G.emphasis}]}>{eventDate(entry) || entry.placeName}</Text>
+        <View style={{height:4,backgroundColor:G.line}}>
+          <View style={{height:4,backgroundColor:G.action,width:`${100*(current+1)/entries.length}%`}}/>
         </View>
-        <Text style={s.heading}>{entry.eventTitle}</Text>
-        {!!entry.description && <Text numberOfLines={3} style={s.body}>{entry.description}</Text>}
-      </PressableScale>
+      </View>
+      <Text accessibilityLiveRegion="polite" style={s.heading}>{entry.eventTitle}</Text>
+      {!!entry.description && <Text numberOfLines={3} style={s.body}>{entry.description}</Text>}
+      <Text style={[s.body,{color:G.action}]}>Read the story →</Text>
+    </PressableScale>
+    {photo && <Action title={`Photo · ${photo.author} · ${photo.license}`} onPress={()=>router.push("/credits")}/>}
+    <View style={[s.row,{alignItems:"center",justifyContent:"space-between"}]}>
+      <Action title="Previous" disabled={!current} onPress={()=>setIndex(current-1)}/>
+      <Text style={s.secondary}>{current+1} / {entries.length}</Text>
+      <Action title="Next" disabled={current===entries.length-1} onPress={()=>setIndex(current+1)}/>
     </View>
-  ))}</View>;
+  </View>;
 }
