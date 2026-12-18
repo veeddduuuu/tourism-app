@@ -1,20 +1,45 @@
+import { Platform } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action } from "../../components/common/JourneyScreen";
 import { SHOWCASE } from "../../constants/showcase";
 import Suvidha from "../../components/previews/Suvidha";
 import TravelJournal from "../../components/previews/TravelJournal";
 import Wardrobe from "../../components/previews/Wardrobe";
-import { Platform } from "react-native";
+import { resolveFeatureDispatch } from "../../lib/threads";
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 export default function FeatureDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  if (id === "suvidha") return <Suvidha />;
-  if (id === "safarnama") return <TravelJournal />;
-  if (id === "wardrobe" || id === "try-on") return <Wardrobe />;
-  const feature = SHOWCASE.find((item) => item.id === id && (!item.webOnly || Platform.OS === "web"));
-  // Legacy gallery links still work. Camera-based identification stays unavailable.
-  const target = id === "cinema" ? { title: "Photo gallery", route: "/cinema" as const } : feature;
-  if (target) return <Redirect href={target.route} />;
+  const params = useLocalSearchParams<{
+    id: string;
+    garment?: string;
+    state?: string;
+    occasion?: string;
+    city?: string;
+    mode?: string;
+  }>();
+
+  const target = resolveFeatureDispatch(params.id, Platform.OS === "web", SHOWCASE);
+
+  if (target.kind === "suvidha") return <Suvidha />;
+  if (target.kind === "safarnama") return <TravelJournal />;
+  if (target.kind === "wardrobe") {
+    return (
+      <Wardrobe
+        entryAlias={target.alias}
+        initialGarment={firstParam(params.garment)}
+        initialState={firstParam(params.state)}
+        initialOccasion={firstParam(params.occasion)}
+        initialCity={firstParam(params.city)}
+        initialMode={firstParam(params.mode)}
+      />
+    );
+  }
+  if (target.kind === "redirect") return <Redirect href={target.href} />;
+
+  // Legacy gallery links use redirect above; unknown or retired IDs recover cleanly here.
   return (
     <JourneyScreen
       light
@@ -22,7 +47,7 @@ export default function FeatureDetail() {
       title="Link not found"
       intro="This link isn’t available here. Browse the guide to find another way to explore."
     >
-      {id === "monument-ar" && (
+      {target.id === "monument-ar" && (
         <Action title="Compare Taj Mahal photos" onPress={() => router.replace("/monument-time")} />
       )}
       <Action variant="primary" title="Feature guide" onPress={() => router.replace("/showcase")} />

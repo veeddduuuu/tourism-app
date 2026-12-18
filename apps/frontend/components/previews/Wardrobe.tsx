@@ -1,91 +1,31 @@
-import { useState } from "react";
-import { View } from "react-native";
-import { router } from "expo-router";
+import { useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
 import JourneyScreen, { Action } from "../common/JourneyScreen";
 import { utilityStyles as s } from "../common/utilityStyles";
 import Text from "../common/ReadableText";
-import { TextInput } from "../common/EditorialControls";
 import PressableScale from "../common/PressableScale";
 import { GUIDE as G } from "../../constants/colors";
-import GarmentIllustration, { type GarmentName } from "./GarmentIllustration";
-
-const GARMENTS: { name: GarmentName; region: string; fabric: string; detail: string }[] = [
-  {
-    name: "Banarasi Saree",
-    region: "Uttar Pradesh",
-    fabric: "Silk and zari",
-    detail: "Banarasi weaving is associated with Varanasi and rich brocade traditions.",
-  },
-  {
-    name: "Kanjeevaram Saree",
-    region: "Tamil Nadu",
-    fabric: "Silk",
-    detail: "Kanchipuram silk sarees are known for contrasting borders and lustrous woven silk.",
-  },
-  {
-    name: "Bandhani",
-    region: "Gujarat / Rajasthan",
-    fabric: "Cotton or silk",
-    detail: "Bandhani is a resist tie-dye technique using many small tied points.",
-  },
-  {
-    name: "Mekhela Chador",
-    region: "Assam",
-    fabric: "Silk or cotton",
-    detail: "A two-piece draped ensemble associated with Assamese textile traditions.",
-  },
-  {
-    name: "Kurta",
-    region: "Across India",
-    fabric: "Cotton, linen or silk",
-    detail: "A versatile tunic worn in many regional styles and occasions.",
-  },
-  {
-    name: "Sherwani",
-    region: "North India",
-    fabric: "Brocade or silk",
-    detail: "A long tailored coat often chosen for formal and wedding occasions.",
-  },
-  {
-    name: "Dhoti",
-    region: "Across India",
-    fabric: "Cotton or silk",
-    detail: "An unstitched draped garment with many regional tying traditions.",
-  },
-  {
-    name: "Lehenga Choli",
-    region: "Rajasthan / across India",
-    fabric: "Embroidered textiles",
-    detail: "A skirt, blouse and drape ensemble with diverse regional embroidery and festive styles.",
-  },
-  {
-    name: "Angarkha",
-    region: "Rajasthan",
-    fabric: "Cotton or silk",
-    detail: "A wrap-style upper garment with varied regional cuts and fastenings.",
-  },
-  {
-    name: "Lungi",
-    region: "South India / Bengal",
-    fabric: "Cotton",
-    detail: "A wrapped lower garment worn in many local everyday traditions.",
-  },
-  {
-    name: "Turban / Pagri",
-    region: "Punjab / Rajasthan",
-    fabric: "Woven cloth",
-    detail: "Head wraps have distinct regional, cultural and religious meanings; tying traditions vary.",
-  },
-  {
-    name: "Phulkari Dupatta",
-    region: "Punjab",
-    fabric: "Embroidered cloth",
-    detail: "Phulkari is associated with floral embroidery and Punjabi textile heritage.",
-  },
-];
-const colours = { Terracotta: "#BE3D37", Forest: "#235F52", Indigo: "#283D80", Plum: "#8C407C" };
-const sizes = { S: 0.82, M: 0.92, L: 1, XL: 1.09 };
-const patterns = { Zari: "zari", Phulkari: "phulkari", Plain: "plain" } as const;
+import { typeStyles } from "../../constants/typography";
+import { useSuvidha } from "../../stores/suvidhaStore";
+import GarmentIllustration from "./GarmentIllustration";
+import ThreadsTryOnPanel from "./ThreadsTryOnPanel";
+import {
+  filterGarments,
+  GARMENT_STORIES,
+  OCCASION_FILTERS,
+  resolveInitialGarmentIndex,
+  resolveVisualMode,
+  STATE_FILTERS,
+  THREAD_COLOURS,
+  THREAD_PATTERNS,
+  THREAD_SIZES,
+  type OccasionCategory,
+  type StateFilter,
+  type ThreadColour,
+  type ThreadPattern,
+  type ThreadSize,
+  type VisualModeId,
+} from "../../lib/threads";
 
 function Choices<T extends string>({
   label,
@@ -149,35 +89,281 @@ function Choices<T extends string>({
   );
 }
 
-export default function Wardrobe() {
-  const [city, setCity] = useState("");
+export interface WardrobeProps {
+  entryAlias?: string;
+  initialGarment?: string;
+  initialState?: string;
+  initialOccasion?: string;
+  initialCity?: string;
+  initialMode?: string;
+}
+
+export default function Wardrobe({
+  entryAlias,
+  initialGarment,
+  initialState,
+  initialOccasion,
+  initialCity,
+  initialMode,
+}: WardrobeProps) {
+  const { reducedMotion } = useSuvidha();
+  const scrollRef = useRef<ScrollView>(null);
+  const studioY = useRef(0);
+  const tryOnY = useRef(0);
+
+  const [city, setCity] = useState(initialCity?.trim() ?? "");
   const [picker, setPicker] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [colour, setColour] = useState<keyof typeof colours>("Terracotta");
-  const [pattern, setPattern] = useState<keyof typeof patterns>("Zari");
-  const [size, setSize] = useState<keyof typeof sizes>("M");
-  const item = GARMENTS[index];
+  const [storyExpanded, setStoryExpanded] = useState(false);
+  const [index, setIndex] = useState(() => resolveInitialGarmentIndex(initialGarment));
+  const [stateFilter, setStateFilter] = useState<StateFilter>(() =>
+    STATE_FILTERS.find((item) => item.toLowerCase() === initialState?.trim().toLowerCase()) ?? "All",
+  );
+  const [occasionFilter, setOccasionFilter] = useState<"All" | OccasionCategory>(() =>
+    OCCASION_FILTERS.find((item) => item.toLowerCase() === initialOccasion?.trim().toLowerCase()) ?? "All",
+  );
+  const [colour, setColour] = useState<ThreadColour>("Terracotta");
+  const [pattern, setPattern] = useState<ThreadPattern>("Zari");
+  const [size, setSize] = useState<ThreadSize>("M");
+  const [visualMode, setVisualMode] = useState<VisualModeId>(() =>
+    resolveVisualMode(initialMode, entryAlias),
+  );
+
+  const item = GARMENT_STORIES[index];
+  const filtered = filterGarments(stateFilter, occasionFilter);
+
+  const scrollToY = (y: number) => {
+    scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: !reducedMotion });
+  };
+
   return (
-    <JourneyScreen light parent="/showcase" title="Threads of India">
-      <View style={{ width: "100%", maxWidth: 530, alignSelf: "center", gap: 8 }}>
+    <JourneyScreen
+      light
+      scrollRef={scrollRef}
+      parent="/showcase"
+      title="Threads of India"
+      intro="Regional textile stories, craft traditions and garment previews."
+    >
+      {entryAlias === "try-on" && (
+        <View
+          style={{
+            padding: 14,
+            borderRadius: 14,
+            backgroundColor: G.subtle,
+            borderWidth: 1,
+            borderColor: G.action,
+            gap: 10,
+          }}
+        >
+          <Text style={s.muted}>
+            Opened from the Try-On link. Start with the textile story and vector garment studio, or jump to
+            optional regional previews below.
+          </Text>
+          <Action title="Jump to optional try-on" onPress={() => scrollToY(tryOnY.current)} />
+        </View>
+      )}
+
+      {/* 1. Textile Story Lead */}
+      <View style={s.panel}>
+        <Text style={[s.tag, { color: G.emphasis }]}>
+          TEXTILE STORY · {item.state.toUpperCase()}
+        </Text>
+        <Text style={[typeStyles.headline, { fontSize: 24, lineHeight: 31, color: G.text }]}>
+          {item.storyTitle}
+        </Text>
+        <Text style={s.muted}>{item.storySummary}</Text>
+
+        <View style={{ gap: 6, paddingTop: 4 }}>
+          <Text style={s.muted}>
+            <Text style={[s.tag, { color: G.text }]}>State: </Text>
+            {item.state}
+          </Text>
+          <Text style={s.muted}>
+            <Text style={[s.tag, { color: G.text }]}>Occasion: </Text>
+            {item.occasion}
+          </Text>
+          <Text style={s.muted}>
+            <Text style={[s.tag, { color: G.text }]}>Craft: </Text>
+            {item.craft}
+          </Text>
+          <Text style={s.muted}>
+            <Text style={[s.tag, { color: G.text }]}>Fabric: </Text>
+            {item.fabric}
+          </Text>
+        </View>
+
+        <View style={s.row}>
+          <Action
+            title="Follow story to garment preview"
+            variant="primary"
+            onPress={() => {
+              setVisualMode("illustration");
+              scrollToY(studioY.current);
+            }}
+          />
+          <Action
+            title={storyExpanded ? "Hide weave notes" : "Read craft & motif story"}
+            onPress={() => setStoryExpanded((open) => !open)}
+          />
+        </View>
+
+        {storyExpanded && (
+          <View
+            style={{
+              gap: 10,
+              paddingTop: 6,
+              borderTopWidth: 1,
+              borderTopColor: G.line,
+            }}
+          >
+            {item.storyChapters.map((chapter) => (
+              <View key={chapter.heading} style={{ gap: 4 }}>
+                <Text style={[typeStyles.action, { fontSize: 15, color: G.text }]}>
+                  {chapter.heading}
+                </Text>
+                <Text style={s.muted}>{chapter.copy}</Text>
+              </View>
+            ))}
+            <Text style={[s.muted, { fontSize: 13 }]}>{item.sourceNote}</Text>
+          </View>
+        )}
+      </View>
+
+      {/* 2. Collection Filters by State & Occasion */}
+      <View style={s.panel}>
+        <Text style={s.tag}>BROWSE COLLECTION BY STATE & OCCASION</Text>
+        <View style={{ gap: 8 }}>
+          <Text style={[typeStyles.secondary, { color: G.text }]}>State or region</Text>
+          <View style={s.row}>
+            {STATE_FILTERS.map((state) => {
+              const active = state === stateFilter;
+              return (
+                <PressableScale
+                  key={state}
+                  accessibilityLabel={`Filter state ${state}`}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setStateFilter(state)}
+                  style={{
+                    minHeight: 44,
+                    paddingHorizontal: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: active ? G.action : G.edge,
+                    backgroundColor: active ? G.action : G.surface,
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={[typeStyles.action, { fontSize: 13, color: active ? G.inverse : G.text }]}>
+                    {state}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text style={[typeStyles.secondary, { color: G.text }]}>Occasion</Text>
+          <View style={s.row}>
+            {OCCASION_FILTERS.map((occasion) => {
+              const active = occasion === occasionFilter;
+              return (
+                <PressableScale
+                  key={occasion}
+                  accessibilityLabel={`Filter occasion ${occasion}`}
+                  accessibilityState={{ selected: active }}
+                  onPress={() => setOccasionFilter(occasion)}
+                  style={{
+                    minHeight: 44,
+                    paddingHorizontal: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: active ? G.action : G.edge,
+                    backgroundColor: active ? G.action : G.surface,
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={[typeStyles.action, { fontSize: 13, color: active ? G.inverse : G.text }]}>
+                    {occasion}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+        </View>
+
+        <Text style={s.muted}>
+          {filtered.length === 0
+            ? "No garments match both filters. Reset one filter to browse the collection."
+            : `${filtered.length} matching garment${filtered.length === 1 ? "" : "s"}:`}
+        </Text>
+        {filtered.length > 0 ? (
+          <View style={s.row}>
+            {filtered.map(({ garment, index: canonicalIndex }) => {
+              const selected = canonicalIndex === index;
+              return (
+                <PressableScale
+                  key={garment.id}
+                  accessibilityLabel={`Select ${garment.name} story`}
+                  accessibilityState={{ selected }}
+                  onPress={() => setIndex(canonicalIndex)}
+                  style={{
+                    minHeight: 44,
+                    paddingHorizontal: 12,
+                    paddingVertical: 8,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: selected ? G.action : G.line,
+                    backgroundColor: selected ? G.subtle : G.canvas,
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={[typeStyles.action, { fontSize: 13, color: G.text }]}>
+                    {garment.name}
+                  </Text>
+                </PressableScale>
+              );
+            })}
+          </View>
+        ) : (
+          <Action
+            title="Reset filters"
+            onPress={() => {
+              setStateFilter("All");
+              setOccasionFilter("All");
+            }}
+          />
+        )}
+      </View>
+
+      {/* 3. Garment Studio (Educational Vector Illustration) */}
+      <View
+        onLayout={(event) => {
+          studioY.current = event.nativeEvent.layout.y;
+        }}
+        style={{ width: "100%", maxWidth: 530, alignSelf: "center", gap: 8 }}
+      >
+        <Text style={s.tag}>EDUCATIONAL ILLUSTRATION · ACTIVE</Text>
         <Text style={s.heading} accessibilityLiveRegion="polite">
-          {item.name} · {index + 1} of {GARMENTS.length}
+          {item.name} · {index + 1} of {GARMENT_STORIES.length}
         </Text>
         <Text style={s.muted}>
           {item.region} · {item.fabric}
         </Text>
         <GarmentIllustration
           name={item.name}
-          colour={colours[colour]}
-          pattern={patterns[pattern]}
-          scale={sizes[size]}
+          colour={THREAD_COLOURS[colour]}
+          pattern={THREAD_PATTERNS[pattern]}
+          scale={THREAD_SIZES[size]}
         />
         <View style={[s.row, { justifyContent: "space-between" }]}>
           <Action
             title="Previous"
-            onPress={() => setIndex((index + GARMENTS.length - 1) % GARMENTS.length)}
+            onPress={() => setIndex((index + GARMENT_STORIES.length - 1) % GARMENT_STORIES.length)}
           />
-          <Action title="Next garment" onPress={() => setIndex((index + 1) % GARMENTS.length)} />
+          <Action
+            title="Next garment"
+            onPress={() => setIndex((index + 1) % GARMENT_STORIES.length)}
+          />
         </View>
         <Action
           title={picker ? "Close garment list" : "Choose a garment"}
@@ -185,7 +371,7 @@ export default function Wardrobe() {
         />
         {picker && (
           <View style={s.row}>
-            {GARMENTS.map((garment, i) => (
+            {GARMENT_STORIES.map((garment, i) => (
               <Action
                 key={garment.name}
                 title={garment.name}
@@ -200,30 +386,40 @@ export default function Wardrobe() {
         )}
         <Text style={s.muted}>{item.detail}</Text>
       </View>
+
       <View style={s.panel}>
-        <Choices label="Colour" options={colours} value={colour} change={setColour} swatches />
-        <Choices label="Pattern" options={patterns} value={pattern} change={setPattern} />
-        <Choices label="Size" options={sizes} value={size} change={setSize} />
-        <Text style={s.muted}>Size changes the illustration only. It can’t predict fit.</Text>
-      </View>
-      <View style={s.panel}>
-        <Text style={s.heading}>Regional outfits</Text>
-        <Text style={s.muted}>
-          Choose a city to explore local clothing. Optional AI illustrations show a fictional traveller. They
-          use no camera or personal photo. Your choices above stay here.
-        </Text>
-        <TextInput
-          accessibilityLabel="City for regional outfits"
-          placeholder="City"
-          value={city}
-          onChangeText={setCity}
-          style={s.input}
+        <Choices
+          label="Colour"
+          options={THREAD_COLOURS}
+          value={colour}
+          change={setColour}
+          swatches
         />
-        <Action
-          title="Browse outfits by city"
-          variant="primary"
-          disabled={!city.trim()}
-          onPress={() => router.push({ pathname: "/place-hub", params: { city: city.trim(), tab: "wear" } })}
+        <Choices label="Pattern" options={THREAD_PATTERNS} value={pattern} change={setPattern} />
+        <Choices label="Size" options={THREAD_SIZES} value={size} change={setSize} />
+        <Text style={s.muted}>Size changes the illustration only. It can’t predict fit.</Text>
+        <Text style={s.muted}>
+          <Text style={[s.tag, { color: G.text }]}>Weave & drape: </Text>
+          {item.drapeNotes}
+        </Text>
+      </View>
+
+      {/* 4. Optional Try-On & Visual Modes inside the collection */}
+      <View
+        onLayout={(event) => {
+          tryOnY.current = event.nativeEvent.layout.y;
+        }}
+      >
+        <ThreadsTryOnPanel
+          garment={item}
+          city={city}
+          onChangeCity={setCity}
+          activeMode={visualMode}
+          onChangeMode={setVisualMode}
+          onReturnToIllustration={() => {
+            setVisualMode("illustration");
+            scrollToY(studioY.current);
+          }}
         />
       </View>
     </JourneyScreen>
