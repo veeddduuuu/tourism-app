@@ -1,47 +1,19 @@
-# Tourism Application Development Harness
+# Aaroh agent instructions
 
-## Development Rules
+## Start or resume an assignment
 
-- Preserve existing working functionality.
-- Do not rebuild features unnecessarily.
-- Avoid mock data, hardcoded responses and fabricated functionality.
-- Do not expose API keys, credentials or production secrets.
-- Verify each completed task through appropriate tests.
-- Create a separate Git commit after each completed task (do not commit screenshots and progress update files).
-- Update the assigned progress file after each task.
-- Record modified files, test results, blockers and remaining work.
-- Coordinate changes to shared components, API contracts and database schemas.
-- Continue to the next assigned task after successful verification.
-- If blocked by an external dependency, document it and proceed with another independent task.
+- Read the assigned phase and ownership rules in [AAROH_DISCOVERY_PLAN.md](AAROH_DISCOVERY_PLAN.md). Use the [sprint workflow](docs/AAROH_DISCOVERY_SPRINTS.md) to find the branch, baseline and worktree. Follow any closer AGENTS.md.
+- Use one branch and isolated worktree per active agent. Check status, recent commits, the PR and the task handoff before editing. Claim the task and list your expected files, shared contracts and dependencies in the PR. Preserve existing work and coordinate overlapping files with their owner.
+- Ask the maintainer before deciding product behavior, changing a shared API, schema or navigation contract, adding a provider or dependency, or proceeding when a required acceptance check is materially ambiguous. Resolve reversible implementation details yourself. Record blockers and continue independent assigned work.
 
-## Definition of Done
+## Implement, verify and checkpoint
 
-A task is complete only when implementation is finished, relevant tests pass, existing functionality is preserved and the changes are committed.
+- Preserve existing behavior and stored records. Reuse working code and real data. Keep credentials and private user data out of commits, logs and evidence.
+- Run the phase acceptance checks and relevant regression tests against your branch. Before marking the PR ready, pass GitHub Actions' `checks` job (typecheck, lint, tests and build). Exercise affected flows through their normal entry points, including applicable failure and recovery states. For integration and release, follow the plan's browser, device and end-to-end checks.
+- For visible changes, capture before and after screenshots of the same flow and viewport. Take the before screenshot from the recorded baseline before editing. Name evidence with the task ID and keep screenshots and progress files out of commits. Record unavailable evidence or checks as blockers when they are required.
+- Commit coherent checkpoints as you work, with the task ID and the intent in the message. Before pausing, push the task branch and update its draft PR with the baseline SHA, latest commit, files, tests, screenshot references, blockers and next step. Keep the task in progress until all required checks pass.
+- Finish each verified task with its own commit or clearly identified final checkpoint. Open or update the task PR and report completion. The maintainer merges into `main` and controls releases. Continue with the next assigned task in its own branch/worktree.
 
-For every task involving visible UI/UX changes, capture before-and-after screenshots wherever browser access is available. Save them with the corresponding task ID.
+## Report
 
-## Deploy to Render
-
-The live Render service is `tourism-app` (`srv-dchnmion74is73aec9v0`) in **My Workspace** (`tea-dchbtp49v7es73ancak0`). It serves the web app and API at [tourism-app-1xve.onrender.com](https://tourism-app-1xve.onrender.com). GitHub pushes and merges to `main` trigger deploys automatically. Use the existing service for releases. The `render.yaml` Blueprint is available for provisioning a separate environment.
-
-On the workstation, `render login` stores the CLI login locally. Select the workspace with `render workspace set tea-dchbtp49v7es73ancak0 --output text --confirm`. In a separate unattended environment, inject `RENDER_API_KEY` through its secret store and select the same workspace.
-
-After a release reaches `main`, use `render deploys list srv-dchnmion74is73aec9v0 --output json --confirm` to check that the expected GitHub commit is live. If a manual redeploy of the tip of `main` is needed, run `render deploys create srv-dchnmion74is73aec9v0 --wait --output json --confirm`. After deployment, check the homepage, `/health`, and `/health/ready` on the live URL.
-
-## Additional Instructions
-
-Provide A report in the conversation after each completed task with following format :
-
-- **Work Completed:** Summarize what was implemented, improved or fixed.
-- **UI/UX Changes:** Explain what has visually changed, what users can now access and how the experience has improved.
-- **Navigation Walkthrough:** Provide the exact navigation path and simple steps to access and test the feature.
-- **Verification:** Mention what was tested, whether it is working and any remaining limitations.
-- **Professor Update:** Provide a short, natural WhatsApp message in simple English or Hinglish that I can directly forward to my professor.
-
-The professor update should emphasize actual progress, completed functionality and improvements without unnecessary technical terminology or exaggerated claims.
-
-Keep the report concise. Do not include lengthy technical explanations unless requested.
-
-Save each report in the respective agent's progress file with the task ID, date, completion status and Git commit reference.
-
-Provide the report in the conversation after each completed task and continue with the next assigned task without waiting for approval unless a critical decision or blocker requires my involvement.
+Record the task ID, date, status, commit, files, tests, evidence, blockers and remaining work in the assigned progress file and mirror the resume details in the PR. Report briefly in chat under **Work Completed**, **UI/UX Changes**, **Navigation Walkthrough**, **Verification** and **Professor Update**. Write the professor update as a short WhatsApp message in simple English or Hinglish.
