@@ -1,0 +1,934 @@
+[
+  {
+    "id": "ed:mh:pune:cover-maratha-capital",
+    "kind": "cover",
+    "title": "Pune, the Maratha capital of Shaniwar Wada and surrounding ghats",
+    "body": "Explore Pune's layered Deccan heritage, from the historic Shaniwar Wada precinct in the city core to the Sahyadri ridges beyond.",
+    "destinationLink": "/search?q=Pune",
+    "location": {
+      "scope": "city",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "placeName": "Shaniwar Wada"
+    },
+    "season": ["winter", "post_monsoon", "all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Aaroh Cities Catalog — Pune",
+        "publisher": "Aaroh Catalog / Wikidata Q1538",
+        "url": "https://en.wikipedia.org/wiki/Pune",
+        "section": "Catalog city description",
+        "catalogRef": { "kind": "city", "id": "Pune" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Wikipedia & Aaroh Catalog Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pune",
+      "attributionText": "Editorial summary grounded in Aaroh catalog and Wikipedia (CC BY-SA 4.0).",
+      "verified": true
+    },
+    "altText": "Editorial cover card featuring Pune and the Sahyadri ghats of western Maharashtra.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/raigad.jpg"
+    },
+    "fallback": {
+      "level": "state",
+      "targetId": "ed:mh:state:quote-ajanta-ellora",
+      "headline": "Maharashtra heritage",
+      "summary": "Explore Maharashtra's Sahyadri forts, cave temples, and regional food traditions.",
+      "staticAltText": "Static text summary of Pune's Maratha and Deccan heritage."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["pune", "heritage", "evergreen"]
+  },
+  {
+    "id": "ed:mh:pune:story-misal-pav",
+    "kind": "story",
+    "title": "Misal Pav: a fiery Pune–Kolhapur breakfast tradition",
+    "body": "Sprouted moth beans simmered in goda masala and topped with crisp farsan and pav make Misal Pav one of western Maharashtra's signature morning meals.",
+    "destinationLink": "/food?state=Maharashtra",
+    "location": {
+      "scope": "city",
+      "city": "Pune",
+      "state": "Maharashtra"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Misal Pav Recipe & Catalog Entry",
+        "publisher": "Veg Recipes of India / Aaroh Food Catalog",
+        "url": "https://www.vegrecipesofindia.com/misal-pav-recipe-misal-pav/",
+        "section": "Ingredients and preparation",
+        "catalogRef": { "kind": "food", "id": "food:misal-pav" }
+      }
+    ],
+    "reviewDate": "2026-12-12",
+    "rights": {
+      "holder": "Aaroh Food Catalog & Veg Recipes of India",
+      "license": "Catalog reference with recipe citation",
+      "licenseUrl": "https://www.vegrecipesofindia.com/misal-pav-recipe-misal-pav/",
+      "sourceUrl": "https://www.vegrecipesofindia.com/misal-pav-recipe-misal-pav/",
+      "attributionText": "Recipe reference: Veg Recipes of India; dish summary from Aaroh catalog.",
+      "verified": true
+    },
+    "altText": "Bowl of sprouted moth-bean misal topped with farsan, chopped onions, and toasted pav buns.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/misal.jpg"
+    },
+    "fallback": {
+      "level": "state",
+      "targetId": "ed:mh:state:story-puran-poli",
+      "headline": "Maharashtrian kitchen",
+      "summary": "Sprouted-bean misal and sweet jaggery puran poli represent western Maharashtra's everyday and festive table.",
+      "staticAltText": "Text description of Pune and Kolhapur style Misal Pav."
+    },
+    "status": "corrected",
+    "version": 2,
+    "corrections": [
+      {
+        "version": 2,
+        "correctedAt": "2026-12-12T09:30:00Z",
+        "reason": "Clarified that Misal Pav is shared across Pune and Kolhapur rather than restricted to a single neighbourhood.",
+        "field": "body"
+      }
+    ],
+    "tags": ["pune", "food", "evergreen"]
+  },
+  {
+    "id": "ed:mh:pune:tip-sahyadri-winter",
+    "kind": "tip",
+    "title": "Winter in Pune & the Sahyadris (Nov–Feb)",
+    "body": "Maharashtra's catalogued best travel season runs November through February, when cooler mornings suit walking tours around Pune and day trips into the Sahyadri ghats.",
+    "destinationLink": "/weather?city=Pune",
+    "location": {
+      "scope": "city",
+      "city": "Pune",
+      "state": "Maharashtra"
+    },
+    "season": ["winter"],
+    "dateValidity": {
+      "evergreen": false,
+      "eventType": "seasonal_event",
+      "startsAt": "2026-11-01T00:00:00Z",
+      "endsAt": "2027-02-28T23:59:59Z"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Aaroh States Catalog — Maharashtra",
+        "publisher": "Aaroh Catalog",
+        "url": "https://en.wikipedia.org/wiki/Maharashtra",
+        "section": "bestSeason: Nov–Feb",
+        "catalogRef": { "kind": "state", "id": "Maharashtra" }
+      }
+    ],
+    "reviewDate": "2026-12-01",
+    "rights": {
+      "holder": "Aaroh Editorial & Wikipedia Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Maharashtra",
+      "attributionText": "Seasonal travel guidance grounded in Aaroh Maharashtra catalog metadata.",
+      "verified": true
+    },
+    "altText": "Hilltop ridge view in the Western Ghats of Maharashtra under clear winter skies.",
+    "fallback": {
+      "level": "state",
+      "targetId": "ed:mh:state:quote-ajanta-ellora",
+      "headline": "Check Pune's 7-day forecast",
+      "summary": "Review live weather before planning ghat walks around Pune.",
+      "staticAltText": "Seasonal winter travel note for Pune and Maharashtra."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["pune", "season", "winter"]
+  },
+  {
+    "id": "ed:mh:pune:question-maratha-sovereignty",
+    "kind": "question",
+    "title": "Why is Raigad central to Maratha history around Pune?",
+    "body": "At Raigad in 1674, Shivaji Bhonsle was crowned Chhatrapati, establishing a sovereign Maratha centre in the Sahyadri hills that shaped Pune and the wider Deccan.",
+    "destinationLink": "/history",
+    "location": {
+      "scope": "city",
+      "city": "Pune",
+      "state": "Maharashtra",
+      "placeName": "Raigad"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Shivaji crowned Chhatrapati (1674)",
+        "publisher": "Aaroh History Catalog",
+        "url": "https://en.wikipedia.org/wiki/Raigad_Fort",
+        "section": "Medieval history entry",
+        "catalogRef": { "kind": "history", "id": "history:shivaji" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Aaroh History Catalog & Wikipedia Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Raigad_Fort",
+      "attributionText": "Historical note grounded in Aaroh history catalog and Wikipedia (CC BY-SA 4.0).",
+      "verified": true
+    },
+    "altText": "Stone ramparts of Raigad hill fort overlooking the Sahyadri valleys of Maharashtra.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/history/raigad.jpg"
+    },
+    "fallback": {
+      "level": "state",
+      "targetId": "ed:mh:state:quote-ajanta-ellora",
+      "headline": "Explore Maharashtra's timeline",
+      "summary": "Browse ancient and medieval turning points across Maharashtra in History.",
+      "staticAltText": "Question and answer on the 1674 coronation of Shivaji at Raigad."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["pune", "history", "question"]
+  },
+  {
+    "id": "ed:mh:state:quote-ajanta-ellora",
+    "kind": "quote",
+    "title": "Carved downward from Deccan basalt",
+    "body": "At Ellora in 760 CE, Rashtrakuta patrons had the Kailasa temple excavated top-down from a single basalt ridge—one of the world's largest monolithic rock-cut structures.",
+    "destinationLink": "/story?state=Maharashtra",
+    "location": {
+      "scope": "state",
+      "state": "Maharashtra",
+      "placeName": "Ellora Caves"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Kailasa temple cut at Ellora (760 CE)",
+        "publisher": "Aaroh History Catalog",
+        "url": "https://en.wikipedia.org/wiki/Ellora_Caves",
+        "section": "Medieval history entry",
+        "catalogRef": { "kind": "history", "id": "history:ellora" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Aaroh History Catalog & Wikipedia Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Ellora_Caves",
+      "attributionText": "Excerpt from Aaroh curated history catalog; reference Wikipedia (CC BY-SA 4.0).",
+      "verified": true
+    },
+    "altText": "Rock-cut cave facade and courtyard at Ajanta and Ellora in Maharashtra.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/history/ajanta.jpg"
+    },
+    "fallback": {
+      "level": "india",
+      "targetId": "ed:in:all:story-taj-unesco",
+      "headline": "World Heritage across India",
+      "summary": "Discover India's rock-cut caves, forts, and monuments through curated history.",
+      "staticAltText": "Editorial note on the monolithic Kailasa temple excavation at Ellora."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["maharashtra", "heritage", "evergreen"]
+  },
+  {
+    "id": "ed:mh:state:story-puran-poli",
+    "kind": "story",
+    "title": "Puran Poli and festive Maharashtra tables",
+    "body": "Sweet chana dal and jaggery folded into tender wheat dough—Puran Poli marks Gudi Padwa and family celebrations across Maharashtra.",
+    "destinationLink": "/food?state=Maharashtra",
+    "location": {
+      "scope": "state",
+      "state": "Maharashtra"
+    },
+    "season": ["spring", "all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Puran Poli Recipe & Catalog Entry",
+        "publisher": "Veg Recipes of India / Aaroh Food Catalog",
+        "url": "https://www.vegrecipesofindia.com/puran-poli-recipe/",
+        "section": "Ingredients and preparation",
+        "catalogRef": { "kind": "food", "id": "food:puran-poli" }
+      },
+      {
+        "title": "Gudi Padwa Catalog Entry",
+        "publisher": "Aaroh Festivals Catalog",
+        "url": "https://en.wikipedia.org/wiki/Gudi_Padwa",
+        "section": "Traditions",
+        "catalogRef": { "kind": "festival", "id": "festival:gudi-padwa" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Aaroh Food Catalog & Veg Recipes of India",
+      "license": "Catalog reference with recipe citation",
+      "licenseUrl": "https://www.vegrecipesofindia.com/puran-poli-recipe/",
+      "sourceUrl": "https://www.vegrecipesofindia.com/puran-poli-recipe/",
+      "attributionText": "Recipe reference: Veg Recipes of India; cultural note from Aaroh catalog.",
+      "verified": true
+    },
+    "altText": "Golden griddled Puran Poli flatbread stuffed with spiced chana dal and jaggery.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/puranpoli.jpg"
+    },
+    "fallback": {
+      "level": "india",
+      "targetId": "ed:in:all:tip-indus-heritage",
+      "headline": "Regional food traditions",
+      "summary": "Browse traditional Indian dishes and step-by-step recipes in Food & recipes.",
+      "staticAltText": "Story on Maharashtra's festive flatbread Puran Poli."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["maharashtra", "food", "evergreen"]
+  },
+  {
+    "id": "ed:mh:state:video-maharashtra-heritage",
+    "kind": "short_video",
+    "title": "Maharashtra in 60 seconds: Sahyadri forts and Deccan caves",
+    "body": "A captioned visual capsule introducing Maharashtra's Ajanta murals, Ellora stone carvings, and Sahyadri hill forts.",
+    "destinationLink": "/videos?state=Maharashtra",
+    "location": {
+      "scope": "state",
+      "state": "Maharashtra"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Ajanta caves painted (460 CE)",
+        "publisher": "Aaroh History Catalog",
+        "url": "https://en.wikipedia.org/wiki/Ajanta_Caves",
+        "section": "Ancient history entry",
+        "catalogRef": { "kind": "history", "id": "history:ajanta" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Aaroh Curated Media Archive",
+      "license": "Project-bundled illustrative media with catalog citation",
+      "licenseUrl": "https://en.wikipedia.org/wiki/Ajanta_Caves",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Ajanta_Caves",
+      "attributionText": "Captioned short visual overview bundled with Aaroh; static transcript available on low bandwidth.",
+      "verified": true
+    },
+    "altText": "Captioned 60-second visual overview of Maharashtra's Ajanta caves and Sahyadri forts.",
+    "media": {
+      "kind": "video",
+      "assetPath": "apps/frontend/assets/videos/india.mp4",
+      "thumbnailUrl": "apps/frontend/assets/images/history/ajanta.jpg",
+      "durationS": 60,
+      "transcript": "From the 5th-century Vakataka murals of Ajanta and the monolithic Kailasa temple at Ellora to Shivaji's Sahyadri stronghold at Raigad, Maharashtra connects ancient rock-cut craft with Maratha hill-fort history."
+    },
+    "fallback": {
+      "level": "static_text",
+      "targetId": "ed:mh:state:quote-ajanta-ellora",
+      "headline": "Read the Maharashtra capsule",
+      "summary": "From 5th-century Ajanta murals and Ellora stone carvings to Raigad's hill fort, read the full transcript offline.",
+      "staticAltText": "Static image and transcript fallback for Maharashtra in 60 seconds."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["maharashtra", "video", "evergreen"]
+  },
+  {
+    "id": "ed:mh:pune:withdrawn-deprecated-walk",
+    "kind": "tip",
+    "title": "Outdated Pune seasonal walk notice (withdrawn)",
+    "body": "Placeholder seasonal walking route note superseded after editorial verification.",
+    "destinationLink": "/search?q=Pune",
+    "location": {
+      "scope": "city",
+      "city": "Pune",
+      "state": "Maharashtra"
+    },
+    "season": ["winter"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Aaroh Cities Catalog — Pune",
+        "publisher": "Aaroh Catalog",
+        "url": "https://en.wikipedia.org/wiki/Pune",
+        "catalogRef": { "kind": "city", "id": "Pune" }
+      }
+    ],
+    "reviewDate": "2026-12-05",
+    "rights": {
+      "holder": "Aaroh Editorial",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Pune",
+      "attributionText": "Aaroh editorial entry.",
+      "verified": true
+    },
+    "altText": "Withdrawn notice for Pune seasonal walk, replaced by verified winter travel tip.",
+    "fallback": {
+      "level": "city",
+      "targetId": "ed:mh:pune:tip-sahyadri-winter",
+      "headline": "Winter in Pune & the Sahyadris",
+      "summary": "Use verified seasonal travel guidance for Pune.",
+      "staticAltText": "Fallback to verified Pune winter travel tip."
+    },
+    "status": "withdrawn",
+    "version": 1,
+    "withdrawn": {
+      "withdrawnAt": "2026-12-14T12:00:00Z",
+      "reason": "Superseded by verified Nov–Feb seasonal note grounded in state catalog metadata.",
+      "replacementId": "ed:mh:pune:tip-sahyadri-winter"
+    },
+    "tags": ["pune", "withdrawn"]
+  },
+  {
+    "id": "ed:rj:jaipur:cover-hawa-mahal",
+    "kind": "cover",
+    "title": "Hawa Mahal and the Pink City of Jaipur",
+    "body": "Built in Jaipur's walled core, Hawa Mahal's honeycomb sandstone facade frames the bazaars and palace skyline of Rajasthan's capital.",
+    "destinationLink": "/destination/dc74ef89-3076-44ec-9c3d-961ffc6373ff",
+    "location": {
+      "scope": "city",
+      "city": "Jaipur",
+      "state": "Rajasthan",
+      "placeId": "dc74ef89-3076-44ec-9c3d-961ffc6373ff",
+      "placeName": "Hawa Mahal"
+    },
+    "season": ["winter", "all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Hawa Mahal photograph on Wikimedia Commons",
+        "publisher": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_Jaipur,_Rajasthan,_India_in_2026.jpg",
+        "catalogRef": { "kind": "curated_media", "id": "dc74ef89-3076-44ec-9c3d-961ffc6373ff" }
+      },
+      {
+        "title": "Aaroh Cities Catalog — Jaipur",
+        "publisher": "Aaroh Catalog",
+        "url": "https://en.wikipedia.org/wiki/Jaipur",
+        "catalogRef": { "kind": "city", "id": "Jaipur" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Donvikro",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_Jaipur,_Rajasthan,_India_in_2026.jpg",
+      "attributionText": "Photograph: Donvikro · CC BY-SA 4.0 (Wikimedia Commons).",
+      "verified": true
+    },
+    "altText": "Pink sandstone honeycomb facade of Hawa Mahal rising above Jaipur's street.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/curated/hawa_mahal_new.jpg"
+    },
+    "fallback": {
+      "level": "state",
+      "targetId": "ed:rj:state:tip-winter-desert",
+      "headline": "Rajasthan's Pink City",
+      "summary": "Explore Jaipur's palaces, bazaars, and Amber Fort in Place Hub.",
+      "staticAltText": "Cover caption for Hawa Mahal in Jaipur, Rajasthan."
+    },
+    "status": "approved",
+    "version": 1,
+    "cinemaRefs": ["dc74ef89-3076-44ec-9c3d-961ffc6373ff"],
+    "tags": ["jaipur", "rajasthan", "cinema", "evergreen"]
+  },
+  {
+    "id": "ed:rj:jaipur:question-kalbelia",
+    "kind": "question",
+    "title": "Why do Kalbelia songs and dances matter in Rajasthan?",
+    "body": "UNESCO describes Kalbelia songs and dances as an oral tradition passed between generations, expressing community pride and heritage through serpent-like movements and mythological storytelling.",
+    "destinationLink": "/ask-bharat?city=Jaipur",
+    "location": {
+      "scope": "city",
+      "city": "Jaipur",
+      "state": "Rajasthan"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Kalbelia folk songs and dances of Rajasthan",
+        "publisher": "UNESCO Intangible Cultural Heritage",
+        "url": "https://ich.unesco.org/en/RL/kalbelia-folk-songs-and-dances-of-rajasthan-00340?lang=en",
+        "section": "Element description, nomination 00340",
+        "catalogRef": { "kind": "ask_bharat", "id": "kalbelia-meaning" }
+      }
+    ],
+    "reviewDate": "2026-11-09",
+    "rights": {
+      "holder": "UNESCO Intangible Cultural Heritage / Aaroh Reviewed Cultural QA",
+      "license": "Editorial paraphrase of cited primary source",
+      "licenseUrl": "https://ich.unesco.org/en/RL/kalbelia-folk-songs-and-dances-of-rajasthan-00340?lang=en",
+      "sourceUrl": "https://ich.unesco.org/en/RL/kalbelia-folk-songs-and-dances-of-rajasthan-00340?lang=en",
+      "attributionText": "Source: UNESCO Intangible Cultural Heritage, nomination 00340 (reviewed 2026-11-09).",
+      "verified": true
+    },
+    "altText": "Cultural question card exploring Kalbelia oral song and dance traditions of Rajasthan.",
+    "fallback": {
+      "level": "state",
+      "targetId": "ed:rj:state:tip-winter-desert",
+      "headline": "Ask Bharat about Rajasthan",
+      "summary": "Read reviewed cultural Q&A on Rajasthan traditions in Ask Bharat.",
+      "staticAltText": "Reviewed cultural explanation of Kalbelia songs and dances."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["jaipur", "rajasthan", "ask-bharat", "evergreen"]
+  },
+  {
+    "id": "ed:rj:jaipur:story-dal-baati-churma",
+    "kind": "story",
+    "title": "Dal Baati Churma: Rajasthan's baked-wheat thali",
+    "body": "Crisp baked wheat baatis soaked in ghee alongside panchmel dal and sweet crushed churma remain one of Rajasthan's signature regional meals.",
+    "destinationLink": "/food?state=Rajasthan",
+    "location": {
+      "scope": "city",
+      "city": "Jaipur",
+      "state": "Rajasthan"
+    },
+    "season": ["winter", "all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Dal Baati Churma Catalog Entry",
+        "publisher": "Aaroh Food Catalog",
+        "url": "https://en.wikipedia.org/wiki/Dal_baati",
+        "section": "Ingredients and steps",
+        "catalogRef": { "kind": "food", "id": "food:dal-baati-churma" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Aaroh Food Catalog & Wikipedia Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Dal_baati",
+      "attributionText": "Dish summary and recipe steps from Aaroh food catalog.",
+      "verified": true
+    },
+    "altText": "Traditional Rajasthani Dal Baati Churma served with ghee and mixed lentil dal.",
+    "fallback": {
+      "level": "state",
+      "targetId": "ed:rj:state:tip-winter-desert",
+      "headline": "Rajasthani cuisine",
+      "summary": "Explore Dal Baati Churma and Ghevar recipes in the Food guide.",
+      "staticAltText": "Text overview of Rajasthani Dal Baati Churma."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["jaipur", "rajasthan", "food", "evergreen"]
+  },
+  {
+    "id": "ed:rj:state:tip-winter-desert",
+    "kind": "tip",
+    "title": "Desert forts and caravan cities in winter (Oct–Mar)",
+    "body": "Rajasthan's recommended season spans October to March, offering milder daytime weather across Jaipur, Jodhpur, Udaipur, and Jaisalmer.",
+    "destinationLink": "/states",
+    "location": {
+      "scope": "state",
+      "state": "Rajasthan"
+    },
+    "season": ["winter"],
+    "dateValidity": {
+      "evergreen": false,
+      "eventType": "seasonal_event",
+      "startsAt": "2026-10-01T00:00:00Z",
+      "endsAt": "2027-03-31T23:59:59Z"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Aaroh States Catalog — Rajasthan",
+        "publisher": "Aaroh Catalog",
+        "url": "https://en.wikipedia.org/wiki/Rajasthan",
+        "section": "bestSeason: Oct–Mar",
+        "catalogRef": { "kind": "state", "id": "Rajasthan" }
+      }
+    ],
+    "reviewDate": "2026-12-01",
+    "rights": {
+      "holder": "Aaroh Catalog & Wikipedia Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Rajasthan",
+      "attributionText": "Seasonal travel guidance grounded in Aaroh Rajasthan catalog metadata.",
+      "verified": true
+    },
+    "altText": "Warm sandstone architecture of Rajasthan's desert cities during the clear winter season.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/jaipur.jpg"
+    },
+    "fallback": {
+      "level": "india",
+      "targetId": "ed:in:all:cover-taj-then-now",
+      "headline": "Explore Rajasthan",
+      "summary": "Compare desert forts and winter weather across Rajasthan.",
+      "staticAltText": "Seasonal October to March travel tip for Rajasthan."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["rajasthan", "winter", "evergreen"]
+  },
+  {
+    "id": "ed:in:all:cover-taj-then-now",
+    "kind": "cover",
+    "title": "Taj Mahal through time: 1890s photochrom and contemporary view",
+    "body": "Compare an archival 1890–1900 photochrom of the Taj Mahal with a modern photograph—two distinct viewpoints preserved with full Wikimedia Commons credits.",
+    "destinationLink": "/monument-time",
+    "location": {
+      "scope": "india",
+      "placeId": "7fbb4af3-2850-41cc-92b4-92ed6240f971",
+      "placeName": "Taj Mahal"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Complete view of Tajmahal",
+        "publisher": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Complete_view_of_Tajmahal.jpg",
+        "catalogRef": { "kind": "curated_media", "id": "7fbb4af3-2850-41cc-92b4-92ed6240f971" }
+      },
+      {
+        "title": "Taj Mahal, Agra, India, ca. 1900",
+        "publisher": "Wikimedia Commons / Detroit Publishing Co.",
+        "url": "https://commons.wikimedia.org/wiki/File:Taj_Mahal,_Agra,_India,_ca._1900.jpg",
+        "catalogRef": { "kind": "curated_media", "id": "taj-1900" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "IM3847 & Detroit Publishing Co. / Photoglob Zürich",
+      "license": "CC BY-SA 4.0 / Public domain",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Complete_view_of_Tajmahal.jpg",
+      "attributionText": "Contemporary: IM3847 (CC BY-SA 4.0); Historic c. 1890–1900: Detroit Publishing Co. (Public domain).",
+      "verified": true
+    },
+    "altText": "Side-by-side archival 1900 photochrom and contemporary photograph of the Taj Mahal in Agra.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/curated/taj_today.jpg"
+    },
+    "fallback": {
+      "level": "static_text",
+      "headline": "Taj Mahal · Then & now",
+      "summary": "Explore the 1632 construction and 1983 UNESCO listing of the Taj Mahal in History.",
+      "staticAltText": "Text fallback describing the historic and contemporary views of the Taj Mahal."
+    },
+    "status": "approved",
+    "version": 1,
+    "cinemaRefs": ["7fbb4af3-2850-41cc-92b4-92ed6240f971", "taj-1900"],
+    "tags": ["india", "cinema", "evergreen", "quiet-day"]
+  },
+  {
+    "id": "ed:in:all:story-taj-unesco",
+    "kind": "story",
+    "title": "From 1632 marble craft to World Heritage listing",
+    "body": "Commissioned by Shah Jahan in 1632 with a charbagh garden and mosque-jawab pair, the Taj Mahal complex was inscribed by UNESCO as a World Heritage Site in 1983.",
+    "destinationLink": "/cinema",
+    "location": {
+      "scope": "india",
+      "placeId": "7fbb4af3-2850-41cc-92b4-92ed6240f971",
+      "placeName": "Taj Mahal"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Taj Mahal commissioned (1632)",
+        "publisher": "Aaroh History Catalog",
+        "url": "https://en.wikipedia.org/wiki/Taj_Mahal",
+        "section": "Medieval history entry",
+        "catalogRef": { "kind": "history", "id": "history:taj-mahal" }
+      },
+      {
+        "title": "Taj Mahal listed by UNESCO (1983)",
+        "publisher": "Aaroh History Catalog",
+        "url": "https://whc.unesco.org/en/list/252/",
+        "section": "Modern history entry",
+        "catalogRef": { "kind": "history", "id": "history:taj-unesco" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "IM3847 & Aaroh History Catalog",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Complete_view_of_Tajmahal.jpg",
+      "attributionText": "History summary from Aaroh catalog; photograph IM3847 (CC BY-SA 4.0).",
+      "verified": true
+    },
+    "altText": "White marble dome and minarets of the Taj Mahal framed by its charbagh garden.",
+    "media": {
+      "kind": "image",
+      "assetPath": "apps/frontend/assets/images/curated/taj_today.jpg"
+    },
+    "fallback": {
+      "level": "static_text",
+      "headline": "Taj Mahal history",
+      "summary": "Read the 1632 construction and 1983 UNESCO timeline in A Journey Through Time.",
+      "staticAltText": "Text summary of the Taj Mahal's 1632 origin and 1983 UNESCO inscription."
+    },
+    "status": "approved",
+    "version": 1,
+    "cinemaRefs": ["7fbb4af3-2850-41cc-92b4-92ed6240f971", "taj-1900"],
+    "tags": ["india", "history", "cinema", "evergreen", "quiet-day"]
+  },
+  {
+    "id": "ed:in:all:tip-indus-heritage",
+    "kind": "tip",
+    "title": "Trace 4,600 years of urban design in History",
+    "body": "Start with Harappa and Mohenjo-daro around 2600 BCE—planned brick cities with covered drainage—and follow the timeline through medieval temple towns to modern India.",
+    "destinationLink": "/history",
+    "location": {
+      "scope": "india"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Indus Valley cities flourish (-2600)",
+        "publisher": "Aaroh History Catalog",
+        "url": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+        "section": "Ancient era",
+        "catalogRef": { "kind": "history", "id": "history:indus-valley" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Aaroh History Catalog & Wikipedia Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Indus_Valley_Civilisation",
+      "attributionText": "Timeline note from Aaroh history catalog (CC BY-SA 4.0 reference).",
+      "verified": true
+    },
+    "altText": "Discovery tip guiding travellers to India's ancient-to-modern historical timeline.",
+    "fallback": {
+      "level": "static_text",
+      "headline": "A Journey Through Time",
+      "summary": "Browse ancient, medieval, and modern milestones in History.",
+      "staticAltText": "Evergreen tip for exploring India's historical timeline."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["india", "history", "evergreen", "quiet-day"]
+  },
+  {
+    "id": "ed:in:all:question-republic-constitution",
+    "kind": "question",
+    "title": "What milestone did 26 January 1950 mark for India?",
+    "body": "On 26 January 1950, the Constitution drafted under Dr. B. R. Ambedkar's chairmanship came into force, establishing India as a sovereign democratic republic.",
+    "destinationLink": "/history",
+    "location": {
+      "scope": "india"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Constitution and the Republic (1950)",
+        "publisher": "Aaroh History Catalog",
+        "url": "https://en.wikipedia.org/wiki/Constitution_of_India",
+        "section": "Modern history entry",
+        "catalogRef": { "kind": "history", "id": "history:republic" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Aaroh History Catalog & Wikipedia Contributors",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://en.wikipedia.org/wiki/Constitution_of_India",
+      "attributionText": "Modern era note from Aaroh history catalog.",
+      "verified": true
+    },
+    "altText": "Editorial Q&A card highlighting India's 1950 Constitution and Republic milestone.",
+    "fallback": {
+      "level": "static_text",
+      "headline": "Modern India timeline",
+      "summary": "Explore 20th-century milestones in History.",
+      "staticAltText": "Text summary of the 26 January 1950 Constitution milestone."
+    },
+    "status": "approved",
+    "version": 1,
+    "tags": ["india", "history", "evergreen", "quiet-day"]
+  },
+  {
+    "id": "ed:in:all:quote-all-india-crafts",
+    "kind": "quote",
+    "title": "From Hampi boulders to Amritsar's sarovar",
+    "body": "Each curated monument frame in Aaroh carries its photographer's name, reuse licence, and original Wikimedia Commons link—keeping attribution beside every journey.",
+    "destinationLink": "/credits",
+    "location": {
+      "scope": "india"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Aaroh Curated Media Credits",
+        "publisher": "Wikimedia Commons / Aaroh",
+        "url": "https://commons.wikimedia.org/wiki/File:Hampi,_Virupaksha_Temple,_Karnataka,_India.jpg",
+        "catalogRef": { "kind": "curated_media", "id": "aba4123c-54b8-435c-b46a-9875eab1fb82" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "Vyacheslav Argenberg & Aaroh Contributors",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hampi,_Virupaksha_Temple,_Karnataka,_India.jpg",
+      "attributionText": "Virupaksha Temple photograph: Vyacheslav Argenberg · CC BY 4.0.",
+      "verified": true
+    },
+    "altText": "Editorial attribution highlight referencing curated Wikimedia Commons photographs across India.",
+    "fallback": {
+      "level": "static_text",
+      "headline": "Photo credits and licences",
+      "summary": "Inspect every curated photographer credit and reuse licence in Photo credits.",
+      "staticAltText": "Text overview of Aaroh's photo credits and open-licence attribution."
+    },
+    "status": "approved",
+    "version": 1,
+    "cinemaRefs": ["aba4123c-54b8-435c-b46a-9875eab1fb82", "2c9b1930-2689-443e-a6d6-1abc41966479"],
+    "tags": ["india", "credits", "evergreen", "quiet-day"]
+  },
+  {
+    "id": "ed:in:all:video-india-landmarks",
+    "kind": "short_video",
+    "title": "India in 60 seconds: Five curated landmarks",
+    "body": "A captioned visual tour pairing curated Wikimedia Commons landmark photography with place stories across Uttar Pradesh, Rajasthan, Karnataka, Punjab, and Kerala.",
+    "destinationLink": "/cinema",
+    "location": {
+      "scope": "india"
+    },
+    "season": ["all"],
+    "dateValidity": {
+      "evergreen": true,
+      "eventType": "evergreen"
+    },
+    "language": "en",
+    "citations": [
+      {
+        "title": "Aaroh Curated Media Gallery",
+        "publisher": "Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:GoldenTempleAmritsar.jpg",
+        "catalogRef": { "kind": "curated_media", "id": "2c9b1930-2689-443e-a6d6-1abc41966479" }
+      }
+    ],
+    "reviewDate": "2026-12-10",
+    "rights": {
+      "holder": "IM3847, Donvikro, Vyacheslav Argenberg, Pppsn, Utpal Nath",
+      "license": "CC BY-SA 4.0 / CC BY 4.0 / CC BY 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Complete_view_of_Tajmahal.jpg",
+      "attributionText": "Curated Commons gallery credits preserved in /credits and cinemaAssets.",
+      "verified": true
+    },
+    "altText": "Captioned short visual sequence of Taj Mahal, Hawa Mahal, Virupaksha Temple, Golden Temple, and Alleppey Backwaters.",
+    "media": {
+      "kind": "video",
+      "assetPath": "apps/frontend/assets/videos/indiaa.mp4",
+      "thumbnailUrl": "apps/frontend/assets/images/curated/taj_today.jpg",
+      "durationS": 60,
+      "transcript": "Five documented landmarks across India: Taj Mahal in Agra, Hawa Mahal in Jaipur, Virupaksha Temple in Hampi, Golden Temple in Amritsar, and Alleppey Backwaters in Kerala."
+    },
+    "fallback": {
+      "level": "static_text",
+      "headline": "Open photo gallery",
+      "summary": "Browse all five documented landmark photographs with reduced-motion controls in the gallery.",
+      "staticAltText": "Static gallery and transcript fallback for India in 60 seconds."
+    },
+    "status": "approved",
+    "version": 1,
+    "cinemaRefs": [
+      "7fbb4af3-2850-41cc-92b4-92ed6240f971",
+      "dc74ef89-3076-44ec-9c3d-961ffc6373ff",
+      "aba4123c-54b8-435c-b46a-9875eab1fb82",
+      "2c9b1930-2689-443e-a6d6-1abc41966479",
+      "176647e5-15ef-4a74-9556-18f26df3c08e"
+    ],
+    "tags": ["india", "cinema", "video", "evergreen", "quiet-day"]
+  }
+]
