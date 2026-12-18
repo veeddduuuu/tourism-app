@@ -9,6 +9,9 @@ export interface DisplayResult {
   sourceText: string;
   translatedText: string;
   transliteration: string | null;
+  warnings?: string[];
+  model?: string;
+  quality?: "standard" | "advanced";
   origin: ResultOrigin;
   /** Id of the quick or saved phrase this came from, for the selected state. */
   refId: string | null;

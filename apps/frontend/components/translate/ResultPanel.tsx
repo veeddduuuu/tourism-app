@@ -1,10 +1,19 @@
-import React from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { BookmarkCheck, BookmarkPlus, LogIn, Square, Volume2 } from "lucide-react-native";
+import React, { useState } from "react";
+import { ActivityIndicator, Platform, Share, StyleSheet, Text, View } from "react-native";
+import {
+  BookmarkCheck,
+  BookmarkPlus,
+  Check,
+  Copy,
+  LogIn,
+  Sparkles,
+  Square,
+  Volume2,
+} from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
 import StatusMessage from "./StatusMessage";
-import { speechLocaleFor } from "./speech";
+import { isRtlCode, speechLocaleFor } from "./speech";
 import type { ResultOrigin, ResultState, SaveStatus } from "./types";
 import COLORS from "../../constants/utilityColors";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
@@ -15,7 +24,7 @@ const MAX_SAVED_SOURCE = 1000;
 const MAX_SAVED_TRANSLATION = 2000;
 
 const ORIGIN_BADGE: Record<ResultOrigin, string | null> = {
-  text: null,
+  text: "AI translation",
   voice: "From your voice",
   offline: "Offline phrase",
   saved: "Saved",
@@ -29,6 +38,11 @@ interface Props {
   speechNote: string | null;
   onToggleSpeak: () => void;
   onRetry: () => void;
+  /** Optional "Improve translation" action when advanced model & budget exist. */
+  canImprove?: boolean;
+  improving?: boolean;
+  improveError?: string | null;
+  onImprove?: () => void;
   /** null while auth is still loading — the Save control is hidden. */
   isSignedIn: boolean | null;
   saveStatus: SaveStatus;
@@ -44,11 +58,17 @@ export default function ResultPanel({
   speechNote,
   onToggleSpeak,
   onRetry,
+  canImprove = false,
+  improving = false,
+  improveError = null,
+  onImprove,
   isSignedIn,
   saveStatus,
   onSave,
   onSignIn,
 }: Props) {
+  const [copied, setCopied] = useState(false);
+
   if (state.kind === "idle") {
     return (
       <View style={styles.card}>
@@ -100,11 +120,28 @@ export default function ResultPanel({
   }
 
   const { result } = state;
-  const badge = ORIGIN_BADGE[result.origin];
+  const badge =
+    result.quality === "advanced" ? "Improved" : ORIGIN_BADGE[result.origin];
   const targetName = languageName(result.targetLang);
+  const sourceRtl = isRtlCode(result.sourceLang);
+  const targetRtl = isRtlCode(result.targetLang);
   const tooLongToSave =
     result.sourceText.length > MAX_SAVED_SOURCE ||
     result.translatedText.length > MAX_SAVED_TRANSLATION;
+
+  const onCopy = async () => {
+    try {
+      if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(result.translatedText);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        return;
+      }
+      await Share.share({ message: result.translatedText });
+    } catch {
+      // User cancelled share or clipboard blocked — text remains selectable.
+    }
+  };
 
   return (
     <View style={styles.card} accessibilityLiveRegion="polite">
@@ -115,13 +152,16 @@ export default function ResultPanel({
         {badge ? <Text style={styles.badge}>{badge}</Text> : null}
       </View>
 
-      <Text style={styles.source} selectable>
+      <Text
+        style={[styles.source, sourceRtl && styles.rtlText]}
+        selectable
+      >
         {result.sourceText}
       </Text>
 
       {/* System font: the brand sans has no Indic glyphs. */}
       <Text
-        style={styles.translated}
+        style={[styles.translated, targetRtl && styles.rtlText]}
         selectable
         accessibilityLanguage={speechLocaleFor(result.targetLang)}
       >
@@ -132,6 +172,16 @@ export default function ResultPanel({
         <Text style={styles.translit} selectable>
           {result.transliteration}
         </Text>
+      ) : null}
+
+      {result.warnings && result.warnings.length > 0 ? (
+        <View style={styles.warningsBox}>
+          {result.warnings.map((w, idx) => (
+            <Text key={idx} style={styles.note}>
+              Note: {w}
+            </Text>
+          ))}
+        </View>
       ) : null}
 
       <View style={styles.actions}>
@@ -149,6 +199,42 @@ export default function ResultPanel({
           <Text style={styles.actionText}>{speaking ? "Stop" : "Listen"}</Text>
         </PressableScale>
 
+        <PressableScale
+          style={styles.action}
+          onPress={() => void onCopy()}
+          accessibilityRole="button"
+          accessibilityLabel={Platform.OS === "web" ? "Copy translation" : "Share translation"}
+        >
+          {copied ? (
+            <Check color={COLORS.success} size={18} />
+          ) : (
+            <Copy color={COLORS.text} size={18} />
+          )}
+          <Text style={styles.actionText}>
+            {copied ? "Copied" : Platform.OS === "web" ? "Copy" : "Share"}
+          </Text>
+        </PressableScale>
+
+        {canImprove && onImprove ? (
+          <PressableScale
+            style={styles.action}
+            onPress={onImprove}
+            disabled={improving}
+            accessibilityRole="button"
+            accessibilityLabel="Improve translation"
+            accessibilityState={{ disabled: improving, busy: improving }}
+          >
+            {improving ? (
+              <ActivityIndicator color={COLORS.text} size="small" />
+            ) : (
+              <Sparkles color={COLORS.text} size={18} />
+            )}
+            <Text style={styles.actionText}>
+              {improving ? "Improving…" : "Improve"}
+            </Text>
+          </PressableScale>
+        ) : null}
+
         <SaveControl
           origin={result.origin}
           isSignedIn={isSignedIn}
@@ -158,6 +244,12 @@ export default function ResultPanel({
           onSignIn={onSignIn}
         />
       </View>
+
+      {improveError ? (
+        <Text style={styles.note} accessibilityLiveRegion="polite">
+          {improveError}
+        </Text>
+      ) : null}
 
       {speechNote ? (
         <Text style={styles.note} accessibilityLiveRegion="polite">
@@ -201,7 +293,6 @@ function SaveControl({
   onSave,
   onSignIn,
 }: SaveControlProps) {
-  // Already saved, auth still loading, or over the backend limits.
   if (origin === "saved" || isSignedIn === null || tooLong) return null;
 
   if (!isSignedIn) {
@@ -267,7 +358,9 @@ const styles = StyleSheet.create({
   card: {
     padding: SPACING.md,
     gap: SPACING.sm,
-    backgroundColor: COLORS.surface, borderColor: COLORS.borderSoft, borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.borderSoft,
+    borderRadius: 16,
   },
   metaRow: {
     flexDirection: "row",
@@ -303,11 +396,18 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     lineHeight: 32,
   },
+  rtlText: {
+    writingDirection: "rtl",
+    textAlign: "right",
+  },
   translit: {
     color: COLORS.subtitle,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.body,
     fontStyle: "italic",
+  },
+  warningsBox: {
+    gap: 4,
   },
   actions: {
     flexDirection: "row",
