@@ -5,9 +5,13 @@ import { Pressable } from "../components/common/EditorialControls";
 import { router, useLocalSearchParams } from "expo-router";
 import { Bookmark, SlidersHorizontal, ChevronRight } from "lucide-react-native";
 import { Image } from "expo-image";
+import { dayStops, routeVersion, stopKey } from "@aaroh/shared";
 import { checkItinerary } from "../lib/tripReview";
+import BeforeYouGoBriefing from "../components/trip/BeforeYouGoBriefing";
 import DayRouteEditor from "../components/trip/DayRouteEditor";
 import DayTimeline from "../components/trip/DayTimeline";
+import FestivalProposalCard from "../components/trip/FestivalProposalCard";
+import GuideCompanion from "../components/guide/GuideCompanion";
 import { PlanningDesk, DeskButton, desk } from "../components/trip/PlanningDesk";
 import TripEmpty from "../components/trip/TripEmpty";
 import { QueryFeedback } from "../components/common/JourneyScreen";
@@ -15,6 +19,7 @@ import { CURATED_BY_ID } from "../constants/curatedMedia";
 import { GUIDE as G } from "../constants/colors";
 import { getPlaces } from "../services/endpoints/places";
 import { getTrip, saveTrip } from "../services/endpoints/trips";
+import { apiPost } from "../services/http";
 import { userMessage } from "../services/userMessage";
 import type { Place, TripPlan } from "../services/contracts";
 import { useApiQuery } from "../hooks/useApiQuery";
@@ -58,6 +63,8 @@ function budgetBars(budget: {
 
 type Slide =
   | { kind: "brief" }
+  | { kind: "briefing" }
+  | { kind: "festivals" }
   | { kind: "weather" }
   | { kind: "budget" }
   | { kind: "stay" }
@@ -128,6 +135,8 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
   const city = cityForDay(selectedDay, plan.destination);
   const [panel, setPanel] = useState<"tools" | "days" | "budget" | "editor" | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [routeUndo, setRouteUndo] = useState<{ index: number; before: TripPlan } | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
   const tracking = useTripTracking();
   const auth = useAppAuth();
   const setSavedPlan = useAppStore(state => state.setSavedPlan);
@@ -197,8 +206,43 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
     Math.abs(stay.total_estimate - plan.budget.lodging) < 0.01) ?? plan.hotels.recommendations[0];
   const weatherWarn = plan.weather.alerts?.[0] ??
     plan.critique.issues.find(issue => issue.area.toLowerCase().includes("weather"))?.message;
-  const slides: Slide[] = [{ kind: "brief" }, { kind: "weather" }, ...(hotel ? [{ kind: "stay" } as const] : []),
-    { kind: "travel" }, { kind: "critic" }];
+  const slides: Slide[] = [
+    { kind: "brief" },
+    { kind: "briefing" },
+    { kind: "festivals" },
+    { kind: "weather" },
+    ...(hotel ? [{ kind: "stay" } as const] : []),
+    { kind: "travel" },
+    { kind: "critic" },
+  ];
+
+  async function undoRouteEdit() {
+    if (!routeUndo || undoBusy) return;
+    setUndoBusy(true);
+    setSaveError("");
+    try {
+      const targetIndex = routeUndo.index;
+      const currentDay = plan.itinerary.days[targetIndex];
+      const priorDay = routeUndo.before.itinerary.days[targetIndex];
+      let restored = routeUndo.before;
+      if (plan.saved_trip_id && currentDay && priorDay) {
+        const response = await apiPost<{ plan: TripPlan }>("/ai/trip/" + plan.saved_trip_id + "/day-route", {
+          index: targetIndex,
+          date: currentDay.date,
+          expected: routeVersion(dayStops(currentDay)),
+          stops: dayStops(priorDay).map((s) => ({ key: stopKey(s), locked: !!s.locked })),
+        });
+        restored = { ...response.plan, saved_trip_id: plan.saved_trip_id };
+      }
+      setSavedPlan(restored);
+      setActivePlan(restored);
+      setRouteUndo(null);
+    } catch (err) {
+      setSaveError(userMessage(err).text);
+    } finally {
+      setUndoBusy(false);
+    }
+  }
   const varianceText = variance === undefined ? "Group cap unavailable" : variance === 0 ? "At your budget cap" :
     variance > 0 ? "Over budget by " + money(variance, currency) : money(-variance, currency) + " remaining";
   const openHub = (hubCity: string, place?: string, date?: string) => router.push({
@@ -257,6 +301,14 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
       </ScrollView>
       {days.length > 3 && <DeskButton title={`Choose a day · Day ${dayIndex + 1}`} quiet onPress={() => setPanel("days")} />}
       <DayTimeline key={selectedDay.date} plan={plan} index={dayIndex} catalog={catalogById} onOpenHub={openHub} onEdit={() => setPanel("editor")} />
+      {routeUndo && (
+        <DeskButton
+          quiet
+          title={undoBusy ? "Undoing route edit…" : "Undo last route edit"}
+          disabled={undoBusy}
+          onPress={() => void undoRouteEdit()}
+        />
+      )}
       {catalog.error && catalogKey && <DeskButton title="Retry place details" quiet onPress={catalog.refetch} />}
       <View style={styles.header}>
         <Text accessibilityRole="header" style={styles.slideTitle}>Trip details</Text>
@@ -268,7 +320,7 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
         {slides.map(({ kind }) => <Pressable key={kind} aria-pressed={kind === detail}
           accessibilityState={{ selected: kind === detail }} style={[styles.selector, kind === detail && styles.selected]}
           onPress={() => setDetail(kind)}>
-          <Text style={desk.label}>{{ brief: "Overview", weather: "Weather", budget: "Budget", stay: "Stay", travel: "Travel", critic: "Checks" }[kind]}</Text>
+          <Text style={desk.label}>{{ brief: "Overview", briefing: "Before you go", festivals: "Festivals", weather: "Weather", budget: "Budget", stay: "Stay", travel: "Travel", critic: "Checks" }[kind]}</Text>
         </Pressable>)}
       </View>
       {slides.filter(item => item.kind===detail).map((s) => {
@@ -306,6 +358,14 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
                   ) : null}
                 </SlideShell>
               );
+            }
+
+            if (s.kind === "briefing") {
+              return <BeforeYouGoBriefing key={s.kind} plan={plan} dayIndex={dayIndex} catalog={catalogById} />;
+            }
+
+            if (s.kind === "festivals") {
+              return <FestivalProposalCard key={s.kind} plan={plan} />;
             }
 
             if (s.kind === "weather") {
@@ -391,7 +451,8 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
     </PlanningDesk>
     <Modal visible={panel !== null} animationType="none" onRequestClose={() => { if (!savingEdit) close(); }}>
       {panel === "editor"
-        ? <DayRouteEditor plan={plan} index={dayIndex} catalog={catalogById} close={close} onBusyChange={setSavingEdit} />
+        ? <DayRouteEditor plan={plan} index={dayIndex} catalog={catalogById} close={close} onBusyChange={setSavingEdit}
+            onApplied={(before) => setRouteUndo({ index: dayIndex, before })} />
         :
       <PlanningDesk title="Your itinerary" heading={panel === "tools" ? "Trip tools" : panel === "days" ? "Choose a day" : "Trip budget"}
         onBack={close} footer={panel === "budget" ?
@@ -401,19 +462,26 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
             quiet={index !== dayIndex} onPress={() => { setSelectedDate(day.date); close(); }} />)}
         {panel === "tools" && <>
           <Text style={desk.note}>{city} · Day {dayIndex + 1}</Text>
+          <DeskButton title="Before-you-go briefing" quiet onPress={() => { close(); setDetail("briefing"); }} />
+          <DeskButton title="Festivals & travel impact" quiet onPress={() => { close(); setDetail("festivals"); }} />
           <DeskButton title="Edit this trip with chat" quiet onPress={() => { close(); router.push("/trip-chat"); }} />
           <DeskButton title="Nearby stays" quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "hotels" } }); }} />
           <DeskButton title="Nearby food" quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "restaurants" } }); }} />
           <DeskButton title="Weather forecast" quiet onPress={() => { close(); router.push("/weather"); }} />
           <DeskButton title="Route order" quiet onPress={() => { close(); router.push({ pathname: "/route-order", params: { city } }); }} />
           <DeskButton title="Track actual spending" quiet onPress={() => { close(); router.push("/budget"); }} />
-          <DeskButton title="Ask Bharat" quiet onPress={() => { close(); router.push("/ask-bharat"); }} />
+          <DeskButton title="Ask Bharat" quiet onPress={() => { close(); router.push({ pathname: "/ask-bharat", params: { city } } as never); }} />
           <DeskButton title="Translate" quiet onPress={() => { close(); router.push("/(tabs)/translate"); }} />
           <DeskButton title="Offline downloads" quiet onPress={() => { close(); router.push("/offline"); }} />
-          {plan.saved_trip_id && <DeskButton title="Open Potli packing list" quiet onPress={() => {
-            close();
-            router.push(`/packing-list/${plan.saved_trip_id}`);
-          }} />}
+          <DeskButton title="Guide & tip preferences" quiet onPress={() => { close(); router.push("/guide-selector"); }} />
+          {plan.saved_trip_id ? (
+            <DeskButton title="Open Potli packing list" quiet onPress={() => {
+              close();
+              router.push(`/packing-list/${plan.saved_trip_id}`);
+            }} />
+          ) : (
+            <Text style={desk.note}>Save this trip to unlock your Potli packing checklist.</Text>
+          )}
         </>}
         {panel === "budget" && <>
           <Text style={desk.note}>{plan.destination} · {days.length} days</Text>
@@ -443,6 +511,12 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
         </>}
       </PlanningDesk>}
     </Modal>
+    <GuideCompanion
+      suppressed={panel !== null}
+      tripStage="upcoming"
+      destination={plan.destination}
+      savedTripId={plan.saved_trip_id}
+    />
   </>;
 }
 

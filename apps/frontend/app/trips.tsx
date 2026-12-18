@@ -22,6 +22,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import PressableScale from "../components/common/PressableScale";
 import Text from "../components/common/ReadableText";
+import GuideCompanion from "../components/guide/GuideCompanion";
 import { desk } from "../components/trip/PlanningDesk";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { getTripHistory } from "../services/endpoints";
@@ -71,6 +72,9 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
         <TourAnchor id="plan" scroll={tourScroll}><PressableScale nativeID={inTabs ? tourTargets.plan : undefined} accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
           <Text style={styles.ctaText}>Plan a new trip</Text>
         </PressableScale></TourAnchor>
+        <PressableScale accessibilityRole="button" style={styles.quietBtn} onPress={() => router.push("/guide-selector")}>
+          <Text style={styles.quietBtnText}>Guide & tip preferences</Text>
+        </PressableScale>
         {(localPlan || draft) && <Text accessibilityRole="header" style={styles.section}>In progress</Text>}
         {localPlan && (
           <TripCard destination={localPlan.destination} plan={localPlan} label="Open current itinerary" onPress={() => {
@@ -137,6 +141,19 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
         </View>
       )}
       </ScrollView>
+      <GuideCompanion
+        tripStage={
+          activePlan
+            ? journey?.id === activePlan.trip_id
+              ? journey.ended
+                ? "completed"
+                : "active"
+              : "upcoming"
+            : "no_trip"
+        }
+        destination={activePlan?.destination ?? null}
+        savedTripId={activePlan?.saved_trip_id ?? null}
+      />
     </SafeAreaView>
   );
 }
@@ -182,4 +199,7 @@ const styles = StyleSheet.create({
   cta: { backgroundColor: G.action, borderRadius: 14, minHeight: 52, justifyContent: "center", alignItems: "center",
     paddingHorizontal: 14, paddingVertical: 8 },
   ctaText: { ...desk.label, color: G.inverse, flexShrink: 1 },
+  quietBtn: { backgroundColor: G.surface, borderColor: G.edge, borderWidth: 1, borderRadius: 12, minHeight: 46,
+    justifyContent: "center", alignItems: "center", paddingHorizontal: 14, paddingVertical: 8 },
+  quietBtnText: { ...desk.label, color: G.action, flexShrink: 1 },
 });

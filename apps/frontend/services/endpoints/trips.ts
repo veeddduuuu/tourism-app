@@ -34,7 +34,10 @@ export async function getPackingList(tripId: string, signal?: AbortSignal): Prom
     throw err;
   }
 }
-export type PackingMutation = { action: 'check'; itemId: string; checked: boolean } | { action: 'add'; name: string; quantity?: string };
+export type PackingMutation =
+  | { action: 'check'; itemId: string; checked: boolean }
+  | { action: 'add'; name: string; quantity?: string }
+  | { action: 'remove'; itemId: string };
 export async function updatePackingList(tripId: string, mutation: PackingMutation): Promise<PackingList> {
   const response = await apiPatch<{ data: PackingList }>(`/trips/${encodeURIComponent(tripId)}/packing-list`, mutation);
   return response.data;

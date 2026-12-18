@@ -34,3 +34,35 @@ test('traveler can remove a custom item without losing generated advice', () => 
   assert.deepEqual(mutateChecklist(added, remove), list);
   assert.throws(() => mutateChecklist(added, {action:'remove',itemId:'id'}));
 });
+
+test('Potli packing context includes cultural, festival, pilgrimage and stop categories and updates cache hash', () => {
+  const trip = {
+    duration: 2,
+    preferences: {
+      travelers: 2,
+      pace: 'relaxed',
+      preferences: { pilgrimage: 'amritsar', constraints: { accessibility: 'step-free routes', food: 'vegetarian' } },
+    },
+    generatedItinerary: {
+      destination: 'Amritsar',
+      start_date: '2026-11-02',
+      end_date: '2026-11-03',
+      accepted_festivals: [{ eventName: 'Gurpurab', choice: 'include_celebration', start: '2026-11-02', end: '2026-11-02' }],
+      festival_overlay: { status: 'month_matches', items: [{ id: 'f1', name: 'Diwali', month: 11, state: 'Punjab', national: true }] },
+      itinerary: { days: [{ date: '2026-11-02', city: 'Amritsar', stops: [{ name: 'Golden Temple', category: 'temple' }] }] },
+      weather: { source: 'Open-Meteo', daily: [{ date: '2026-11-02', high_c: 24 }] },
+    },
+  };
+  const context = packingContext(trip);
+  const parsed = JSON.parse(context.prompt);
+  assert.equal(parsed.cultural.pilgrimage, 'amritsar');
+  assert.deepEqual(parsed.cultural.stopCategories, ['temple']);
+  assert.equal(parsed.cultural.acceptedFestivals[0].name, 'Gurpurab');
+  assert.equal(parsed.cultural.seasonalFestivals[0].name, 'Diwali');
+  assert.equal(parsed.cultural.travelerNotes.accessibility, 'step-free routes');
+  assert.equal(context.hasForecast, true);
+
+  const hash1 = packingInputHash(trip);
+  trip.generatedItinerary.accepted_festivals[0].choice = 'avoid_affected_areas';
+  assert.notEqual(packingInputHash(trip), hash1);
+});

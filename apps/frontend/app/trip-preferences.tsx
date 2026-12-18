@@ -191,6 +191,14 @@ export default function TripPreferences() {
     draft?: string;
     city?: string;
     review?: string;
+    festivalId?: string;
+    festivalName?: string;
+    festivalChoice?: string;
+    festivalStart?: string;
+    festivalEnd?: string;
+    festivalLocality?: string;
+    festivalAccess?: string;
+    festivalVerified?: string;
   }>();
   const monthParam = Number(params.month);
   const targetMonth = Number.isInteger(monthParam) && monthParam >= 1 && monthParam <= 12 ? monthParam : null;
@@ -271,7 +279,46 @@ export default function TripPreferences() {
   }, [generation.busy]);
   const [unit, setUnit] = useState("group");
   const [enteredUnit, setEnteredUnit] = useState("group");
-  const [needs, setNeeds] = useState<NonNullable<TripPrefs["constraints"]>>(previous?.constraints ?? {});
+  const [needs, setNeeds] = useState<NonNullable<TripPrefs["constraints"]>>(() => {
+    const base = previous?.constraints ?? {};
+    const validChoice =
+      params.festivalChoice === "include_celebration" ||
+      params.festivalChoice === "avoid_affected_areas" ||
+      params.festivalChoice === "keep_current_plan"
+        ? params.festivalChoice
+        : null;
+    if (
+      params.festivalId &&
+      params.festivalName &&
+      validChoice &&
+      params.festivalStart &&
+      params.festivalEnd &&
+      isValidISODate(params.festivalStart) &&
+      isValidISODate(params.festivalEnd) &&
+      params.festivalEnd >= params.festivalStart
+    ) {
+      const existing = base.festivals ?? [];
+      if (!existing.some((item) => item.eventId === params.festivalId)) {
+        return {
+          ...base,
+          festivals: [
+            ...existing,
+            {
+              eventId: params.festivalId,
+              eventName: params.festivalName,
+              locality: params.festivalLocality || undefined,
+              start: params.festivalStart,
+              end: params.festivalEnd,
+              choice: validChoice,
+              accessSummary: params.festivalAccess || undefined,
+              verifiedOccurrence: params.festivalVerified === "1",
+            },
+          ],
+        };
+      }
+    }
+    return base;
+  });
   const [needsPilgrimage, setNeedsPilgrimage] = useState(previous?.pilgrimage);
   const [overnightStay, setOvernightStay] = useState(previous?.constraints?.allocation?.stay || 35);
   const pilgrimageSupported = /^amritsar(?:,\s*punjab)?$/i.test(destination.trim());
@@ -470,6 +517,9 @@ export default function TripPreferences() {
       [selectedStyle, styleSummary].filter(Boolean).join(" · "),
       preferences.join(", "),
       ...extras.map(([key, label]) => needs[key] ? label + " · " + needs[key] : ""),
+      ...(needs.festivals ?? []).map(
+        (f) => `Festival · ${f.eventName} (${f.choice.replace(/_/g, " ")})`,
+      ),
       pilgrimageSupported && needsPilgrimage ? "Amritsar pilgrimage" : "",
     ], onEdit: () => edit(2) },
   ];
@@ -499,6 +549,32 @@ export default function TripPreferences() {
       </>}>
       {step === 0 && <>
         <Text style={s.note}>Choose your route and travel dates.</Text>
+        {!!needs.festivals?.length && (
+          <View style={desk.surface}>
+            <Text style={s.label}>Accepted festival constraints</Text>
+            {needs.festivals.map((fest) => (
+              <View key={fest.eventId} style={s.between}>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={s.copy}>{fest.eventName}</Text>
+                  <Text style={s.note}>
+                    {fest.start} – {fest.end} · {fest.choice.replace(/_/g, " ")}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityLabel={`Remove ${fest.eventName} constraint`}
+                  onPress={() =>
+                    setNeeds((current) => ({
+                      ...current,
+                      festivals: (current.festivals ?? []).filter((item) => item.eventId !== fest.eventId),
+                    }))
+                  }
+                >
+                  <Text style={s.link}>Remove</Text>
+                </Pressable>
+              </View>
+            ))}
+          </View>
+        )}
         <View style={s.route}>
           <View pointerEvents="none" style={s.spine} />
           {(["origin", "destination"] as const).map((key, i) => {

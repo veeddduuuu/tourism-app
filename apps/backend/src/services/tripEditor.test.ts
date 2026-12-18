@@ -393,3 +393,5 @@ test('a regenerated itinerary over budget keeps the original estimates and asks 
   assert.match(result.reply, /over your/);
   assert.deepEqual(store.reload().generatedItinerary, original);
 });
+
+import './festivalProposal.test';

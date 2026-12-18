@@ -37,14 +37,57 @@ export function packingContext(trip: { budget?: number | null; duration: number 
     : ['No verified forecast supplied to Potli. Weather advice is general trip context, not a live forecast.'];
   const start = plan.start_date ?? prefs.start_date ?? prefs.startDate ?? 'unknown';
   const end = plan.end_date ?? prefs.end_date ?? prefs.endDate ?? 'unknown';
+  const constraints = prefs.preferences?.constraints ?? prefs.constraints ?? null;
+  const acceptedFestivals = Array.isArray(plan.accepted_festivals)
+    ? plan.accepted_festivals.map((f: Record<string, any>) => ({
+        name: f.eventName ?? f.name,
+        choice: f.choice,
+        start: f.start,
+        end: f.end,
+        locality: f.locality,
+      }))
+    : Array.isArray(constraints?.festivals)
+      ? constraints.festivals
+      : [];
+  const seasonalFestivals = Array.isArray(plan.festival_overlay?.items)
+    ? plan.festival_overlay.items.slice(0, 6).map((f: Record<string, any>) => ({
+        name: f.name,
+        month: f.month,
+        state: f.state ?? null,
+        national: Boolean(f.national),
+      }))
+    : [];
+  const stopCategories = [
+    ...new Set(
+      days.flatMap((day) =>
+        Array.isArray(day.stops)
+          ? day.stops.map((s: Record<string, any>) => s.category).filter(Boolean)
+          : [],
+      ),
+    ),
+  ];
+  const culturalContext = {
+    pilgrimage: plan.pilgrimage ? (plan.pilgrimage.title ?? 'amritsar') : (prefs.preferences?.pilgrimage ?? prefs.pilgrimage ?? null),
+    stopCategories,
+    acceptedFestivals,
+    seasonalFestivals,
+    travelerNotes: constraints
+      ? {
+          group: constraints.group ?? null,
+          food: constraints.food ?? null,
+          accessibility: constraints.accessibility ?? null,
+        }
+      : null,
+  };
   return {
     hasForecast, warnings,
     prompt: JSON.stringify({
       dates: { start, end }, duration: days.length || trip.duration,
       destination: plan.destination ?? prefs.destination ?? 'unknown',
-      travelers: prefs.travelers ?? 'unknown', pace: prefs.pace ?? 'unknown',
+      travelers: prefs.travelers ?? 'unknown', pace: prefs.pace ?? prefs.preferences?.pace ?? 'unknown',
       budget: plan.budget ?? trip.budget ?? prefs.budget ?? null,
-      interests: prefs.interests ?? prefs.travelStyle ?? [],
+      interests: prefs.interests ?? prefs.preferences?.interests ?? prefs.travelStyle ?? [],
+      cultural: culturalContext,
       weather: { source: weather.source ?? 'unknown', summary: weather.summary ?? 'not available', daily: hasForecast ? weather.daily : [], alerts: weather.alerts ?? [], verifiedForecast: hasForecast },
       days: days.map((day, index) => ({ day: index + 1, date: day.date, city: day.city ?? plan.destination, activities: day.activities ?? [day.morning, day.afternoon, day.evening].filter(Boolean), places: day.places ?? [], weatherNote: day.weather_note })),
       limitations: warnings,
