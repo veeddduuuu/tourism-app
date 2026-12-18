@@ -1,4 +1,3 @@
-import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { FlatList, Modal, StyleSheet, Text, View } from "react-native";
 import { Pressable } from "../common/EditorialControls";
@@ -7,7 +6,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { Check, X } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import type { TranslationLanguage } from "../../services/endpoints";
@@ -119,13 +118,13 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingLeft: 20,
     paddingRight: SPACING.sm,
-    ...editorialStyles.topFrame,
+    backgroundColor: COLORS.surface,
   },
   title: {
     flex: 1,
     color: COLORS.text,
     fontSize: FONT_SIZE.heading,
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   close: {
     minWidth: TOUCH_TARGET,

@@ -1,10 +1,9 @@
-import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from "react-native";
 import { Mic, MicOff, Square } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { MAX_RECORDING_MS, type VoiceState } from "./useVoiceInput";
@@ -46,7 +45,7 @@ export default function VoiceInputPanel({
           <MicOff color={COLORS.subtitle} size={22} />
           <View style={styles.flex}>
             <Text style={styles.title}>
-              Voice input isn&apos;t supported on this device yet
+              Voice input is unavailable here
             </Text>
             <Text style={styles.body}>You can type your phrase above instead.</Text>
           </View>
@@ -194,7 +193,7 @@ const styles = StyleSheet.create({
   card: {
     padding: SPACING.md,
     gap: SPACING.sm + SPACING.xs,
-    ...editorialStyles.travelCard,
+    backgroundColor: COLORS.surface, borderColor: COLORS.borderSoft, borderRadius: 16,
   },
   flex: {
     flex: 1,
@@ -230,7 +229,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: FONT_SIZE.body,
     lineHeight: 22,
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   body: {
     color: COLORS.subtitle,

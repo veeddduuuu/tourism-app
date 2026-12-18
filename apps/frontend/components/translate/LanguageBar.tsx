@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { ArrowLeftRight, ChevronDown } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 

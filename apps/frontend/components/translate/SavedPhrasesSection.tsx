@@ -1,4 +1,3 @@
-import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
@@ -7,7 +6,7 @@ import { Bookmark, Trash2 } from "lucide-react-native";
 import PressableScale from "../common/PressableScale";
 import StatusMessage from "./StatusMessage";
 import { describeApiError } from "./errors";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { useApiQuery } from "../../hooks/useApiQuery";
@@ -219,7 +218,7 @@ const styles = StyleSheet.create({
   heading: {
     color: COLORS.text,
     fontSize: FONT_SIZE.heading,
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   body: {
     marginTop: SPACING.sm + SPACING.xs,

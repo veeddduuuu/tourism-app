@@ -1,4 +1,3 @@
-import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { BookmarkCheck, BookmarkPlus, LogIn, Square, Volume2 } from "lucide-react-native";
@@ -7,7 +6,7 @@ import PressableScale from "../common/PressableScale";
 import StatusMessage from "./StatusMessage";
 import { speechLocaleFor } from "./speech";
 import type { ResultOrigin, ResultState, SaveStatus } from "./types";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 
@@ -268,7 +267,7 @@ const styles = StyleSheet.create({
   card: {
     padding: SPACING.md,
     gap: SPACING.sm,
-    ...editorialStyles.travelCard,
+    backgroundColor: COLORS.surface, borderColor: COLORS.borderSoft, borderRadius: 16,
   },
   metaRow: {
     flexDirection: "row",

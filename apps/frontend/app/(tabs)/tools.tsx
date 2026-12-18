@@ -39,7 +39,7 @@ export default function ToolsScreen() {
       <ScrollView ref={tourScroll} contentContainerStyle={s.page}>
         <Text accessibilityRole="header" style={s.title}>Travel tools</Text>
         <View style={s.group}>
-          <TourAnchor id="translate" scroll={tourScroll}><Tool id={tourTargets.translate} title="Translate" detail="Type or speak a phrase" icon={Languages}
+          <TourAnchor id="translate" scroll={tourScroll}><Tool id={tourTargets.translate} title="Translate" detail="Type, speak or read offline Hindi phrases" icon={Languages}
             href="/(tabs)/translate" /></TourAnchor>
           <Tool title="Nearby stays & food" detail="Search by city or use your location" icon={MapPin} href="/listings" />
           <Tool title="Weather" detail="Check the seven-day forecast" icon={CloudSun} href="/weather" />
@@ -50,10 +50,10 @@ export default function ToolsScreen() {
             href={{ pathname: "/(tabs)/translate", params: { section: "phrases" } }} />
           {Platform.OS === "web" && <Tool title="Offline regions" detail="Save text guides in this browser"
             icon={Download} href="/offline" />}
-          <Tool title="Trip spending" detail="Set a budget and record expenses" icon={Wallet} href="/budget" />
+          <Tool title="Trip spending" detail="Set a budget and record expenses in a browser" icon={Wallet} href="/budget" />
           {!!plan?.itinerary.days.length && (!plan.saved_trip_id || isSignedIn) &&
-            <Tool title="Nearby essentials" detail="Find services along your trip" icon={Navigation}
-              href={{ pathname: "/trip-companion", params: { trip: plan.trip_id } }} />}
+            <Tool title="Nearby essentials" detail="Open nearby search in Trip tools" icon={Navigation}
+              href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, tools:"1" } }} />}
         </View>
       </ScrollView>
     </SafeAreaView>

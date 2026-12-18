@@ -1,6 +1,5 @@
 import { useTourVisit } from "../../components/tour/TourProvider";
 import Text from "@/components/common/ReadableText";
-import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { TextInput } from "../../components/common/EditorialControls";
@@ -20,22 +19,15 @@ import SavedPhrasesSection from "../../components/translate/SavedPhrasesSection"
 import StatusMessage from "../../components/translate/StatusMessage";
 import VoiceInputPanel from "../../components/translate/VoiceInputPanel";
 import { describeApiError } from "../../components/translate/errors";
-import {
-  prepareSpeechOutput,
-  resolveSpeechTarget,
-} from "../../components/translate/speech";
-import type {
-  DisplayResult,
-  ResultState,
-  SaveStatus,
-} from "../../components/translate/types";
+import { prepareSpeechOutput, resolveSpeechTarget } from "../../components/translate/speech";
+import type { DisplayResult, ResultState, SaveStatus } from "../../components/translate/types";
 import {
   useVoiceInput,
   VOICE_INPUT_SUPPORTED,
   VOICE_SAMPLE_RATE,
 } from "../../components/translate/useVoiceInput";
 import { apiGet } from "../../services/http";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import {
   QUICK_PHRASES,
   QUICK_PHRASE_SOURCE,
@@ -84,7 +76,14 @@ function goToSignIn() {
 export default function TranslateScreen() {
   const { draftId } = useLocalSearchParams<{ draftId?: string }>();
   const { userId, isLoaded } = useAppAuth();
-  if (!isLoaded) return <SafeAreaView style={{flex:1,backgroundColor:COLORS.background,padding:24}}><Text accessibilityLiveRegion="polite" style={{color:COLORS.text}}>Checking your phrase account…</Text></SafeAreaView>;
+  if (!isLoaded)
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background, padding: 24 }}>
+        <Text accessibilityLiveRegion="polite" style={{ color: COLORS.text }}>
+          Checking your phrase account…
+        </Text>
+      </SafeAreaView>
+    );
   return <TranslateContent key={JSON.stringify([userId, draftId])} initial={translationDraft(draftId)} />;
 }
 function TranslateContent({ initial }: { initial: string }) {
@@ -92,21 +91,21 @@ function TranslateContent({ initial }: { initial: string }) {
   const { isLoaded: authLoaded, isSignedIn } = useAppAuth();
   const reducedMotion = useReducedMotion();
 
-  const languagesQuery = useApiQuery(
-    (signal) => getTranslationLanguages(signal),
-    []
-  );
-  const languages = useMemo(
-    () => languagesQuery.data ?? [],
-    [languagesQuery.data]
-  );
+  const languagesQuery = useApiQuery((signal) => getTranslationLanguages(signal), []);
+  const languages = useMemo(() => languagesQuery.data ?? [], [languagesQuery.data]);
   const languagesError = languagesQuery.error;
 
   const [source, setSource] = useState<string>(DEFAULT_SOURCE);
   const [target, setTarget] = useState<string>(DEFAULT_TARGET);
-  const capability = useApiQuery(signal => apiGet<{ supported: boolean; status: string; detail: string }>(
-    '/translation/capabilities', { source, target }, { signal, timeoutMs: 16000 }
-  ), [source, target]);
+  const capability = useApiQuery(
+    (signal) =>
+      apiGet<{ supported: boolean; status: string; detail: string }>(
+        "/translation/capabilities",
+        { source, target },
+        { signal, timeoutMs: 16000 },
+      ),
+    [source, target],
+  );
   const [picker, setPicker] = useState<"source" | "target" | null>(null);
   const [input, setInput] = useState(initial);
   const [result, setResult] = useState<ResultState>({ kind: "idle" });
@@ -126,24 +125,24 @@ function TranslateContent({ initial }: { initial: string }) {
   const [phraseTop, setPhraseTop] = useState(0);
   const previousSection = useRef(section);
   const jumped = useRef(false);
-  useFocusEffect(useCallback(() => {
-    if (section === "phrases" && phraseTop && !jumped.current) {
-      jumped.current = true;
-      scrollRef.current?.scrollTo({ y: phraseTop, animated: false });
-    } else if (!section && previousSection.current === "phrases") {
-      scrollRef.current?.scrollTo({ y: 0, animated: false });
-    }
-    previousSection.current = section;
-    if (!section) jumped.current = false;
-  }, [section, phraseTop]));
+  useFocusEffect(
+    useCallback(() => {
+      if (section === "phrases" && phraseTop && !jumped.current) {
+        jumped.current = true;
+        scrollRef.current?.scrollTo({ y: phraseTop, animated: false });
+      } else if (!section && previousSection.current === "phrases") {
+        scrollRef.current?.scrollTo({ y: 0, animated: false });
+      }
+      previousSection.current = section;
+      if (!section) jumped.current = false;
+    }, [section, phraseTop]),
+  );
   const resultYRef = useRef(0);
 
   const languageName = useCallback(
     (code: string) =>
-      languages.find((l) => l.code === code)?.name ??
-      FALLBACK_NAMES[code] ??
-      code.toUpperCase(),
-    [languages]
+      languages.find((l) => l.code === code)?.name ?? FALLBACK_NAMES[code] ?? code.toUpperCase(),
+    [languages],
   );
 
   const stopSpeech = useCallback(() => {
@@ -161,7 +160,7 @@ function TranslateContent({ initial }: { initial: string }) {
       setResult({ kind: "done", result: next });
       announce("Translation ready");
     },
-    [stopSpeech]
+    [stopSpeech],
   );
 
   const run = useCallback(
@@ -177,12 +176,7 @@ function TranslateContent({ initial }: { initial: string }) {
 
       try {
         if (request.kind === "text") {
-          const res = await translateText(
-            request.text,
-            request.source,
-            request.target,
-            controller.signal
-          );
+          const res = await translateText(request.text, request.source, request.target, controller.signal);
           if (controller.signal.aborted) return;
           showResult({
             sourceLang: res.source,
@@ -204,14 +198,13 @@ function TranslateContent({ initial }: { initial: string }) {
             audioFormat: "wav",
             samplingRate: VOICE_SAMPLE_RATE,
           },
-          controller.signal
+          controller.signal,
         );
         if (controller.signal.aborted) return;
 
         const heard = res.transcript.text.trim();
         if (!heard) {
-          const message =
-            "We couldn't make out any words. Try again closer to the mic, or type your phrase.";
+          const message = "We couldn't make out any words. Try again closer to the mic, or type your phrase.";
           setResult({
             kind: "error",
             error: { message, retryable: false, needsSignIn: false, requestId: null },
@@ -240,7 +233,7 @@ function TranslateContent({ initial }: { initial: string }) {
         if (requestRef.current === controller) requestRef.current = null;
       }
     },
-    [showResult, stopSpeech]
+    [showResult, stopSpeech],
   );
 
   const voice = useVoiceInput((audio) => {
@@ -265,7 +258,7 @@ function TranslateContent({ initial }: { initial: string }) {
         stopSpeech();
         cancelVoice();
       };
-    }, [stopSpeech, cancelVoice])
+    }, [stopSpeech, cancelVoice]),
   );
 
   const scrollToResult = useCallback(() => {
@@ -283,7 +276,7 @@ function TranslateContent({ initial }: { initial: string }) {
       showResult(next);
       scrollToResult();
     },
-    [showResult, scrollToResult]
+    [showResult, scrollToResult],
   );
 
   const onQuickPhrase = useCallback(
@@ -297,7 +290,7 @@ function TranslateContent({ initial }: { initial: string }) {
         origin: "offline",
         refId: phrase.id,
       }),
-    [showOffline]
+    [showOffline],
   );
 
   const onSavedPhrase = useCallback(
@@ -311,7 +304,7 @@ function TranslateContent({ initial }: { initial: string }) {
         origin: "saved",
         refId: phrase.id,
       }),
-    [showOffline]
+    [showOffline],
   );
 
   const onRetry = useCallback(() => {
@@ -384,13 +377,21 @@ function TranslateContent({ initial }: { initial: string }) {
     }
   }, [result, saveStatus.kind]);
 
+  function resetPair() {
+    requestRef.current?.abort();
+    cancelVoice();
+    stopSpeech();
+    setResult({kind: "idle"});
+  }
   const onSwap = () => {
+    resetPair();
     setSource(target);
     setTarget(source);
   };
 
   // Picking the language already on the other side swaps them instead.
   const onPick = (code: string) => {
+    resetPair();
     if (picker === "source") {
       if (code === target) setTarget(source);
       setSource(code);
@@ -416,7 +417,14 @@ function TranslateContent({ initial }: { initial: string }) {
     voice.state.kind === "starting" ||
     voice.state.kind === "requesting" ||
     voice.state.kind === "processing";
-  const canTranslate = trimmed.length > 0 && !samePair && !translating && !voiceBusy && capability.data?.supported === true;
+  const canTranslate =
+    trimmed.length > 0 &&
+    !samePair &&
+    !translating &&
+    !voiceBusy &&
+    !capability.loading &&
+    !capability.error &&
+    capability.data?.supported === true;
 
   const onTranslate = () => {
     if (!canTranslate) return;
@@ -437,27 +445,24 @@ function TranslateContent({ initial }: { initial: string }) {
         showsVerticalScrollIndicator={false}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <PressableScale accessibilityLabel="Back" style={{ justifyContent: "center", alignItems: "center" }}
-            onPress={() => router.canGoBack() ? router.back() : router.replace("/tools")}>
+          <PressableScale
+            accessibilityLabel="Back"
+            style={{ justifyContent: "center", alignItems: "center" }}
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/tools"))}
+          >
             <ArrowLeft size={24} color={COLORS.text} />
           </PressableScale>
-          <Text style={[styles.heading, { flexShrink: 1 }]} accessibilityRole="header">Translate</Text>
-        </View>
-        <Text style={styles.subheading}>
-          Type or speak a phrase and hear it in another Indian language. Online
-          translations by Bhashini.
-        </Text>
-
-        <View style={{ padding: 16, borderRadius: 16, backgroundColor: COLORS.surface, gap: 8, marginVertical: 12 }} accessibilityLiveRegion="polite">
-          <Text style={{ color: COLORS.secondary, fontFamily: FONT_FAMILY.sansBold }}>
-            {capability.loading ? 'Checking this language pair…' : capability.data?.status ?? 'Pair availability could not be checked'}
+          <Text style={[styles.heading, { flexShrink: 1 }]} accessibilityRole="header">
+            Translate
           </Text>
-          <Text style={{ color: COLORS.subtitle, lineHeight: 22 }}>
-            {capability.data?.detail ?? 'Check your connection and try again. The phrasebook below remains available.'}
-          </Text>
-          <Text style={{ color: COLORS.subtitle, lineHeight: 22 }}>Language choices are candidates, not a guarantee of all 22-language coverage. Device voices and speech recognition have separate availability.</Text>
-          {!capability.loading && !capability.data?.supported ? <PressableScale onPress={capability.refetch} accessibilityRole="button" style={{padding:12}}><Text style={{color:COLORS.secondary}}>Check pair again</Text></PressableScale> : null}
         </View>
+        <PressableScale
+          accessibilityLabel="Pocket phrasebook"
+          onPress={() => scrollRef.current?.scrollTo({ y: phraseTop, animated: !reducedMotion })}
+          style={{ justifyContent: "center", minHeight: 48 }}
+        >
+          <Text style={styles.clearText}>Offline Hindi phrases ↓</Text>
+        </PressableScale>
         <LanguageBar
           sourceName={sourceName}
           targetName={targetName}
@@ -467,29 +472,29 @@ function TranslateContent({ initial }: { initial: string }) {
           onSwap={onSwap}
         />
 
-        {languagesQuery.loading && !languagesQuery.data ? (
-          <StatusMessage tone="loading" message="Loading languages…" />
-        ) : languagesError ? (
-          <StatusMessage
-            tone="error"
-            message="Couldn’t load languages. You can still use the Hindi phrasebook below."
-            action={{
-              label: "Retry",
-              onPress: languagesQuery.refetch,
-              accessibilityHint: "Loads the language list again",
-            }}
-          />
-        ) : languagesQuery.data && languages.length === 0 ? (
-          <StatusMessage
-            tone="empty"
-            message="No languages are available right now."
-            action={{
-              label: "Retry",
-              onPress: languagesQuery.refetch,
-              accessibilityHint: "Loads the language list again",
-            }}
-          />
-        ) : null}
+        {result.kind !== "error" &&
+          (languagesQuery.loading || capability.loading ? (
+            <StatusMessage tone="loading" message="Checking languages…" />
+          ) : languagesError || !languages.length || capability.error || !capability.data?.supported ? (
+            <StatusMessage
+              tone="error"
+              message={
+                capability.data && !capability.error && languages.length && !languagesError
+                  ? "Try another language pair or use offline Hindi phrases."
+                  : "Online translation is unavailable. You can keep typing or use offline Hindi phrases."
+              }
+              action={{
+                label: "Retry",
+                onPress: () => {
+                  languagesQuery.refetch();
+                  capability.refetch();
+                },
+                accessibilityHint: "Check available languages again",
+              }}
+            />
+          ) : (
+            <Text style={styles.subheading}>Online translation by Bhashini</Text>
+          ))}
 
         <View style={styles.card}>
           <TextInput
@@ -524,9 +529,7 @@ function TranslateContent({ initial }: { initial: string }) {
             ) : null}
           </View>
 
-          {samePair ? (
-            <Text style={styles.hint}>Pick two different languages to translate.</Text>
-          ) : null}
+          {samePair ? <Text style={styles.hint}>Pick two different languages to translate.</Text> : null}
 
           <PressableScale
             style={[styles.translate, !canTranslate && styles.translateDisabled]}
@@ -549,7 +552,7 @@ function TranslateContent({ initial }: { initial: string }) {
             supported={VOICE_INPUT_SUPPORTED}
             state={voice.state}
             sourceName={sourceName}
-            disabled={samePair || translating}
+            disabled={samePair || translating || !!capability.error || !capability.data?.supported}
             onToggle={onMicPress}
             onAllow={voice.allow}
             onDismiss={voice.dismiss}
@@ -576,12 +579,8 @@ function TranslateContent({ initial }: { initial: string }) {
           />
         </View>
 
-        <View onLayout={event => setPhraseTop(event.nativeEvent.layout.y)}>
-        <QuickPhrasesSection
-          phrases={QUICK_PHRASES}
-          activeId={activeQuickId}
-          onSelect={onQuickPhrase}
-        />
+        <View onLayout={(event) => setPhraseTop(event.nativeEvent.layout.y)}>
+          <QuickPhrasesSection phrases={QUICK_PHRASES} activeId={activeQuickId} onSelect={onQuickPhrase} />
         </View>
 
         <SavedPhrasesSection
@@ -614,17 +613,16 @@ const styles = StyleSheet.create({
     paddingBottom: 120,
   },
   heading: {
-    color: COLORS.white,
+    color: COLORS.text,
     fontSize: FONT_SIZE.hero,
     marginTop: SPACING.sm,
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   subheading: {
     marginTop: SPACING.sm,
     marginBottom: SPACING.lg,
     color: COLORS.subtitle,
     fontSize: FONT_SIZE.body,
-    ...editorialStyles.subtitle,
   },
   section: {
     marginTop: SPACING.md,
@@ -633,7 +631,9 @@ const styles = StyleSheet.create({
     marginTop: SPACING.md,
     padding: SPACING.md,
     gap: SPACING.sm,
-    ...editorialStyles.travelCard,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.borderSoft,
+    borderRadius: 16,
   },
   // System font: the source can be any of 23 scripts and the brand sans is Latin-only.
   input: {

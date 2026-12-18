@@ -45,7 +45,7 @@ try {
   await click("Back");
 
   await switchTab("Explore");
-  const field = page.getByRole("textbox", { name: "Search places, food and festivals" });
+  const field = page.getByRole("textbox", { name: /^Search (India|places, food and festivals)$/ });
   await field.fill("Jaipur");
   await switchTab("Tools");
   await page.locator("#tools-translate").click();
@@ -53,6 +53,10 @@ try {
   await selected("Tools");
   await click("Back");
   await at("/tools");
+  if (!await page.getByRole("button", {name:"Pocket phrasebook", exact:true}).filter({visible:true}).count()) {
+    await page.locator("#tools-translate").click();
+    await at("/translate");
+  }
   await click("Pocket phrasebook");
   const phrases = page.getByRole("textbox", { name: "Search offline phrases" });
   await phrases.waitFor();

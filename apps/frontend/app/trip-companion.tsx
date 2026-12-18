@@ -312,7 +312,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     ),
   );
   const [section, setSection] = useState('Today');
-  const [tools, setTools] = useState(false);
+  const { tools: openTools } = useLocalSearchParams<{ tools?: string }>();
+  const [tools, setTools] = useState(openTools === '1');
   const [map, setMap] = useState(false);
   const [selected, setSelected] = useState('');
   const [mode, setMode] = useState('');

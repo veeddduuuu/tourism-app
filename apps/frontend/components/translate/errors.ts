@@ -51,7 +51,7 @@ export function describeApiError(err: unknown): FriendlyError | null {
   if (err.isNetworkError) {
     return friendly(
       err,
-      "Couldn't reach the server. Check your connection and try again.",
+      "Couldn't connect. Check your connection and try again.",
       { retryable: true }
     );
   }
@@ -60,7 +60,7 @@ export function describeApiError(err: unknown): FriendlyError | null {
     case "unsupported_language":
       return friendly(err, "This language pair isn't supported yet.");
     case "provider_not_configured":
-      return friendly(err, "Translation isn't set up on the server yet.");
+      return friendly(err, "Online translation is unavailable. Try the offline Hindi phrases.");
     case "rate_limited":
       return friendly(
         err,

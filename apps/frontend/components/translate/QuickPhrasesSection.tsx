@@ -1,11 +1,10 @@
-import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { TextInput } from "../common/EditorialControls";
 import { WifiOff } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import type { QuickPhrase } from "../../constants/quickPhrases";
@@ -30,9 +29,7 @@ export default function QuickPhrasesSection({ phrases, activeId, onSelect }: Pro
         </Text>
       </View>
       <Text style={styles.caption}>
-        Bundled English–Hindi phrases, with Latin reading aids. They work in an
-        already-open app without the API. Tap to show a phrase; audio needs an
-        available Hindi device voice. Independent language review remains pending.
+        Tap a phrase to read it in Hindi and Latin script. Audio needs a Hindi voice on this device.
       </Text>
       <TextInput accessibilityLabel="Search offline phrases" value={query} onChangeText={setQuery} placeholder="Search English, Hindi or reading aid" placeholderTextColor={COLORS.subtitle} style={styles.search} />
       <Text style={styles.caption} accessibilityLiveRegion="polite">{matches.length} of {phrases.length} bundled phrases</Text>
@@ -76,7 +73,7 @@ const styles = StyleSheet.create({
     flex: 1,
     color: COLORS.text,
     fontSize: FONT_SIZE.heading,
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   caption: {
     marginTop: SPACING.xs,
