@@ -1,3 +1,4 @@
+import { useTripTracking } from '../../providers/TripTrackingProvider';
 import { useState } from "react";
 import { View, Linking, StyleSheet } from "react-native";
 import { router } from "expo-router";
@@ -25,7 +26,8 @@ export default function DayTimeline({ plan, index, catalog, onOpenHub, onEdit }:
   const [details, setDetails] = useState<number | null>(null);
   const [showMap, setShowMap] = useState(false);
   const [error, setError] = useState("");
-  const rows = schedule(plan, day, catalog);
+  const { journey } = useTripTracking();
+  const rows = schedule(plan, day, catalog, journey?.timings?.[day.date]);
   const markers = rows.flatMap(({ point, stop }, i): MapMarker[] =>
     point ? [{ ...point, id: stop.place_id || stop.name, label: String(i + 1), color: G.action, kind: "stop" }] : []);
   return (

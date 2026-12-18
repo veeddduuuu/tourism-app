@@ -1,3 +1,6 @@
+import CulturalLens from '../components/trip/CulturalLens';
+import DayAdvice from '../components/trip/DayAdvice';
+import DayRouteEditor from '../components/trip/DayRouteEditor';
 import { PlanningDesk, desk, DeskButton } from '../components/trip/PlanningDesk';
 import { schedule, clockTime } from '../lib/daySchedule';
 import { loadManualVisits } from '../lib/memoryStorage';
@@ -143,7 +146,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   const gps = running && currentFix(fix, Math.max(now, fix?.timestamp ?? 0)) ? fix : null;
   const pendingStops = stops.filter((stop) => !Object.hasOwn(progress.visits, stop.key));
   const places = useMemo(() => new Map(catalog.data?.map((p) => [p.id, p])), [catalog.data]);
-  const rows = schedule(plan, day, places);
+  const rows = schedule(plan, day, places, journey?.timings?.[day.date]);
   const next = pendingStops.find((stop) => rows.some((r) => r.stop.name === stop.name && !r.conflict));
   const today = day.date === indiaDate(now);
   const arrival =
@@ -315,7 +318,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   useEffect(() => {
     if (focused && !ended && (session?.date !== day.date || session.ended)) {
       if (tripId && !running) end();
-      remember({ id: plan.trip_id, date: day.date, begun: session?.begun ?? [] });
+      remember({ ...session, ended:false, id: plan.trip_id, date: day.date, begun: session?.begun ?? [] });
     }
   }, [focused, ended, day.date, session, remember, plan.trip_id, running, tripId, end]);
   const back = () => {
@@ -370,7 +373,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       {lead ? (
         <>
           <Text style={desk.title}>{lead.name}</Text>
-          {activeStop && details(lead)}
+          {activeStop && <CulturalLens key={lead.key} place={places.get(lead.placeId??'')} open={open}/>}
           <DeskButton
             title="Directions"
             quiet={!!activeStop}
@@ -397,6 +400,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               onPress={() => void record(lead)}
             />
           )}
+          {activeStop && details(lead)}
           {activeStop ? (
             <DeskButton quiet title="Back to day" onPress={() => setSelected('')} />
           ) : (
@@ -427,7 +431,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
             onPress={() => {
               setMode('On the road');
               if (today && !begun)
-                remember({ id: plan.trip_id, date: day.date, begun: [...(session?.begun ?? []), day.date] });
+                remember({ ...session, ended:false, id: plan.trip_id, date: day.date, begun: [...(session?.begun ?? []), day.date] });
             }}
           />
         </>
@@ -451,6 +455,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       )}
     </View>
   );
+  const [edit,setEdit]=useState(false)
+  if(edit)return <DayRouteEditor plan={plan} index={index} catalog={places} close={()=>setEdit(false)} onBusyChange={()=>{}}/>
   return (
     <PlanningDesk
       title={ended ? 'Trip ended' : city + ' · Day ' + (index + 1)}
@@ -670,13 +676,14 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               setTools(false);
               setSection('Journal');
               setSelected('');
-              remember({ id: plan.trip_id, date: day.date, begun: session?.begun ?? [], ended: true });
+              remember({ ...session, id: plan.trip_id, date: day.date, begun: session?.begun ?? [], ended: true });
             }}
           />
         </View>
       ) : section === 'Today' ? (
         <>
           {card}
+          {today && !activeStop && moment==='On the road' && progress.ready && pendingStops.length>0 && <DayAdvice key={day.date} plan={plan} index={index} catalog={places} gps={gps} completed={stops.filter(s=>progress.visits[s.key]).map(s=>s.name)} edit={()=>setEdit(true)}/>}
           {arrival && !activeStop && moment === 'On the road' && (
             <View style={desk.surface}>
               <Text style={desk.label}>You’re near {arrival.name}</Text>

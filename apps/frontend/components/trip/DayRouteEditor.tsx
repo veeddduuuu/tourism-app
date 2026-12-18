@@ -1,3 +1,4 @@
+import { RouteEstimates } from './RouteEstimates';
 import { useRef, useState } from "react";
 import { View } from "react-native";
 import { dayStops, stopKey, reviseDay, routeVersion, type DayStop } from "@aaroh/shared";
@@ -51,11 +52,6 @@ export default function DayRouteEditor({
   for (const p of picked) records.set(p.id, p);
   const before = schedule(plan, day, records);
   const after = schedule(plan, { ...day, stops: draft, places: [] }, records);
-  const travel = (rows: typeof after) => rows.reduce((sum, r) => sum + r.transfer, 0);
-  const fees = (rows: typeof after) =>
-    rows.every((r) => r.place?.entryFee != null)
-      ? rows.reduce((sum, r) => sum + (r.place?.entryFee ?? 0), 0)
-      : null;
   const changed = routeVersion(original) !== routeVersion(draft);
   function change(next: DayStop[]) {
     try {
@@ -194,16 +190,7 @@ export default function DayRouteEditor({
             )}
           </View>
           {changed && (
-            <>
-              <Text style={desk.note}>
-                Estimated transfers · {travel(before)} → {travel(after)} min
-              </Text>
-              <Text style={desk.note}>
-                {fees(before) === null || fees(after) === null
-                  ? "Some entry fees are unknown. Keep the original day budget as a guide."
-                  : "Listed entry fees per person · ₹" + fees(before) + " → ₹" + fees(after)}
-              </Text>
-            </>
+            <RouteEstimates before={before} after={after} />
           )}
         </>
       ) : (

@@ -6,7 +6,8 @@ import { useAppAuth } from './authContext';
 
 import { readDevice, writeDevice } from '../lib/deviceStorage';
 
-type Journey = { id: string; date: string; begun: string[]; ended?: boolean };
+import type { Timing } from '../lib/daySchedule';
+type Journey = { timings?: Record<string,Timing>; dismissed?: string; id: string; date: string; begun: string[]; ended?: boolean };
 type Signal = 'waiting' | 'live' | 'paused' | 'denied' | 'unavailable';
 type Tracking = {
   journey?: Journey;

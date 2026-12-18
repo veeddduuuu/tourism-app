@@ -58,3 +58,17 @@ test('stamp retries and repeat visits retain one collectible and distinct trip l
  assert.equal(stamps.length,1);
  assert.equal(stamps[0].links?.length,2);
 });
+
+import { schedule, timingRevision } from './daySchedule';
+import type { TripPlan } from '../services/contracts';
+test('late departure preserves visits, flags the remaining conflict and expires on route changes',()=>{
+ const plan={trip_id:'a',budget:{total:1200}} as TripPlan;
+ const timing={from:1170,completed:['Palace'],revision:timingRevision(plan,day)};
+ const revised=schedule(plan,day,new Map(),timing);
+ assert.equal(revised[0].start,540);
+ assert.equal(revised[1].conflict,'Outside available time');
+ assert.equal(revised[1].start,null);
+ const changed={...day,places:['Palace','Museum']};
+ assert.ok(schedule(plan,changed,new Map(),timing)[1].start);
+ assert.ok(schedule(plan,day,new Map())[1].start);
+});

@@ -12,28 +12,67 @@ export function clockTime(value: number) {
 // Only infer hours from unambiguous daily ranges. Keep complex hours visible for manual review.
 function visitWindow(hours: string | null | undefined, date: string) {
   const weekday = new Date(date + "T12:00:00Z").toLocaleDateString("en-US", {
-    weekday: "long", timeZone: "UTC",
+    weekday: "long",
+    timeZone: "UTC",
   });
   const closure = new RegExp("\\bclosed (?:on )?" + weekday + "s?\\b|\\b" + weekday + "s? closed\\b", "i");
   if (hours && closure.test(hours)) return { closed: true } as const;
-  const match = hours?.trim().match(/^(?:daily[:,]?\s*)?([01]?\d|2[0-3]):([0-5]\d)\s*(?:-|–|to)\s*([01]?\d|2[0-3]):([0-5]\d)$/i);
+  const match = hours
+    ?.trim()
+    .match(/^(?:daily[:,]?\s*)?([01]?\d|2[0-3]):([0-5]\d)\s*(?:-|–|to)\s*([01]?\d|2[0-3]):([0-5]\d)$/i);
   if (!match) return;
   const open = minutes(match[1] + ":" + match[2]);
   const close = minutes(match[3] + ":" + match[4]);
   if (close > open) return { closed: false, open, close } as const;
 }
 
-export function schedule(plan: TripPlan, day: ItineraryDay, catalog: Map<string, Place>) {
+export type Timing = { revision: string; from: number; completed: string[] };
+export function timingRevision(plan: TripPlan, day: ItineraryDay) {
+  return JSON.stringify([plan.trip_id, day.date, dayStops(day), plan.request, plan.budget.total]);
+}
+
+export function schedule(plan: TripPlan, day: ItineraryDay, catalog: Map<string, Place>, timing?: Timing) {
+  const update = timing && timing.revision === timingRevision(plan, day) ? timing : undefined;
+  return baseSchedule(plan, day, catalog, update, update ? baseSchedule(plan, day, catalog) : undefined);
+}
+interface Row {
+  stop: ReturnType<typeof dayStops>[number];
+  place?: Place;
+  point?: { lat: number; lng: number };
+  duration: number;
+  km?: number;
+  conflict?: string;
+  transfer: number;
+  breakTime: number;
+  start: number | null;
+}
+function baseSchedule(
+  plan: TripPlan,
+  day: ItineraryDay,
+  catalog: Map<string, Place>,
+  update?: Timing,
+  baseline?: Row[],
+): Row[] {
   const prefs = plan.request?.preferences;
   const constraints = prefs?.constraints;
   const arrival = day.date === plan.start_date && constraints?.arrival;
   const departure = day.date === plan.end_date && constraints?.departure;
-  let cursor = Math.max(prefs?.pace === "relaxed" ? 600 : 540, arrival ? minutes(arrival) + 60 : 0);
+  let cursor = Math.max(
+    update?.from ?? 0,
+    prefs?.pace === "relaxed" ? 600 : 540,
+    arrival ? minutes(arrival) + 60 : 0,
+  );
   const finish = Math.min(1200, departure ? minutes(departure) - 90 : 1200);
   let previous: { lat: number; lng: number } | undefined;
   let lunch = cursor >= 840;
   let scheduled = false;
-  return dayStops(day).map((stop) => {
+
+  return dayStops(day).map((stop, i) => {
+    if (baseline && update?.completed.includes(stop.name)) {
+      previous = baseline[i].point;
+      scheduled = true;
+      return baseline[i];
+    }
     const place = stop.place_id ? catalog.get(stop.place_id) : undefined;
     const point = validCoordinates(stop)
       ? { lat: stop.lat, lng: stop.lng }
@@ -41,7 +80,11 @@ export function schedule(plan: TripPlan, day: ItineraryDay, catalog: Map<string,
         ? { lat: place.lat, lng: place.lng }
         : undefined;
     const km = previous && point ? distanceKm(previous, point) : undefined;
-    const transfer = !scheduled ? 0 : km === undefined ? 30 : Math.max(15, Math.ceil(((km * 1.4) / 20) * 12) * 5);
+    const transfer = !scheduled
+      ? 0
+      : km === undefined
+        ? 30
+        : Math.max(15, Math.ceil(((km * 1.4) / 20) * 12) * 5);
     const duration = /museum|fort|palace|park/i.test(stop.category ?? "")
       ? 120
       : prefs?.pace === "packed"
@@ -66,7 +109,12 @@ export function schedule(plan: TripPlan, day: ItineraryDay, catalog: Map<string,
       if (breakTime) lunch = true;
     }
     return {
-      stop, place, point, duration, km, conflict,
+      stop,
+      place,
+      point,
+      duration,
+      km,
+      conflict,
       transfer: conflict ? 0 : transfer,
       breakTime: conflict ? 0 : breakTime,
       start: conflict ? null : start,
