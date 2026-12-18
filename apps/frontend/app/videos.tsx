@@ -1,12 +1,13 @@
 import { useMemo, useRef, useState } from "react";
-import { type ScrollView, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import { StyleSheet, type ScrollView, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { useReducedMotion } from "react-native-reanimated";
 import { useSuvidha } from "../stores/suvidhaStore";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../components/common/JourneyScreen";
 import Text from "../components/common/ReadableText";
 import PlaylistItem from "../components/videos/PlaylistItem";
 import VideoStage from "../components/videos/VideoStage";
+import { GUIDE as G } from "../constants/colors";
 import { useApiQuery } from "../hooks/useApiQuery";
 import {
   getVideo,
@@ -58,6 +59,7 @@ export default function VideosScreen() {
   const systemReduced = useReducedMotion();
   const reduceMotion = useSuvidha().reducedMotion || systemReduced;
   const [selection, setSelection] = useState<Selection | null>(null);
+  const [showTranscript, setShowTranscript] = useState(false);
 
   // A place scope wins over a state scope: a place video may have no state row
   // linked, so AND-ing both filters could hide it.
@@ -119,48 +121,132 @@ export default function VideosScreen() {
 
   const unavailable = list.error?.code === "video_catalog_not_ready";
   return (
-    <JourneyScreen light scrollRef={scrollRef} parent="/explore" title={title}>
+    <JourneyScreen
+      light
+      scrollRef={scrollRef}
+      parent="/explore"
+      title={title}
+      intro="Curated, moderator-approved landmark films. Tap a film to play; nothing plays automatically on load."
+    >
       {!loading && !current && unavailable ? (
         <View style={s.group}>
           <Text style={s.body}>Landmark films are unavailable right now.</Text>
-          <Action title="Try again" onPress={list.refetch} />
+          <View style={s.row}>
+            <Action title="Try again" onPress={list.refetch} />
+            <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
+          </View>
         </View>
       ) : loading || !current ? (
-        <QueryFeedback loading={loading} error={list.error ?? linked.error}
-          retry={() => { list.refetch(); if (videoId) linked.refetch(); }}
-          empty={emptyText} />
-      ) : (
-          <>
-            {linkUnavailable ? (
-              <Text style={s.body}>
-                The video you opened isn&apos;t available right now.
-              </Text>
-            ) : null}
-            <VideoStage
-              video={current}
-              autoPlay={selection?.id === current.id && selection.autoPlay}
-              loadKey={selection?.attempt ?? 0}
-              index={index}
-              total={playlist.length}
-              onPrevious={index > 0 ? () => playAt(index - 1, false) : undefined}
-              onNext={index < playlist.length - 1 ? () => playAt(index + 1, false) : undefined}
-              onRetry={retry}
-            />
-            <Text style={s.heading} accessibilityRole="header">
-              Playlist
-            </Text>
-            <View style={s.group}>
-              {playlist.map((video, i) => (
-                <PlaylistItem
-                  key={video.id}
-                  video={video}
-                  active={video.id === currentId}
-                  onPress={() => playAt(i, true)}
-                />
-              ))}
+        <>
+          <QueryFeedback
+            loading={loading}
+            error={list.error ?? linked.error}
+            retry={() => {
+              list.refetch();
+              if (videoId) linked.refetch();
+            }}
+            empty={emptyText}
+          />
+          {!loading && (
+            <View style={s.row}>
+              <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
+              <Action title="Still photo gallery" onPress={() => router.push("/cinema")} />
             </View>
-          </>
-        )}
+          )}
+        </>
+      ) : (
+        <>
+          {linkUnavailable ? (
+            <Text style={s.body}>
+              The video you opened isn&apos;t available right now.
+            </Text>
+          ) : null}
+          <VideoStage
+            video={current}
+            autoPlay={selection?.id === current.id && selection.autoPlay}
+            loadKey={selection?.attempt ?? 0}
+            index={index}
+            total={playlist.length}
+            onPrevious={index > 0 ? () => playAt(index - 1, false) : undefined}
+            onNext={index < playlist.length - 1 ? () => playAt(index + 1, false) : undefined}
+            onRetry={retry}
+          />
+
+          {/* Accessible text summary, captions note, and contextual discovery links */}
+          <Action
+            title={showTranscript ? "Hide video details & transcript" : "Video details & transcript"}
+            onPress={() => setShowTranscript(!showTranscript)}
+          />
+          {showTranscript && (
+            <View style={styles.transcriptCard}>
+              <Text accessibilityRole="header" style={s.heading}>
+                Accessible text summary
+              </Text>
+              <Text selectable style={s.body}>
+                {current.description || "No written description provided for this curated film."}
+              </Text>
+              {!!current.language && (
+                <Text style={s.secondary}>Spoken language: {current.language}</Text>
+              )}
+              <Text style={s.secondary}>
+                Captions:{" "}
+                {current.captionsUrl
+                  ? "Caption track available in player controls."
+                  : "Written summary shown above when caption track is absent."}
+              </Text>
+              {!!current.credit && (
+                <Text style={s.secondary}>
+                  Credit: {current.credit}
+                  {current.license ? ` · ${current.license}` : ""}
+                </Text>
+              )}
+            </View>
+          )}
+
+          <View style={s.row}>
+            {!!current.placeId && (
+              <Action
+                title={`Explore ${current.placeName ?? "this place"}`}
+                onPress={() => router.push(`/destination/${current.placeId}`)}
+              />
+            )}
+            {!!current.stateName && (
+              <Action
+                title={`Story of ${current.stateName}`}
+                onPress={() =>
+                  router.push({ pathname: "/story", params: { state: current.stateName! } })
+                }
+              />
+            )}
+            <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
+          </View>
+
+          <Text style={s.heading} accessibilityRole="header">
+            Playlist
+          </Text>
+          <View style={s.group}>
+            {playlist.map((video, i) => (
+              <PlaylistItem
+                key={video.id}
+                video={video}
+                active={video.id === currentId}
+                onPress={() => playAt(i, true)}
+              />
+            ))}
+          </View>
+        </>
+      )}
     </JourneyScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  transcriptCard: {
+    backgroundColor: G.surface,
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: G.line,
+  },
+});
