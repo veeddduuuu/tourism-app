@@ -1,18 +1,11 @@
-import { userMessage } from "../../services/userMessage";
-import Text from "@/components/common/ReadableText";
-import { editorialStyles } from "../../constants/editorialStyles";
-import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, View } from "react-native";
-import { Pressable, TextInput } from "../../components/common/EditorialControls";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useEffect, useMemo, useState } from "react";
+import { View } from "react-native";
 import { router } from "expo-router";
-import { ChevronLeft, Search } from "lucide-react-native";
-
-import FoodCard from "../../components/cards/FoodCard";
-import PressableScale from "../../components/common/PressableScale";
-import COLORS from "../../constants/colors";
-import { TOUCH_TARGET } from "../../constants/spacing";
-import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
+import Text from "../../components/common/ReadableText";
+import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../../components/common/JourneyScreen";
+import { Choice, RegionPicker } from "../../components/discovery/CultureControls";
+import { RegionFilter } from "../../components/discovery/Regions";
+import FoodCard, { dishPhoto } from "../../components/cards/FoodCard";
 import { getFoods, type Food, type FoodsQuery } from "../../services/endpoints";
 import { getCatalogStates } from "../../services/endpoints/catalog";
 import { useApiQuery } from "../../hooks/useApiQuery";
@@ -29,14 +22,6 @@ const DIETS: { key: Diet; label: string; a11y: string }[] = [
 ];
 
 const PAGE_SIZE = 20;
-const FALLBACK =
-  "https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?w=800";
-
-// Food is linked from Explore; fall back there when opened directly.
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/explore");
-}
 
 export default function FoodScreen() {
   const destinationState = useAppStore((s) => s.destinationState);
@@ -93,18 +78,18 @@ export default function FoodScreen() {
   }, [data]);
 
   // Fetch the complete regional directory, not regions in the first 50 foods.
-  const { data: stateSource } = useApiQuery(
+  const directory = useApiQuery(
     (signal) => getCatalogStates(signal),
     []
   );
 
   const stateOptions = useMemo(() => {
     const names = new Set<string>();
-    for (const state of stateSource ?? []) names.add(state.name);
+    for (const state of directory.data ?? []) names.add(state.name);
     for (const f of list.items) if (f.stateName) names.add(f.stateName);
     if (stateName) names.add(stateName);
     return [...names].sort((a, b) => a.localeCompare(b));
-  }, [stateSource, list.items, stateName]);
+  }, [directory.data, list.items, stateName]);
 
   // Read page 1 straight from `data` so a filter change never flashes the
   // previous filter's list while the effect above catches up.
@@ -136,334 +121,34 @@ export default function FoodScreen() {
     setPage(1);
   };
 
-  const place = stateName ?? "India";
-
-  return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <FlatList
-        data={items}
-        keyExtractor={(item) => String(item.id)}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        ListHeaderComponent={
-          <>
-            <PressableScale
-              style={styles.back}
-              onPress={goBack}
-              accessibilityRole="button"
-              accessibilityLabel="Back"
-            >
-              <ChevronLeft color={COLORS.white} size={22} />
-              <Text style={styles.backText}>Back</Text>
-            </PressableScale>
-
-            <View style={[editorialStyles.masthead, { marginBottom: 16 }]}>
-              <Text style={editorialStyles.mastheadTitle} accessibilityRole="header">
-                Local Cuisine
-              </Text>
-              <Text style={editorialStyles.mastheadCopy}>
-                Taste the authentic flavours of {place}.
-              </Text>
-            </View>
-            <Text style={styles.count}>Open a dish to see whether a recipe is available. Ingredients can vary by region.</Text>
-
-            <View style={styles.search}>
-              <Search color={COLORS.subtitle} size={18} />
-              <TextInput
-                value={query}
-                onChangeText={setQuery}
-                onSubmitEditing={() => {
-                  setSearch(query.trim());
-                  setPage(1);
-                }}
-                placeholder="Search dishes..."
-                placeholderTextColor={COLORS.subtitle}
-                returnKeyType="search"
-                accessibilityLabel="Search dishes"
-                style={styles.searchInput}
-              />
-            </View>
-
-            {stateOptions.length ? (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={styles.chipScroll}
-                contentContainerStyle={styles.chipRow}
-              >
-                {[null, ...stateOptions].map((name) => {
-                  const active = stateName === name;
-                  return (
-                    <Pressable
-                      key={name ?? "all-states"}
-                      style={[styles.pill, active && styles.pillActive]}
-                      onPress={() => pickState(name)}
-                      accessibilityRole="button"
-                      accessibilityLabel={name ? `State: ${name}` : "All states"}
-                      accessibilityState={{ selected: active }}
-                    >
-                      <Text
-                        style={[styles.pillText, active && styles.pillTextActive]}
-                      >
-                        {name ?? "All states"}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            ) : null}
-
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.chipScroll}
-              contentContainerStyle={styles.chipRow}
-            >
-              {DIETS.map((item) => {
-                const active = diet === item.key;
-                return (
-                  <Pressable
-                    key={item.key}
-                    style={[styles.pill, active && styles.pillActive]}
-                    onPress={() => pickDiet(item.key)}
-                    accessibilityRole="button"
-                    accessibilityLabel={item.a11y}
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text
-                      style={[styles.pillText, active && styles.pillTextActive]}
-                    >
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-
-            {!firstLoad && !firstError && total > 0 ? (
-              <Text style={styles.count} accessibilityLiveRegion="polite">
-                {total} {total === 1 ? "dish" : "dishes"}
-              </Text>
-            ) : null}
-          </>
-        }
-        renderItem={({ item }) => (
-          <FoodCard
-            item={{
-              ...item,
-              image: item.imageUrl || FALLBACK,
-            }}
-          />
-        )}
-        ListEmptyComponent={
-          firstLoad ? (
-            <ActivityIndicator
-              color={COLORS.primary}
-              style={styles.spinner}
-              accessibilityLabel="Loading dishes"
-            />
-          ) : firstError ? (
-            <View style={styles.state}>
-              <Text style={styles.stateTitle}>Couldn’t load dishes.</Text>
-              <Text style={styles.empty}>{userMessage(firstError).text}</Text>
-              <PressableScale
-                style={styles.cta}
-                onPress={refetch}
-                accessibilityRole="button"
-                accessibilityLabel="Retry loading dishes"
-              >
-                <Text style={styles.ctaText}>Retry</Text>
-              </PressableScale>
-            </View>
-          ) : (
-            <View style={styles.state}>
-              <Text style={styles.stateTitle}>
-                No dishes match these filters
-              </Text>
-              {filtered ? (
-                <PressableScale
-                  style={styles.ctaGhost}
-                  onPress={clearFilters}
-                  accessibilityRole="button"
-                  accessibilityLabel="Clear filters"
-                >
-                  <Text style={styles.ctaGhostText}>Clear filters</Text>
-                </PressableScale>
-              ) : null}
-            </View>
-          )
-        }
-        ListFooterComponent={
-          items.length === 0 ? null : page > 1 && loading ? (
-            <ActivityIndicator
-              color={COLORS.primary}
-              style={styles.footerSpinner}
-              accessibilityLabel="Loading more dishes"
-            />
-          ) : page > 1 && error ? (
-            <View style={styles.footer}>
-              <Text style={styles.empty}>Couldn’t load more dishes.</Text>
-              <PressableScale
-                style={styles.ctaGhost}
-                onPress={refetch}
-                accessibilityRole="button"
-                accessibilityLabel="Retry loading more dishes"
-              >
-                <Text style={styles.ctaGhostText}>Retry</Text>
-              </PressableScale>
-            </View>
-          ) : hasMore ? (
-            <PressableScale
-              style={styles.ctaGhost}
-              onPress={() => setPage((p) => p + 1)}
-              accessibilityRole="button"
-              accessibilityLabel={`Load more dishes, ${shown.length} of ${total} shown`}
-            >
-              <Text style={styles.ctaGhostText}>Load more</Text>
-            </PressableScale>
-          ) : null
-        }
-        contentContainerStyle={styles.list}
-      />
-    </SafeAreaView>
-  );
+  const pending = query.trim() !== search;
+  const visible = pending ? [] : items;
+  // Feature one photographed dish without reshuffling the list on pagination.
+  const cover = visible.slice(0, PAGE_SIZE).find(dishPhoto);
+  return <JourneyScreen light aboveTabBar title="Food & recipes" parent="/explore">
+    <View style={s.group}>
+      <RegionFilter label="Search dishes" value={query} change={setQuery}
+        submit={() => { setPage(1); setSearch(query.trim()); }}
+        hint="Search by dish name, or choose a diet to narrow the list." />
+      <RegionPicker names={stateOptions} value={stateName} change={pickState}
+        retry={directory.error && !error ? directory.refetch : undefined} />
+      <View style={s.row}>
+        {DIETS.map(item => <Choice key={item.key} label={item.a11y} selected={diet === item.key}
+          onPress={() => pickDiet(item.key)}>{item.label}</Choice>)}
+      </View>
+      {filtered && <Action title="Clear filters" onPress={clearFilters} />}
+      <Action title="Nearby restaurants" onPress={() => router.push({ pathname: "/listings", params: { kind: "restaurants" } })} />
+    </View>
+    {!!visible.length && <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>
+      {total} {total === 1 ? "dish" : "dishes"}
+    </Text>}
+    {cover && <FoodCard key={cover.id} item={cover} />}
+    {visible.map(item => item !== cover && <FoodCard key={item.id} item={item} />)}
+    <QueryFeedback loading={pending || loading} error={error} retry={() => {
+      refetch();
+      if (directory.error) directory.refetch();
+    }} empty={!visible.length ? "No dishes match these filters" : undefined} />
+    {!loading && !pending && !error && hasMore &&
+      <Action title={`Load more dishes, ${shown.length} of ${total} shown`} onPress={() => setPage(p => p + 1)} />}
+  </JourneyScreen>;
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  list: {
-    paddingHorizontal: 20,
-    paddingBottom: 120,
-  },
-  back: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    minHeight: TOUCH_TARGET,
-    minWidth: TOUCH_TARGET,
-    paddingRight: 8,
-  },
-  backText: {
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.body,
-    marginLeft: 2,
-  },
-  search: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    minHeight: 50,
-    marginBottom: 12,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    paddingVertical: 12,
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.body,
-  },
-  chipScroll: {
-    flexGrow: 0,
-    marginBottom: 8,
-  },
-  chipRow: {
-    alignItems: "center",
-    gap: 8,
-  },
-  pill: {
-    minHeight: TOUCH_TARGET,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: TOUCH_TARGET / 2,
-    backgroundColor: COLORS.card,
-    borderWidth: 1,
-    borderColor: COLORS.borderSoft,
-    justifyContent: "center",
-  },
-  pillActive: {
-    backgroundColor: COLORS.primaryStrong,
-    borderColor: COLORS.primaryStrong,
-  },
-  pillText: {
-    color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sansSemiBold,
-    fontSize: FONT_SIZE.caption,
-  },
-  pillTextActive: {
-    color: COLORS.white,
-  },
-  count: {
-    color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sansMedium,
-    fontSize: FONT_SIZE.caption,
-    marginTop: 4,
-    marginBottom: 12,
-  },
-  spinner: {
-    marginTop: 40,
-  },
-  state: {
-    alignItems: "center",
-    marginTop: 32,
-    paddingHorizontal: 12,
-  },
-  stateTitle: {
-    color: COLORS.white,
-    fontSize: FONT_SIZE.subHeading,
-    textAlign: "center",
-    ...editorialStyles.title,
-  },
-  empty: {
-    textAlign: "center",
-    color: COLORS.subtitle,
-    marginTop: 8,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.body,
-  },
-  footer: {
-    alignItems: "center",
-    marginTop: 4,
-  },
-  footerSpinner: {
-    marginVertical: 20,
-  },
-  cta: {
-    marginTop: 18,
-    minHeight: TOUCH_TARGET,
-    justifyContent: "center",
-    backgroundColor: COLORS.primaryStrong,
-    borderRadius: 28,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
-  ctaText: {
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.sansExtraBold,
-    fontSize: FONT_SIZE.body,
-  },
-  ctaGhost: {
-    alignSelf: "center",
-    marginTop: 14,
-    minHeight: TOUCH_TARGET,
-    justifyContent: "center",
-    borderRadius: 28,
-    borderWidth: 1,
-    borderColor: COLORS.primaryStrong,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-  },
-  ctaGhostText: {
-    color: COLORS.primaryStrong,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.body,
-  },
-});

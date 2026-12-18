@@ -1,160 +1,34 @@
-import { editorialStyles } from "../../constants/editorialStyles";
 import { router } from "expo-router";
-import React from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-
-import { Clock3, Star } from "lucide-react-native";
-
-import COLORS from "../../constants/colors";
-import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
+import type { ImageSourcePropType } from "react-native";
+import type { Food } from "../../services/contracts";
+import { guideStyles as s } from "../common/JourneyScreen";
 import PressableScale from "../common/PressableScale";
+import Text from "../common/ReadableText";
+import { CulturePhoto, styles } from "../discovery/CultureControls";
 
-interface Props {
-  item: any;
+const photos: Record<string, ImageSourcePropType> = {
+  "Misal Pav": require("../../assets/images/misal.jpg"),
+  "Puran Poli": require("../../assets/images/puranpoli.jpg"),
+  "Vada Pav": require("../../assets/images/vadapav.jpg"),
+};
+
+export function dishPhoto(food: Food) {
+  return food.imageUrl ? { uri: food.imageUrl } : photos[food.name];
 }
 
-/**
- * Full-width dark list card for the Food tab. Horizontal layout: image left,
- * content right — deliberately different from the destination grid so the
- * two lists don't feel like the same component twice.
- */
-export default function FoodCard({ item }: Props) {
-  const label = [
-    item.name,
-    item.category,
-    item.stateName,
-    item.prepTime ? `${item.prepTime} minutes` : null,
-  ]
-    .filter(Boolean)
-    .join(", ");
-
-  return (
-    <PressableScale
-      style={styles.card}
-      onPress={() => router.push(`/food/${item.id}` as any)}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint="Opens the recipe"
-    >
-      <View style={styles.imageWrap}>
-        <Image source={{ uri: item.image ?? item.imageUrl }} style={styles.image} />
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.title} numberOfLines={1}>
-          {item.name}
-        </Text>
-
-        {item.category ? (
-          <Text style={styles.category} numberOfLines={1}>
-            {item.category}
-          </Text>
-        ) : null}
-
-        {item.description ? (
-          <Text style={styles.description} numberOfLines={2}>
-            {item.description}
-          </Text>
-        ) : null}
-
-        <View style={styles.bottom}>
-          {item.rating ? (
-            <View style={styles.rating}>
-              <Star fill="#FFD43B" color="#FFD43B" size={13} />
-              <Text style={styles.ratingText}>{item.rating}</Text>
-            </View>
-          ) : null}
-
-          {item.prepTime ? (
-            <View style={styles.time}>
-              <Clock3 color={COLORS.primary} size={13} />
-              <Text style={styles.timeText}>{item.prepTime} mins</Text>
-            </View>
-          ) : null}
-        </View>
-      </View>
-    </PressableScale>
-  );
+export function dishFacts(food: Food) {
+  return [food.stateName, food.category, food.prepTime ? `${food.prepTime} min` : null, food.difficulty]
+    .filter(Boolean).join(" · ");
 }
 
-const styles = StyleSheet.create({
-  card: {
-    flexDirection: "row",
-    marginBottom: 16,
-    overflow: "hidden",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    elevation: 6,
-    ...editorialStyles.cultureCard,
-  },
-
-  imageWrap: {
-    width: 118,
-    height: 118,
-  },
-
-  image: {
-    width: "100%",
-    height: "100%",
-  },
-
-  content: {
-    flex: 1,
-    padding: 14,
-    justifyContent: "center",
-  },
-
-  title: {
-    color: COLORS.white,
-    fontSize: FONT_SIZE.subHeading,
-    ...editorialStyles.title,
-  },
-
-  category: {
-    color: COLORS.primary,
-    fontFamily: FONT_FAMILY.sansSemiBold,
-    fontSize: FONT_SIZE.small,
-    marginTop: 3,
-    textTransform: "capitalize",
-  },
-
-  description: {
-    color: COLORS.subtitle,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 19,
-    marginTop: 6,
-  },
-
-  bottom: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginTop: 10,
-    gap: 14,
-  },
-
-  rating: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  ratingText: {
-    color: COLORS.white,
-    marginLeft: 4,
-    fontSize: FONT_SIZE.small,
-    fontWeight: "700",
-  },
-
-  time: {
-    flexDirection: "row",
-    alignItems: "center",
-  },
-
-  timeText: {
-    color: COLORS.subtitle,
-    marginLeft: 4,
-    fontSize: FONT_SIZE.small,
-  },
-});
+export default function FoodCard({ item }: { item: Food }) {
+  const facts = dishFacts(item);
+  return <PressableScale style={styles.card} accessibilityLabel={[item.name, facts].filter(Boolean).join(", ")}
+    accessibilityHint="Opens dish details" onPress={() => router.push(`/food/${item.id}`)}>
+    <CulturePhoto source={dishPhoto(item)} label={item.name} />
+    <Text style={s.heading}>{item.name}</Text>
+    {!!facts && <Text style={s.secondary}>{facts}</Text>}
+    {!!item.description && <Text style={s.body}>{item.description}</Text>}
+    <Text style={styles.label}>View dish →</Text>
+  </PressableScale>;
+}

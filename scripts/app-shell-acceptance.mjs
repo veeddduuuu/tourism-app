@@ -67,7 +67,7 @@ try {
   for (const [detail, parent, back] of [
     ["/food/1", "/food", "Back"],
     ["/history/1", "/history", "Back"],
-    ["/festival/1", "/festivals", "Go back"],
+    ["/festival/1", "/festivals", "Back"],
   ]) {
     await go(detail);
     await click(back);

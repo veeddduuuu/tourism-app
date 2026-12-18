@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildPresets } from "./reminderPresets";
+
+test("unknown or invalid months cannot produce reminder dates", () => {
+  for (const month of [null, 0, 13]) assert.deepEqual(buildPresets(month), []);
+});
+
+test("seasonal reminders use the start of the month and its preceding week", () => {
+  const now = new Date(2026, 11, 18, 12);
+  const [week, start] = buildPresets(1, now);
+  assert.deepEqual(week.date, new Date(2026, 11, 25, 9));
+  assert.deepEqual(start.date, new Date(2027, 0, 1, 9));
+  assert.equal(week.label, "1 week before January");
+  assert.equal(start.label, "On 1 January");
+});
+
+test("a reminder time that has already arrived rolls forward independently", () => {
+  const now = new Date(2026, 11, 25, 9);
+  const [week, start] = buildPresets(1, now);
+  assert.deepEqual(week.date, new Date(2027, 11, 25, 9));
+  assert.deepEqual(start.date, new Date(2027, 0, 1, 9));
+});

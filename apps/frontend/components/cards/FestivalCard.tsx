@@ -1,6 +1,9 @@
 import { editorialStyles } from "../../constants/editorialStyles";
 import { router } from "expo-router";
-import React from "react";
+import { guideStyles as s } from "../common/JourneyScreen";
+import { styles as culture } from "../discovery/CultureControls";
+import ReadableText from "../common/ReadableText";
+import FestivalPhoto from "../festivals/FestivalPhoto";
 import { Image, StyleSheet, Text, View } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { MapPin } from "lucide-react-native";
@@ -12,6 +15,7 @@ import { CTA_BACKGROUND } from "../festivals/StatusMessage";
 import { useAvatar } from "../../hooks/useAvatar";
 
 interface Props {
+  light?: boolean;
   item: {
     id: string | number;
     name: string;
@@ -33,7 +37,7 @@ interface Props {
  * excerpt — reads like a magazine spread instead of a carousel strip.
  * Opens the festival detail screen.
  */
-export default function FestivalCard({ item }: Props) {
+export default function FestivalCard({ item, light }: Props) {
   const avatar = useAvatar();
 
   const handlePress = () => {
@@ -56,6 +60,15 @@ export default function FestivalCard({ item }: Props) {
   ]
     .filter(Boolean)
     .join(", ");
+
+  if (light) return <PressableScale style={culture.card} onPress={handlePress}
+    accessibilityLabel={a11yLabel} accessibilityHint="Opens festival details">
+    <FestivalPhoto name={item.name} />
+    <ReadableText style={s.heading}>{item.name}</ReadableText>
+    <ReadableText style={s.secondary}>{[item.state, item.month && `Usually in ${item.month}`, meta].filter(Boolean).join(" · ")}</ReadableText>
+    {!!item.description && <ReadableText style={s.body}>{item.description}</ReadableText>}
+    <ReadableText style={culture.label}>Festival guide →</ReadableText>
+  </PressableScale>;
 
   return (
     <PressableScale

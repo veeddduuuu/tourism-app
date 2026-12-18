@@ -52,13 +52,13 @@ export function QueryFeedback({ loading, error, retry, empty }: {
   ) : null;
 }
 
-export default function JourneyScreen({ scrollRef, title, intro, children, light = false, parent = "/(tabs)" }: {
-  scrollRef?: React.RefObject<ScrollView | null>; title: string; intro?: string; children: React.ReactNode; light?: boolean; parent?: Href;
+export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, children, light = false, parent = "/(tabs)" }: {
+  aboveTabBar?: boolean; scrollRef?: React.RefObject<ScrollView | null>; title: string; intro?: string; children: React.ReactNode; light?: boolean; parent?: Href;
 }) {
   const focused = useIsFocused();
   const back = () => router.canGoBack() ? router.back() : router.replace(parent);
   if (light) return (
-    <SafeAreaView style={guideStyles.screen}>
+    <SafeAreaView style={guideStyles.screen} edges={aboveTabBar ? ["top", "left", "right"] : undefined}>
       {focused && <StatusBar style="dark" />}
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         contentContainerStyle={guideStyles.content}>
