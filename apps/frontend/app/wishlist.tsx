@@ -1,29 +1,156 @@
-import React from 'react';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+import { router } from 'expo-router';
+import * as Location from 'expo-location';
+import { validCoordinates } from '@aaroh/shared';
 import Text from '../components/common/ReadableText';
-import {StyleSheet,View} from 'react-native';
-import {router} from 'expo-router';
-import {utilityStyles as s} from '../components/common/utilityStyles';
-import JourneyScreen,{Action,QueryFeedback} from '../components/common/JourneyScreen';
-import SavePlaceButton from '../components/common/SavePlaceButton';
-import { PlacePreviewCard } from '../components/common/PlaceCarousel';
-import {useWishlist,retryWishlist} from '../stores/wishlistStore';
-import {useApiQuery} from '../hooks/useApiQuery';
-import {getPlaces} from '../services/endpoints/places';
-export default function WishlistScreen(){
- const saved=useWishlist();const ids=saved.ids.join(',');
- const result=useApiQuery(signal=>ids?getPlaces({ids,limit:40},signal):Promise.resolve(null),[ids]);
- return <JourneyScreen light parent="/profile" title="Saved places" intro="Places you save here stay on this device.">
- <QueryFeedback loading={!saved.loaded||result.loading} error={saved.error??result.error} retry={()=>{if(saved.error)void retryWishlist();else result.refetch();}} empty={!saved.ids.length?'Save a place from its details page to find it here.':undefined}/>
- {!saved.error && !result.loading && !result.error && <View style={styles.grid}>
-   {result.data?.items.filter(item=>saved.ids.includes(item.id)).map((place) => <View style={styles.tile} key={place.id}>
-     <PlacePreviewCard light place={place} />
-     <SavePlaceButton light id={place.id} />
-   </View>)}
- </View>}
- {!result.loading&&!result.error&&result.data&&result.data.total<saved.ids.length?<Text style={s.muted}>Some saved places are no longer available in the catalog.</Text>:null}<Action title="Discover more places" onPress={()=>router.push('/states' as never)}/>
- </JourneyScreen>;
+import JourneyScreen, { Action, guideStyles as s } from '../components/common/JourneyScreen';
+import IndiaMap from '../components/map/IndiaMap';
+import SavedCard, { Field } from '../components/wishlist/SavedCard';
+import { useAppAuth } from '../providers/authContext';
+import { CURATED_BY_ID } from '../constants/curatedMedia';
+import { useWishlist, retryWishlist } from '../stores/wishlistStore';
+import { collections, rediscover, type Group } from '../lib/wishlist/collection';
+import { useCollection } from '../lib/wishlist/useCollection';
+import { useCatalog, useUpcoming } from '../lib/wishlist/useCatalog';
+import { currentFix, type LocationFix } from '../lib/tripCompanion';
+
+export default function WishlistScreen() {
+  const auth = useAppAuth();
+  const user = auth.isLoaded && auth.isSignedIn ? auth.userId : null;
+  return <WishlistSession key={user ?? 'guest'} user={user} />;
 }
-const styles = StyleSheet.create({
- grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
- tile: { flexBasis: 250, flexGrow: 1, maxWidth: 420, minWidth: 0, gap: 8 },
-});
+
+function WishlistSession({ user }: { user: string | null }) {
+  const [account, setAccount] = useState(false);
+  return <LibraryScreen key={String(account)} owner={account ? user : null} user={user}
+    switchScope={() => setAccount(!account)} />;
+}
+
+function LibraryScreen({ owner, user, switchScope }: {
+  owner: string | null; user: string | null; switchScope: () => void;
+}) {
+  const device = useWishlist();
+  const list = useCollection(owner);
+  const catalog = useCatalog(list.entries, owner);
+  const trips = useUpcoming(user);
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState<Group>('City');
+  const [alphabetical, setAlphabetical] = useState(false);
+  const [map, setMap] = useState(false);
+  const [region, setRegion] = useState<string | null>(null);
+  const [fix, setFix] = useState<LocationFix | null>(null);
+  const [locationStatus, setLocationStatus] = useState('');
+  const [now, setNow] = useState(Date.now);
+  const [confirmed, setConfirmed] = useState(false);
+  const [ideasOnly, setIdeasOnly] = useState(false);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, []);
+
+  async function locate() {
+    setFix(null);
+    setLocationStatus('Finding your location…');
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (!permission.granted) {
+        setLocationStatus('Location is off. Search by city or enable location and retry.');
+        return;
+      }
+      const { coords, timestamp } = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setFix({ lat: coords.latitude, lng: coords.longitude, accuracy: coords.accuracy, timestamp });
+      setNow(Date.now());
+      setLocationStatus('');
+    } catch {
+      setLocationStatus('Location unavailable. Search by city or retry.');
+    }
+  }
+
+  const reasons = rediscover(catalog.items, trips.data ?? [], fix, now);
+  const groups = collections(catalog.items.filter(i => !ideasOnly || reasons.has(i.entry.id)), group, query, alphabetical);
+  const markers = groups.flatMap(([, rows]) => rows.flatMap(({ place }) => place && validCoordinates(place)
+    ? [{ id: place.id, name: place.name, lat: place.lat, lng: place.lng }] : []));
+  const ready = !!list.library && (!!owner || (device.loaded && !device.error));
+  const locked = list.busy || !!list.conflict;
+  return <JourneyScreen light parent="/profile" title="Saved places"
+    intro={owner ? 'Private account copy · Sync to send edits and check for changes.'
+      : 'Saved on this device · Anyone using this device can see these places and notes.'}>
+    {user && <Action title={owner ? 'Show device saves' : 'Open account collection'} disabled={list.busy} onPress={switchScope} />}
+    {!owner && device.error && <>
+      <Text accessibilityRole="alert" style={s.body}>{device.error}</Text>
+      <Action title="Retry device storage" onPress={retryWishlist} />
+    </>}
+    {!!list.error && <>
+      <Text accessibilityRole="alert" style={s.body}>{list.error}</Text>
+      {!list.library && <Action title="Retry" onPress={list.retry} />}
+    </>}
+    {!ready && !list.error && !device.error && <Text style={s.body}>Loading saved places…</Text>}
+    {owner && list.library && <View style={s.group}>
+      {list.conflict ? <>
+        <Text style={s.heading}>Another device changed this collection</Text>
+        <Text style={s.body}>Choose which full collection to keep. The other copy and its notes will be replaced.</Text>
+        {list.conflict.entries.map(remote => {
+          const local = catalog.items.find(i => i.entry.id === remote.id);
+          const name = local?.place?.name ?? CURATED_BY_ID.get(remote.id)?.place ?? remote.id;
+          const details = [remote.theme, remote.trip, remote.date, remote.note,
+            remote.visited && 'Visited', remote.dismissed && 'Suggestions off'].filter(Boolean);
+          return <Text key={remote.id} style={s.secondary}>
+            Account · {[name, ...details].join(' · ')}
+          </Text>;
+        })}
+        <Action title={`Keep account copy (${list.conflict.entries.length})`} disabled={list.busy} onPress={list.keepRemote} />
+        <Action title={`Replace account with my edits (${list.entries.length})`} disabled={list.busy} onPress={list.keepLocal} />
+      </> : <>
+        <Text style={s.secondary}>{list.library.pending ? 'Changes waiting to sync' : 'Import only after checking your account.'}</Text>
+        <Action title="Sync account" variant="primary" disabled={locked} onPress={async () => {
+          if (await list.refresh()) setConfirmed(true);
+        }} />
+        {confirmed && !list.library.pending && !device.error && !!device.ids.length && <>
+          <Text style={s.body}>Import includes device notes, visit dates and collections. Existing account entries win. Device originals stay here.</Text>
+          <Action title={`Import device saves (${device.ids.length})`} disabled={locked} onPress={list.importDevice} />
+        </>}
+      </>}
+    </View>}
+    {list.undo && <Action title="Undo removal" disabled={locked} onPress={list.restore} />}
+    {ready && !list.entries.length && <Text style={s.body}>{owner
+      ? 'Sync to load saved places or import from this device.'
+      : 'Save a place from its details page to find it here.'}</Text>}
+    {ready && !!list.entries.length && <>
+      <Field label="Search places, notes and collections" value={query} change={setQuery} />
+      <View style={s.row}>
+        {(['City', 'Trip', 'Theme'] as const).map(name => <Action key={name} title={name}
+          variant={group === name ? 'primary' : 'secondary'} onPress={() => setGroup(name)} />)}
+      </View>
+      <View style={s.row}>
+        <Action title={alphabetical ? 'Newest first' : 'Sort A–Z'} onPress={() => setAlphabetical(!alphabetical)} />
+        <Action title={map ? 'Hide map' : 'Show map'} onPress={() => setMap(!map)} />
+        <Action title="Near me" disabled={locationStatus === 'Finding your location…'} onPress={locate} />
+        {(!!reasons.size || ideasOnly) && <Action title={ideasOnly ? 'Show all saves' : `Rediscover (${reasons.size})`}
+          onPress={() => setIdeasOnly(!ideasOnly)} />}
+      </View>
+      {!!locationStatus && <Text accessibilityLiveRegion="polite" style={s.body}>{locationStatus}</Text>}
+      {fix && <Text style={s.secondary}>{currentFix(fix, now) ? 'Nearby suggestions use a 10 km radius.' : 'Tap Near me to refresh your location.'}</Text>}
+      {catalog.error && <View style={s.group}>
+        <Text style={s.body}>Catalog unavailable. {catalog.fetched ? 'Last checked ' + new Date(catalog.fetched).toLocaleString() : 'Showing device details only.'}</Text>
+        <Action title="Retry catalog" onPress={catalog.refetch} />
+      </View>}
+      {catalog.failed && <Text style={s.body}>Catalog details may be unavailable offline.</Text>}
+      {map && <View style={s.group}>
+        <Text style={s.secondary}>{markers.length} mapped · Places without coordinates remain in the list.</Text>
+        {!!markers.length && <IndiaMap selected={region} onSelect={setRegion} zoomToSelected={!!region}
+          markers={markers} onMarkerPress={({ id }) => router.push({ pathname: '/destination/[id]', params: { id } })} />}
+        {region && <Action title="All India" onPress={() => setRegion(null)} />}
+      </View>}
+      {!groups.length && <Action title="No matches · Show all" onPress={() => { setQuery(''); setIdeasOnly(false); }} />}
+      {groups.map(([name, rows]) => <View key={name} style={s.group}>
+        <Text style={s.heading} accessibilityRole="header">{name} · {rows.length}</Text>
+        <View style={s.row}>
+          {rows.map(item => <SavedCard key={item.entry.id} item={item} reasons={reasons.get(item.entry.id)}
+            account={!!owner} busy={locked} save={list.save} remove={() => list.remove(item.entry)} />)}
+        </View>
+      </View>)}
+    </>}
+    <Action title="Discover more places" onPress={() => router.push('/states')} />
+  </JourneyScreen>;
+}
