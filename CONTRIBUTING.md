@@ -15,7 +15,7 @@ Thanks for helping build Aaroh. This guide covers how to work in the monorepo, w
 |------|------|--------|
 | API routes | `apps/backend/src/routes/` | Mounted under `/api` via `routes/index.ts` |
 | Trip planner | `apps/backend/src/tripPlanner/` | Agents, tools, orchestrator — keep route thin |
-| LLM / Bhashini helpers | `apps/backend/src/services/` | Shared non-route services |
+| LLM / OpenRouter helpers | `apps/backend/src/services/` | Shared non-route services |
 | DB schema | `apps/backend/src/db/schema.ts` | Drizzle; run `db:push` / `db:generate` as needed |
 | Catalog ingest | `apps/backend/src/ingest/` + `content/` | Idempotent upserts |
 | App screens | `apps/frontend/app/` | Expo Router file-based routes |

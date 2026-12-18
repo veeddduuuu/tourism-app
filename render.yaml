@@ -26,6 +26,14 @@ services:
         sync: false
       - key: GROQ_API_KEY
         sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: TRANSLATION_MODE
+        value: low_cost
+      - key: TRANSLATION_PAID_FALLBACK_ENABLED
+        value: 'false'
+      - key: TRANSLATION_MONTHLY_BUDGET_USD
+        value: '2'
       - key: CLERK_SECRET_KEY
         sync: false
       - key: EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY

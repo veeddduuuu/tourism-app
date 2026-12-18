@@ -11,7 +11,7 @@ India cultural tourism app — Expo frontend + Express backend in a Turborepo mo
 - A **Postgres** database (e.g. [Neon](https://neon.tech)) — set `DATABASE_URL`
 - **Groq** API key for trip planning and stories
 
-Optional: Bhashini (translation/ASR), NewsAPI (safety headlines), OpenTripMap.
+Optional: OpenRouter (translation/ASR), NewsAPI (safety headlines), OpenTripMap.
 
 ## What’s where
 
@@ -23,7 +23,7 @@ aaroh/
 │   │   └── src/
 │   │       ├── routes/          # HTTP routers under /api/*
 │   │       ├── tripPlanner/     # Multi-agent trip planner (Groq + tools)
-│   │       ├── services/        # Groq stories, Bhashini, translation
+│   │       ├── services/        # Groq stories, OpenRouter translation/ASR
 │   │       ├── db/              # Drizzle schema, Redis, demo seed
 │   │       ├── ingest/          # Idempotent catalog ingest CLI
 │   │       └── middleware/      # Clerk auth, request ids, rate limit, errors
@@ -57,7 +57,7 @@ aaroh/
 | `/api/ai/trip/history`, `/api/ai/trip/:id` | Saved trips (owner only) |
 | `/api/ai/trip/weather-alternatives`, `/api/ai/trip/:id/edit` | Weather reroute, chat trip editor |
 | `/api/ai/story` | Catalog-grounded state story |
-| `/api/translate`, `/api/translation` | Bhashini translation / ASR; `/translation/phrases` saved phrases (owner only) |
+| `/api/translation` | OpenRouter translation / ASR; `/translation/phrases` saved phrases (owner only) |
 | `/api/trips` | Save trip, packing list (owner only) |
 | `/api/reminders` | Festival reminders (owner only) |
 | `/api/passport` | Cultural Passport: GPS check-ins, badges, weekly challenge (owner only) |
@@ -101,7 +101,7 @@ Point the app at the API with `EXPO_PUBLIC_API_URL` (default `http://localhost:3
    ```
 
 2. Push the intended deploy branch to GitHub. In the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint** and connect that repository and branch. Use `render.yaml` from the repository root.
-3. Enter `DATABASE_URL`, `GROQ_API_KEY`, `CLERK_SECRET_KEY` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`. Use a matching Clerk key pair from a separate development instance for demo accounts and a [Groq Free-tier key](https://console.groq.com/docs/rate-limits). For production sign-in, [configure a Clerk production instance and your own domain](https://clerk.com/docs/guides/development/deployment/production). Bhashini translation and microphone transcription require `BHASHINI_USER_ID` and `BHASHINI_API_KEY`. Put credentials in Render's Environment settings, keeping only the Clerk publishable key in `EXPO_PUBLIC_*`.
+3. Enter `DATABASE_URL`, `GROQ_API_KEY`, `CLERK_SECRET_KEY` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`. Use a matching Clerk key pair from a separate development instance for demo accounts and a [Groq Free-tier key](https://console.groq.com/docs/rate-limits). For production sign-in, [configure a Clerk production instance and your own domain](https://clerk.com/docs/guides/development/deployment/production). OpenRouter translation and microphone transcription require `OPENROUTER_API_KEY` (and optional `TRANSLATION_*` model/budget settings). Put credentials in Render's Environment settings, keeping only the Clerk publishable key in `EXPO_PUBLIC_*`.
 4. Open the assigned `onrender.com` link. The Blueprint uses that origin for Clerk session checks. If you add a custom domain, set `CLERK_AUTHORIZED_PARTIES` to its HTTPS origin. Check `/health`, `/health/ready`, a catalog screen and sign-in before sharing. `/health/ready` reports `redis: not_configured` when caching is disabled.
 
 Render sleeps after 15 minutes of inactivity. The first visit after sleep can take about a minute. Keep the workspace without a payment method if you want quotas to pause service or builds instead of incurring overage charges. Free Render Postgres expires after 30 days. [Render Free limits](https://render.com/docs/free)
