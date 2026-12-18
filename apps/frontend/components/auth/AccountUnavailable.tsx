@@ -10,11 +10,11 @@ export default function AccountUnavailable({ next }: { next?: string }) {
   const loading = enabled && !isLoaded;
   return (
     <AuthChrome
-      title={loading ? "Checking your account" : "Sign-in unavailable"}
+      title={loading ? "Checking your account" : "Sign in later"}
       subtitle={
         loading
           ? "You can continue as a guest while you wait."
-          : "You can still explore places and plan a trip as a guest. Sign in later to open saved trips."
+          : "Sign-in is unavailable right now. You can explore and plan a trip as a guest."
       }
     >
       <View style={{ gap: 12 }}>

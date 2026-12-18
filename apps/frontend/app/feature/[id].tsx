@@ -19,7 +19,7 @@ export default function FeatureDetail() {
     <JourneyScreen
       light
       parent="/showcase"
-      title="Feature unavailable"
+      title="Link not found"
       intro="This link isn’t available here. Browse the guide to find another way to explore."
     >
       {id === "monument-ar" && (

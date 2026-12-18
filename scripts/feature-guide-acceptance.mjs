@@ -76,7 +76,7 @@ try {
       .waitFor();
     assert.doesNotMatch(
       await body(),
-      /Unmatched Route|Feature unavailable|EXPO_PUBLIC|Integration Pending|Coming Soon|roadmap/i,
+      /Unmatched Route|Link not found|EXPO_PUBLIC|Integration Pending|Coming Soon|roadmap/i,
     );
     console.log("OPEN", title, new URL(page.url()).pathname);
     await page.goBack();
@@ -84,7 +84,13 @@ try {
   }
   for (const id of ["launch", "platform", "membership", "unknown-id"]) {
     await go("/feature/" + id);
-    await page.getByText("Feature unavailable").waitFor();
+    const heading = page.getByRole("heading", { name: "Link not found" });
+    await heading.waitFor();
+    await heading.evaluate((el) => {
+      el.style.fontSize = 2 * parseFloat(getComputedStyle(el).fontSize) + "px";
+      el.style.lineHeight = "1.35";
+    });
+    assert.ok(await heading.evaluate((el) => el.getBoundingClientRect().right <= innerWidth));
     await click("Feature guide");
     await search.waitFor();
   }
