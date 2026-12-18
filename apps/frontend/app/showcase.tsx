@@ -8,9 +8,9 @@ import JourneyScreen, { Action, guideStyles as s } from "../components/common/Jo
 import PressableScale from "../components/common/PressableScale";
 import Text from "../components/common/ReadableText";
 import { GUIDE as G } from "../constants/colors";
-import { SHOWCASE } from "../constants/showcase";
+import { visibleShowcase } from "../constants/showcase";
 
-const directory = SHOWCASE.filter((item) => !item.webOnly || Platform.OS === "web");
+const directory = visibleShowcase(Platform.OS === "web");
 
 export default function ShowcaseScreen() {
   const [query, setQuery] = useState("");
@@ -85,6 +85,12 @@ export default function ShowcaseScreen() {
             )}
           </View>
         ))}
+      </View>
+      <View style={s.group}>
+        <Text style={s.secondary}>
+          Photo credits appear alongside media and in About. Privacy and diagnostics stay under You.
+        </Text>
+        <Action title="Open You & About" onPress={() => router.navigate("/(tabs)/profile")} />
       </View>
     </JourneyScreen>
   );

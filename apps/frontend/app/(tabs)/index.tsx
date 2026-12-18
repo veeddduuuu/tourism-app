@@ -1,99 +1,698 @@
-import { useRef as useScrollRef } from "react";
-import { TourAnchor, GetStartedCard } from "../../components/tour/Guidance";
-import { Image } from "expo-image";
+import { useRef as useScrollRef, useState } from "react";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useIsFocused } from "@react-navigation/native";
 import { router, type Href } from "expo-router";
-import { ArrowRight, BookOpen, ChevronRight, MessageCircle } from "lucide-react-native";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { Image } from "expo-image";
+import {
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  ChevronRight,
+  CloudSun,
+  Compass,
+  Heart,
+  History,
+  Luggage,
+  MapPin,
+  MessageCircle,
+  Navigation,
+  NotebookPen,
+  Search,
+  Sparkles,
+  Stamp,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react-native";
 import Button from "../../components/common/Button";
+import { TextInput } from "../../components/common/EditorialControls";
 import PressableScale from "../../components/common/PressableScale";
 import Text from "../../components/common/ReadableText";
 import AppHeader from "../../components/home/AppHeader";
 import GlassSearch from "../../components/home/GlassSearch";
+import { GetStartedCard, TourAnchor } from "../../components/tour/Guidance";
 import { GUIDE as G } from "../../constants/colors";
 import { CURATED_MEDIA } from "../../constants/curatedMedia";
+import { SHOWCASE } from "../../constants/showcase";
 import { typeStyles } from "../../constants/typography";
 import { useApiQuery } from "../../hooks/useApiQuery";
-import { getTripHistory } from "../../services/endpoints/trip";
 import { useTripVisits } from "../../hooks/useTripVisits";
-import { homeAction } from "../../lib/homeAction";
+import { dailyOrder } from "../../lib/explore";
+import {
+  countdownLabel,
+  homeAction,
+  rotatingFeatureIntro,
+  selectHomeTrip,
+} from "../../lib/homeAction";
+import { useHomeCity, useRecentSearches } from "../../lib/homeContext";
 import { indiaDate, nextTripStop } from "../../lib/tripCompanion";
 import { useAppAuth } from "../../providers/authContext";
 import { useTripTracking } from "../../providers/TripTrackingProvider";
 import type { TripPlan } from "../../services/contracts";
+import { getCities, getPlaces } from "../../services/endpoints/places";
+import { getTripHistory } from "../../services/endpoints/trip";
 import { useAppStore } from "../../stores/appStore";
+import { useWishlist } from "../../stores/wishlistStore";
 
-const previews = [
-  { title: "Taj Mahal", category: "Agra", image: CURATED_MEDIA[0].image, href: `/destination/${CURATED_MEDIA[0].id}` },
-  { title: "Festivals", category: "Calendar", image: require("../../assets/images/festivals/ganesh.jpg"), href: "/festivals" },
-  { title: "Local dishes", category: "Food & recipes", image: require("../../assets/images/misal.jpg"), href: "/food" },
-  { title: "History", category: "Through time", image: require("../../assets/images/history/ajanta.jpg"), href: "/history" },
-] as const;
+function formatInr(amount: number | undefined): string | null {
+  if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) return null;
+  return `₹${Math.round(amount).toLocaleString("en-IN")}`;
+}
 
-function TripAction({ title, detail, label, href, beforeOpen }: {
-  title: string; detail: string; label: string; href: Href; beforeOpen?: () => void;
+function PrimaryActionCard({
+  eyebrow,
+  title,
+  detail,
+  label,
+  href,
+  beforeOpen,
+}: {
+  eyebrow?: string;
+  title: string;
+  detail: string;
+  label: string;
+  href: Href;
+  beforeOpen?: () => void;
 }) {
   return (
     <View style={s.trip}>
       <View style={s.tripIntro}>
         <View style={[s.copy, { minWidth: 156 }]}>
-          <Text accessibilityRole="header" style={s.heading}>{title}</Text>
+          {!!eyebrow && <Text style={s.eyebrow}>{eyebrow}</Text>}
+          <Text accessibilityRole="header" style={s.heading}>
+            {title}
+          </Text>
           <Text style={s.detail}>{detail}</Text>
         </View>
-        <Image source={require("../../assets/images/aaroh-travel-poster.jpg")} style={s.art} contentFit="cover" />
+        <Image
+          source={require("../../assets/images/aaroh-travel-poster.jpg")}
+          style={s.art}
+          contentFit="cover"
+          accessibilityLabel="Aaroh travel illustration"
+        />
       </View>
-      <Button title={label} icon={<ArrowRight color={G.inverse} size={20} />} onPress={() => { beforeOpen?.(); router.push(href); }} />
+      <Button
+        title={label}
+        icon={<ArrowRight color={G.inverse} size={20} />}
+        onPress={() => {
+          beforeOpen?.();
+          router.push(href);
+        }}
+      />
     </View>
   );
 }
 
-function CurrentTrip({ plan, today, savedId }: { plan: TripPlan; today: string; savedId?: string }) {
-  const setActivePlan = useAppStore(state => state.setActivePlan);
+function ActionRow({
+  icon: Icon,
+  title,
+  detail,
+  href,
+  accent,
+}: {
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  href: Href;
+  accent?: boolean;
+}) {
+  return (
+    <PressableScale
+      accessibilityLabel={`${title}. ${detail}`}
+      style={s.link}
+      onPress={() => router.push(href)}
+    >
+      <View style={s.iconBadge}>
+        <Icon color={accent ? G.emphasis : G.action} size={20} />
+      </View>
+      <View style={s.copy}>
+        <Text style={s.label}>{title}</Text>
+        <Text style={s.detail}>{detail}</Text>
+      </View>
+      <ChevronRight color={G.action} size={20} />
+    </PressableScale>
+  );
+}
+
+function ActionTile({
+  icon: Icon,
+  title,
+  detail,
+  href,
+}: {
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+  href: Href;
+}) {
+  return (
+    <PressableScale
+      accessibilityLabel={`${title}. ${detail}`}
+      style={s.tile}
+      onPress={() => router.push(href)}
+    >
+      <View style={s.iconBadge}>
+        <Icon color={G.action} size={20} />
+      </View>
+      <Text style={s.label}>{title}</Text>
+      <Text style={s.detail}>{detail}</Text>
+    </PressableScale>
+  );
+}
+
+function CitySelectorCard() {
+  const { city, setCity } = useHomeCity();
+  const [picking, setPicking] = useState(false);
+  const [filter, setFilter] = useState("");
+  const cities = useApiQuery((signal) => (picking ? getCities(undefined, signal) : Promise.resolve(null)), [picking]);
+  const matches = (cities.data ?? [])
+    .filter((item) => !filter.trim() || item.name.toLowerCase().includes(filter.trim().toLowerCase()))
+    .slice(0, 6);
+
+  return (
+    <View style={s.card}>
+      <View style={s.section}>
+        <View style={s.cityTitleRow}>
+          <MapPin color={G.emphasis} size={20} />
+          <View style={s.copy}>
+            <Text style={s.eyebrow}>Discovery city</Text>
+            <Text style={s.label}>{city ? `${city.name}${city.stateName ? `, ${city.stateName}` : ""}` : "All India"}</Text>
+          </View>
+        </View>
+        <PressableScale
+          accessibilityLabel={picking ? "Close city picker" : "Change discovery city"}
+          style={s.pillBtn}
+          onPress={() => {
+            setPicking((prev) => !prev);
+            setFilter("");
+          }}
+        >
+          <Text style={s.action}>{picking ? "Done" : "Change"}</Text>
+        </PressableScale>
+      </View>
+      {city && !picking && (
+        <View style={s.chipRow}>
+          <PressableScale
+            style={s.chip}
+            onPress={() => router.push({ pathname: "/place-hub", params: { city: city.name } })}
+          >
+            <Text style={s.chipText}>Explore {city.name}</Text>
+          </PressableScale>
+          <PressableScale style={s.chip} onPress={() => setCity(null)}>
+            <Text style={s.chipText}>Reset to All India</Text>
+          </PressableScale>
+        </View>
+      )}
+      {picking && (
+        <View style={s.top}>
+          <TextInput
+            accessibilityLabel="Filter cities"
+            placeholder="Type a city like Pune or Jaipur"
+            value={filter}
+            onChangeText={setFilter}
+            style={s.input}
+          />
+          <View style={s.chipRow}>
+            <PressableScale
+              style={[s.chip, !city && s.chipActive]}
+              onPress={() => {
+                setCity(null);
+                setPicking(false);
+              }}
+            >
+              <Text style={s.chipText}>All India</Text>
+            </PressableScale>
+            {matches.map((item) => (
+              <PressableScale
+                key={item.id}
+                style={[s.chip, city?.name === item.name && s.chipActive]}
+                onPress={() => {
+                  setCity({ name: item.name, stateName: item.stateName ?? null });
+                  setPicking(false);
+                  setFilter("");
+                }}
+              >
+                <Text style={s.chipText}>{item.name}</Text>
+              </PressableScale>
+            ))}
+          </View>
+          {cities.loading && <Text style={s.detail}>Loading cities…</Text>}
+          {cities.error && (
+            <PressableScale style={s.all} onPress={cities.refetch}>
+              <Text style={s.action}>Retry loading cities</Text>
+            </PressableScale>
+          )}
+        </View>
+      )}
+    </View>
+  );
+}
+
+function DailyDiscoveryCard({ today }: { today: string }) {
+  const { city } = useHomeCity();
+  const cityPlaces = useApiQuery(
+    (signal) => (city ? getPlaces({ city: city.name, limit: 3 }, signal) : Promise.resolve(null)),
+    [city?.name],
+  );
+  const todayDate = new Date(`${today}T00:00:00Z`);
+  const fallback = dailyOrder(CURATED_MEDIA, todayDate)[0];
+  const cityPick = cityPlaces.data?.items.find((item) => item.images?.length);
+  const title = cityPick ? cityPick.name : fallback.place;
+  const subtitle = cityPick
+    ? `${cityPick.cityName ?? city?.name ?? "India"}${cityPick.stateName ? ` · ${cityPick.stateName}` : ""}`
+    : `${fallback.state} · Daily discovery`;
+  const href: Href = cityPick ? `/destination/${cityPick.id}` : `/destination/${fallback.id}`;
+  const imageSource = cityPick?.images?.[0] ? { uri: cityPick.images[0] } : fallback.image;
+
+  return (
+    <View style={s.top}>
+      <View style={s.section}>
+        <Text accessibilityRole="header" style={s.heading}>
+          {city ? `One discovery in ${city.name}` : "Today’s discovery"}
+        </Text>
+        <PressableScale style={s.all} accessibilityLabel="Open Explore" onPress={() => router.navigate("/explore")}>
+          <Text style={s.action}>Explore</Text>
+        </PressableScale>
+      </View>
+      <PressableScale
+        accessibilityLabel={`Open ${title}`}
+        style={s.discoveryCard}
+        onPress={() => router.push(href)}
+      >
+        <Image
+          source={imageSource}
+          style={s.discoveryImage}
+          contentFit="cover"
+          accessibilityLabel={title}
+        />
+        <View style={s.discoveryBody}>
+          <Text style={s.eyebrow}>{subtitle}</Text>
+          <Text style={s.heading}>{title}</Text>
+          <Text style={s.action}>Open place details →</Text>
+        </View>
+      </PressableScale>
+      {!cityPick && (
+        <PressableScale
+          accessibilityLabel={`Photo credit: ${fallback.author}, ${fallback.license}`}
+          style={s.all}
+          onPress={() => router.push("/credits")}
+        >
+          <Text style={s.credit}>
+            Photo · {fallback.author} · {fallback.license}
+          </Text>
+        </PressableScale>
+      )}
+    </View>
+  );
+}
+
+function RecentSearchesSection({ focused }: { focused: boolean }) {
+  const { items, clear } = useRecentSearches(focused);
+  if (!items.length) {
+    return (
+      <ActionRow
+        icon={Search}
+        title="Recent searches"
+        detail="Search places, dishes, regions or festivals across India."
+        href="/search"
+      />
+    );
+  }
+  return (
+    <View style={s.card}>
+      <View style={s.section}>
+        <Text accessibilityRole="header" style={s.label}>
+          Recent searches
+        </Text>
+        <PressableScale accessibilityLabel="Clear recent searches" style={s.all} onPress={clear}>
+          <Text style={s.action}>Clear</Text>
+        </PressableScale>
+      </View>
+      <View style={s.chipRow}>
+        {items.map((term) => (
+          <PressableScale
+            key={term}
+            accessibilityLabel={`Search again for ${term}`}
+            style={s.chip}
+            onPress={() => router.push({ pathname: "/search", params: { q: term } })}
+          >
+            <History color={G.action} size={15} />
+            <Text style={s.chipText}>{term}</Text>
+          </PressableScale>
+        ))}
+      </View>
+    </View>
+  );
+}
+
+function CollectionsSection() {
+  const wishlist = useWishlist();
+  const savedCount = wishlist.ids.length;
+  return (
+    <View style={s.top}>
+      <Text accessibilityRole="header" style={s.heading}>
+        Collections
+      </Text>
+      <View style={s.tileGrid}>
+        <ActionTile
+          icon={Heart}
+          title="Saved places"
+          detail={savedCount ? `${savedCount} saved on this device` : "Save places to revisit"}
+          href="/wishlist"
+        />
+        <ActionTile
+          icon={Stamp}
+          title="Cultural Passport"
+          detail="Visit stamps and album"
+          href="/passport"
+        />
+      </View>
+    </View>
+  );
+}
+
+function RotatingIntroSection({ today }: { today: string }) {
+  const intro = rotatingFeatureIntro(SHOWCASE, today, Platform.OS === "web");
+  if (!intro) return null;
+  return (
+    <View style={s.card}>
+      <View style={s.section}>
+        <View style={s.cityTitleRow}>
+          <Sparkles color={G.emphasis} size={18} />
+          <Text style={s.eyebrow}>Feature spotlight</Text>
+        </View>
+        <PressableScale
+          accessibilityLabel="Browse all features"
+          style={s.all}
+          onPress={() => router.push("/showcase")}
+        >
+          <Text style={s.action}>All features</Text>
+        </PressableScale>
+      </View>
+      <Text accessibilityRole="header" style={s.heading}>
+        {intro.title}
+      </Text>
+      <Text style={s.detail}>{intro.summary}</Text>
+      <PressableScale
+        accessibilityLabel={`${intro.cta}: ${intro.title}`}
+        style={s.all}
+        onPress={() => router.push(intro.route)}
+      >
+        <Text style={s.action}>{intro.cta} →</Text>
+      </PressableScale>
+    </View>
+  );
+}
+
+function ActiveTripSection({
+  plan,
+  today,
+  savedId,
+}: {
+  plan: TripPlan;
+  today: string;
+  savedId?: string;
+}) {
+  const setActivePlan = useAppStore((state) => state.setActivePlan);
   const progress = useTripVisits(plan.trip_id);
   const next = progress.ready && nextTripStop(plan.itinerary.days, progress.visits, today);
-  return <TripAction title={next ? next.name : plan.destination}
-    detail={next ? `Next stop · ${next.date === today ? "Today" : next.date}` : "Your route and daily stops"}
-    label={next ? "View next stop" : "Open Trip Companion"}
-    beforeOpen={savedId ? () => setActivePlan({ ...plan, saved_trip_id: savedId }) : undefined}
-    href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: next ? next.date : today } }} />;
+  const budgetText = formatInr(plan.budget?.total);
+
+  return (
+    <View style={s.stack}>
+      <PrimaryActionCard
+        eyebrow={`Active trip · ${plan.destination}`}
+        title={next ? next.name : plan.destination}
+        detail={next ? `Next stop · ${next.date === today ? "Today" : next.date}` : "Your route and daily stops"}
+        label={next ? "View next stop" : "Open Trip Companion"}
+        beforeOpen={savedId ? () => setActivePlan({ ...plan, saved_trip_id: savedId }) : undefined}
+        href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: next ? next.date : today } }}
+      />
+      <View style={s.top}>
+        <Text accessibilityRole="header" style={s.heading}>
+          On the road today
+        </Text>
+        <View style={s.tileGrid}>
+          <ActionTile icon={CloudSun} title="Weather" detail={`Forecast for ${plan.destination}`} href="/weather" />
+          <ActionTile
+            icon={Wallet}
+            title="Spending"
+            detail={budgetText ? `Budget ${budgetText}` : "Record trip expenses"}
+            href="/budget"
+          />
+          <ActionTile
+            icon={Navigation}
+            title="Nearby essentials"
+            detail="Stays, food and local services"
+            href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, tools: "1" } }}
+          />
+          <ActionTile
+            icon={NotebookPen}
+            title="Quick journal"
+            detail="Add a note or photo in Safarnama"
+            href="/feature/safarnama"
+          />
+        </View>
+      </View>
+      <ActionRow
+        icon={Compass}
+        title="Trip Companion"
+        detail="Open full day schedule, map and stop check-ins"
+        href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: today } }}
+      />
+    </View>
+  );
 }
 
-function NextAction() {
+function UpcomingTripSection({
+  plan,
+  daysUntil,
+  savedId,
+}: {
+  plan: TripPlan;
+  daysUntil: number;
+  savedId?: string;
+}) {
+  const setActivePlan = useAppStore((state) => state.setActivePlan);
+  const budgetText = formatInr(plan.budget?.total);
+  const startMonth = Number(plan.start_date.slice(5, 7));
+  const packingHref: Href = savedId ? `/packing-list/${savedId}` : "/trips";
+
+  return (
+    <View style={s.stack}>
+      <PrimaryActionCard
+        eyebrow="Upcoming trip"
+        title={plan.destination}
+        detail={countdownLabel(daysUntil, plan.start_date)}
+        label="Open Trip Companion"
+        beforeOpen={savedId ? () => setActivePlan({ ...plan, saved_trip_id: savedId }) : undefined}
+        href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: plan.start_date } }}
+      />
+      <View style={s.top}>
+        <Text accessibilityRole="header" style={s.heading}>
+          Get ready for {plan.destination}
+        </Text>
+        <View style={s.tileGrid}>
+          <ActionTile
+            icon={Compass}
+            title="Preparation"
+            detail="Review itinerary and daily stops"
+            href="/itinerary"
+          />
+          <ActionTile
+            icon={Luggage}
+            title="Packing · Potli AI"
+            detail={savedId ? "Check off your packing list" : "Open saved trips for packing"}
+            href={packingHref}
+          />
+          <ActionTile
+            icon={Calendar}
+            title="Local events"
+            detail="Festivals around your trip dates"
+            href={
+              Number.isFinite(startMonth) && startMonth >= 1 && startMonth <= 12
+                ? { pathname: "/festivals", params: { month: String(startMonth) } }
+                : "/festivals"
+            }
+          />
+          <ActionTile
+            icon={Wallet}
+            title="Budget"
+            detail={budgetText ? `Planned ${budgetText}` : "Review trip spending"}
+            href="/budget"
+          />
+        </View>
+      </View>
+      <ActionRow
+        icon={BookOpen}
+        title={`Story of ${plan.destination}`}
+        detail="Explore local history, customs and nearby sights before you go."
+        href={{ pathname: "/place-hub", params: { city: plan.destination } }}
+        accent
+      />
+    </View>
+  );
+}
+
+function CompletedTripSection({ plan }: { plan: TripPlan }) {
+  return (
+    <View style={s.stack}>
+      <PrimaryActionCard
+        eyebrow="Completed trip"
+        title={plan.destination}
+        detail={`${plan.start_date} to ${plan.end_date} · Turn your trip into a keepsake`}
+        label="Open Safarnama collage"
+        href="/feature/safarnama"
+      />
+      <View style={s.top}>
+        <Text accessibilityRole="header" style={s.heading}>
+          Wrap up your journey
+        </Text>
+        <View style={s.tileGrid}>
+          <ActionTile
+            icon={NotebookPen}
+            title="Collage & recap"
+            detail="Build a Safarnama memory page"
+            href="/feature/safarnama"
+          />
+          <ActionTile
+            icon={Wallet}
+            title="Ledger review"
+            detail="Check final trip expenses"
+            href="/budget"
+          />
+          <ActionTile
+            icon={Stamp}
+            title="Passport stamps"
+            detail="View collected visit stamps"
+            href="/passport"
+          />
+          <ActionTile
+            icon={BookOpen}
+            title="Complete journal"
+            detail="Add notes and favourite places"
+            href="/feature/safarnama"
+          />
+        </View>
+      </View>
+      <ActionRow
+        icon={Compass}
+        title="Plan your next trip"
+        detail="Start a fresh itinerary whenever you are ready."
+        href="/state-selector"
+      />
+    </View>
+  );
+}
+
+function AdaptiveHomeBody() {
   const { userId } = useAppAuth();
-  return <NextActionForUser key={userId ?? "guest"} />;
+  return <AdaptiveHomeForUser key={userId ?? "guest"} />;
 }
 
-function NextActionForUser() {
+function AdaptiveHomeForUser() {
   const focused = useIsFocused();
   const { isSignedIn } = useAppAuth();
-  const active = useAppStore(state => state.activePlan);
-  const draft = useAppStore(state => state.plannerDraft ?? (!state.activePlan ? state.tripPrefs : null));
+  const active = useAppStore((state) => state.activePlan);
+  const draft = useAppStore((state) => state.plannerDraft ?? (!state.activePlan ? state.tripPrefs : null));
   const { journey } = useTripTracking();
   const today = indiaDate();
-  // Only surface private plans confirmed by the current account.
-  const history = useApiQuery(signal => isSignedIn && focused && (!active || active.saved_trip_id || active.end_date < today)
-    ? getTripHistory(1, 30, signal) : Promise.resolve(null), [isSignedIn, focused, active, today]);
-  const saved = history.data?.data.find(row => row.id === active?.saved_trip_id);
-  const plan = active?.saved_trip_id && !saved ? null : active;
-  const current = history.data?.data.find(row => row.generatedItinerary &&
-    row.generatedItinerary.start_date <= today && today <= row.generatedItinerary.end_date);
-  const action = homeAction(plan && journey?.id===plan.trip_id && journey.ended ? null : plan, draft, today, !!plan && journey?.id === plan.trip_id && !journey.ended);
-  if (current?.generatedItinerary && !(journey?.ended && journey.id===current.generatedItinerary.trip_id) && action.kind !== "active") {
-    return <CurrentTrip key={String(focused)} plan={current.generatedItinerary} today={today} savedId={current.id} />;
-  }
+
+  const history = useApiQuery(
+    (signal) =>
+      isSignedIn && focused && (!active || active.saved_trip_id || active.end_date < today)
+        ? getTripHistory(1, 30, signal)
+        : Promise.resolve(null),
+    [isSignedIn, focused, active, today],
+  );
+
+  const selected = selectHomeTrip(
+    active,
+    history.data?.data,
+    today,
+    journey && !journey.ended ? journey.id : null,
+    journey?.ended ? journey.id : null,
+  );
+
+  const action = homeAction(
+    selected.plan,
+    draft,
+    today,
+    selected.tracking,
+    selected.ended,
+    selected.savedId,
+  );
+
   switch (action.kind) {
     case "active":
-      return <CurrentTrip key={String(focused)} plan={action.plan} today={today} />;
-    case "draft":
-      return <TripAction title={action.draft.destination} detail="Your trip draft" label="Continue planning"
-        href={{ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } }} />;
+      return (
+        <>
+          <ActiveTripSection key={String(focused)} plan={action.plan} today={today} savedId={action.savedId} />
+          <GetStartedCard />
+        </>
+      );
     case "upcoming":
-      return <TripAction title={action.plan.destination} detail={`Starts ${action.plan.start_date}`}
-        label="Open Trip Companion" href={{ pathname: "/trip-companion", params: { trip: action.plan.trip_id, day: action.plan.start_date } }} />;
+      return (
+        <>
+          <UpcomingTripSection
+            plan={action.plan}
+            daysUntil={action.daysUntil}
+            savedId={action.savedId}
+          />
+          <GetStartedCard />
+          <RotatingIntroSection today={today} />
+        </>
+      );
+    case "completed":
+      return (
+        <>
+          <CompletedTripSection plan={action.plan} />
+          <GetStartedCard />
+          <RotatingIntroSection today={today} />
+        </>
+      );
+    case "draft":
+      return (
+        <>
+          <PrimaryActionCard
+            eyebrow="Trip draft"
+            title={action.draft.destination}
+            detail={`Draft · ${action.draft.startDate} to ${action.draft.endDate}`}
+            label="Continue planning"
+            href={{ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } }}
+          />
+          <CitySelectorCard />
+          <DailyDiscoveryCard today={today} />
+          <RecentSearchesSection focused={focused} />
+          <GetStartedCard />
+          <CollectionsSection />
+          <RotatingIntroSection today={today} />
+        </>
+      );
     case "new":
-      return <TripAction title="Where to next?" detail="Choose a destination, dates and budget."
-        label="Plan a trip" href="/state-selector" />;
+      return (
+        <>
+          <PrimaryActionCard
+            title="Where to next?"
+            detail="Choose a destination, dates and budget."
+            label="Plan a trip"
+            href="/state-selector"
+          />
+          <CitySelectorCard />
+          <DailyDiscoveryCard today={today} />
+          <RecentSearchesSection focused={focused} />
+          <GetStartedCard />
+          <ActionRow
+            icon={MessageCircle}
+            title="Ask Bharat"
+            detail="Ask about regional traditions, festivals and local customs."
+            href="/ask-bharat"
+            accent
+          />
+          <CollectionsSection />
+          <RotatingIntroSection today={today} />
+        </>
+      );
   }
 }
 
@@ -104,46 +703,11 @@ export default function HomeScreen() {
       <ScrollView ref={tourScroll} contentContainerStyle={s.page}>
         <View style={s.top}>
           <AppHeader />
-          <TourAnchor id="search" scroll={tourScroll}><GlassSearch /></TourAnchor>
+          <TourAnchor id="search" scroll={tourScroll}>
+            <GlassSearch />
+          </TourAnchor>
         </View>
-        {/* Refresh recorded visits when returning from the map. Keep the scroll view mounted. */}
-        <NextAction />
-        <PressableScale accessibilityLabel="Ask Bharat about Rajasthan traditions in English"
-          style={s.link} onPress={() => router.push("/ask-bharat")}>
-          <MessageCircle color={G.emphasis} size={24} />
-          <View style={s.copy}>
-            <Text style={s.label}>Ask Bharat</Text>
-            <Text style={s.detail}>Ask about Teej or Kalbelia in English.</Text>
-          </View>
-          <ChevronRight color={G.action} size={20} />
-        </PressableScale>
-        <GetStartedCard />
-        <View style={s.top}>
-          <View style={s.section}>
-            <Text accessibilityRole="header" style={s.heading}>Explore destinations</Text>
-            <PressableScale style={s.all} accessibilityLabel="Explore India" onPress={() => router.navigate("/explore")}>
-              <Text style={s.action}>See all</Text>
-            </PressableScale>
-          </View>
-          <View style={s.grid}>
-            {previews.map(item => (
-              <PressableScale key={item.title} accessibilityLabel={item.title}
-                style={s.preview} onPress={() => router.push(item.href as Href)}>
-                <Image source={item.image} style={s.image} contentFit="cover" />
-                <Text style={s.caption}>{item.category}</Text>
-                <Text style={s.label}>{item.title}</Text>
-              </PressableScale>
-            ))}
-          </View>
-        </View>
-        <PressableScale style={s.link} onPress={() => router.push("/showcase")}>
-          <BookOpen color={G.action} size={22} />
-          <Text style={[s.label, s.copy]}>Feature guide</Text>
-          <ChevronRight color={G.action} size={20} />
-        </PressableScale>
-        <PressableScale style={s.all} onPress={() => router.push("/credits")}>
-          <Text style={s.action}>Photo credits</Text>
-        </PressableScale>
+        <AdaptiveHomeBody />
       </ScrollView>
     </SafeAreaView>
   );
@@ -151,21 +715,101 @@ export default function HomeScreen() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: G.canvas },
-  page: { flexGrow: 1, maxWidth: 960, width: "100%", alignSelf: "center", padding: 16, paddingTop: 8, gap: 20 },
+  page: {
+    flexGrow: 1,
+    maxWidth: 960,
+    width: "100%",
+    alignSelf: "center",
+    padding: 16,
+    paddingTop: 8,
+    paddingBottom: 28,
+    gap: 20,
+  },
+  stack: { gap: 16 },
   top: { gap: 12 },
   trip: { gap: 16, padding: 16, borderRadius: 20, backgroundColor: G.subtle },
   tripIntro: { flexDirection: "row", alignItems: "center", gap: 12, flexWrap: "wrap" },
+  card: { gap: 12, padding: 16, borderRadius: 16, backgroundColor: G.surface },
   copy: { flex: 1, gap: 4 },
   art: { width: "32%", maxWidth: 180, aspectRatio: 1.3, borderRadius: 16 },
+  eyebrow: { ...typeStyles.secondary, color: G.emphasis, fontWeight: "700" },
   heading: { ...typeStyles.section, color: G.text, flexShrink: 1 },
   detail: { ...typeStyles.secondary, color: G.secondary },
   label: { ...typeStyles.action, color: G.text },
   action: { ...typeStyles.action, color: G.action },
-  link: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: G.surface, padding: 16, borderRadius: 16 },
-  section: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" },
+  credit: { ...typeStyles.secondary, color: G.action },
+  link: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: G.surface,
+    padding: 16,
+    borderRadius: 16,
+  },
+  iconBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: G.subtle,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  section: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    flexWrap: "wrap",
+  },
+  cityTitleRow: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1, minWidth: 160 },
+  pillBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: G.subtle,
+    justifyContent: "center",
+  },
   all: { alignSelf: "flex-start", justifyContent: "center" },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
-  preview: { flexBasis: 136, flexGrow: 1, gap: 4 },
-  image: { width: "100%", aspectRatio: 1.6, backgroundColor: G.subtle, borderRadius: 16 },
-  caption: { ...typeStyles.secondary, color: G.emphasis, marginTop: 4 },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: G.subtle,
+  },
+  chipActive: { borderWidth: 1.5, borderColor: G.action },
+  chipText: { ...typeStyles.secondary, color: G.action, fontWeight: "600" },
+  input: {
+    fontSize: 16,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: G.edge,
+    backgroundColor: G.canvas,
+    color: G.text,
+  },
+  discoveryCard: {
+    borderRadius: 20,
+    overflow: "hidden",
+    backgroundColor: G.surface,
+  },
+  discoveryImage: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    maxHeight: 280,
+    backgroundColor: G.subtle,
+  },
+  discoveryBody: { padding: 16, gap: 6 },
+  tileGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  tile: {
+    flexBasis: 148,
+    flexGrow: 1,
+    backgroundColor: G.surface,
+    borderRadius: 16,
+    padding: 14,
+    gap: 6,
+  },
 });
