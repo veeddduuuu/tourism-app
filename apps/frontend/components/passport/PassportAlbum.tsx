@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { ArrowUpRight, BookOpen, MapPin, Stamp } from "lucide-react-native";
+import { ArrowUpRight, BookOpen, Stamp } from "lucide-react-native";
 import { Platform, StyleSheet, View, useWindowDimensions } from "react-native";
 import Text from "../common/ReadableText";
 import { GUIDE as G, EDITORIAL as E } from "../../constants/colors";
