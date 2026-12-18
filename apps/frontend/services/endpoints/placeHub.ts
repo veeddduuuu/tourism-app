@@ -22,8 +22,8 @@ export async function sendPlaceChat(
     messages: PlaceChatMessage[];
   },
   signal?: AbortSignal
-): Promise<{ reply: string }> {
-  return apiPost<{ reply: string }>("/ai/place-chat", body, {
+): Promise<{ reply: string; sources?: { type: string; id: string }[] }> {
+  return apiPost<{ reply: string; sources?: { type: string; id: string }[] }>("/ai/place-chat", body, {
     signal,
     timeoutMs: 45_000,
   });

@@ -583,6 +583,7 @@ router.post(
         city: body.city,
         place: body.place,
         destination: body.destination,
+        date: body.date,
         facts,
         messages: body.messages,
       });
