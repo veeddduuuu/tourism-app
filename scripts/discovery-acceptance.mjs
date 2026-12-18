@@ -17,10 +17,14 @@ const shot = async name => {
 };
 try {
   await go("/explore");
-  await click("Help with Search places, food and festivals");
-  await see("Search by name, or choose Map or List to pick a region.");
-  await field(/Search places/).fill("Rajasthan");
-  await page.getByText("Search by name, or choose Map or List to pick a region.").waitFor({state:"hidden"});
+  const search = field(/^Search (India|places, food and festivals)$/);
+  await search.waitFor();
+  const searchLabel = await search.getAttribute("aria-label");
+  await click("Help with " + searchLabel);
+  const hint = page.getByText(/Pick a city for a local feed|Search by name, or choose Map/);
+  await hint.waitFor();
+  await search.fill("Rajasthan");
+  await hint.waitFor({state:"hidden"});
   await click("Search");
   await click("Discover Rajasthan");
   await click("Next places");
