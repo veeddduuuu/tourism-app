@@ -31,14 +31,7 @@ export default function RegisterScreen() {
   const auth = useAppAuth();
   const { next } = useLocalSearchParams<{ next?: string }>();
 
-  if (!isClerkConfigured || !auth.enabled) return <AccountUnavailable next={next} />;
-  if (!auth.isLoaded) {
-    return (
-      <AuthChrome title="Create account" subtitle="Loading your session…">
-        <ActivityIndicator color={GOLD} />
-      </AuthChrome>
-    );
-  }
+  if (!isClerkConfigured || !auth.enabled || !auth.isLoaded) return <AccountUnavailable next={next} />;
 
   if (auth.isSignedIn) {
     return (
@@ -89,7 +82,7 @@ function RegisterForm({ next }: { next?: string }) {
       });
       const sessionId = signedIn.createdSessionId ?? signIn.createdSessionId;
       if (!sessionId) {
-        setError("Account is ready, but sign-in did not return a session. Try the Sign in screen.");
+        setError("Your account is ready. Open Sign in to continue.");
         return;
       }
 

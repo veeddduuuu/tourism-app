@@ -39,15 +39,7 @@ export default function LoginScreen() {
   const auth = useAppAuth();
   const { next } = useLocalSearchParams<{ next?: string }>();
 
-  if (!isClerkConfigured || !auth.enabled) return <AccountUnavailable next={next} />;
-  if (!auth.isLoaded) {
-    return (
-      <AuthChrome title="Sign in" subtitle="Loading your session…">
-        <ActivityIndicator color={GOLD} />
-        <CancelWelcome next={next} />
-      </AuthChrome>
-    );
-  }
+  if (!isClerkConfigured || !auth.enabled || !auth.isLoaded) return <AccountUnavailable next={next} />;
 
   if (auth.isSignedIn) {
     return (
