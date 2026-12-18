@@ -78,8 +78,8 @@ function NextActionForUser() {
   const plan = active?.saved_trip_id && !saved ? null : active;
   const current = history.data?.data.find(row => row.generatedItinerary &&
     row.generatedItinerary.start_date <= today && today <= row.generatedItinerary.end_date);
-  const action = homeAction(plan, draft, today, !!plan && journey?.id === plan.trip_id && !journey.ended);
-  if (current?.generatedItinerary && action.kind !== "active") {
+  const action = homeAction(plan && journey?.id===plan.trip_id && journey.ended ? null : plan, draft, today, !!plan && journey?.id === plan.trip_id && !journey.ended);
+  if (current?.generatedItinerary && !(journey?.ended && journey.id===current.generatedItinerary.trip_id) && action.kind !== "active") {
     return <CurrentTrip key={String(focused)} plan={current.generatedItinerary} today={today} savedId={current.id} />;
   }
   switch (action.kind) {

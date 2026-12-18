@@ -336,6 +336,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     : 1200;
   const changeDay = (date: string) => {
     setDate(date);
+    router.setParams({day: date});
     setSelected('');
     setMode('');
     setTools(false);
@@ -366,7 +367,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           accessibilityState={{ selected: value === label }}
           onPress={() => choose(label)}
           style={{
-            minHeight: 44,
+            minHeight: 48,
             paddingHorizontal: 6,
             flexGrow: 1,
             alignItems: 'center',
@@ -454,13 +455,6 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           <Text style={desk.text}>
             {day.theme} · {stops.length} {stops.length===1?'stop':'stops'}{next ? ' · First up, ' + next.name : ''}
           </Text>
-          {page.memories[0]?.photos?.[0] && (
-            <Image
-              source={{ uri: page.memories[0].photos[0].dataUrl }}
-              style={{ width: '100%', height: 150 }}
-              contentFit="contain"
-            />
-          )}
           <DeskButton
             title={today ? "Begin today's journey" : 'View day route'}
             onPress={() => {

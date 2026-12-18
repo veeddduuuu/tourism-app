@@ -1,3 +1,5 @@
+import { useTripVisits } from '../../hooks/useTripVisits';
+import { tripStops } from '../../lib/tripCompanion';
 import { RouteEstimates } from './RouteEstimates';
 import { useRef, useState } from "react";
 import { View } from "react-native";
@@ -33,6 +35,14 @@ export default function DayRouteEditor({
   const day = plan.itinerary.days[index];
   const city = cityForDay(day, plan.destination);
   const original = dayStops(day);
+  const progress=useTripVisits(plan.trip_id);
+  function protectVisited(next:DayStop[]) {
+    const recorded=tripStops(day).filter(s=>progress.visits[s.key]);
+    original.forEach((stop,i)=>{
+      if(recorded.some(item=>item.name===stop.name) && (!next[i]||stopKey(stop)!==stopKey(next[i])))
+        throw new Error(stop.name+' has a recorded visit. Keep it in its original position.');
+    })
+  }
   const [expanded, setExpanded] = useState<string | null>(null);
   const [draft, setDraft] = useState(original);
   const [picked, setPicked] = useState<Place[]>([]);
@@ -55,6 +65,7 @@ export default function DayRouteEditor({
   const changed = routeVersion(original) !== routeVersion(draft);
   function change(next: DayStop[]) {
     try {
+      protectVisited(next);
       reviseDay(day, next);
       setDraft(next);
       setTarget(null);
@@ -89,6 +100,8 @@ export default function DayRouteEditor({
     setBusy(true);
     onBusyChange(true);
     try {
+      if(!progress.ready)throw new Error('Could not confirm saved visits. Reopen this day before editing.');
+      protectVisited(draft);
       const latest = appStore.getState().activePlan;
       const currentDay = latest?.itinerary.days[index];
       if (!latest || latest.trip_id !== plan.trip_id || !currentDay || currentDay.date !== day.date ||
