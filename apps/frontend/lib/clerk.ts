@@ -18,23 +18,15 @@ export function continueAfterAuth(next?: string | string[]) {
 }
 
 export function clerkErrorMessage(err: unknown): string {
-  if (err && typeof err === "object") {
-    const withErrors = err as {
-      errors?: { longMessage?: string; message?: string; code?: string }[];
-      longMessage?: string;
-      message?: string;
-      code?: string;
-    };
-    if (typeof withErrors.longMessage === "string" && withErrors.longMessage) {
-      return withErrors.longMessage;
-    }
-    const first = withErrors.errors?.[0];
-    if (first?.longMessage) return first.longMessage;
-    if (first?.message) return first.message;
-    if (typeof withErrors.message === "string" && withErrors.message) {
-      return withErrors.message;
-    }
+  const failure = err as { code?: string; errors?: { code?: string }[] } | null;
+  switch (failure?.errors?.[0]?.code ?? failure?.code) {
+    case "form_code_incorrect": return "Check the code in your email and try again.";
+    case "form_password_incorrect":
+    case "form_identifier_not_found": return "Check your email and password and try again.";
+    case "form_identifier_exists": return "Try signing in with this email instead.";
+    case "form_password_pwned":
+    case "form_password_length_too_short": return "Choose a longer, unique password.";
+    case "too_many_requests": return "Please wait a few minutes before trying again.";
+    default: return "We couldn’t finish that request. Check your connection and try again.";
   }
-  if (err instanceof Error && err.message) return err.message;
-  return "Something went wrong. Please try again.";
 }

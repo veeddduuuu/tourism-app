@@ -36,7 +36,8 @@ export default function SsoCallbackScreen() {
         {offerRecovery ? "If your Google sign-in window closed, return to sign-in and try again." : "Connecting your Google account to Aaroh."}
       </Text>
       {offerRecovery
-        ? <Action title="Back to sign-in" variant="primary" onPress={() => router.replace("/(auth)/login")} />
+        ? <><Action title="Back to sign-in" variant="primary" onPress={() => router.replace("/(auth)/login")} />
+          <Action title="Continue as Guest" onPress={() => router.replace("/(tabs)")} /></>
         : <ActivityIndicator color={EDITORIAL.marigold} accessibilityLabel="Finishing sign-in" />}
     </View>
   );

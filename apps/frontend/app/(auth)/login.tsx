@@ -1,3 +1,4 @@
+import AccountUnavailable from "../../components/auth/AccountUnavailable";
 import { EDITORIAL } from "../../constants/colors";
 import React, { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
@@ -38,45 +39,7 @@ export default function LoginScreen() {
   const auth = useAppAuth();
   const { next } = useLocalSearchParams<{ next?: string }>();
 
-  if (!isClerkConfigured) {
-    return (
-      <AuthChrome
-        title="Sign in"
-        subtitle="Clerk Authentication is not configured."
-      >
-        <Text style={styles.hint}>
-          To enable Clerk sign-in, add your <Text style={{ color: GOLD }}>EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY</Text> to <Text style={{ color: "#F6F1E7" }}>apps/frontend/.env</Text> and restart Expo.
-        </Text>
-
-        <PressableScale
-          onPress={() => continueAfterAuth(next)}
-          style={{ marginTop: 24 }}
-        >
-          <LinearGradient
-            colors={["#F2C879", GOLD, "#C98F3C"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.primary}
-          >
-            <Text style={styles.primaryText}>Continue as Guest</Text>
-          </LinearGradient>
-        </PressableScale>
-
-        <PressableScale
-          onPress={() => router.replace("/(tabs)" as any)}
-          style={styles.ghostWrap}
-        >
-          <View style={styles.ghost}>
-            <Text style={styles.ghostText}>Explore without signing in</Text>
-          </View>
-        </PressableScale>
-      </AuthChrome>
-    );
-  }
-
-  if (!auth.enabled) {
-    return <AuthChrome title="Sign in" subtitle="Account services could not load."><Text style={{color:'#D7D1C5',lineHeight:22}}>Check your connection and reopen the app to try again. You can still browse the public catalog.</Text><PressableScale onPress={()=>router.replace('/(tabs)' as never)} style={{marginTop:24,padding:16,borderRadius:14,backgroundColor:'#352115'}}><Text style={{color:'#F2C879',fontWeight:'700',textAlign:'center'}}>Explore without signing in</Text></PressableScale></AuthChrome>;
-  }
+  if (!isClerkConfigured || !auth.enabled) return <AccountUnavailable next={next} />;
   if (!auth.isLoaded) {
     return (
       <AuthChrome title="Sign in" subtitle="Loading your session…">
@@ -210,7 +173,7 @@ function LoginForm({ next }: { next?: string }) {
         onChangeText={setPassword}
       />
 
-      {needsCode ? <View><Text style={styles.hint}>Verify this device with the email code from Clerk.</Text><TextInput accessibilityLabel="Email verification code" autoComplete="one-time-code" keyboardType="number-pad" value={code} onChangeText={setCode} style={styles.input} /><PressableScale disabled={busy || !code.trim()} onPress={verifyCode}><Text style={styles.primaryText}>Verify and sign in</Text></PressableScale></View> : null}
+      {needsCode ? <View><Text style={styles.hint}>Verify this device with the code sent to your email.</Text><TextInput accessibilityLabel="Email verification code" autoComplete="one-time-code" keyboardType="number-pad" value={code} onChangeText={setCode} style={styles.input} /><PressableScale disabled={busy || !code.trim()} onPress={verifyCode}><Text style={styles.link}>Verify and sign in</Text></PressableScale></View> : null}
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
       <PressableScale onPress={onPasswordSignIn} disabled={busy}>

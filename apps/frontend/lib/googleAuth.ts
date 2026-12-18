@@ -26,11 +26,7 @@ export function ssoFailureMessage(
     return "Google sign-in was cancelled or the popup was closed. Please try again.";
   }
 
-  if (type === "success") {
-    return "Google returned, but Clerk did not create a session. Please verify Google OAuth is enabled in your Clerk Dashboard.";
-  }
-
-  return "Google sign-in did not complete. Please check that Google OAuth is enabled in Clerk Dashboard under SSO connections.";
+  return "Google sign-in didn’t finish. Try again or sign in with email.";
 }
 
 export async function runGoogleSso(
@@ -65,9 +61,7 @@ export async function runGoogleSso(
     if (
       Platform.OS !== "web" &&
       startHostedAuth &&
-      (!result.authSessionResult ||
-        result.authSessionResult.type === "cancel" ||
-        result.authSessionResult.type === "dismiss")
+      !result.authSessionResult
     ) {
       try {
         const hosted = await startHostedAuth({ mode: "sign-in" });

@@ -18,6 +18,7 @@ type Tree = React.ComponentType<{ children: React.ReactNode }>;
  */
 export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   const [ClerkTree, setClerkTree] = useState<Tree | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [loadFailed, setLoadFailed] = useState(false);
 
   useEffect(() => {
@@ -43,7 +44,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, []);
+  }, [attempt]);
 
   // Mount navigation once. Rendering it before the optional auth module loads
   // reparents and remounts every screen, clearing typed fields and queries.
@@ -58,7 +59,10 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
   }
   if (!ClerkTree) {
     return (
-      <AuthContext.Provider value={disabledAuth}>{children}</AuthContext.Provider>
+      <AuthContext.Provider value={loadFailed ? {
+        ...disabledAuth,
+        retry: () => { setLoadFailed(false); setAttempt(n => n + 1); }
+      } : disabledAuth}>{children}</AuthContext.Provider>
     );
   }
 

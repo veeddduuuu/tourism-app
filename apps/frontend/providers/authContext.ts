@@ -9,6 +9,7 @@ export type AppUser = {
 };
 
 export type AppAuth = {
+  retry?: () => void;
   enabled: boolean;
   isLoaded: boolean;
   isSignedIn: boolean;

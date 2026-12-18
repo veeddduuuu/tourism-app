@@ -1,8 +1,9 @@
+import AccountUnavailable from "../../components/auth/AccountUnavailable";
 import { EDITORIAL } from "../../constants/colors";
 import React, { useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { TextInput } from "../../components/common/EditorialControls";
-import { Link, Redirect, router, useLocalSearchParams } from "expo-router";
+import { Link, Redirect, useLocalSearchParams } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
 import { useSignIn } from "@clerk/expo/legacy";
@@ -30,45 +31,7 @@ export default function RegisterScreen() {
   const auth = useAppAuth();
   const { next } = useLocalSearchParams<{ next?: string }>();
 
-  if (!isClerkConfigured) {
-    return (
-      <AuthChrome
-        title="Create account"
-        subtitle="Clerk Authentication is not configured."
-      >
-        <Text style={styles.hint}>
-          To enable user registration, add your <Text style={{ color: GOLD }}>EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY</Text> to <Text style={{ color: "#F6F1E7" }}>apps/frontend/.env</Text> and restart Expo.
-        </Text>
-
-        <PressableScale
-          onPress={() => continueAfterAuth(next)}
-          style={{ marginTop: 24 }}
-        >
-          <LinearGradient
-            colors={["#F2C879", GOLD, "#C98F3C"]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.primary}
-          >
-            <Text style={styles.primaryText}>Continue as Guest</Text>
-          </LinearGradient>
-        </PressableScale>
-
-        <PressableScale
-          onPress={() => router.replace("/(tabs)" as any)}
-          style={styles.ghostWrap}
-        >
-          <View style={styles.ghost}>
-            <Text style={styles.ghostText}>Explore without signing in</Text>
-          </View>
-        </PressableScale>
-      </AuthChrome>
-    );
-  }
-
-  if (!auth.enabled) {
-    return <AuthChrome title="Create an account" subtitle="Account services could not load."><Text style={{color:'#D7D1C5',lineHeight:22}}>Check your connection and reopen the app to try again. You can still browse the public catalog.</Text><PressableScale onPress={()=>router.replace('/(tabs)' as never)} style={{marginTop:24,padding:16,borderRadius:14,backgroundColor:'#352115'}}><Text style={{color:'#F2C879',fontWeight:'700',textAlign:'center'}}>Explore without signing in</Text></PressableScale></AuthChrome>;
-  }
+  if (!isClerkConfigured || !auth.enabled) return <AccountUnavailable next={next} />;
   if (!auth.isLoaded) {
     return (
       <AuthChrome title="Create account" subtitle="Loading your session…">
@@ -112,7 +75,7 @@ function RegisterForm({ next }: { next?: string }) {
         if (!(err instanceof ApiError && err.status === 200)) {
           if (err instanceof ApiError && err.isNetworkError) {
             setError(
-              "Cannot reach the Aaroh API. Start the backend and set EXPO_PUBLIC_API_URL to this machine (not localhost on a phone)."
+              "Check your connection and try creating your account again."
             );
             return;
           }
@@ -157,7 +120,7 @@ function RegisterForm({ next }: { next?: string }) {
   return (
     <AuthChrome
       title="Create account"
-      subtitle="Save trip plans against your Clerk user, then reopen them from Profile."
+      subtitle="Save trips to your account and reopen them from Profile."
     >
       <TextInput
         style={styles.input}
