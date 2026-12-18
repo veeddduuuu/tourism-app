@@ -1,3 +1,4 @@
+import { deviceConsent } from "../../lib/deviceConsent";
 import { apiGet, apiPost } from "../http";
 import { buildConsentedBatch, type TelemetryEventName } from "../../lib/telemetry";
 
@@ -47,7 +48,7 @@ export function getTelemetrySummary(signal?: AbortSignal) {
 }
 
 export async function recordConsentedEvent(name: TelemetryEventName, tag?: string): Promise<void> {
-  const payload = buildConsentedBatch(name, tag);
+  const payload = buildConsentedBatch(name, tag, await deviceConsent().catch(() => false));
   if (!payload) return;
   try {
     await apiPost<{ accepted: number }>("/telemetry/events", payload, { timeoutMs: 4000 });

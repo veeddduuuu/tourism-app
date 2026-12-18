@@ -52,9 +52,9 @@ export function writeAnalyticsConsent(consented: boolean, storage?: StorageLike 
 export function buildConsentedBatch(
   name: TelemetryEventName,
   tag?: string,
-  storage?: StorageLike | null
+  storage?: StorageLike | boolean | null
 ): { consented: true; events: Array<{ name: TelemetryEventName; tag?: string }> } | null {
-  if (!readAnalyticsConsent(storage)) return null;
+  if (!(typeof storage === "boolean" ? storage : readAnalyticsConsent(storage))) return null;
   const cleanTag = sanitizeTelemetryTag(tag);
   return {
     consented: true,

@@ -42,3 +42,8 @@ test('sanitizeTelemetryTag strips unsafe query characters and caps length', () =
   assert.equal(sanitizeTelemetryTag('   '), undefined);
   assert.equal(sanitizeTelemetryTag('a'.repeat(80))?.length, 48);
 });
+
+test("device consent takes precedence over remembered browser consent", () => {
+  assert.equal(buildConsentedBatch("screen_view", "home", false), null);
+  assert.equal(buildConsentedBatch("screen_view", "home", true)?.events[0].tag, "home");
+});

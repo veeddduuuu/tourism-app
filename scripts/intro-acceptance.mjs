@@ -19,7 +19,7 @@ try {
   await button("Get started").waitFor();
   assert.equal(await page.locator("video").count(), 0);
   await click("Suvidha · Text and motion");
-  await click("Larger text");
+  await page.getByLabel("Larger text", { exact: true }).click();
   await click("Back");
   await button("Get started").waitFor();
   assert.equal(await done(), null);
