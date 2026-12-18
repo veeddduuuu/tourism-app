@@ -1,34 +1,88 @@
-import React,{useState} from "react"
-import {Image,Text,View} from "react-native"
-import {desk,DeskButton,PlanningDesk,usePlannerDraft} from "../components/trip/PlanningDesk"
-import {TextInput} from "../components/common/EditorialControls"
-import {apiPost} from "../services/http"
-import type {TripPrefs} from "../stores/appStore"
-type Draft=Partial<TripPrefs>&{perPerson?:boolean}
-export default function PlanWithAarohi(){
- const [draft,setDraft]=useState<Draft>({})
- const [question,setQuestion]=useState<string|null>("Tell me where you’d like to go and what you have in mind.")
- const [message,setMessage]=useState("")
- const [error,setError]=useState("")
- const [busy,setBusy]=useState(false)
- const open=usePlannerDraft()
- const {perPerson,...details}=draft
- if(perPerson&&details.budget)details.budget*=details.travelers??1
- async function send(){
- if(!message.trim()||busy)return
- setBusy(true);setError("")
- try{
- const result=await apiPost<{draft:Draft;question:string|null}>("/ai/trip/brief",{message:message.trim(),current:draft},{timeoutMs:35000})
- setDraft(result.draft);setQuestion(result.question);setMessage("")
- }catch{setError("I couldn’t read that just now. Try again or enter the details yourself.")}
- finally{setBusy(false)}
- }
- const lines=[details.origin&&'From '+details.origin,details.startDate&&[details.startDate,details.endDate].filter(Boolean).join(' — '),details.travelers&&details.travelers+' travelling',draft.budget&&'₹'+draft.budget.toLocaleString("en-IN")+(perPerson?' per person':' total'),details.interests?.join(', '),details.constraints?.mustVisit].filter(Boolean)
- return <PlanningDesk title="Plan with Aarohi" summary={<><Text style={[desk.title,{color:'#fffdf7'}]}>{draft.destination||'Your trip'}</Text>{lines.map((line,i)=><Text key={i} style={desk.light}>{line}</Text>)}</>}>
- <View style={desk.row}><Image source={require('../assets/guides/aarohi.jpg')} style={{width:56,height:56,borderRadius:28}}/><Text accessibilityLiveRegion="polite" style={[desk.text,{flex:1}]}>{question??"Your trip is ready to review. You can still change any detail."}</Text></View>
- <TextInput multiline maxLength={1200} editable={!busy} style={[desk.input,{minHeight:124,textAlignVertical:"top"}]} accessibilityLabel="Message Aarohi" placeholder={question===null?"Change a detail…":lines.length?"Your reply…":"Four of us are heading from Delhi to Sikkim for a week in December. We have ₹35,000 and love hiking."} value={message} onChangeText={setMessage}/>
- {!!error&&<Text accessibilityRole="alert" style={desk.text}>{error}</Text>}
- <View style={desk.row}>{question===null&&!message.trim()?<DeskButton title="Review trip" onPress={()=>open(details,true)}/>:<DeskButton title={busy?"Reading…":"Send"} disabled={busy||!message.trim()} onPress={()=>void send()}/>}
- <DeskButton title="Enter details myself" quiet disabled={busy} onPress={()=>open(details)}/></View>
- </PlanningDesk>
+import { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { DeskButton, PlanningDesk, desk } from "../components/trip/PlanningDesk";
+import { TextInput } from "../components/common/EditorialControls";
+import Text from "../components/common/ReadableText";
+import { apiPost } from "../services/http";
+import { useAppStore, type TripPrefs } from "../stores/appStore";
+
+type Brief = Partial<TripPrefs> & { perPerson?: boolean };
+
+export default function PlanWithAarohi() {
+  const { month } = useLocalSearchParams<{ month?: string }>();
+  const [brief, setBrief] = useState<Brief>({});
+  const [question, setQuestion] = useState<string | null>("Where would you like to go, and what do you have in mind?");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const setDraft = useAppStore(state => state.setPlannerDraft);
+  const setDestinationState = useAppStore(state => state.setDestinationState);
+  const pace = useAppStore(state => state.tripPrefs?.pace);
+  const { perPerson, ...details } = brief;
+  const lines = [
+    details.origin && "From " + details.origin,
+    [details.startDate, details.endDate].filter(Boolean).join(" – "),
+    details.travelers && details.travelers + " travelling",
+    brief.budget && "₹" + brief.budget.toLocaleString("en-IN") + (perPerson ? " per person" : " group budget"),
+    details.interests?.join(", "),
+    details.constraints?.mustVisit,
+  ].filter(Boolean);
+  const hasBrief = Boolean(brief.destination || lines.length);
+
+  useEffect(() => () => request.current?.abort(), []);
+  async function send() {
+    if (!message.trim() || request.current) return;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await apiPost<{ draft: Brief; question: string | null }>("/ai/trip/brief",
+        { message: message.trim(), current: brief }, { timeoutMs: 35000, signal: controller.signal });
+      if (controller.signal.aborted) return;
+      setBrief(result.draft);
+      setQuestion(result.question);
+      setMessage("");
+    } catch {
+      if (!controller.signal.aborted) setError("Aarohi couldn’t read your brief. Try again or enter the details yourself.");
+    } finally {
+      request.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  }
+
+  function editBrief(review: boolean) {
+    const travelers = details.travelers ?? 2;
+    const budget = details.budget == null ? 40000 : details.budget * (perPerson ? travelers : 1);
+    setDestinationState(null);
+    setDraft({
+      origin: "", destination: "", pace: pace ?? "moderate", transportMode: "any", stayType: "budget", interests: [],
+      ...details, startDate: details.startDate ?? "", endDate: details.endDate ?? "", currency: "INR", budget, travelers,
+    });
+    router.push({ pathname: "/trip-preferences", params: { month, resume: "1", draft: "1", review: review ? "1" : "0" } });
+  }
+
+  const reviewReady = hasBrief && question === null && !message.trim();
+  return <PlanningDesk title="Plan a trip" heading="Plan with Aarohi"
+    footer={<>
+      <DeskButton title={reviewReady ? "Review trip" : busy ? "Reading your brief…" : "Send"}
+        disabled={busy || (!reviewReady && !message.trim())}
+        onPress={() => reviewReady ? editBrief(true) : void send()} />
+      <DeskButton title={hasBrief ? "Edit trip details" : "Enter details myself"} quiet disabled={busy}
+        onPress={() => editBrief(false)} />
+    </>}>
+    <Text style={desk.text} accessibilityLiveRegion="polite">
+      {question ?? "Review your trip or tell Aarohi what you’d like to change."}
+    </Text>
+    <TextInput multiline maxLength={1200} editable={!busy} style={[desk.input, { minHeight: 112, textAlignVertical: "top" }]}
+      accessibilityLabel="Message Aarohi" placeholder="Describe your destination, dates, travellers and budget"
+      value={message} onChangeText={setMessage} />
+    {!!error && <Text accessibilityRole="alert" style={desk.note}>{error}</Text>}
+    {hasBrief && <View style={desk.surface}>
+      <Text accessibilityRole="header" style={desk.label}>{brief.destination || "Trip details"}</Text>
+      {lines.map((line, i) => <Text key={i} style={desk.note}>{line}</Text>)}
+    </View>}
+  </PlanningDesk>;
 }

@@ -297,6 +297,7 @@ export interface TripConstraints {
 }
 
 export interface TripParams {
+  pilgrimage?: "amritsar";
   constraints?: TripConstraints;
   destination: string;
   origin: string;
@@ -319,6 +320,7 @@ export interface TripPlanRequest {
   budget: { amount: number; currency: string };
   travelers?: number;
   preferences?: {
+    pilgrimage?: "amritsar";
     constraints?: TripConstraints;
     pace?: "relaxed" | "moderate" | "packed";
     interests?: string[];

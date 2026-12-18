@@ -1,27 +1,37 @@
-import React, { useState } from "react";
-import { View, Text, StyleSheet } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { AccessibilityInfo, findNodeHandle, Platform, View, StyleSheet } from "react-native";
 import { Pressable } from "../common/EditorialControls";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react-native";
 
-const ink = "#18234b";
+import Text from "../common/ReadableText";
+import { GUIDE as G } from "../../constants/colors";
+
+const ink = G.text;
 const iso = (date: Date) => date.toISOString().slice(0, 10);
-export const pretty = (day: string) =>
-  new Date(day + "T12:00:00").toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-export default function TripCalendar({
-  start,
-  end,
-  onChange,
-}: {
-  start: string;
-  end: string;
-  onChange: (a: string, b: string) => void;
+function validDate(day: string) {
+  const parsed = new Date(day + "T00:00:00Z");
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(parsed.getTime()) && iso(parsed) === day;
+}
+export const pretty = (day: string) => validDate(day)
+  ? new Date(day + "T12:00:00").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
+  : "Choose date";
+const monthOf = (day: string) => (validDate(day) ? day : iso(new Date())).slice(0, 7);
+
+export default function TripCalendar({ start, end, onChange, stacked, openStart }: {
+  start: string; end: string; onChange: (a: string, b: string) => void;
+  stacked?: boolean; openStart?: boolean;
 }) {
-  const [active, setActive] = useState<"Start" | "End" | null>(null);
-  const [month, setMonth] = useState(start.slice(0, 7));
+  const [active, setActive] = useState<"Start" | "End" | null>(openStart ? "Start" : null);
+  const [month, setMonth] = useState(monthOf(start));
+  const startButton = useRef<View>(null);
+  useEffect(() => {
+    if (!openStart || !startButton.current) return;
+    if (Platform.OS === "web") startButton.current.focus();
+    else {
+      const node = findNodeHandle(startButton.current);
+      if (node) AccessibilityInfo.setAccessibilityFocus(node);
+    }
+  }, [openStart]);
   const first = new Date(month + "-01T00:00:00Z");
   function dateAt(day: number) {
     return new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), day));
@@ -29,28 +39,27 @@ export default function TripCalendar({
   const count = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ flexDirection: "row", gap: 8 }}>
+      <View style={{ flexDirection: stacked ? "column" : "row", gap: 8 }}>
         {(["Start", "End"] as const).map((label) => {
           const date = label === "Start" ? start : end;
           return (
-            <Pressable
-              key={label}
-              accessibilityLabel={label + " date"}
-              accessibilityState={{ expanded: active === label }}
-              style={[s.field, active === label && { borderColor: "#136b59" }]}
-              onPress={() => {
-                setMonth(date.slice(0, 7));
-                setActive(active === label ? null : label);
-              }}
-            >
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                <CalendarDays color="#12665B" size={16} />
-                <Text style={s.text}>{label}</Text>
-              </View>
-              <Text style={[s.text, { fontFamily: "PlusJakartaSans_700Bold", fontSize: 15 }]}>
-                {pretty(date)}
-              </Text>
-            </Pressable>
+            <View key={label} style={{ flex: stacked ? undefined : 1, gap: 4 }}>
+              <Text style={s.text}>{label}</Text>
+              <Pressable
+                ref={label === "Start" ? startButton : undefined}
+                accessibilityLabel={label + " date"}
+                accessibilityState={{ expanded: active === label }}
+                aria-expanded={active === label} accessibilityHint={pretty(date)}
+                style={[s.field, active === label && { borderColor: "#136b59" }]}
+                onPress={() => {
+                  setMonth(monthOf(date));
+                  setActive(active === label ? null : label);
+                }}
+              >
+                <Text style={[s.text, { flex: 1, fontFamily: "PlusJakartaSans_700Bold" }]}>{pretty(date)}</Text>
+                <CalendarDays color={G.action} size={18} />
+              </Pressable>
+            </View>
           );
         })}
       </View>
@@ -91,18 +100,20 @@ export default function TripCalendar({
                 <Pressable
                   key={day}
                   accessibilityLabel={day}
-                  disabled={active === "End" && day < start}
+                  accessibilityState={{ selected }} aria-pressed={selected}
+                  disabled={active === "End" && validDate(start) && day < start}
                   style={[
                     s.cell,
+                    { minWidth: 0 },
                     day >= start && day <= end && { backgroundColor: "#dcece4" },
                     selected && { backgroundColor: "#176354", borderRadius: 12 },
                   ]}
                   onPress={() => {
                     if (active === "Start") {
-                      onChange(day, day > end ? day : end);
+                      onChange(day, !validDate(end) || day > end ? day : end);
                       setActive("End");
                     } else {
-                      onChange(start, day);
+                      onChange(validDate(start) ? start : day, day);
                       setActive(null);
                     }
                   }}
@@ -120,11 +131,12 @@ export default function TripCalendar({
 const s = StyleSheet.create({
   field: {
     borderWidth: 1,
-    borderColor: "#918f82",
-    backgroundColor: "#fffdf7",
+    borderColor: G.edge,
+    backgroundColor: G.surface,
     borderRadius: 10,
     padding: 12,
-    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     gap: 5,
   },
   text: { color: ink, fontSize: 14, fontFamily: "PlusJakartaSans_500Medium" },

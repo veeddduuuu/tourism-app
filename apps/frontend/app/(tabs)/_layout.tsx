@@ -21,7 +21,7 @@ export default function TabLayout() {
   const focused = useIsFocused();
   const { width, fontScale } = useWindowDimensions();
   const wide = width >= 1000 && width / fontScale >= 700;
-  const light = ["/", "/explore", "/tools", "/food", "/festivals", "/history"].includes(pathname);
+  const light = ["/", "/explore", "/tools", "/food", "/festivals", "/history", "/my-trips"].includes(pathname);
   return (
     <View style={{ flex: 1 }}>
       <Tabs

@@ -1,19 +1,17 @@
 import { TourAnchor } from "../components/tour/Guidance";
 import { userMessage } from "../services/userMessage";
 import { tourTargets } from "../constants/navigation";
-import { EDITORIAL } from "../constants/colors";
+import { GUIDE as G } from "../constants/colors";
 import React from "react";
 import {
   ActivityIndicator,
   ScrollView,
   StyleSheet,
-  Text,
   View,
 } from "react-native";
 import { router } from "expo-router";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
-import { ArrowUpRight, MapPin } from "lucide-react-native";
+import { ArrowLeft, ArrowUpRight, MapPin } from "lucide-react-native";
 import { FONT_FAMILY } from "../constants/typography";
 import { CURATED_BY_ID } from "../constants/curatedMedia";
 import type { TripPlan } from "../services/contracts";
@@ -21,7 +19,8 @@ import { useIsFocused } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import PressableScale from "../components/common/PressableScale";
-import PlannerBanner from "../components/home/PlannerBanner";
+import Text from "../components/common/ReadableText";
+import { desk } from "../components/trip/PlanningDesk";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { getTripHistory } from "../services/endpoints";
 import { useAppAuth } from "../providers/authContext";
@@ -56,13 +55,13 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView ref={tourScroll} contentContainerStyle={styles.page}>
       <View style={styles.header}>
-        {!inTabs && <PressableScale onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/my-trips" as never)}>
-          <Text style={styles.back}>‹ Back</Text>
+        {!inTabs && <PressableScale accessibilityLabel="Back" style={{ alignSelf: "flex-start", justifyContent: "center", alignItems: "center" }} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/my-trips" as never)}>
+          <ArrowLeft size={20} color={G.action} />
         </PressableScale>}
-        <PlannerBanner title="My Trips" detail="Pick up a plan in progress or reopen a saved itinerary." />
+        <Text accessibilityRole="header" style={desk.title}>My Trips</Text>
         {activePlan && tracking.tripId === activePlan.trip_id && <PressableScale style={[styles.cta, styles.mapAction]}
           onPress={() => router.push({ pathname: "/trip-companion", params: { trip: activePlan.trip_id } })}>
-          <MapPin size={20} color={EDITORIAL.ink} />
+          <MapPin size={20} color={G.inverse} />
           <Text style={styles.ctaText}>Return to trip map</Text>
         </PressableScale>}
         <TourAnchor id="plan" scroll={tourScroll}><PressableScale nativeID={inTabs ? tourTargets.plan : undefined} accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
@@ -76,14 +75,14 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
           }} />
         )}
         {draft && (
-          <TripCard destination={draft.destination} label="Continue planning" onPress={() => router.push({ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } })} />
+          <TripCard destination={draft.destination || "Trip draft"} label="Continue planning" onPress={() => router.push({ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } })} />
         )}
       </View>
 
       <Text accessibilityRole="header" style={[styles.section, styles.savedHeading]}>Saved trips</Text>
 
       {!isLoaded || loading ? (
-        <ActivityIndicator color={EDITORIAL.marigold} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={G.action} style={{ marginTop: 40 }} />
       ) : !isSignedIn ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{enabled ? "Sign in to see saved trips" : "Account trips are unavailable right now."}</Text>
@@ -149,61 +148,34 @@ function TripCard({ destination, plan, label, onPress }: {
   const preview = [...new Set(stops.map((stop) => stop.name))].slice(0, 3).join(" · ");
   return (
     <PressableScale disabled={!onPress} onPress={onPress} accessibilityLabel={`${destination} ${label}`} style={styles.card}>
-      <Image source={photo?.image ?? require("../assets/images/aaroh-travel-poster.jpg")} contentFit="cover" style={StyleSheet.absoluteFill} />
-      <LinearGradient colors={["#10193636", "#101936D9", "#101936"]} style={StyleSheet.absoluteFill} />
-      {!!plan && <Text style={styles.duration}>{plan.itinerary.days.length} days</Text>}
-      <Text style={styles.cardTitle}>{destination}</Text>
-      {!!plan && <Text style={styles.cardMeta}>{plan.start_date} to {plan.end_date}</Text>}
-      {!!preview && <Text style={styles.cardMeta}>{preview}</Text>}
-      <View style={styles.cardAction}><Text style={styles.ctaText}>{label}</Text><ArrowUpRight color={EDITORIAL.ink} size={18} /></View>
+      {!!photo && <Image source={photo.image} contentFit="cover" style={styles.thumbnail} />}
+      <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <Text style={styles.cardTitle}>{destination}</Text>
+        {!!plan && <Text style={desk.note}>{plan.start_date} – {plan.end_date} · {plan.itinerary.days.length} days</Text>}
+        {!!preview && <Text style={desk.note}>{preview}</Text>}
+        <Text style={[desk.label, { color: G.action }]}>{label}</Text>
+      </View>
+      {!!onPress && <ArrowUpRight color={G.action} size={20} />}
     </PressableScale>
   );
 }
 
 const styles = StyleSheet.create({
   mapAction: { flexDirection: "row", alignItems: "center", gap: 8 },
-  container: { flex: 1, backgroundColor: EDITORIAL.deep },
-  header: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 8, gap: 14 },
-  section: { color: EDITORIAL.paper, fontFamily: FONT_FAMILY.displayBold, fontSize: 25 },
-  savedHeading: { marginHorizontal: 18, marginTop: 22 },
-  back: { color: EDITORIAL.marigold, fontSize: 16, fontWeight: "700", marginBottom: 12 },
-  page: { width: "100%", maxWidth: 980, alignSelf: "center", paddingBottom: 36 },
-  list: { padding: 22, paddingBottom: 80, gap: 12 },
-  card: {
-    backgroundColor: EDITORIAL.panel,
-    borderRadius: 22,
-    padding: 20,
-    minHeight: 225,
-    overflow: "hidden",
-    justifyContent: "flex-end",
-    alignItems: "flex-start",
-    gap: 5,
-    borderWidth: 2,
-    borderColor: EDITORIAL.marigold,
-  },
-  cardTitle: { color: EDITORIAL.paper, fontSize: 32, fontFamily: FONT_FAMILY.displayBold },
-  cardMeta: { color: EDITORIAL.paper, fontSize: 13 },
-  duration: { color: EDITORIAL.ink, backgroundColor: EDITORIAL.teal, paddingHorizontal: 9, paddingVertical: 5, borderRadius: 7, fontFamily: FONT_FAMILY.sansBold },
-  cardAction: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 5, padding: 10, backgroundColor: EDITORIAL.marigold, borderRadius: 9 },
-  empty: { padding: 32, alignItems: "center" },
-  emptyTitle: {
-    color: "#F8FAFC",
-    fontSize: 18,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  emptySub: {
-    color: EDITORIAL.muted,
-    marginTop: 8,
-    textAlign: "center",
-    lineHeight: 20,
-  },
-  cta: {
-    marginTop: 18,
-    backgroundColor: EDITORIAL.marigold,
-    borderRadius: 24,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-  },
-  ctaText: { color: "#3A2708", fontWeight: "800" },
+  container: { flex: 1, backgroundColor: G.canvas },
+  header: { gap: 12 },
+  section: { color: G.text, fontFamily: FONT_FAMILY.sansBold, fontSize: 19 },
+  savedHeading: { marginTop: 6 },
+  page: { width: "100%", maxWidth: 720, alignSelf: "center", padding: 16, paddingBottom: 40, gap: 12 },
+  list: { gap: 12 },
+  card: { backgroundColor: G.surface, borderColor: G.line, borderWidth: 1, borderRadius: 14, padding: 12,
+    flexDirection: "row", alignItems: "center", gap: 12 },
+  thumbnail: { width: 55, height: 66, borderRadius: 8 },
+  cardTitle: { color: G.text, fontSize: 20, fontFamily: FONT_FAMILY.sansBold },
+  empty: { ...desk.surface, alignItems: "flex-start" },
+  emptyTitle: { ...desk.label },
+  emptySub: { ...desk.note },
+  cta: { backgroundColor: G.action, borderRadius: 14, minHeight: 52, justifyContent: "center", alignItems: "center",
+    paddingHorizontal: 14, paddingVertical: 8 },
+  ctaText: { ...desk.label, color: G.inverse, flexShrink: 1 },
 });

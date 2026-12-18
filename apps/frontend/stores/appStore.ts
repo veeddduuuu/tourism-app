@@ -21,6 +21,7 @@ export interface Guide {
 
 /** Prefs aligned with Aaroh POST /ai/trip/plan request. */
 export interface TripPrefs {
+  pilgrimage?: "amritsar";
   constraints?: import("../services/contracts").TripConstraints;
   destination: string;
   origin: string;

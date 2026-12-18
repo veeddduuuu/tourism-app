@@ -1,44 +1,92 @@
-import React from 'react'
-import {View,Text,Image,ScrollView,StyleSheet,useWindowDimensions} from 'react-native'
-import {SafeAreaView} from 'react-native-safe-area-context'
-import {router} from 'expo-router'
-import {ArrowLeft,ArrowRight} from 'lucide-react-native'
-import {Pressable} from '../common/EditorialControls'
-import {useAppStore,type TripPrefs} from '../../stores/appStore'
-export function usePlannerDraft(){
- const setPrefs=useAppStore(s=>s.setTripPrefs)
- const setState=useAppStore(s=>s.setDestinationState)
- const relaxed=useAppStore(s=>s.tripPrefs?.pace)
- return (data:Partial<TripPrefs>,review=false,state?:string)=>{
- const today=new Date(Date.now()+19800000+7*86400000).toISOString().slice(0,10)
- const startDate=data.startDate||today
- const endDate=data.endDate&&data.endDate>=startDate?data.endDate:new Date(Date.parse(startDate)+3*86400000).toISOString().slice(0,10)
- setState(state??null)
- setPrefs({origin:"",destination:"",budget:40000,travelers:2,pace:relaxed??'moderate',transportMode:'any',stayType:'budget',interests:[],...data,startDate,endDate,currency:'INR'})
- router.push({pathname:'/trip-preferences',params:{resume:'1',review:review?'1':'0'}})
- }
+import { type ReactNode, type RefObject } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type TextStyle } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
+import { StatusBar } from "expo-status-bar";
+import { ArrowLeft, ArrowRight } from "lucide-react-native";
+import { GUIDE as G } from "../../constants/colors";
+import { typeStyles } from "../../constants/typography";
+import { Pressable } from "../common/EditorialControls";
+import Text from "../common/ReadableText";
+import { useSuvidha } from "../../stores/suvidhaStore";
+
+export function DeskButton({ title, onPress, disabled, quiet }: {
+  title: string; onPress: () => void; disabled?: boolean; quiet?: boolean;
+}) {
+  const color = quiet ? G.action : G.inverse;
+  return (
+    <Pressable accessibilityLabel={title} disabled={disabled} onPress={onPress}
+      style={[desk.button, quiet && { backgroundColor: G.surface, borderWidth: 1, borderColor: G.edge }]}>
+      <Text style={[desk.label, { color, flexShrink: 1 }]}>{title}</Text>
+      {!quiet && <ArrowRight size={20} color={color} />}
+    </Pressable>
+  );
 }
-export function DeskButton({title,onPress,disabled=false,quiet=false}:{title:string;onPress:()=>void;disabled?:boolean;quiet?:boolean}){
- return <Pressable accessibilityLabel={title} style={[desk.button,quiet&&{backgroundColor:'transparent',paddingHorizontal:4}]} disabled={disabled} onPress={onPress}><Text style={[desk.label,{flexShrink:1,color:quiet?'#12665b':'#17264a'}]}>{title}</Text>{!quiet&&<ArrowRight size={18} color="#17264a"/>}</Pressable>
+
+export function PlanningDesk({
+  title, heading, children, footer, steps, currentStep, onBack, scrollRef, scrollKey,
+}: {
+  title: string; heading?: string; children: ReactNode; footer?: ReactNode;
+  steps?: readonly string[]; currentStep?: number; onBack?: () => void;
+  scrollRef?: RefObject<ScrollView | null>; scrollKey?: number;
+}) {
+  const { width, fontScale } = useWindowDimensions();
+  const { largeText } = useSuvidha();
+  const wrapSteps = width / fontScale < 350 || (largeText && width < 400);
+  const focused = useIsFocused();
+  const wrapText = Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : undefined;
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: G.canvas }}>
+      {focused && <StatusBar style="dark" />}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <View style={desk.toolbar}>
+          <View style={[desk.frame, desk.row]}>
+            <Pressable accessibilityLabel="Back" style={desk.icon} onPress={onBack ??
+              (() => router.canGoBack() ? router.back() : router.replace("/state-selector"))}>
+              <ArrowLeft color={G.text} size={20} />
+            </Pressable>
+            <Text style={[desk.label, { flexShrink: 1 }]}>{title}</Text>
+          </View>
+        </View>
+        {steps && (
+          <View style={[desk.frame, { flexDirection: "row", flexWrap: "wrap", gap: 4, paddingTop: 8, paddingHorizontal: width < 350 ? 8 : 16 }]}>
+            {steps.map((step, i) => {
+              const current = i === currentStep;
+              return <View key={step} aria-current={current ? "step" : undefined}
+                accessible accessibilityLabel={current ? step + ", current step" : step}
+                style={[desk.step, wrapSteps && { flexBasis: "45%" }, current && { borderColor: G.action, backgroundColor: G.subtle }]}>
+                <Text style={[desk.note, { textAlign: "center", maxWidth: "100%", color: current ? G.action : G.text }, wrapText]}>{step}</Text>
+              </View>;
+            })}
+          </View>
+        )}
+        <ScrollView ref={scrollRef} key={scrollKey} keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[desk.frame, { paddingTop: 16, paddingBottom: 20, gap: 14 }]}>
+          {heading && <Text accessibilityRole="header" style={desk.title}>{heading}</Text>}
+          {children}
+        </ScrollView>
+        {footer && <View style={desk.toolbar}>
+          <View style={[desk.frame, { paddingVertical: 8, gap: 6 }]}>{footer}</View>
+        </View>}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
 }
-export function PlanningDesk({title,children,summary}:{title:string;children:React.ReactNode;summary:React.ReactNode}){
- const wide=useWindowDimensions().width>=880
- return <SafeAreaView style={{flex:1,backgroundColor:'#faf5e9'}}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{width:'100%',maxWidth:1100,alignSelf:'center',padding:wide?40:18,paddingBottom:80,gap:24}}>
- <Pressable style={[desk.row,{alignSelf:'flex-start'}]} onPress={()=>router.canGoBack()?router.back():router.replace('/state-selector')}><ArrowLeft color="#17264a" size={18}/><Text style={desk.label}>Back</Text></Pressable>
- <View style={{flexDirection:wide?'row':'column',gap:wide?54:24,alignItems:'flex-start'}}>
- <View style={{gap:20,minWidth:0,...(wide?{flex:1.6}:{width:'100%'})}}>
- <Text accessibilityRole="header" style={[desk.title,{fontSize:wide?45:33}]}>{title}</Text>{children}</View>
- <View style={{backgroundColor:'#17264a',borderRadius:20,overflow:'hidden',...(wide?{flex:1}:{width:'100%'})}}>
- {wide&&<Image source={require('../../assets/images/aaroh-travel-poster.jpg')} style={{width:'100%',aspectRatio:1.78}}/>}
- <View style={{padding:22,gap:12}}>{summary}</View></View></View>
- </ScrollView></SafeAreaView>
-}
-export const desk=StyleSheet.create({
-title:{fontFamily:'PlayfairDisplay_700Bold',color:'#17264a',fontSize:26},
-label:{fontFamily:'PlusJakartaSans_700Bold',fontSize:15,color:'#17264a'},
-text:{fontFamily:'PlusJakartaSans_500Medium',fontSize:16,lineHeight:25,color:'#485469'},
-light:{fontFamily:'PlusJakartaSans_500Medium',fontSize:16,lineHeight:24,color:'#fffdf7'},
-input:{backgroundColor:'#fffdf7',borderColor:'#777365',fontFamily:'PlusJakartaSans_500Medium',fontSize:16,color:'#17264a',padding:14,minWidth:0},
-button:{alignItems:'center',justifyContent:'center',minHeight:48,borderRadius:12,paddingHorizontal:18,backgroundColor:'#f5b82e',flexDirection:'row',gap:8,maxWidth:'100%'},
-row:{flexDirection:'row',alignItems:'center',gap:12,flexWrap:'wrap'},
-})
+
+export const desk = StyleSheet.create({
+  frame: { width: "100%", maxWidth: 720, alignSelf: "center", paddingHorizontal: 16 },
+  toolbar: { borderColor: G.line, borderBottomWidth: 1, borderTopWidth: 1 },
+  title: { ...typeStyles.headline, color: G.text },
+  label: { ...typeStyles.action, color: G.text, fontSize: 15 },
+  text: { ...typeStyles.body, color: G.text },
+  note: { ...typeStyles.secondary, color: G.secondary },
+  input: { backgroundColor: G.surface, borderColor: G.edge, color: G.text, padding: 12, minHeight: 50, minWidth: 0 },
+  button: { alignItems: "center", justifyContent: "center", minHeight: 52, borderRadius: 14,
+    paddingHorizontal: 14, paddingVertical: 9, backgroundColor: G.action, flexDirection: "row", gap: 8 },
+  row: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 56 },
+  step: { flex: 1, minWidth: 0, borderBottomWidth: 2, borderColor: G.line, borderTopLeftRadius: 8,
+    borderTopRightRadius: 8, paddingVertical: 5, alignItems: "center", justifyContent: "center" },
+  icon: { alignItems: "center", justifyContent: "center" },
+  surface: { backgroundColor: G.surface, borderWidth: 1, borderColor: G.line, borderRadius: 14, padding: 12, gap: 8 },
+});
