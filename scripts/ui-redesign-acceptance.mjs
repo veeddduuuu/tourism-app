@@ -19,14 +19,14 @@ const places = [...new Map(fixture.itinerary.days.flatMap((day) => day.stops)
   }])).values()];
 const screens = [
   ["/", "home", "Explore destinations"],
-  ["/itinerary", "itinerary", "Day by day"],
+  ["/itinerary", "itinerary", "Trip details"],
   ["/my-trips", "my-trips", "My Trips"],
   [`/destination/${palace}`, "destination", "Plan your visit"],
   ["/wishlist", "wishlist", "Saved places"],
   ["/place-hub?city=Jaipur", "place-hub", "Places nearby"],
 ];
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 await context.addInitScript((trip) => {
   localStorage.setItem("aaroh.onboarding_done", "1");
@@ -68,16 +68,17 @@ try {
   const dayTwo = page.getByRole("tab", { name: /Day 2/ });
   await dayTwo.waitFor();
   assert.equal(await dayTwo.getAttribute("aria-selected"), "true", "India date opens Day 2");
+  await open("/place-hub?city=Jaipur");
   await button("Next place").focus();
   await page.keyboard.press("Enter");
   assert.equal(await button("Previous place").isEnabled(), true);
-  await button("View all stops").click();
+  await button("View all places").click();
   await button("Show carousel").waitFor();
   await button("View details for Hawa Mahal").click();
   await page.waitForURL(`**/destination/${palace}`);
   await text("Plan your visit").waitFor();
   await text("Listed entry fee · Free").waitFor();
-  await text("Opening hours are unavailable in the catalog.").waitFor();
+  await text("Opening hours unavailable").waitFor();
   await button("Save on this device").click();
   await button("Remove from device wishlist").waitFor();
   await open("/wishlist");

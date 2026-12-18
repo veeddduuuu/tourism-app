@@ -1,15 +1,13 @@
-import { editorialStyles } from "../constants/editorialStyles";
-import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Linking, Platform, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import JourneyScreen, { Action, guideStyles as s } from "../components/common/JourneyScreen";
+import { Directions, PlaceUnavailable } from "../components/common/PlaceAccess";
+import Text from "../components/common/ReadableText";
+import { GUIDE as G } from "../constants/colors";
 import * as Location from "expo-location";
 import { Navigation } from "lucide-react-native";
 
-import PressableScale from "../components/common/PressableScale";
-import COLORS from "../constants/colors";
-import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
-import SPACING, { TOUCH_TARGET } from "../constants/spacing";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { getPlace } from "../services/endpoints";
 
@@ -48,7 +46,7 @@ export default function PlaceViewScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const placeId = Array.isArray(id) ? id[0] : id;
   const { data: place, loading, error, refetch } = useApiQuery(
-    (signal) => getPlace(placeId, signal),
+    (signal) => placeId ? getPlace(placeId, signal) : Promise.resolve(null),
     [placeId]
   );
 
@@ -58,257 +56,79 @@ export default function PlaceViewScreen() {
   const [headingAccuracy, setHeadingAccuracy] = useState<number | null>(null);
   const subs = useRef<Location.LocationSubscription[]>([]);
 
-  useEffect(
-    () => () => {
-      subs.current.forEach((s) => s.remove());
-      subs.current = [];
-    },
-    []
-  );
+  const generation = useRef(0);
+  const stop = useCallback(() => {
+    generation.current++;
+    subs.current.splice(0).forEach(sub => sub.remove());
+    setFix(null);
+    setHeading(null);
+    setHeadingAccuracy(null);
+    setStatus("idle");
+  }, []);
+  useFocusEffect(useCallback(() => stop, [stop]));
 
-  const start = async () => {
+  async function start() {
+    stop();
+    const session = generation.current;
     setStatus("asking");
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (perm.status !== "granted") {
-        setStatus("denied");
-        return;
-      }
-      subs.current.forEach((s) => s.remove());
-      subs.current = [
-        await Location.watchPositionAsync(
-          { accuracy: Location.Accuracy.High, distanceInterval: 5 },
-          (loc) => setFix(loc)
-        ),
-      ];
-      // Compass heading is Android/iOS only; web shows distance without the arrow.
-      if (Platform.OS !== "web") {
-        subs.current.push(
-          await Location.watchHeadingAsync((h) => {
-            setHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading);
-            setHeadingAccuracy(h.accuracy);
-          })
-        );
-      }
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (generation.current !== session) return;
+      if (permission.status !== "granted") { setStatus("denied"); return; }
+      const position = await Location.watchPositionAsync(
+        { accuracy: Location.Accuracy.High, distanceInterval: 5 },
+        loc => { if (generation.current === session) setFix(loc); },
+        () => { if (generation.current === session) { stop(); setStatus("error"); } },
+      );
+      if (generation.current !== session) { position.remove(); return; }
+      subs.current.push(position);
       setStatus("tracking");
+      if (Platform.OS !== "web") {
+        const compass = await Location.watchHeadingAsync(h => {
+          if (generation.current !== session) return;
+          setHeading(h.trueHeading >= 0 ? h.trueHeading : h.magHeading);
+          setHeadingAccuracy(h.accuracy);
+        }).catch(() => null);
+        if (compass && generation.current === session) subs.current.push(compass);
+        else compass?.remove();
+      }
     } catch {
-      setStatus("error");
+      if (generation.current === session) { stop(); setStatus("error"); }
     }
-  };
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color={COLORS.primary} />
-      </View>
-    );
   }
 
-  if (error || !place) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.body}>Couldn&apos;t load this place.</Text>
-        <PressableScale style={styles.btn} onPress={refetch} accessibilityRole="button" accessibilityLabel="Retry">
-          <Text style={styles.btnText}>Retry</Text>
-        </PressableScale>
-      </View>
-    );
-  }
-
-  const hasCoords = place.lat != null && place.lng != null;
+  if (loading || error || !place) return <PlaceUnavailable loading={loading} error={error} retry={refetch} />;
+  const { lat, lng } = place;
   const coords = fix?.coords;
-  const dist =
-    hasCoords && coords ? distanceM(coords.latitude, coords.longitude, place.lat!, place.lng!) : null;
-  const bearing =
-    hasCoords && coords ? bearingDeg(coords.latitude, coords.longitude, place.lat!, place.lng!) : null;
+  const dist = coords && lat != null && lng != null ? distanceM(coords.latitude, coords.longitude, lat, lng) : null;
+  const bearing = coords && lat != null && lng != null ? bearingDeg(coords.latitude, coords.longitude, lat, lng) : null;
   const arrow = bearing != null && heading != null ? (bearing - heading + 360) % 360 : null;
-  const accuracyM = coords?.accuracy != null ? Math.round(coords.accuracy) : null;
-  // Within the fix's own error circle we can't tell which way the place is.
-  const tooCloseToPoint = dist != null && accuracyM != null && dist <= accuracyM;
-
-  return (
-    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
-      <PressableScale
-        style={styles.back}
-        onPress={() => router.canGoBack() ? router.back() : router.replace("/states" as never)}
-        accessibilityRole="button"
-        accessibilityLabel="Back"
-      >
-        <Text style={styles.backText}>← Back</Text>
-      </PressableScale>
-
-      <Text style={styles.kicker}>PLACE VIEW</Text>
-      <Text style={styles.title} accessibilityRole="header">
-        {place.name}
-      </Text>
-      <Text style={styles.caption}>
-        Based on your phone&apos;s GPS and compass. Aaroh does not recognise
-        monuments from the camera, so this shows where the place is, not what
-        you are looking at.
-      </Text>
-
-      <View style={styles.dial}>
-        {!hasCoords ? (
-          <Text style={styles.body}>This place has no map location in our catalog yet.</Text>
-        ) : status === "idle" || status === "asking" ? (
-          <>
-            <Text style={styles.body}>
-              We need your location to show how far {place.name} is and which way to walk.
-              It stays on your device.
-            </Text>
-            <PressableScale
-              style={styles.btn}
-              onPress={start}
-              disabled={status === "asking"}
-              accessibilityRole="button"
-              accessibilityLabel="Use my location"
-            >
-              <Text style={styles.btnText}>{status === "asking" ? "Waiting…" : "Use my location"}</Text>
-            </PressableScale>
-          </>
-        ) : status === "denied" ? (
-          <>
-            <Text style={styles.body}>
-              Location permission is off, so we can&apos;t show distance or direction.
-            </Text>
-            <PressableScale
-              style={styles.btn}
-              onPress={() => Linking.openSettings()}
-              accessibilityRole="button"
-              accessibilityLabel="Open settings"
-            >
-              <Text style={styles.btnText}>Open settings</Text>
-            </PressableScale>
-            <PressableScale style={styles.link} onPress={start} accessibilityRole="button" accessibilityLabel="Try again">
-              <Text style={styles.linkText}>Try again</Text>
-            </PressableScale>
-          </>
-        ) : status === "error" ? (
-          <>
-            <Text style={styles.body}>Couldn&apos;t read your location. Check that location services are on.</Text>
-            <PressableScale style={styles.btn} onPress={start} accessibilityRole="button" accessibilityLabel="Try again">
-              <Text style={styles.btnText}>Try again</Text>
-            </PressableScale>
-          </>
-        ) : dist == null ? (
-          <ActivityIndicator color={COLORS.primary} />
-        ) : (
-          <>
-            {arrow != null && !tooCloseToPoint ? (
-              <View
-                style={{ transform: [{ rotate: `${arrow}deg` }] }}
-                accessible
-                accessibilityLabel={`Direction arrow, ${Math.round(arrow)} degrees from where your phone points`}
-              >
-                <Navigation color={COLORS.primary} fill={COLORS.primary} size={96} />
-              </View>
-            ) : null}
-            <Text style={styles.distance} accessibilityLiveRegion="polite">
-              {tooCloseToPoint ? "You're at or very near this place" : `${formatDistance(dist)} away`}
-            </Text>
-            <Text style={styles.caption}>
-              {fixQualityLine(accuracyM, headingAccuracy, arrow != null)}
-            </Text>
-          </>
-        )}
-      </View>
-    </SafeAreaView>
-  );
+  const accuracy = coords?.accuracy;
+  const close = dist != null && accuracy != null && dist <= accuracy;
+  return <JourneyScreen light title={place.name} parent="/states">
+    {lat == null || lng == null ? <Text style={s.body}>This place has no map location yet.</Text> : <>
+      <Text style={s.heading}>Distance and direction</Text>
+      <Text style={s.body}>Use your location to see the distance and bearing to {place.name}. Location stays on this device while this screen is open.</Text>
+      {status === "denied" && <>
+        <Text style={s.body} accessibilityRole="alert">Location permission is off. You can still open directions in Maps.</Text>
+        {Platform.OS !== "web" && <Action title="Open settings" onPress={() => void Linking.openSettings().catch(() => setStatus("error"))} />}
+      </>}
+      {status === "error" && <Text style={s.body} accessibilityRole="alert">Couldn’t read your location. Check that location services are on.</Text>}
+      {status === "tracking" || status === "asking" ? <>
+        {dist == null ? <View style={s.row}><ActivityIndicator color={G.action} /><Text style={s.body}>Waiting for location…</Text></View> :
+          <View style={s.group}>
+            {arrow != null && !close && <View style={{ alignSelf: "center", transform: [{ rotate: `${arrow - 45}deg` }] }}
+              accessible accessibilityLabel={`Direction arrow, ${Math.round(arrow)} degrees from where your phone points`}>
+              <Navigation color={G.action} fill={G.action} size={96} />
+            </View>}
+            <Text style={s.heading} accessibilityLiveRegion="polite">{close ? "Within the accuracy of your location" : `${formatDistance(dist)} away`}</Text>
+            {!close && bearing != null && <Text style={s.body}>Bearing · {Math.round(bearing)}° clockwise from north</Text>}
+            {accuracy != null && <Text style={s.secondary}>Location accuracy · about {Math.round(accuracy)} m</Text>}
+            {headingAccuracy != null && headingAccuracy < 2 && <Text style={s.secondary}>Move your phone in a figure eight to calibrate the compass.</Text>}
+          </View>}
+        <Action title="Stop location" onPress={stop} />
+      </> : <Action variant="primary" title={status === "idle" ? "Use my location" : "Try again"} onPress={start} />}
+      <Directions lat={lat} lng={lng} />
+    </>}
+  </JourneyScreen>;
 }
-
-function fixQualityLine(accuracyM: number | null, headingAcc: number | null, hasArrow: boolean): string {
-  const parts: string[] = [];
-  if (accuracyM != null) parts.push(`GPS accurate to about ${formatDistance(accuracyM)}`);
-  if (!hasArrow) parts.push("compass not available on this device");
-  else if (headingAcc != null && headingAcc < 2) parts.push("compass needs calibration — move your phone in a figure 8");
-  return parts.join(" · ");
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    paddingHorizontal: SPACING.lg - 4,
-  },
-  center: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: SPACING.md,
-    padding: SPACING.lg,
-  },
-  back: {
-    alignSelf: "flex-start",
-    minHeight: TOUCH_TARGET,
-    justifyContent: "center",
-  },
-  backText: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.body,
-  },
-  kicker: {
-    marginTop: SPACING.sm,
-    color: COLORS.gold,
-    fontFamily: FONT_FAMILY.sansExtraBold,
-    fontSize: FONT_SIZE.small,
-    letterSpacing: 1.2,
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: FONT_SIZE.title,
-    marginTop: SPACING.xs,
-    ...editorialStyles.title,
-  },
-  caption: {
-    marginTop: SPACING.sm,
-    color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 19,
-    textAlign: "center",
-  },
-  dial: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: SPACING.md,
-  },
-  body: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.body,
-    lineHeight: 22,
-    textAlign: "center",
-    ...editorialStyles.raisedCard,
-  },
-  distance: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.display,
-    fontSize: FONT_SIZE.hero,
-    textAlign: "center",
-  },
-  btn: {
-    minHeight: TOUCH_TARGET + 4,
-    paddingHorizontal: SPACING.lg,
-    borderRadius: 24,
-    backgroundColor: COLORS.primaryStrong,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  btnText: {
-    color: COLORS.white,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.body,
-  },
-  link: {
-    minHeight: TOUCH_TARGET,
-    justifyContent: "center",
-  },
-  linkText: {
-    color: COLORS.gold,
-    fontFamily: FONT_FAMILY.sansSemiBold,
-    fontSize: FONT_SIZE.body,
-  },
-});

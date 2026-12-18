@@ -58,7 +58,7 @@ export function PlacePreviewCard({ place, light }: { place: PlacePreview; light?
   );
 }
 
-export default function PlaceCarousel({ places, title = "Places you’ll visit", allStops = false }: { places: PlacePreview[]; title?: string; allStops?: boolean }) {
+export default function PlaceCarousel({ places, title = "Places you’ll visit", allStops = false, light = false }: { light?: boolean; places: PlacePreview[]; title?: string; allStops?: boolean }) {
   const scroller = useRef<ScrollView>(null);
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
@@ -74,8 +74,8 @@ export default function PlaceCarousel({ places, title = "Places you’ll visit",
   }
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)} style={styles.carousel}>
-      <View style={styles.controls}>
-        <Text accessibilityRole="header" style={styles.heading}>{title}</Text>
+      <View style={[styles.controls, light && { flexWrap: "wrap" }]}>
+        <Text accessibilityRole="header" style={[styles.heading, light && { color: G.text }]}>{title}</Text>
         {!list && last > 0 && <View style={styles.arrows}>
           <PressableScale accessibilityLabel="Previous place" disabled={!current} style={[styles.arrow, !current && styles.disabled]} onPress={() => move(current - 1)}>
             <ArrowLeft size={19} color={E.ink} />
@@ -85,17 +85,17 @@ export default function PlaceCarousel({ places, title = "Places you’ll visit",
           </PressableScale>
         </View>}
       </View>
-      <View style={styles.controls}>
-        {!list && !!width && <Text accessibilityLiveRegion="polite" style={styles.position}>
+      <View style={[styles.controls, light && { flexWrap: "wrap" }]}>
+        {!list && !!width && <Text accessibilityLiveRegion="polite" style={[styles.position, light && { color: G.secondary }]}>
           {current + 1}–{Math.min(places.length, current + Math.max(1, Math.floor((width + 12) / interval)))} of {places.length} places
         </Text>}
         {allStops && <PressableScale style={styles.listToggle} accessibilityState={{ expanded: list }} onPress={() => { setIndex(0); setList(!list); }}>
-          <Text style={styles.listLabel}>{list ? "Show carousel" : "View all stops"}</Text>
+          <Text style={[styles.listLabel, light && { color: G.action }]}>{list ? "Show carousel" : light ? "View all places" : "View all stops"}</Text>
         </PressableScale>}
       </View>
       {list && <View style={styles.list}>
         {places.map((place, i) => <View key={`${place.id ?? place.name}-${i}`} style={styles.listCard}>
-          <PlacePreviewCard place={place} />
+          <PlacePreviewCard place={place} light={light} />
         </View>)}
       </View>}
       {!list && !!width && <ScrollView
@@ -112,7 +112,7 @@ export default function PlaceCarousel({ places, title = "Places you’ll visit",
         contentContainerStyle={styles.track}
       >
         {places.map((place, i) => <View key={`${place.id ?? place.name}-${i}`} style={{ width: cardWidth }}>
-          <PlacePreviewCard place={place} />
+          <PlacePreviewCard place={place} light={light} />
         </View>)}
       </ScrollView>}
     </View>
