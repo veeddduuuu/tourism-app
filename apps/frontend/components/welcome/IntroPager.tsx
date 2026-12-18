@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useEffect, useMemo } from "react";
-import { AccessibilityInfo, PanResponder, Platform, StyleSheet, View } from "react-native";
+import { AccessibilityInfo, PanResponder, Platform, StyleSheet, View, type ViewStyle } from "react-native";
 import Button from "../common/Button";
 import Text from "../common/ReadableText";
 import { GUIDE as G } from "../../constants/colors";
@@ -51,7 +51,7 @@ export default function IntroPager({ index, move, finish, tour }: {
 
   return (
     <View style={s.group}>
-      <View {...swipe.panHandlers} style={[s.group, { touchAction: "pan-y", userSelect: "none" }]}>
+      <View {...swipe.panHandlers} style={[s.group, { touchAction: "pan-y", userSelect: "none" } as ViewStyle & { touchAction: "pan-y" }]}>
         <Image pointerEvents="none" source={slide.image} accessible accessibilityLabel={slide.alt} style={s.art} contentFit="cover" />
         <View accessibilityLiveRegion="polite" style={s.copy}>
           <Text style={s.position}>{position}</Text>
