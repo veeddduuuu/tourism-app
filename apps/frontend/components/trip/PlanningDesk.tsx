@@ -25,9 +25,9 @@ export function DeskButton({ title, onPress, disabled, quiet }: {
 }
 
 export function PlanningDesk({
-  title, heading, children, footer, steps, currentStep, onBack, scrollRef, scrollKey,
+  title, heading, children, footer, steps, currentStep, onBack, scrollRef, scrollKey, toolbarAction, obscured = false,
 }: {
-  title: string; heading?: string; children: ReactNode; footer?: ReactNode;
+  title: string; heading?: string; children: ReactNode; footer?: ReactNode; toolbarAction?: ReactNode; obscured?: boolean;
   steps?: readonly string[]; currentStep?: number; onBack?: () => void;
   scrollRef?: RefObject<ScrollView | null>; scrollKey?: number;
 }) {
@@ -37,8 +37,9 @@ export function PlanningDesk({
   const focused = useIsFocused();
   const wrapText = Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : undefined;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: G.canvas }}>
-      {focused && <StatusBar style="dark" />}
+    <SafeAreaView style={{ flex: 1, backgroundColor: G.canvas }} aria-hidden={obscured}
+      importantForAccessibility={obscured ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={obscured}>
+      {focused && !obscured && <StatusBar style="dark" />}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={desk.toolbar}>
           <View style={[desk.frame, desk.row]}>
@@ -46,7 +47,8 @@ export function PlanningDesk({
               (() => router.canGoBack() ? router.back() : router.replace("/state-selector"))}>
               <ArrowLeft color={G.text} size={20} />
             </Pressable>
-            <Text style={[desk.label, { flexShrink: 1 }]}>{title}</Text>
+            <Text style={[desk.label, { flex: 1, minWidth: 0 }]}>{title}</Text>
+            {toolbarAction}
           </View>
         </View>
         {steps && (

@@ -47,12 +47,14 @@ export function toTripPlanRequest(params: TripParams): TripPlanRequest {
  */
 export async function planTrip(
   params: TripParams,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  attemptId?: string
 ): Promise<TripPlan> {
   const body = toTripPlanRequest(params);
   return apiPost<TripPlan>("/ai/trip/plan", body, {
     signal,
     timeoutMs: 180_000,
+    headers: attemptId ? { "Idempotency-Key": attemptId } : undefined,
   });
 }
 

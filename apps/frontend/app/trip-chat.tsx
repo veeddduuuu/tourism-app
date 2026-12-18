@@ -1,13 +1,13 @@
-import { editorialStyles } from "../constants/editorialStyles";
-import { EDITORIAL } from "../constants/colors";
+import { GUIDE as G } from "../constants/colors";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
 import { Pressable, TextInput } from "../components/common/EditorialControls";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 
-import { FONT_FAMILY } from "../constants/typography";
+import Text from "../components/common/ReadableText";
+import { DeskButton, PlanningDesk, desk } from "../components/trip/PlanningDesk";
+import TripEmpty from "../components/trip/TripEmpty";
+import { useSuvidha } from "../stores/suvidhaStore";
 import {
   ApiError,
   editTripByChat,
@@ -50,16 +50,14 @@ function savePayload(plan: TripPlan, prefs: TripPrefs | null) {
       ? prefs
       : null;
   return {
-    budget: Math.round(matching ? matching.budget : plan.budget.total),
+    budget: Math.round(plan.request?.budget.amount ?? matching?.budget ?? plan.budget.total),
     duration: plan.itinerary.days.length,
-    preferences: matching
-      ? toTripPlanRequest(matching)
-      : {
+    preferences: plan.request ?? (matching ? toTripPlanRequest(matching) : {
           destination: plan.destination,
           start_date: plan.start_date,
           end_date: plan.end_date,
           budget: { amount: plan.budget.total, currency: plan.budget.currency },
-        },
+        }),
     itinerary: plan,
   };
 }
@@ -69,8 +67,8 @@ export default function TripChatScreen() {
   const plan = useAppStore((s) => s.activePlan);
   const setActivePlan = useAppStore((s) => s.setActivePlan);
   const prefs = useAppStore((s) => s.tripPrefs);
-  const guide = useAppStore((s) => s.guide);
-  const accent = guide?.color ?? "#E8581A";
+  const { reducedMotion } = useSuvidha();
+  const [showLocks, setShowLocks] = useState(false);
 
   const [tripId, setTripId] = useState<string | null>(null);
   const [messages, setMessages] = useState<TripChatMessage[]>([]);
@@ -129,7 +127,7 @@ export default function TripChatScreen() {
         try {
           const revision = proposeLocalEdit(plan, message);
           writeReview(plan.trip_id, revision, undo);
-          setLocal(revision); setLastEdit(localResult(revision)); setNotice('Browser-local proposal. Estimates are spending targets.');
+          setLocal(revision); setLastEdit(localResult(revision)); setNotice('Review the revised estimates before applying this change.');
         } catch (localError) { setNotice((localError as Error).message); }
         return;
       }
@@ -147,7 +145,7 @@ export default function TripChatScreen() {
       setMessages((prev) => [...prev, { role: "assistant", content: reply, at: new Date().toISOString() }]);
     } finally {
       setSending(false);
-      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 50);
+      setTimeout(() => scrollRef.current?.scrollToEnd({ animated: !reducedMotion }), 50);
     }
   };
 
@@ -176,7 +174,7 @@ export default function TripChatScreen() {
     try {
       if (local || (action === 'undo' && undo)) {
         if (action === 'apply' && local) {
-          if (checkItinerary(local.after.itinerary.days,local.after.budget.total,prefs?.budget).some(c => c.status === 'conflict')) throw new Error('Resolve the displayed contradictions before applying.');
+          if (checkItinerary(local.after.itinerary.days,local.after.budget.total,(plan.request?.budget.amount ?? prefs?.budget)).some(c => c.status === 'conflict')) throw new Error('Resolve the displayed contradictions before applying.');
           if (JSON.stringify(plan) !== JSON.stringify(local.before)) throw new Error('The plan changed. Request a fresh proposal.');
           writeReview(plan.trip_id, null, plan);
           setUndo(plan); setActivePlan(local.after);
@@ -193,127 +191,89 @@ export default function TripChatScreen() {
     finally { setSending(false); }
   };
 
-  if (!plan) {
-    return (
-      <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink]} style={[styles.fill, styles.center]}>
-        <Text style={styles.muted}>Open an itinerary first, then edit it here.</Text><Pressable accessibilityRole="button" onPress={() => router.replace("/trips")} style={{ padding: 16 }}><Text style={styles.back}>Open saved trips</Text></Pressable>
-      </LinearGradient>
-    );
-  }
+  if (!plan) return <TripEmpty title="Edit with chat" message="Open an itinerary to ask Aarohi for a trip change." />;
 
   const currency = plan.budget.currency || "INR";
-
   return (
-    <LinearGradient colors={[EDITORIAL.deep, EDITORIAL.ink, EDITORIAL.panel]} style={styles.fill}>
-      <SafeAreaView style={styles.fill} edges={["top", "bottom"]}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" onPress={() => router.canGoBack() ? router.back() : router.replace("/trips" as never)}>
-            <Text style={styles.back}>← Back to itinerary</Text>
-          </Pressable>
-          <Text style={styles.kicker}>EDIT WITH CHAT</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {plan.destination}
-          </Text>
-          <Text style={styles.sub}>
-            {plan.itinerary.days.length} days · {money(plan.budget.total, currency)}
-            {plan.budget.within_budget ? " · within budget" : ""}
-          </Text>
-        </View>
-
-        <KeyboardAvoidingView
-          style={styles.fill}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <ScrollView ref={scrollRef} contentContainerStyle={styles.chat}>
+    <PlanningDesk title="Your itinerary" heading="Edit with chat" scrollRef={scrollRef}
+      onBack={() => router.canGoBack() ? router.back() : router.replace("/itinerary")}
+      footer={<View style={styles.inputRow}>
+        <TextInput style={[desk.input, { flex: 1 }]} value={input} onChangeText={setInput}
+          accessibilityLabel="Trip edit request" placeholder="What would you like to change?" editable={!sending}
+          onSubmitEditing={() => void send(input)} returnKeyType="send" />
+        <DeskButton title="Send" onPress={() => void send(input)} disabled={sending || !input.trim()} />
+      </View>}>
+      <Text style={desk.note}>{plan.destination} · {plan.itinerary.days.length} days · {money(plan.budget.total, currency)} estimated</Text>
+      <Pressable accessibilityState={{ expanded: showLocks }} aria-expanded={showLocks}
+        onPress={() => setShowLocks(!showLocks)} style={styles.suggestion}>
+        <Text style={styles.back}>Manage stop locks</Text>
+      </Pressable>
+      {showLocks && <>
             <Text style={styles.muted}>Keep stops fixed during edits and weather changes:</Text>
             {plan.itinerary.days.map((day,index) => <View key={index} style={styles.suggestions}>
               {(day.stops ?? []).map(stop => <Pressable key={stop.name} disabled={sending} onPress={() => toggleLock(index,stop.name,!stop.locked)} style={styles.suggestion}>
                 <Text style={styles.suggestionText}>{stop.locked ? 'Unlock' : 'Lock'} day {index+1} · {stop.name}</Text>
               </Pressable>)}
             </View>)}
-            {!messages.length ? (
-              <>
-                <Text style={styles.muted}>
-                  Tell Aarohi what to change. Review a proposal before applying it. Dates
-                  and your budget cap stay the same.
-                </Text>
-                <View style={styles.suggestions}>
-                  {SUGGESTIONS.map((s) => (
-                    <Pressable key={s} style={styles.suggestion} onPress={() => send(s)}>
-                      <Text style={styles.suggestionText}>{s}</Text>
-                    </Pressable>
-                  ))}
-                </View>
-              </>
-            ) : null}
-
-            {messages.map((m, i) => (
-              <View
-                key={`${m.at}-${i}`}
-                style={[styles.bubble, m.role === "user" ? styles.bubbleUser : styles.bubbleAi]}
-              >
-                <Text style={styles.bubbleText}>{m.content}</Text>
-                {m.role === "assistant" && m.changed_days?.length ? (
-                  <Text style={styles.bubbleMeta}>
-                    Updated day {m.changed_days.map((d) => d + 1).join(", ")}
-                    {m.mode === "itinerary_regen" ? " · full rework" : ""}
-                  </Text>
-                ) : null}
-              </View>
+      </>}
+      {!messages.length ? (
+        <>
+          <Text style={styles.muted}>
+            Tell Aarohi what to change. Review a proposal before applying it. Dates
+            and your budget cap stay the same.
+          </Text>
+          <View style={styles.suggestions}>
+            {SUGGESTIONS.map((s) => (
+              <Pressable key={s} style={styles.suggestion} onPress={() => send(s)}>
+                <Text style={styles.suggestionText}>{s}</Text>
+              </Pressable>
             ))}
-
-            {sending ? <ActivityIndicator color="white" style={{ marginTop: 12 }} /> : null}
-
-            {notice ? <Text style={styles.muted}>{notice}</Text> : null}
-            {undo || plan.edit_undo ? <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('undo')}><Text style={styles.back}>Undo last applied edit</Text></Pressable> : null}
-            {lastEdit && lastEdit.after.length ? (
-              <View style={styles.diff}>
-                <Text style={styles.diffTitle}>Proposed changes · not applied</Text>
-                <Text style={styles.muted}>{lastEdit.reply}</Text>
-                <Text style={styles.muted}>Trip estimate: {money(plan.budget.total, currency)} → {money(lastEdit.plan.budget.total, currency)}</Text>
-                {lastEdit.after.map((a) => {
-                  const before = lastEdit.before.find((b) => b.index === a.index)?.day;
-                  return (
-                    <DayDiff
-                      key={a.index}
-                      index={a.index}
-                      before={before}
-                      after={a.day}
-                      currency={currency}
-                    />
-                  );
-                })}
-                {checkItinerary(lastEdit.plan.itinerary.days, lastEdit.plan.budget.total, prefs?.budget).map((check,i) => <Text key={i} style={styles.muted}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
-                <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('apply')}><Text style={styles.back}>Apply proposal</Text></Pressable>
-                <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('reject')}><Text style={styles.back}>Reject proposal</Text></Pressable>
-              </View>
-            ) : null}
-          </ScrollView>
-
-          <View style={styles.inputRow}>
-            <TextInput
-              style={styles.input}
-              value={input}
-              onChangeText={setInput}
-              accessibilityLabel="Trip edit request"
-              placeholder="e.g. make day 2 more relaxed"
-              placeholderTextColor="#7FA6D6"
-              editable={!sending}
-              onSubmitEditing={() => send(input)}
-              returnKeyType="send"
-            />
-            <Pressable
-              accessibilityRole="button"
-              style={[styles.sendBtn, { backgroundColor: accent, opacity: sending ? 0.5 : 1 }]}
-              onPress={() => send(input)}
-              disabled={sending}
-            >
-              <Text style={styles.sendText}>Send</Text>
-            </Pressable>
           </View>
-        </KeyboardAvoidingView>
-      </SafeAreaView>
-    </LinearGradient>
+        </>
+      ) : null}
+
+      {messages.map((m, i) => (
+        <View
+          key={`${m.at}-${i}`}
+          style={[styles.bubble, m.role === "user" ? styles.bubbleUser : styles.bubbleAi]}
+        >
+          <Text style={styles.bubbleText}>{m.content}</Text>
+          {m.role === "assistant" && m.changed_days?.length ? (
+            <Text style={styles.bubbleMeta}>
+              Updated day {m.changed_days.map((d) => d + 1).join(", ")}
+              {m.mode === "itinerary_regen" ? " · full rework" : ""}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+
+      {sending ? <ActivityIndicator color={G.action} style={{ marginTop: 12 }} /> : null}
+
+      {notice ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{notice}</Text> : null}
+      {undo || plan.edit_undo ? <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('undo')}><Text style={styles.back}>Undo last applied edit</Text></Pressable> : null}
+      {lastEdit && lastEdit.after.length ? (
+        <View style={styles.diff}>
+          <Text style={styles.diffTitle}>Proposed changes</Text>
+          <Text style={styles.muted}>{lastEdit.reply}</Text>
+          <Text style={styles.muted}>Trip estimate: {money(plan.budget.total, currency)} → {money(lastEdit.plan.budget.total, currency)}</Text>
+          {lastEdit.after.map((a) => {
+            const before = lastEdit.before.find((b) => b.index === a.index)?.day;
+            return (
+              <DayDiff
+                key={a.index}
+                index={a.index}
+                before={before}
+                after={a.day}
+                currency={currency}
+              />
+            );
+          })}
+          {checkItinerary(lastEdit.plan.itinerary.days, lastEdit.plan.budget.total, (plan.request?.budget.amount ?? prefs?.budget)).map((check,i) => <Text key={i} style={styles.muted}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
+          <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('apply')}><Text style={styles.back}>Apply proposal</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('reject')}><Text style={styles.back}>Reject proposal</Text></Pressable>
+        </View>
+      ) : null}
+    </PlanningDesk>
   );
 }
 
@@ -353,56 +313,24 @@ function DayDiff({
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1 },
-  center: { alignItems: "center", justifyContent: "center", padding: 30 },
-  header: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8, ...editorialStyles.topFrame },
-  back: { color: "#9FD3FF", fontWeight: "700", marginBottom: 6 },
-  kicker: { color: "#7FB0E8", fontSize: 11, fontFamily: FONT_FAMILY.sansExtraBold, letterSpacing: 2 },
-  title: { color: "white", fontSize: 28, marginTop: 2, ...editorialStyles.title },
-  sub: { color: "#8FB6E6", marginTop: 4, fontSize: 13 },
-  muted: { color: "#C9DCF2", fontSize: 14, lineHeight: 21 },
-
-  chat: { padding: 16, gap: 10, paddingBottom: 24 },
-  suggestions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  suggestion: {
-    backgroundColor: "rgba(159,211,255,0.14)",
-    borderColor: "rgba(159,211,255,0.35)",
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 16,
-  },
-  suggestionText: { color: "#DCEEFF", fontWeight: "700", fontSize: 13 },
-
-  bubble: { maxWidth: "88%", borderRadius: 16, padding: 12 },
-  bubbleAi: { alignSelf: "flex-start", backgroundColor: "rgba(255,255,255,0.1)" },
-  bubbleUser: { alignSelf: "flex-end", backgroundColor: "rgba(232,88,26,0.35)" },
-  bubbleText: { color: "white", fontSize: 15, lineHeight: 22 },
-  bubbleMeta: { color: "#9EC3EC", fontSize: 12, marginTop: 6, fontWeight: "700" },
-
-  diff: { marginTop: 8, gap: 8 },
-  diffTitle: { color: "#FFD166", fontSize: 11, textTransform: "uppercase", ...editorialStyles.title },
-  diffCard: {
-    padding: 12,
-    gap: 6,
-    ...editorialStyles.travelCard,
-  },
-  diffDay: { color: "white", fontWeight: "800" },
-  diffRow: { flexDirection: "row", gap: 8 },
-  diffLabel: { color: "#7FB0E8", fontSize: 12, fontWeight: "800", width: 46 },
-  diffBefore: { color: "#9EB3CC", fontSize: 13, flex: 1, textDecorationLine: "line-through" },
-  diffAfter: { color: "#EAF3FF", fontSize: 13, flex: 1 },
-
-  inputRow: { flexDirection: "row", gap: 8, padding: 12, borderTopWidth: 1, borderTopColor: "rgba(255,255,255,0.1)" },
-  input: {
-    flex: 1,
-    color: "white",
-    backgroundColor: "rgba(255,255,255,0.08)",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    fontSize: 15,
-  },
-  sendBtn: { paddingHorizontal: 16, paddingVertical: 12, borderRadius: 16, justifyContent: "center" },
-  sendText: { color: "white", fontWeight: "800" },
+  back: { ...desk.label, color: G.action, paddingVertical: 8 },
+  muted: desk.note,
+  suggestions: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  suggestion: { backgroundColor: G.surface, borderColor: G.line, borderWidth: 1, borderRadius: 12,
+    paddingHorizontal: 12, paddingVertical: 8, justifyContent: "center" },
+  suggestionText: desk.label,
+  bubble: { maxWidth: "92%", borderRadius: 14, padding: 12 },
+  bubbleAi: { alignSelf: "flex-start", backgroundColor: G.surface },
+  bubbleUser: { alignSelf: "flex-end", backgroundColor: G.subtle },
+  bubbleText: desk.text,
+  bubbleMeta: desk.note,
+  diff: desk.surface,
+  diffTitle: desk.label,
+  diffCard: { padding: 10, gap: 6, borderRadius: 12, backgroundColor: G.subtle },
+  diffDay: desk.label,
+  diffRow: { gap: 4 },
+  diffLabel: { ...desk.note, fontFamily: desk.label.fontFamily },
+  diffBefore: desk.note,
+  diffAfter: desk.text,
+  inputRow: { flexDirection: "row", alignItems: "center", gap: 8 },
 });

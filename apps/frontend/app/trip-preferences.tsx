@@ -10,6 +10,7 @@ import { userMessage } from "../services/userMessage";
 import { matchesRegion } from "../lib/regions";
 import { PLANNER_STATUS_LINES } from "../constants/avatarExpressions";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { randomUUID } from "expo-crypto";
 import * as Haptics from "expo-haptics";
 
 import {
@@ -256,6 +257,9 @@ export default function TripPreferences() {
   const [step, setStep] = useState(requestedReview ? 3 : 0);
   const [generation, setGeneration] = useState({ busy: false, error: "", elapsed: 0 });
   const request = useRef<AbortController | null>(null);
+  const previousAttempt = useAppStore(state => state.plannerAttempt);
+  const setPlannerAttempt = useAppStore(state => state.setPlannerAttempt);
+  const attempt = useRef(params.resume === "1" && params.draft === "1" ? previousAttempt : null);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
     if (!generation.busy) return;
@@ -366,12 +370,16 @@ export default function TripPreferences() {
     setGeneration({ busy: true, error: "", elapsed: 0 });
     Keyboard.dismiss();
     try {
-      const plan = await planTrip(formValues, controller.signal);
+      const values = JSON.stringify(formValues);
+      if (attempt.current?.values !== values) attempt.current = { values, id: randomUUID() };
+      setPlannerAttempt(attempt.current);
+      const plan = await planTrip(formValues, controller.signal, attempt.current.id);
       if (controller.signal.aborted) return;
       submitted.current = true;
       setTripPrefs(formValues);
       setSavedPlan(plan);
       setPlannerDraft(null);
+      setPlannerAttempt(null);
       router.replace("/itinerary");
     } catch (error) {
       if (!controller.signal.aborted) {

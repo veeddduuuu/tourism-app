@@ -1,3 +1,4 @@
+import { tripAttemptId } from "../services/tripAttempt";
 import { photoRequest, recognize } from '../services/monument';
 import { places, cities } from '../db/schema';
 import { and, inArray } from 'drizzle-orm';
@@ -105,6 +106,25 @@ router.post(
         res.status(422).json({error:"Pilgrimage guidance is currently limited to Amritsar",code:"unsupported_circuit"});
         return;
       }
+      const userId = getAuthUserId(req);
+      const key = req.get('Idempotency-Key');
+      if (key && !z.string().uuid().safeParse(key).success) {
+        res.status(400).json({ error: 'Invalid trip request key', code: 'validation_error' });
+        return;
+      }
+      const attemptId = userId && key ? tripAttemptId(userId, key, parsed.data) : undefined;
+      const findAttempt = async () => {
+        if (!attemptId || !userId) return null;
+        const [trip] = await db.select({ itinerary: aiTrips.generatedItinerary })
+          .from(aiTrips).where(and(eq(aiTrips.id, attemptId), eq(aiTrips.userId, userId))).limit(1);
+        return trip?.itinerary as Record<string, unknown> | null | undefined;
+      };
+      const existing = await findAttempt().catch(() => null);
+      if (existing) {
+        res.json({ ...existing, saved_trip_id: attemptId });
+        return;
+      }
+
       const plan = await planTrip(parsed.data);
       const festival_overlay = await tripFestivals(db, parsed.data.destination, plan.itinerary.days)
         .catch(() => ({status: "unavailable", items: []}));
@@ -113,7 +133,6 @@ router.post(
       // Trips are owner-only, so only signed-in plans are saved. `saved_trip_id`
       // tells the client whether editing / weather reroute by id is possible.
       let savedTripId: string | null = null;
-      const userId = getAuthUserId(req);
       if (userId) {
         try {
           // The itinerary already contains the inclusive set of travel days.
@@ -121,13 +140,22 @@ router.post(
           const [saved] = await db
             .insert(aiTrips)
             .values({
+              id: attemptId,
               userId,
               budget: Math.round(parsed.data.budget.amount),
               duration,
               preferences: parsed.data,
               generatedItinerary: payload,
             })
+            .onConflictDoNothing({ target: aiTrips.id })
             .returning({ id: aiTrips.id });
+          if (attemptId && !saved) {
+            const concurrent = await findAttempt();
+            if (concurrent) {
+              res.json({ ...concurrent, saved_trip_id: attemptId });
+              return;
+            }
+          }
           savedTripId = saved?.id ?? null;
         } catch {
           console.error(`[ai/trip/plan] rid=${req.id} failed to persist trip:`);

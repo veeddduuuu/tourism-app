@@ -1,15 +1,19 @@
-import React, { useState } from "react";
-import { Text, View } from "react-native";
+import { useRef, useState } from "react";
+import { View } from "react-native";
 import { dayStops, stopKey, reviseDay, routeVersion, type DayStop } from "@aaroh/shared";
-import { Action, useJourneyStyles } from "../common/JourneyScreen";
+import { Action } from "../common/JourneyScreen";
+import Text from "../common/ReadableText";
+import { ChevronDown, Lock, TriangleAlert } from "lucide-react-native";
+import { PlanningDesk, DeskButton, desk } from "./PlanningDesk";
+import { GUIDE as G } from "../../constants/colors";
 import { Pressable, TextInput } from "../common/EditorialControls";
 import type { Place, TripPlan } from "../../services/contracts";
 import { getPlaces } from "../../services/endpoints/places";
 import { apiPost } from "../../services/http";
 import { useApiQuery } from "../../hooks/useApiQuery";
-import { schedule } from "../../lib/daySchedule";
+import { schedule, clockTime } from "../../lib/daySchedule";
 import { optimizeRoute } from "../../lib/routeOrder";
-import { useAppStore } from "../../stores/appStore";
+import { appStore, useAppStore } from "../../stores/appStore";
 import { cityForDay } from "../../lib/itineraryStops";
 
 export default function DayRouteEditor({
@@ -17,11 +21,13 @@ export default function DayRouteEditor({
   index,
   catalog,
   close,
+  onBusyChange,
 }: {
   plan: TripPlan;
   index: number;
   catalog: Map<string, Place>;
   close: () => void;
+  onBusyChange: (busy: boolean) => void;
 }) {
   const day = plan.itinerary.days[index];
   const city = cityForDay(day, plan.destination);
@@ -36,7 +42,7 @@ export default function DayRouteEditor({
   const [notice, setNotice] = useState("");
   const setActivePlan = useAppStore((s) => s.setActivePlan);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
-  const styles = useJourneyStyles();
+  const applying = useRef(false);
   const places = useApiQuery(
     (signal) => getPlaces(query ? { search: query, limit: 12 } : { city, limit: 20 }, signal),
     [city, query],
@@ -82,11 +88,21 @@ export default function DayRouteEditor({
     change(ordered);
   }
   async function apply() {
+    if (applying.current || !changed) return;
+    applying.current = true;
     setBusy(true);
+    onBusyChange(true);
     try {
-      const days = plan.itinerary.days.slice();
-      days[index] = reviseDay(day, draft);
-      let next = { ...plan, itinerary: { ...plan.itinerary, days } };
+      const latest = appStore.getState().activePlan;
+      const currentDay = latest?.itinerary.days[index];
+      if (!latest || latest.trip_id !== plan.trip_id || !currentDay || currentDay.date !== day.date ||
+        routeVersion(dayStops(currentDay)) !== routeVersion(original)) {
+        setNotice("This day changed. Reopen the editor to review the latest stops.");
+        return;
+      }
+      const days = latest.itinerary.days.slice();
+      days[index] = reviseDay(currentDay, draft);
+      let next = { ...latest, itinerary: { ...latest.itinerary, days } };
       if (plan.saved_trip_id) {
         const response = await apiPost<{ plan: TripPlan }>("/ai/trip/" + plan.saved_trip_id + "/day-route", {
           index,
@@ -101,38 +117,59 @@ export default function DayRouteEditor({
       close();
     } catch (e) {
       setNotice((e as Error).message);
+    } finally {
+      applying.current = false;
+      onBusyChange(false);
       setBusy(false);
     }
   }
   return (
-    <View style={styles.panel}>
-      <Text style={styles.heading}>Edit day {index + 1}</Text>
+    <PlanningDesk title="Your itinerary" heading={target === null ? "Edit stops" : "Find a stop"}
+      onBack={() => {
+        if (busy) return;
+        if (target === null) close();
+        else setTarget(null);
+      }}
+      footer={target === null ? <View style={styles.row}>
+        <View style={{ flexGrow: 1 }}><DeskButton title={busy ? "Applying…" : "Apply changes"}
+          disabled={busy || !changed} onPress={() => void apply()} /></View>
+        <DeskButton title="Cancel" quiet disabled={busy} onPress={close} />
+      </View> : undefined}>
+      <Text style={desk.note}>Day {index + 1} · {day.date} · {city}</Text>
       {target === null ? (
         <>
-          {draft.map((stop, i) => (
-            <View key={stopKey(stop)} style={{ gap: 6 }}>
+          {after.map(({ stop, start, conflict, duration }, i) => {
+            const key = stopKey(stop);
+            const open = expanded === key;
+            return (
+            <View key={key} style={[desk.surface, open && { backgroundColor: G.subtle, borderColor: G.action }]}>
               <Pressable accessibilityLabel={"Options for " + stop.name}
-                accessibilityState={{expanded:expanded===stopKey(stop)}}
-                onPress={()=>setExpanded(expanded===stopKey(stop)?null:stopKey(stop))}
-                style={{flexDirection:"row",alignItems:"center",gap:12,borderBottomWidth:1,borderColor:"#536083",paddingVertical:10}}>
-                <Text style={styles.tag}>{i+1}</Text>
-                <Text style={[styles.muted,{flex:1}]}>{stop.name}</Text>
-                {stop.locked && <Text style={styles.tag}>Locked</Text>}
-                <Text style={styles.muted}>{expanded===stopKey(stop)?"Close":"•••"}</Text>
+                accessibilityState={{ expanded: open }} aria-expanded={open}
+                onPress={() => setExpanded(open ? null : key)}
+                style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Text style={desk.label}>{start === null ? "" : clockTime(start) + " · "}{stop.name}</Text>
+                  <Text style={desk.note}>{stop.locked ? "Locked in place" : start === null ? "Unscheduled" : duration + " min visit"}</Text>
+                </View>
+                {stop.locked ? <Lock size={18} color={G.action} /> : <ChevronDown size={18} color={G.action} />}
               </Pressable>
-              {expanded===stopKey(stop)&&<View style={styles.row}>
+              {!!conflict && <View style={styles.warning}>
+                <TriangleAlert color={G.warning} size={18} />
+                <Text style={[desk.note, { color: G.warning, flex: 1 }]}>{conflict}</Text>
+              </View>}
+              {open && <View style={styles.row}>
                 <Action
-                  title={stop.locked ? "Unlock" : "Lock"}
+                  title={stop.locked ? "Unlock stop" : "Lock stop"}
                   disabled={busy}
                   onPress={() => change(draft.map((s, j) => (i === j ? { ...s, locked: !s.locked } : s)))}
                 />
                 {!stop.locked && (
                   <>
                     {i > 0 && !draft[i - 1].locked && (
-                      <Action title="Earlier" disabled={busy} onPress={() => move(i, -1)} />
+                      <Action title="Move earlier" disabled={busy} onPress={() => move(i, -1)} />
                     )}
                     {i < draft.length - 1 && !draft[i + 1].locked && (
-                      <Action title="Later" disabled={busy} onPress={() => move(i, 1)} />
+                      <Action title="Move later" disabled={busy} onPress={() => move(i, 1)} />
                     )}
                     <Action title="Replace" disabled={busy} onPress={() => setTarget(i)} />
                     {draft.length > 1 && (
@@ -146,44 +183,33 @@ export default function DayRouteEditor({
                 )}
               </View>}
             </View>
-          ))}
+            );
+          })}
           <View style={styles.row}>
             {draft.length < 8 && (
               <Action title="Add stop" disabled={busy} onPress={() => setTarget(draft.length)} />
             )}
             {draft.length >= 3 && draft.length <= 8 && (
-              <Action title="Optimise route" disabled={busy} onPress={optimize} />
+              <Action title="Optimise day" disabled={busy} onPress={optimize} />
             )}
           </View>
           {changed && (
             <>
-              <Text style={styles.muted}>
+              <Text style={desk.note}>
                 Estimated transfers · {travel(before)} → {travel(after)} min
               </Text>
-              <Text style={styles.muted}>
+              <Text style={desk.note}>
                 {fees(before) === null || fees(after) === null
                   ? "Some entry fees are unknown. Keep the original day budget as a guide."
                   : "Listed entry fees per person · ₹" + fees(before) + " → ₹" + fees(after)}
               </Text>
-              {after.filter(row => row.conflict).map(row => (
-                <Text key={stopKey(row.stop)} style={styles.muted}>{row.stop.name} · {row.conflict}</Text>
-              ))}
             </>
           )}
-          <View style={styles.row}>
-            <Action
-              title="Apply changes"
-              variant="primary"
-              disabled={busy || !changed}
-              onPress={() => void apply()}
-            />
-            <Action title="Cancel" disabled={busy} onPress={close} />
-          </View>
         </>
       ) : (
         <>
           <TextInput
-            style={styles.input}
+            style={desk.input}
             accessibilityLabel="Find a place"
             value={search}
             onChangeText={setSearch}
@@ -195,11 +221,11 @@ export default function DayRouteEditor({
             <Action title="Back to route" onPress={() => setTarget(null)} />
           </View>
           {places.loading ? (
-            <Text style={styles.muted}>Finding places…</Text>
+            <Text style={desk.note}>Finding places…</Text>
           ) : places.error ? (
             <Action title="Retry places" onPress={places.refetch} />
           ) : !places.data?.items.length ? (
-            <Text style={styles.muted}>Try searching by landmark name.</Text>
+            <Text style={desk.note}>Try searching by landmark name.</Text>
           ) : (
             places.data.items.map((p) => (
               <Action
@@ -225,10 +251,15 @@ export default function DayRouteEditor({
         </>
       )}
       {!!notice && (
-        <Text accessibilityLiveRegion="polite" style={styles.muted}>
+        <Text accessibilityLiveRegion="polite" style={desk.note}>
           {notice}
         </Text>
       )}
-    </View>
+    </PlanningDesk>
   );
 }
+
+const styles = {
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const,
+  warning: { flexDirection: "row", alignItems: "center", gap: 8, padding: 8, borderRadius: 9, backgroundColor: "#FAEDD5" } as const,
+};

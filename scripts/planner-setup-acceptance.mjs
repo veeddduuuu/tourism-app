@@ -80,12 +80,14 @@ try {
   console.log("PASS alias, draft, invalid times and dates, cap conversion, spending targets, day trip and style edits");
 
   let requests = 0;
+  const attemptKeys = [];
   let firstRequest;
   let release;
   const hold = new Promise(resolve => { release = resolve; });
   await page.route(planEndpoint, async route => {
     if (route.request().method() !== "POST") return route.continue();
     requests++;
+    attemptKeys.push(route.request().headers()["idempotency-key"]);
     if (requests === 1) {
       firstRequest = route.request().postDataJSON();
       await hold;
@@ -108,6 +110,8 @@ try {
   await click("Try again");
   await button("Edit trip details").waitFor();
   assert.equal(requests, 3);
+  assert.match(attemptKeys[0], /^[\da-f-]{36}$/);
+  assert.deepEqual([...new Set(attemptKeys)], [attemptKeys[0]]);
   await click("Edit trip details");
   assert.equal(await field("Origin").inputValue(), "New Delhi");
   await field("Destination").fill("Amritsar, Punjab");
@@ -152,6 +156,7 @@ try {
     await page.route(planEndpoint, async route => {
       const response = await page.request.post(process.env.PLANNER_PLAN_API, {
         data: route.request().postDataJSON(), timeout: 180000,
+        headers: { "Idempotency-Key": route.request().headers()["idempotency-key"] },
       });
       await route.fulfill({ response });
     });
@@ -159,7 +164,7 @@ try {
     await click("Plan my trip");
     const plan = await (await response).json();
     await page.waitForURL("**/itinerary");
-    await page.getByText(/^Start Exploring /).filter({ visible: true }).first().waitFor();
+    await button("View budget").waitFor();
     assert.ok(plan.itinerary.days.length);
     console.log("PASS real generation and itinerary handoff");
   }

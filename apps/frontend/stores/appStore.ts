@@ -36,12 +36,15 @@ export interface TripPrefs {
   transportMode: "any" | "flight" | "train" | "car" | "mixed";
 }
 
+export type PlannerAttempt = { values: string; id: string };
+
 export interface AppState {
   language: string;
   guide: Guide | null;
   destinationState: string | null;
   tripPrefs: TripPrefs | null;
   plannerDraft: TripPrefs | null;
+  plannerAttempt: PlannerAttempt | null;
   savedPlan: TripPlan | null;
   /** Plan currently on screen (after chat edits); read by rain-plan / trip-chat. */
   activePlan: TripPlan | null;
@@ -50,6 +53,7 @@ export interface AppState {
   setDestinationState: (state: string | null) => void;
   setTripPrefs: (prefs: TripPrefs | null) => void;
   setPlannerDraft: (draft: TripPrefs | null) => void;
+  setPlannerAttempt: (attempt: PlannerAttempt | null) => void;
   setSavedPlan: (plan: TripPlan | null) => void;
   setActivePlan: (plan: TripPlan | null) => void;
 }
@@ -61,6 +65,7 @@ let state = {
   destinationState: null as string | null,
   tripPrefs: null as TripPrefs | null,
   plannerDraft: null as TripPrefs | null,
+  plannerAttempt: null as PlannerAttempt | null,
   savedPlan: null as TripPlan | null,
   activePlan: null as TripPlan | null,
 };
@@ -95,6 +100,7 @@ const actions = {
     setState({ destinationState }),
   setTripPrefs: (tripPrefs: TripPrefs | null) => setState({ tripPrefs }),
   setPlannerDraft: (plannerDraft: TripPrefs | null) => setState({ plannerDraft }),
+  setPlannerAttempt: (plannerAttempt: PlannerAttempt | null) => setState({ plannerAttempt }),
   setSavedPlan: (savedPlan: TripPlan | null) => setState({ savedPlan }),
   setActivePlan: (activePlan: TripPlan | null) => setState({ activePlan }),
 };
