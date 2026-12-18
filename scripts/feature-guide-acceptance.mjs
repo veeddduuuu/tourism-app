@@ -35,6 +35,31 @@ try {
     await click("Back");
     assert.equal(await page.getByLabel("City for regional outfits").inputValue(),"Jaipur");
   }
+  await go("/showcase");
+  const search = page.getByLabel("Find a feature",{exact:true});
+  await search.fill("not-a-real-feature");
+  await page.getByText("No features found. Try another word.").waitFor();
+  await search.fill("try-on");
+  await button("Threads of India").waitFor();
+  await click("Clear search");
+  const titles = await page.getByRole("button",{name:/^Help with /}).evaluateAll(items=>items.map(el=>el.getAttribute("aria-label").slice(10)));
+  assert.ok(titles.length >= 29);
+  assert.equal(new Set(titles).size, titles.length);
+  for (const title of titles) {
+    await click(title);
+    await page.waitForURL(url=>url.pathname!=="/showcase");
+    await page.getByRole("button",{name:/^(Go back|Back)$/}).or(page.getByRole("tab",{name:"Home",exact:true})).first().waitFor();
+    assert.doesNotMatch(await body(), /Unmatched Route|Feature unavailable|EXPO_PUBLIC|Integration Pending|Coming Soon|roadmap/i);
+    console.log("OPEN", title, new URL(page.url()).pathname);
+    await page.goBack();
+    await search.waitFor();
+  }
+  for (const id of ["launch","platform","membership","unknown-id"]) {
+    await go("/feature/"+id);
+    await page.getByText("Feature unavailable").waitFor();
+    await click("Feature guide");
+    await search.waitFor();
+  }
   assert.deepEqual(errors, []);
   console.log("PASS both clothing links, illustrated choices, regional handoff and Back");
 } finally { await browser.close(); }

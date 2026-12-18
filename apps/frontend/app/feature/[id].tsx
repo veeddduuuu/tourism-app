@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams, type Href } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action } from "../../components/common/JourneyScreen";
 import { SHOWCASE } from "../../constants/showcase";
 import Suvidha from "../../components/previews/Suvidha";
@@ -11,35 +11,21 @@ export default function FeatureDetail() {
   if (id === "suvidha") return <Suvidha />;
   if (id === "safarnama") return <TravelJournal />;
   if (id === "wardrobe" || id === "try-on") return <Wardrobe />;
-  const feature = SHOWCASE.find((item) => item.id === id);
-  const route = id === "cinema" ? "/cinema" : id === "monument-ar" ? "/monument-time" : feature?.route;
-  const available = route && (id !== "offline" || Platform.OS === "web");
+  const feature = SHOWCASE.find((item) => item.id === id && (!item.webOnly || Platform.OS === "web"));
+  // Legacy gallery links still work. Camera-based identification stays unavailable.
+  const target = id === "cinema" ? { title: "Photo gallery", route: "/cinema" as const } : feature;
+  if (target) return <Redirect href={target.route} />;
   return (
     <JourneyScreen
       light
       parent="/showcase"
-      title={available ? "Open this feature" : "Feature unavailable"}
-      intro={
-        available
-          ? undefined
-          : "This link isn’t available here. Browse the guide to find another way to explore."
-      }
+      title="Feature unavailable"
+      intro="This link isn’t available here. Browse the guide to find another way to explore."
     >
-      {available && (
-        <Action
-          variant="primary"
-          title={
-            "Open " +
-            (id === "cinema"
-              ? "Photo gallery"
-              : id === "monument-ar"
-                ? "Taj Mahal through time"
-                : feature?.title)
-          }
-          onPress={() => router.replace(route as Href)}
-        />
+      {id === "monument-ar" && (
+        <Action title="Compare Taj Mahal photos" onPress={() => router.replace("/monument-time")} />
       )}
-      <Action title="Feature guide" onPress={() => router.replace("/showcase")} />
+      <Action variant="primary" title="Feature guide" onPress={() => router.replace("/showcase")} />
     </JourneyScreen>
   );
 }

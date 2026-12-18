@@ -111,9 +111,10 @@ function Choices<T extends string>({
               key={option}
               accessibilityLabel={label + " " + option}
               accessibilityState={{ selected: active }}
+              aria-pressed={active}
               onPress={() => change(option)}
               style={{
-                minHeight: 46,
+                minHeight: 48,
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 6,
@@ -150,6 +151,7 @@ function Choices<T extends string>({
 
 export default function Wardrobe() {
   const [city, setCity] = useState("");
+  const [picker, setPicker] = useState(false);
   const [index, setIndex] = useState(0);
   const [colour, setColour] = useState<keyof typeof colours>("Terracotta");
   const [pattern, setPattern] = useState<keyof typeof patterns>("Zari");
@@ -177,6 +179,25 @@ export default function Wardrobe() {
           />
           <Action title="Next garment" onPress={() => setIndex((index + 1) % GARMENTS.length)} />
         </View>
+        <Action
+          title={picker ? "Close garment list" : "Choose a garment"}
+          onPress={() => setPicker(!picker)}
+        />
+        {picker && (
+          <View style={s.row}>
+            {GARMENTS.map((garment, i) => (
+              <Action
+                key={garment.name}
+                title={garment.name}
+                variant={index === i ? "primary" : "secondary"}
+                onPress={() => {
+                  setIndex(i);
+                  setPicker(false);
+                }}
+              />
+            ))}
+          </View>
+        )}
         <Text style={s.muted}>{item.detail}</Text>
       </View>
       <View style={s.panel}>
