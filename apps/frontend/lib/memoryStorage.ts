@@ -65,10 +65,10 @@ export function loadManualVisits() {
   return serialize(async () => readManualPassport(snapshot(await readDevice(PASSPORT_KEY))));
 }
 
-export function saveManualVisit(place: Pick<ManualVisit, 'id' | 'name' | 'region'>, remove = false) {
+export function saveManualVisit(place: Pick<ManualVisit, 'id' | 'name' | 'region'>, remove = false, link?: NonNullable<ManualVisit['links']>[number]) {
   return serialize(async () => {
     let nextValue = '';
-    const visits = updateManualPassport(snapshot(await readDevice(PASSPORT_KEY), (_, value) => { nextValue = value; }), place, remove);
+    const visits = updateManualPassport(snapshot(await readDevice(PASSPORT_KEY), (_, value) => { nextValue = value; }), place, remove, link);
     await writeDevice(PASSPORT_KEY, nextValue);
     return visits;
   });

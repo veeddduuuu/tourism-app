@@ -215,8 +215,8 @@ function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: stri
       </Pressable>}
       footer={<View style={styles.footer}>
         <View style={{ flexGrow: 1 }}>
-          <DeskButton title={tracking.tripId === plan.trip_id ? "Return to Companion" : "Start trip"} onPress={() =>
-            router.push({ pathname: "/trip-companion", params: { trip: plan.trip_id, day: selectedDay.date } })} />
+          <DeskButton title={tracking.journey?.id === plan.trip_id && !tracking.journey.ended ? "Return to Companion" : "Start trip"} onPress={() =>
+            router.push({ pathname: "/trip-companion", params: { trip: plan.trip_id, day: selectedDay.date, resume: "1" } })} />
         </View>
         <Pressable style={[styles.selector, styles.inline]} accessibilityLabel="Trip tools"
           accessibilityState={{ expanded: panel === "tools" }} aria-expanded={panel === "tools"} onPress={() => setPanel("tools")}>

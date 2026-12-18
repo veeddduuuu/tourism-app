@@ -44,3 +44,17 @@ test('Home skips past dates and recorded visits, including completed days', () =
   assert.equal(nextTripStop(days, {}, '2026-12-16')?.date, '2026-12-16');
   assert.equal(nextTripStop(days, {}, '2026-12-17'), undefined);
 });
+
+import { updateManualPassport } from './manualPassport';
+test('stamp retries and repeat visits retain one collectible and distinct trip links',()=>{
+ let value:string|null=null;
+ const storage={getItem:()=>value,setItem:(_:string,v:string)=>{value=v}};
+ const place={id:'dc74ef89-3076-44ec-9c3d-961ffc6373ff',name:'Hawa Mahal',region:'Rajasthan'};
+ const link={trip:'one',stop:'2026-11-12:'+place.id,date:'2026-11-12T10:00:00Z'};
+ updateManualPassport(storage,place);
+ updateManualPassport(storage,place,false,link);
+ updateManualPassport(storage,place,false,link);
+ const stamps=updateManualPassport(storage,place,false,{...link,trip:'two'});
+ assert.equal(stamps.length,1);
+ assert.equal(stamps[0].links?.length,2);
+});

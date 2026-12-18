@@ -1,3 +1,5 @@
+import { useTripVisits } from '../hooks/useTripVisits';
+import { nextTripStop, indiaDate } from '../lib/tripCompanion';
 import { TourAnchor } from "../components/tour/Guidance";
 import { userMessage } from "../services/userMessage";
 import { tourTargets } from "../constants/navigation";
@@ -40,7 +42,9 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
   const { isSignedIn, isLoaded, enabled } = useAppAuth();
   const isFocused = useIsFocused();
   const activePlan = useAppStore((state) => state.activePlan);
-  const tracking = useTripTracking();
+  const { journey } = useTripTracking();
+  const visits = useTripVisits(activePlan?.trip_id ?? "");
+  const next = activePlan && visits.ready && nextTripStop(activePlan.itinerary.days, visits.visits, indiaDate());
   const draft = useAppStore(state => state.plannerDraft ?? (!state.activePlan ? state.tripPrefs : null));
   const setSavedPlan = useAppStore((state) => state.setSavedPlan);
   const localPlan = activePlan?.saved_trip_id ? null : activePlan;
@@ -59,10 +63,10 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
           <ArrowLeft size={20} color={G.action} />
         </PressableScale>}
         <Text accessibilityRole="header" style={desk.title}>My Trips</Text>
-        {activePlan && tracking.tripId === activePlan.trip_id && <PressableScale style={[styles.cta, styles.mapAction]}
-          onPress={() => router.push({ pathname: "/trip-companion", params: { trip: activePlan.trip_id } })}>
+        {activePlan && journey?.id === activePlan.trip_id && !journey.ended && <PressableScale style={[styles.cta, styles.mapAction]}
+          onPress={() => router.push({ pathname: "/trip-companion", params: { trip: activePlan.trip_id, day: journey.date } })}>
           <MapPin size={20} color={G.inverse} />
-          <Text style={styles.ctaText}>Return to trip map</Text>
+          <Text style={styles.ctaText}>Open Trip Companion{next ? "\nNext · " + next.name : ""}</Text>
         </PressableScale>}
         <TourAnchor id="plan" scroll={tourScroll}><PressableScale nativeID={inTabs ? tourTargets.plan : undefined} accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
           <Text style={styles.ctaText}>Plan a new trip</Text>

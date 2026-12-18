@@ -38,7 +38,8 @@ export function useTripVisits(tripId: string) {
     locked.current = true;
     setSaving(true);
     try {
-      const visits = { ...parseVisits(await readDevice(key)), [stopKey]: date };
+      const visits = parseVisits(await readDevice(key));
+      visits[stopKey] ??= date;
       await writeDevice(key, JSON.stringify(visits));
       if (active.current === key) { setProgress({ key, visits }); setError(''); }
       return active.current === key;

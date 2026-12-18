@@ -54,7 +54,7 @@ function CurrentTrip({ plan, today, savedId }: { plan: TripPlan; today: string; 
   const next = progress.ready && nextTripStop(plan.itinerary.days, progress.visits, today);
   return <TripAction title={next ? next.name : plan.destination}
     detail={next ? `Next stop · ${next.date === today ? "Today" : next.date}` : "Your route and daily stops"}
-    label={next ? "View next stop" : "Open trip map"}
+    label={next ? "View next stop" : "Open Trip Companion"}
     beforeOpen={savedId ? () => setActivePlan({ ...plan, saved_trip_id: savedId }) : undefined}
     href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: next ? next.date : today } }} />;
 }
@@ -69,7 +69,7 @@ function NextActionForUser() {
   const { isSignedIn } = useAppAuth();
   const active = useAppStore(state => state.activePlan);
   const draft = useAppStore(state => state.plannerDraft ?? (!state.activePlan ? state.tripPrefs : null));
-  const { tripId } = useTripTracking();
+  const { journey } = useTripTracking();
   const today = indiaDate();
   // Only surface private plans confirmed by the current account.
   const history = useApiQuery(signal => isSignedIn && focused && (!active || active.saved_trip_id || active.end_date < today)
@@ -78,7 +78,7 @@ function NextActionForUser() {
   const plan = active?.saved_trip_id && !saved ? null : active;
   const current = history.data?.data.find(row => row.generatedItinerary &&
     row.generatedItinerary.start_date <= today && today <= row.generatedItinerary.end_date);
-  const action = homeAction(plan, draft, today, !!plan && tripId === plan.trip_id);
+  const action = homeAction(plan, draft, today, !!plan && journey?.id === plan.trip_id && !journey.ended);
   if (current?.generatedItinerary && action.kind !== "active") {
     return <CurrentTrip key={String(focused)} plan={current.generatedItinerary} today={today} savedId={current.id} />;
   }
@@ -90,7 +90,7 @@ function NextActionForUser() {
         href={{ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } }} />;
     case "upcoming":
       return <TripAction title={action.plan.destination} detail={`Starts ${action.plan.start_date}`}
-        label="Open trip map" href={{ pathname: "/trip-companion", params: { trip: action.plan.trip_id, day: action.plan.start_date } }} />;
+        label="Open Trip Companion" href={{ pathname: "/trip-companion", params: { trip: action.plan.trip_id, day: action.plan.start_date } }} />;
     case "new":
       return <TripAction title="Where to next?" detail="Choose a destination, dates and budget."
         label="Plan a trip" href="/state-selector" />;

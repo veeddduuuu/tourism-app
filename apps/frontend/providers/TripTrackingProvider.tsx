@@ -4,8 +4,14 @@ import type { LocationFix } from '../lib/tripCompanion';
 import { readTripPermission, requestTripPermission, watchTripPosition } from '../lib/tripLocation';
 import { useAppAuth } from './authContext';
 
+import { readDevice, writeDevice } from '../lib/deviceStorage';
+
+type Journey = { id: string; date: string; begun: string[]; ended?: boolean };
 type Signal = 'waiting' | 'live' | 'paused' | 'denied' | 'unavailable';
 type Tracking = {
+  journey?: Journey;
+  remember: (journey: Journey) => void;
+  storageError: boolean;
   tripId: string | null;
   fix: LocationFix | null;
   signal: Signal;
@@ -18,6 +24,26 @@ const TrackingContext = createContext<Tracking | null>(null);
 
 export function TripTrackingProvider({ children }: { children: ReactNode }) {
   const { userId } = useAppAuth();
+  const key = 'aaroh.companion.v1.' + encodeURIComponent(userId ?? 'guest');
+  const [session, setSession] = useState<{ key: string; journey: Journey }>();
+  const [storageError, setStorageError] = useState(false);
+  const journey = session?.key === key ? session.journey : undefined;
+  const writes = useRef(Promise.resolve());
+  const remember = useCallback((journey: Journey) => {
+    setSession({ key, journey });
+    writes.current = writes.current.then(() => writeDevice(key, JSON.stringify(journey)))
+      .then(() => setStorageError(false), () => setStorageError(true));
+  }, [key]);
+  useEffect(() => {
+    let current = true;
+    void readDevice(key).then(raw => {
+      if (!current || !raw) return;
+      const value = JSON.parse(raw);
+      if (typeof value?.id === 'string' && Array.isArray(value.begun))
+        setSession(prev => prev?.key === key ? prev : { key, journey: value });
+    }).catch(() => setStorageError(true));
+    return () => { current = false; };
+  }, [key]);
   const [tripId, setTripId] = useState<string | null>(null);
   const [fix, setFix] = useState<LocationFix | null>(null);
   const [signal, setSignal] = useState<Signal>('paused');
@@ -120,8 +146,8 @@ export function TripTrackingProvider({ children }: { children: ReactNode }) {
     };
   }, [active, attempt, tripId]);
 
-  const value = useMemo(() => ({ tripId, fix, signal, busy, canAskAgain, start, end }), [
-    tripId, fix, signal, busy, canAskAgain, start, end,
+  const value = useMemo(() => ({ journey, remember, storageError, tripId, fix, signal, busy, canAskAgain, start, end }), [
+    journey, remember, storageError, tripId, fix, signal, busy, canAskAgain, start, end,
   ]);
   return <TrackingContext.Provider value={value}>{children}</TrackingContext.Provider>;
 }
