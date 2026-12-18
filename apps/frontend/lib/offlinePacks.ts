@@ -10,6 +10,27 @@ export interface OfflinePack {
 }
 export const OFFLINE_STORAGE_KEY='aaroh.offline-packs.v1';
 export const OFFLINE_PACK_LIMIT=5;
+export const OFFLINE_COVERAGE = {
+  included: [
+    'Region overview, best season and language notes',
+    'Up to 200 catalog places, regional foods (with ingredients and steps), festivals and historical entries per region',
+    'Source attribution and snapshot download timestamp',
+  ],
+  excluded: [
+    'Photos, videos and interactive maps',
+    'Live seven-day weather forecasts and rain alternatives',
+    'Nearby restaurant or stay listings, AI trip planning and account trips',
+  ],
+  persistence: 'Saved in this browser (up to 5 regions). Readable offline while Aaroh stays open; reopening Aaroh from a new tab requires a connection.',
+} as const;
+export function packStats(pack: OfflinePack): { totalEntries: number; approxBytes: number; sizeLabel: string } {
+  const totalEntries = pack.places.length + pack.foods.length + pack.festivals.length + pack.history.length;
+  const approxBytes = new TextEncoder().encode(JSON.stringify(pack)).length;
+  const sizeLabel = approxBytes >= 1024 * 1024
+    ? `${(approxBytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(approxBytes / 1024))} KB`;
+  return { totalEntries, approxBytes, sizeLabel };
+}
 function isRecord(value:unknown):value is Record<string,unknown>{return value!==null&&typeof value==='object'&&!Array.isArray(value);}
 export function validatePack(value:unknown):value is OfflinePack {
  if(!isRecord(value)||value.version!==1||typeof value.downloadedAt!=='string'||!Number.isFinite(Date.parse(value.downloadedAt))||typeof value.note!=='string'||typeof value.truncated!=='boolean'||!isRecord(value.region)||typeof value.region.id!=='string'||typeof value.region.name!=='string')return false;
