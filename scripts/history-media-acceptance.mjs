@@ -13,12 +13,20 @@ const click = name => button(name).click();
 const see = text => page.getByText(text, { exact: true }).filter({ visible: true }).first().waitFor();
 try {
   await go("/history");
+  const modern = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname.endsWith("/history") && url.searchParams.get("period") === "modern" && response.ok();
+  });
   await click("Modern period");
-  const first = page.getByRole("button").filter({ hasText: /Modern era/ }).first();
+  // The modern period also contains British-era events. Verify the selected record itself.
+  const [entry] = (await (await modern).json()).data;
+  const first = page.getByRole("button").filter({ hasText: entry.eventTitle }).first();
   await first.click();
   await page.waitForURL(/\/history\//);
   await see("Historical event");
-  await page.getByText(/Modern era/).filter({ visible: true }).first().waitFor();
+  assert.ok(new URL(page.url()).pathname.endsWith("/history/" + entry.id));
+  await see(entry.eventTitle);
+  await page.getByText(new RegExp(entry.era + " era", "i")).filter({ visible: true }).first().waitFor();
   await click("Back");
   await button("Modern period").waitFor();
   assert.equal(await button("Modern period").getAttribute("aria-pressed"), "true");
