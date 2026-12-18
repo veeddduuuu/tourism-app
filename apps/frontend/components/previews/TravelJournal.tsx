@@ -1,5 +1,6 @@
+import Text from '../common/ReadableText';
 import React, { useEffect, useState } from 'react';
-import { Image, Platform, ScrollView, Share, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Platform, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, BookOpen, Plus, Printer, Share2, Pencil, Trash2, Copy, Check } from 'lucide-react-native';
@@ -46,7 +47,7 @@ function EmptyJournal({ create }: { create: () => void }) {
         ))}
       </View>
       <Text style={[j.heading, { textAlign: 'center' }]}>Where did you go?</Text>
-      <Text style={[j.text, { textAlign: 'center' }]}>Start with a photo or a few words.</Text>
+      <Text style={[j.text, { textAlign: 'center' }]}>Start with a photo or a few words. Your memories stay on this device.</Text>
       <Button title="New memory" primary icon={Plus} onPress={create} />
     </View>
   );
@@ -168,6 +169,7 @@ function Timeline({
           value={query}
           onChangeText={setQuery}
         />
+        {!!query && <Button title="Clear search" onPress={()=>setQuery('')} />}
         {web && (
           <Button
             title={selection ? 'Cancel export' : 'Export'}
@@ -181,7 +183,8 @@ function Timeline({
       </View>
       {selection && (
         <View style={j.row}>
-          <Button title="Select all" onPress={() => select(entries.map((e) => e.id))} />
+          <Text style={j.text}>The print preview includes notes and photos from your selection.</Text>
+          <Button title={query ? "Select matches" : "Select all"} onPress={() => select(visible.map((e) => e.id))} />
           <Button title="Clear" onPress={() => select([])} />
           <Button
             title={'Print / PDF (' + chosen.length + ')'}
@@ -320,6 +323,7 @@ export default function TravelJournal() {
   return (
     <SafeAreaView style={j.page}>
       <ScrollView
+        automaticallyAdjustKeyboardInsets
         key={mode}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[j.body, mode !== 'list' && { maxWidth: 880 }]}
@@ -329,7 +333,7 @@ export default function TravelJournal() {
             <Button
               icon={ArrowLeft}
               title="Back"
-              onPress={() => (router.canGoBack() ? router.back() : router.replace('/(tabs)'))}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}
             />
           ) : (
             <Button title={mode === 'edit' ? 'Memory' : 'Safarnama'} icon={ArrowLeft} onPress={cancel} />
@@ -393,7 +397,7 @@ export default function TravelJournal() {
             }}
           />
         )}
-        {mode !== 'view' && (
+        {mode !== 'view' && (mode !== 'list' || !!entries.length) && (
           <Text style={[j.text, { fontSize: 14 }]}>
             Saved only {web ? 'in this browser' : 'on this device'}.
           </Text>

@@ -1,12 +1,13 @@
+import Text from '../common/ReadableText';
 import React, { useRef, useState } from 'react';
-import { Image, Platform, Text, View } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import { ImagePlus, ArrowLeft, ArrowRight, Trash2, Check } from 'lucide-react-native';
 import { randomUUID } from 'expo-crypto';
 import { JournalEntry, JournalPhoto, PHOTO_LIMIT, validJournalDate } from '../../lib/journal';
 import { importJournalPhoto } from '../../lib/journalPhoto';
 import { useAppStore } from '../../stores/appStore';
 import { TextInput, Pressable } from '../common/EditorialControls';
-import { useJourneyStyles } from '../common/JourneyScreen';
+import { useSuvidha } from '../../stores/suvidhaStore';
 import { Button, j, green } from './JournalControls';
 
 export default function MemoryComposer({
@@ -43,8 +44,8 @@ export default function MemoryComposer({
   const [error, setError] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const remaining = PHOTO_LIMIT - photos.length;
-  const styles = useJourneyStyles();
-  const field = [styles.input, j.input];
+  const {largeText} = useSuvidha();
+  const field = [j.input, {fontSize:largeText ? 20 : 16}];
   async function run(action: () => Promise<void>) {
     setBusy(true);
     setError('');
@@ -59,7 +60,11 @@ export default function MemoryComposer({
   async function add(files?: File[]) {
     const tasks = files
       ? files.map((file) => () => importJournalPhoto(file))
-      : await (await import('../../lib/pickJournalPhoto')).pickJournalPhotos(remaining);
+      : await import('../../lib/pickJournalPhoto')
+        .then(picker => picker.pickJournalPhotos(remaining))
+        .catch(() => {
+          throw new Error('Photo access is unavailable. You can save your note without a photo or try again.');
+        });
     const messages = [];
     if (tasks.length > remaining) messages.push('Only the first ' + remaining + ' selected photos fit.');
     for (const prepare of tasks.slice(0, remaining)) {
@@ -67,7 +72,8 @@ export default function MemoryComposer({
         const photo = await prepare();
         setPhotos((current) => [...current, photo]);
       } catch (e) {
-        messages.push(e instanceof Error ? e.message : 'Could not read this photo.');
+        messages.push(e instanceof Error && /^(Choose a JPEG|This photo is too)/.test(e.message)
+          ? e.message : 'Could not read this photo. Choose another or save just your note.');
       }
     }
     setError(messages.join(' '));
@@ -100,12 +106,15 @@ export default function MemoryComposer({
     <>
       <View style={[j.row, { alignItems: 'flex-start', gap: 24 }]}>
         <View style={j.column}>
+          <Text style={j.text}>Photos are optional. Only photos you select are saved with this memory.</Text>
           {remaining > 0 && (
             <Pressable
+              accessibilityLabel="Add photos"
+              accessibilityHint="Choose up to three photos to save on this device"
               disabled={busy}
               onPress={() => (Platform.OS === 'web' ? input.current?.click() : void run(() => add()))}
               style={{
-                minHeight: photos.length ? 90 : 210,
+                minHeight: photos.length ? 90 : 132,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: 1,
@@ -193,6 +202,7 @@ export default function MemoryComposer({
           <TextInput
             style={field}
             accessibilityLabel="Memory date"
+            accessibilityHint="Year, month and day, for example 2026-12-18"
             placeholder="YYYY-MM-DD"
             value={date}
             onChangeText={setDate}
