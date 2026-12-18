@@ -1,21 +1,16 @@
-import { editorialStyles } from "../constants/editorialStyles";
-import React, { useMemo, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router, useLocalSearchParams } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { useMemo, useRef, useState } from "react";
+import { type ScrollView, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { useReducedMotion } from "react-native-reanimated";
-
-import PressableScale from "../components/common/PressableScale";
+import { useSuvidha } from "../stores/suvidhaStore";
+import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../components/common/JourneyScreen";
+import Text from "../components/common/ReadableText";
 import PlaylistItem from "../components/videos/PlaylistItem";
 import VideoStage from "../components/videos/VideoStage";
-import COLORS from "../constants/colors";
-import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
-import SPACING, { TOUCH_TARGET } from "../constants/spacing";
 import { useApiQuery } from "../hooks/useApiQuery";
 import {
   getVideo,
   getVideos,
-  type ApiError,
   type PlaceVideo,
 } from "../services/endpoints";
 
@@ -34,23 +29,6 @@ function inScope(video: PlaceVideo, placeId?: string, state?: string): boolean {
   if (placeId) return video.placeId === placeId;
   if (state) return video.stateName?.toLowerCase() === state.toLowerCase();
   return true;
-}
-
-// Opened from a deep link there is nothing to go back to; fall back to Home.
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace("/");
-}
-
-function listErrorText(error: ApiError): string {
-  if (error.code === "video_catalog_not_ready") return "Integration Pending — approved videos are not available in this catalog yet. AI Video Generation — Coming Soon.";
-  if (error.code === "rate_limited") {
-    return "Too many requests right now. Please wait a few minutes and try again.";
-  }
-  if (error.isNetworkError || error.isTimeout) {
-    return "Couldn't reach Aaroh. Check your connection and try again.";
-  }
-  return "Couldn't load videos. Please try again.";
 }
 
 interface Selection {
@@ -77,7 +55,8 @@ export default function VideosScreen() {
   const videoId = firstParam(params.videoId);
 
   const scrollRef = useRef<ScrollView>(null);
-  const reduceMotion = useReducedMotion();
+  const systemReduced = useReducedMotion();
+  const reduceMotion = useSuvidha().reducedMotion || systemReduced;
   const [selection, setSelection] = useState<Selection | null>(null);
 
   // A place scope wins over a state scope: a place video may have no state row
@@ -119,7 +98,7 @@ export default function VideosScreen() {
 
   const scopeName =
     placeName ?? (placeId ? playlist[0]?.placeName ?? undefined : undefined) ?? stateName;
-  const title = scopeName ? `Videos · ${scopeName}` : "Place videos";
+  const title = scopeName ? `Videos · ${scopeName}` : "Landmark films";
   const emptyText = placeId
     ? "No curated videos for this place yet."
     : stateName
@@ -138,55 +117,28 @@ export default function VideosScreen() {
     setSelection({ id: current.id, autoPlay: true, attempt: (selection?.attempt ?? 0) + 1 });
   };
 
+  const unavailable = list.error?.code === "video_catalog_not_ready";
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll}>
-        <PressableScale
-          onPress={goBack}
-          style={styles.back}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-        >
-          <Text style={styles.backText}>‹ Back</Text>
-        </PressableScale>
-        <Text style={styles.title} accessibilityRole="header">
-          {title}
-        </Text>
-        <Text style={styles.sub}>Hand-picked, hosted videos reviewed by our curators.</Text>
-
-        <View style={styles.card}><Text style={styles.cardText}>AI Video Generation — Coming Soon. Only approved playable assets belong in this gallery; posters and existing background clips are not generated landmark films.</Text><PressableScale onPress={() => router.push('/feature/cinema' as never)} style={styles.btn}><Text style={styles.btnText}>Explore the cinematic roadmap</Text></PressableScale></View>
-        {loading ? (
-          <ActivityIndicator
-            color={COLORS.primary}
-            style={styles.spinner}
-            accessibilityLabel="Loading videos"
-          />
-        ) : list.error ? (
-          <View style={styles.card} accessibilityRole="alert">
-            <Text style={styles.cardText}>{listErrorText(list.error)}</Text>
-            <PressableScale
-              style={styles.btn}
-              onPress={list.refetch}
-              accessibilityRole="button"
-              accessibilityLabel="Retry loading videos"
-            >
-              <Text style={styles.btnText}>Retry</Text>
-            </PressableScale>
-          </View>
-        ) : !current ? (
-          <View style={styles.card}>
-            <Text style={styles.cardText}>{emptyText}</Text>
-          </View>
-        ) : (
+    <JourneyScreen light scrollRef={scrollRef} parent="/cinema" title={title}>
+      {!loading && !current && unavailable ? (
+        <View style={s.group}>
+          <Text style={s.body}>Landmark films are unavailable right now.</Text>
+          <Action title="Try again" onPress={list.refetch} />
+        </View>
+      ) : loading || !current ? (
+        <QueryFeedback loading={loading} error={list.error ?? linked.error}
+          retry={() => { list.refetch(); if (videoId) linked.refetch(); }}
+          empty={emptyText} />
+      ) : (
           <>
             {linkUnavailable ? (
-              <Text style={styles.notice}>
+              <Text style={s.body}>
                 The video you opened isn&apos;t available right now.
               </Text>
             ) : null}
             <VideoStage
               video={current}
-              autoPlay={selection?.autoPlay ?? false}
+              autoPlay={selection?.id === current.id && selection.autoPlay}
               loadKey={selection?.attempt ?? 0}
               index={index}
               total={playlist.length}
@@ -194,10 +146,10 @@ export default function VideosScreen() {
               onNext={index < playlist.length - 1 ? () => playAt(index + 1, false) : undefined}
               onRetry={retry}
             />
-            <Text style={styles.section} accessibilityRole="header">
+            <Text style={s.heading} accessibilityRole="header">
               Playlist
             </Text>
-            <View style={styles.list}>
+            <View style={s.group}>
               {playlist.map((video, i) => (
                 <PlaylistItem
                   key={video.id}
@@ -209,83 +161,6 @@ export default function VideosScreen() {
             </View>
           </>
         )}
-      </ScrollView>
-    </SafeAreaView>
+    </JourneyScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scroll: {
-    paddingHorizontal: SPACING.lg - 4,
-    paddingBottom: 60,
-  },
-  back: {
-    alignSelf: "flex-start",
-    minHeight: TOUCH_TARGET,
-    justifyContent: "center",
-  },
-  backText: {
-    color: COLORS.gold,
-    fontFamily: FONT_FAMILY.sansSemiBold,
-    fontSize: FONT_SIZE.body,
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: FONT_SIZE.title,
-    ...editorialStyles.title,
-  },
-  sub: {
-    marginTop: SPACING.xs,
-    marginBottom: SPACING.md,
-    color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.caption,
-    lineHeight: 19,
-  },
-  spinner: {
-    marginTop: SPACING.xl,
-  },
-  notice: {
-    marginBottom: SPACING.sm,
-    color: COLORS.warning,
-    fontFamily: FONT_FAMILY.sansMedium,
-    fontSize: FONT_SIZE.caption,
-  },
-  card: {
-    padding: SPACING.md,
-    gap: SPACING.sm + 4,
-    ...editorialStyles.cultureCard,
-  },
-  cardText: {
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.sans,
-    fontSize: FONT_SIZE.body,
-  },
-  btn: {
-    alignSelf: "flex-start",
-    minHeight: TOUCH_TARGET,
-    paddingHorizontal: SPACING.md + 2,
-    borderRadius: 12,
-    backgroundColor: COLORS.primary,
-    justifyContent: "center",
-  },
-  btnText: {
-    color: COLORS.background,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.body,
-  },
-  section: {
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.sm + 4,
-    color: COLORS.text,
-    fontFamily: FONT_FAMILY.sansBold,
-    fontSize: FONT_SIZE.subHeading,
-  },
-  list: {
-    gap: SPACING.sm + 2,
-  },
-});

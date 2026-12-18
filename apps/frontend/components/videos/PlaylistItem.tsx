@@ -1,10 +1,11 @@
 import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Image } from "expo-image";
 import { Film } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import Text from "../common/ReadableText";
+import { GUIDE as COLORS } from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import type { PlaceVideo } from "../../services/contracts";
@@ -25,7 +26,7 @@ export default function PlaylistItem({ video, active, onPress }: Props) {
     video.title,
     spokenDuration(video.durationS),
     where,
-    active ? "now playing" : null,
+    active ? "selected" : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -49,12 +50,12 @@ export default function PlaylistItem({ video, active, onPress }: Props) {
             accessible={false}
           />
         ) : (
-          <Film color={COLORS.subtitle} size={22} />
+          <Film color={COLORS.secondary} size={22} />
         )}
       </View>
       <View style={styles.info}>
-        {active ? <Text style={styles.nowPlaying}>Now playing</Text> : null}
-        <Text style={styles.title} numberOfLines={3}>
+        {active ? <Text style={styles.nowPlaying}>Selected</Text> : null}
+        <Text style={styles.title}>
           {video.title}
         </Text>
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
@@ -71,13 +72,13 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGET,
     padding: SPACING.sm,
     borderRadius: 16,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderSoft,
+    borderColor: COLORS.line,
   },
   rowActive: {
-    borderColor: COLORS.primary,
-    backgroundColor: COLORS.elevated,
+    borderColor: COLORS.action,
+    backgroundColor: COLORS.subtle,
   },
   thumb: {
     width: 112,
@@ -93,7 +94,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   nowPlaying: {
-    color: COLORS.primary,
+    color: COLORS.action,
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.small,
   },
@@ -103,7 +104,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.body,
   },
   meta: {
-    color: COLORS.subtitle,
+    color: COLORS.secondary,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.caption,
   },

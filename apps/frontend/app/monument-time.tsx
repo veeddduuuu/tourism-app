@@ -1,36 +1,73 @@
-import React, { useState } from 'react';
-import { Image, Text, View, type LayoutChangeEvent, type GestureResponderEvent } from 'react-native';
-import { router } from 'expo-router';
-import JourneyScreen, { Action, QueryFeedback, journeyStyles as s } from '../components/common/JourneyScreen';
-import { CURATED_MEDIA, HISTORIC_TAJ } from '../constants/curatedMedia';
-import { useApiQuery } from '../hooks/useApiQuery';
-import { getHistory } from '../services/endpoints/history';
+import { useState } from "react";
+import { Image, Platform, View, type GestureResponderEvent } from "react-native";
+import { router } from "expo-router";
+import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../components/common/JourneyScreen";
+import Text from "../components/common/ReadableText";
+import HistoryTimeline from "../components/discovery/HistoryTimeline";
+import { GUIDE as G } from "../constants/colors";
+import { CURATED_MEDIA, HISTORIC_TAJ } from "../constants/curatedMedia";
+import { useApiQuery } from "../hooks/useApiQuery";
+import { getHistory } from "../services/endpoints/history";
 
-const TAJ_ID = CURATED_MEDIA[0].id;
-const TODAY = CURATED_MEDIA[0];
+const today = CURATED_MEDIA[0];
 export default function MonumentTimeScreen() {
-  const [percent,setPercent] = useState(50);
-  const [width,setWidth] = useState(720);
-  const history = useApiQuery(signal => getHistory({placeId:TAJ_ID,limit:20},signal));
-  const move = (e:GestureResponderEvent) => setPercent(Math.max(0,Math.min(100,Math.round(e.nativeEvent.locationX / width * 100))));
-  const measure = (e:LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
-  return <JourneyScreen title="A Journey Through Time" intro="Move between a historical photochrom from around 1890–1900 and a modern photograph of the Taj Mahal. The viewpoints differ; this is a photographic comparison, not an AR reconstruction.">
-    <View style={[s.panel,{padding:12}]}>
-      <View onLayout={measure} onStartShouldSetResponder={()=>true} onMoveShouldSetResponder={()=>true} onResponderGrant={move} onResponderMove={move} accessibilityLabel="Then and now photo comparison" style={{height:Math.min(width*0.62,470),minHeight:240,overflow:'hidden',borderRadius:16,backgroundColor:'#171B22'}}>
-        <Image source={TODAY.image} style={{width:'100%',height:'100%',position:'absolute'}} resizeMode="cover" accessibilityLabel="Taj Mahal contemporary photograph"/>
-        <View style={{position:'absolute',top:0,bottom:0,left:0,width:`${percent}%`,overflow:'hidden'}}><Image source={HISTORIC_TAJ.image} style={{width,height:'100%'}} resizeMode="cover" accessibilityLabel="Taj Mahal photochrom circa 1890 to 1900"/></View>
-        <View style={{position:'absolute',left:`${percent}%`,top:0,bottom:0,width:3,backgroundColor:'#F5D090'}}/>
-        <View style={{position:'absolute',left:12,top:12,backgroundColor:'#171B22CC',padding:9,borderRadius:9}}><Text style={s.tag}>THEN · c. 1890–1900</Text></View>
-        <View style={{position:'absolute',right:12,top:12,backgroundColor:'#171B22CC',padding:9,borderRadius:9}}><Text style={s.tag}>NOW · 2016</Text></View>
+  const [percent, setPercent] = useState(50);
+  const [width, setWidth] = useState(320);
+  const [failed, setFailed] = useState(false);
+  const history = useApiQuery(signal => getHistory({ placeId: today.id, limit: 20 }, signal));
+  const adjust = (value: number) => setPercent(Math.max(0, Math.min(100, Math.round(value))));
+  const move = (e: GestureResponderEvent) => adjust(e.nativeEvent.locationX / width * 100);
+  const label = "Historic photo visible";
+  return <JourneyScreen light parent="/history" title="Taj Mahal · Then & now">
+    <View style={s.group}>
+      <View style={[s.row, { justifyContent: "space-between" }]}>
+        <Text style={s.secondary}>Then · c. 1890–1900</Text>
+        <Text style={s.secondary}>Now · 2016</Text>
       </View>
-      <View style={s.row}><Action title="Show more of then" onPress={()=>setPercent(75)}/><Action title="Half & half" onPress={()=>setPercent(50)}/><Action title="Show more of now" onPress={()=>setPercent(25)}/></View>
-      <Text style={s.muted}>Photographs: {HISTORIC_TAJ.author} ({HISTORIC_TAJ.license}) and {TODAY.author} ({TODAY.license}). Different dates, lighting and camera positions prevent pixel-level alignment.</Text>
-      <Action title="Photo sources and licenses" onPress={()=>router.push('/credits' as never)}/>
+      {failed ? <>
+        <Text accessibilityRole="alert" style={s.body}>The comparison photos couldn’t load.</Text>
+        <Action title="Try again" onPress={() => setFailed(false)}/>
+      </> : <>
+        <View onLayout={e => setWidth(e.nativeEvent.layout.width)}
+          onStartShouldSetResponder={() => true} onMoveShouldSetResponder={() => true}
+          onResponderGrant={move} onResponderMove={move}
+          style={{ height: Math.max(218, width * 0.65), overflow: "hidden", borderRadius: 16, backgroundColor: G.subtle }}>
+          <View pointerEvents="none" style={{ flex: 1 }}>
+            <Image source={today.image} onError={() => setFailed(true)}
+              style={{ width: "100%", height: "100%" }} accessibilityLabel="Taj Mahal in 2016"/>
+          </View>
+          <View pointerEvents="none" style={{ position: "absolute", height: "100%", width: percent * width / 100, overflow: "hidden" }}>
+            <Image source={HISTORIC_TAJ.image} onError={() => setFailed(true)}
+              style={{ width, height: "100%" }} accessibilityLabel="Taj Mahal photochrom around 1890–1900"/>
+          </View>
+          <View pointerEvents="none" style={{ position: "absolute", left: `${percent}%`, height: "100%", width: 3, backgroundColor: G.inverse }}/>
+        </View>
+        {Platform.OS === "web" ? (
+          <input aria-label={label} type="range" min={0} max={100} value={percent}
+            aria-valuetext={percent + "%"} onChange={e => adjust(e.target.valueAsNumber)}
+            style={{ accentColor: G.action, height: 48, margin: 0, width: "100%" }}/>
+        ) : (
+          <View accessible accessibilityRole="adjustable" accessibilityLabel={label}
+            accessibilityValue={{ min: 0, max: 100, now: percent }}
+            accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+            onAccessibilityAction={e => adjust(percent + (e.nativeEvent.actionName === "increment" ? 5 : -5))}>
+            <Text style={s.secondary}>Drag across the photos · {percent}% historic view</Text>
+          </View>
+        )}
+        <View style={s.row}>
+          <Action title="Show more of then" onPress={() => adjust(75)}/>
+          <Action title="Half & half" onPress={() => adjust(50)}/>
+          <Action title="Show more of now" onPress={() => adjust(25)}/>
+        </View>
+      </>}
+      <Text style={s.body}>The two photographers captured the Taj Mahal from slightly different angles.</Text>
+      <Text style={s.secondary}>Then · {HISTORIC_TAJ.author} · {HISTORIC_TAJ.license}</Text>
+      <Text style={s.secondary}>Now · {today.author} · {today.license}</Text>
+      <Action title="Photo sources and licenses" onPress={() => router.push("/credits")}/>
     </View>
-    <View style={s.panel}><Text style={s.tag}>CATALOG HISTORY · LIVE READ</Text><Text style={s.heading}>Stories behind the marble</Text>
-      <QueryFeedback loading={history.loading} error={history.error} retry={history.refetch} empty={!history.data?.items.length?'No linked catalog events are available for this monument yet.':undefined}/>
-      {!history.loading&&!history.error&&history.data?.items.map(entry=><View key={entry.id} style={{paddingVertical:10,borderTopColor:'#FFFFFF22',borderTopWidth:1}}><Text style={s.tag}>{entry.year??'UNDATED'}</Text><Text style={s.heading}>{entry.eventTitle}</Text><Text style={s.muted}>{entry.description??'Open the event for available context.'}</Text><Action title="Read catalog event" onPress={()=>router.push(`/history/${entry.id}` as never)}/></View>)}
-    </View>
-    <View style={s.panel}><Text style={s.tag}>CAMERA AR · IN DEVELOPMENT</Text><Text style={s.muted}>This experience compares two documented images and live catalog events. It does not reconstruct the past, align a camera view, or claim archaeological validation.</Text></View>
+    <Text style={s.heading}>Stories behind the marble</Text>
+    <QueryFeedback loading={history.loading} error={history.error} retry={history.refetch}
+      empty={!history.data?.items.length ? "No stories are available for this monument yet." : undefined}/>
+    {!!history.data && <HistoryTimeline entries={history.data.items}/>}
   </JourneyScreen>;
 }

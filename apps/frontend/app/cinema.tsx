@@ -1,39 +1,76 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Image, Text, View } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
-import { useReducedMotion } from 'react-native-reanimated';
-import JourneyScreen, { Action, journeyStyles as s } from '../components/common/JourneyScreen';
-import PressableScale from '../components/common/PressableScale';
-import { CURATED_MEDIA } from '../constants/curatedMedia';
+import { useEffect, useRef, useState } from "react";
+import { Animated, Image, View } from "react-native";
+import { router } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
+import { useReducedMotion } from "react-native-reanimated";
+import JourneyScreen, { Action, guideStyles as s } from "../components/common/JourneyScreen";
+import Text from "../components/common/ReadableText";
+import PressableScale from "../components/common/PressableScale";
+import { CURATED_MEDIA as frames } from "../constants/curatedMedia";
+import { GUIDE as G } from "../constants/colors";
+import { useSuvidha } from "../stores/suvidhaStore";
 
-const FRAMES = [CURATED_MEDIA[0],CURATED_MEDIA[1],CURATED_MEDIA[2],CURATED_MEDIA[3],CURATED_MEDIA[4]];
-export default function CinemaScreen(){
- const [index,setIndex]=useState(0);const [playing,setPlaying]=useState(false);
- const reduceMotion=useReducedMotion();const scale=useRef(new Animated.Value(1)).current;
- useEffect(()=>{
-  scale.setValue(1);
-  if(!playing||reduceMotion)return;
-  const motion=Animated.loop(Animated.sequence([
-   Animated.timing(scale,{toValue:1.085,duration:9500,useNativeDriver:true}),
-   Animated.timing(scale,{toValue:1,duration:9500,useNativeDriver:true}),
-  ]));motion.start();return()=>motion.stop();
- },[index,playing,reduceMotion,scale]);
- const frame=FRAMES[index];
- return <JourneyScreen title="India in still moments" intro="A photographic motion gallery made from documented Commons images. Play and pause a slow camera-like movement, or choose another place. These are photographs, not video footage or AI-generated films.">
-  <View style={[s.panel,{padding:0,overflow:'hidden'}]}>
-   <View style={{height:440,backgroundColor:'#161923',overflow:'hidden'}}>
-    <Animated.Image source={frame.image} resizeMode="cover" style={{width:'100%',height:'100%',transform:[{scale}]}} accessibilityLabel={`${frame.place} still photograph`}/>
-    <LinearGradient colors={['#12151B00','#12151B45','#09090BEE']} style={{position:'absolute',top:0,bottom:0,left:0,right:0}}/>
-    <View style={{position:'absolute',left:24,right:24,bottom:24,gap:6}}>
-     <Text style={s.tag}>PHOTO MOTION PREVIEW · {String(index+1).padStart(2,'0')} / {FRAMES.length}</Text>
-     <Text style={[s.heading,{fontSize:32}]}>{frame.place}</Text><Text style={s.muted}>{frame.state} · Photograph by {frame.author} · {frame.license}</Text>
+export default function CinemaScreen() {
+  const [index, setIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [width, setWidth] = useState(320);
+  const focused = useIsFocused();
+  const systemMotion = useReducedMotion();
+  const reduced = useSuvidha().reducedMotion || systemMotion;
+  const scale = useRef(new Animated.Value(1)).current;
+  const frame = frames[index];
+
+  useEffect(() => {
+    if (!focused || reduced || failed) setPlaying(false);
+    if (reduced) scale.setValue(1);
+    if (!playing || reduced || !focused || failed) return;
+    const motion = Animated.loop(Animated.sequence([
+      Animated.timing(scale, { toValue: 1.085, duration: 9500, useNativeDriver: true }),
+      Animated.timing(scale, { toValue: 1, duration: 9500, useNativeDriver: true }),
+    ]), { resetBeforeIteration: false });
+    motion.start();
+    return () => scale.stopAnimation();
+  }, [index, playing, reduced, focused, failed, scale]);
+
+  function show(next: number) {
+    if (index === next && !failed) return;
+    scale.setValue(1);
+    setFailed(false);
+    setIndex((next + frames.length) % frames.length);
+  }
+
+  return <JourneyScreen light parent="/explore" title="India in motion">
+    <View style={s.group}>
+      <Text style={s.secondary}>Still photograph · {index + 1} of {frames.length}</Text>
+      {failed ? <>
+        <Text accessibilityRole="alert" style={s.body}>This photograph couldn’t load.</Text>
+        <Action title="Try again" onPress={() => show(index)}/>
+      </> : <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ overflow: "hidden", borderRadius: 18, backgroundColor: G.subtle }}>
+        <Animated.Image key={frame.id} source={frame.image} onError={() => setFailed(true)}
+          style={{ width: "100%", height: Math.min(440, width * 0.8), transform: [{ scale }] }}
+          accessibilityLabel={frame.place + " still photograph"}/>
+      </View>}
+      <Text style={s.heading} accessibilityLiveRegion="polite">{frame.place}</Text>
+      <Text style={s.secondary}>{frame.state} · {frame.author} · {frame.license}</Text>
+      {reduced ? <Text style={s.body}>Reduced motion is on. Choose another photo below.</Text> :
+        !failed && <Action variant="primary" title={playing ? "Pause motion" : "Play motion"} onPress={() => setPlaying(!playing)}/>}
+      <View style={s.row}>
+        <Action title="Previous" onPress={() => show(index - 1)}/>
+        <Action title="Next" onPress={() => show(index + 1)}/>
+      </View>
+      <Action title="Open this place" onPress={() => router.push(`/destination/${frame.id}`)}/>
     </View>
-   </View>
-   <View style={[s.row,{padding:18}]}><Action title={playing?'Pause motion':'Play motion'} onPress={()=>setPlaying(v=>!v)}/><Action title="Previous" onPress={()=>setIndex(i=>(i+FRAMES.length-1)%FRAMES.length)}/><Action title="Next" onPress={()=>setIndex(i=>(i+1)%FRAMES.length)}/><Action title="Open this place" onPress={()=>router.push(`/destination/${frame.id}` as never)}/></View>
-  </View>
-  {reduceMotion?<Text style={s.muted}>Reduced motion is enabled on this device. The gallery shows still images without animation.</Text>:null}
-  <View style={s.row}>{FRAMES.map((item,i)=><PressableScale key={item.id} accessibilityRole="button" accessibilityLabel={`Show ${item.place}`} onPress={()=>setIndex(i)} style={[s.panel,{flexBasis:170,flexGrow:1,padding:9,borderColor:i===index?'#E2AA69':'#FFFFFF18'}]}><Image source={item.image} style={{height:100,width:'100%',borderRadius:10}}/><Text style={s.heading} numberOfLines={1}>{item.place}</Text><Text style={s.muted}>{item.state}</Text></PressableScale>)}</View>
-  <View style={s.panel}><Text style={s.tag}>AI CINEMATIC VIDEO · COMING SOON</Text><Text style={s.muted}>Motion here is applied to still photographs only. No film, generated video, narration, soundtrack, streaming service or licensed existing MP4 is being represented as available.</Text><View style={s.row}><Action title="Photo credits and licenses" onPress={()=>router.push('/credits' as never)}/><Action title="Curated video catalog status" onPress={()=>router.push('/videos' as never)}/></View></View>
- </JourneyScreen>;
+    <View style={s.row}>
+      {frames.map((item, i) => <PressableScale key={item.id} accessibilityLabel={"Show " + item.place}
+        accessibilityState={{ selected: index === i }} onPress={() => show(i)}
+        style={{ flexGrow: 1, flexBasis: 130, padding: 8, gap: 6, borderWidth: 2, borderRadius: 14,
+          backgroundColor: G.surface, borderColor: index === i ? G.action : G.line }}>
+        <Image source={item.image} style={{ height: 94, width: "100%", borderRadius: 8 }}/>
+        <Text style={s.body}>{item.place}</Text>
+      </PressableScale>)}
+    </View>
+    <Action title="Photo credits and licenses" onPress={() => router.push("/credits")}/>
+    <Action title="Browse landmark films" onPress={() => router.push("/videos")}/>
+  </JourneyScreen>;
 }

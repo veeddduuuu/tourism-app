@@ -1,6 +1,6 @@
-import { editorialStyles } from "../../constants/editorialStyles";
+import { useIsFocused } from "@react-navigation/native";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useEvent } from "expo";
 import {
   VideoView,
@@ -11,7 +11,8 @@ import {
 import { Captions, RefreshCw, SkipBack, SkipForward, TriangleAlert } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import Text from "../common/ReadableText";
+import { GUIDE as COLORS } from "../../constants/colors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import type { PlaceVideo } from "../../services/contracts";
@@ -49,6 +50,7 @@ export default function VideoStage({
   onNext,
   onRetry,
 }: Props) {
+  const focused = useIsFocused();
   const player = useVideoPlayer(null, (p) => {
     p.loop = false;
   });
@@ -69,6 +71,10 @@ export default function VideoStage({
   );
 
   useEffect(() => {
+    if (!focused) {
+      player.pause();
+      return;
+    }
     let active = true;
     setLoadFailed(false);
     player.replaceAsync(source).then(
@@ -82,7 +88,7 @@ export default function VideoStage({
     return () => {
       active = false;
     };
-  }, [player, source, loadKey, autoPlay]);
+  }, [player, source, loadKey, autoPlay, focused]);
 
   const failed = loadFailed || status === "error";
   // Only streams with embedded text tracks get a CC button in the native controls.
@@ -116,7 +122,7 @@ export default function VideoStage({
               accessibilityRole="button"
               accessibilityLabel="Retry this video"
             >
-              <RefreshCw color={COLORS.background} size={16} />
+              <RefreshCw color={COLORS.inverse} size={16} />
               <Text style={styles.primaryBtnText}>Retry</Text>
             </PressableScale>
             {onNext ? (
@@ -143,7 +149,7 @@ export default function VideoStage({
           />
           {status === "loading" ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={COLORS.primary} accessibilityLabel="Loading video" />
+              <ActivityIndicator color={COLORS.action} accessibilityLabel="Loading video" />
             </View>
           ) : null}
         </View>
@@ -155,9 +161,9 @@ export default function VideoStage({
       {where ? <Text style={styles.meta}>{where}</Text> : null}
       {video.description ? <Text style={styles.description}>{video.description}</Text> : null}
       {credit ? <Text style={styles.credit}>{credit}</Text> : null}
-      {video.captionsUrl ? (
+      {hasCaptionTracks || video.captionsUrl ? (
         <View style={styles.captions}>
-          <Captions color={COLORS.gold} size={16} />
+          <Captions color={COLORS.emphasis} size={16} />
           <Text style={styles.captionsText}>
             {hasCaptionTracks
               ? "Captions available. Turn them on with the CC button in the player."
@@ -208,7 +214,7 @@ const styles = StyleSheet.create({
     aspectRatio: 16 / 9,
     borderRadius: 16,
     overflow: "hidden",
-    backgroundColor: COLORS.black,
+    backgroundColor: "#000",
   },
   video: {
     flex: 1,
@@ -225,7 +231,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: SPACING.sm,
-    ...editorialStyles.cultureCard,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
   },
   errorTitle: {
     color: COLORS.text,
@@ -234,7 +241,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   errorSub: {
-    color: COLORS.subtitle,
+    color: COLORS.secondary,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.caption,
     textAlign: "center",
@@ -253,10 +260,10 @@ const styles = StyleSheet.create({
     minHeight: TOUCH_TARGET,
     paddingHorizontal: SPACING.md + 2,
     borderRadius: 12,
-    backgroundColor: COLORS.primary,
+    backgroundColor: COLORS.action,
   },
   primaryBtnText: {
-    color: COLORS.background,
+    color: COLORS.inverse,
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.body,
   },
@@ -268,7 +275,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md + 2,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: COLORS.edge,
   },
   secondaryBtnText: {
     color: COLORS.text,
@@ -279,10 +286,9 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     color: COLORS.text,
     fontSize: FONT_SIZE.heading,
-    ...editorialStyles.title,
   },
   meta: {
-    color: COLORS.gold,
+    color: COLORS.emphasis,
     fontFamily: FONT_FAMILY.sansSemiBold,
     fontSize: FONT_SIZE.caption,
   },
@@ -293,7 +299,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   credit: {
-    color: COLORS.subtitle,
+    color: COLORS.secondary,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.small,
   },
@@ -304,7 +310,7 @@ const styles = StyleSheet.create({
   },
   captionsText: {
     flexShrink: 1,
-    color: COLORS.subtitle,
+    color: COLORS.secondary,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.small,
   },
@@ -324,9 +330,9 @@ const styles = StyleSheet.create({
     minWidth: TOUCH_TARGET,
     paddingHorizontal: SPACING.md,
     borderRadius: 12,
-    backgroundColor: COLORS.card,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: COLORS.borderSoft,
+    borderColor: COLORS.line,
   },
   navBtnDisabled: {
     opacity: 0.4,
@@ -337,7 +343,7 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.caption,
   },
   position: {
-    color: COLORS.subtitle,
+    color: COLORS.secondary,
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.caption,
   },
