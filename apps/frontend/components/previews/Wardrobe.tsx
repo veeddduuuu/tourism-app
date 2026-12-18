@@ -7,9 +7,9 @@ import Text from "../common/ReadableText";
 import { TextInput } from "../common/EditorialControls";
 import PressableScale from "../common/PressableScale";
 import { GUIDE as G } from "../../constants/colors";
-import GarmentIllustration from "./GarmentIllustration";
+import GarmentIllustration, { type GarmentName } from "./GarmentIllustration";
 
-const GARMENTS = [
+const GARMENTS: { name: GarmentName; region: string; fabric: string; detail: string }[] = [
   {
     name: "Banarasi Saree",
     region: "Uttar Pradesh",
