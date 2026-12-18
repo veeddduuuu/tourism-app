@@ -14,10 +14,10 @@ import PressableScale from "../common/PressableScale";
 
 const cover = require("../../assets/images/passport-album-cover.jpg");
 
-export function openVisitMemory(place: string, visitedAt: string, trip?: string) {
+export function openVisitMemory(place: string, visitedAt: string, trip?: string, stop?: string) {
   const time = Date.parse(visitedAt);
   const date = Number.isFinite(time) ? new Date(time + 330 * 60_000).toISOString().slice(0, 10) : undefined;
-  router.push({ pathname: "/feature/[id]", params: { id: "safarnama", place, ...(date && { date }), ...(trip && { trip }) } });
+  router.push({ pathname: "/feature/[id]", params: { id: "safarnama", place, ...(date && { date }), ...(trip && { trip }), ...(stop && {stop,visitedAt,returnToTrip:"1"}) } });
 }
 
 export function PassportCover() {

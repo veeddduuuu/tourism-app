@@ -256,7 +256,7 @@ function Timeline({
 }
 
 export default function TravelJournal() {
-  const params = useLocalSearchParams<{ place?: string; date?: string; trip?: string; compose?: string; memory?: string }>();
+  const params = useLocalSearchParams<{ stop?: string; visitedAt?: string; returnToTrip?: string; place?: string; date?: string; trip?: string; compose?: string; memory?: string }>();
   const plan = useAppStore((s) => s.activePlan);
   const [id, setId] = useState(params.memory);
   const [mode, setMode] = useState<'list' | 'view' | 'new' | 'edit'>(
@@ -295,6 +295,7 @@ export default function TravelJournal() {
   const cancel = () => (mode === 'edit' ? setMode('view') : list());
   const initial = fromStop
     ? {
+        visit: params.stop && params.visitedAt ? { stop:params.stop,at:params.visitedAt } : undefined,
         place: params.place?.slice(0, 120),
         date: params.date && validJournalDate(params.date) ? params.date : undefined,
         trip:
@@ -333,6 +334,7 @@ export default function TravelJournal() {
           ) : (
             <Button title={mode === 'edit' ? 'Memory' : 'Safarnama'} icon={ArrowLeft} onPress={cancel} />
           )}
+          {params.returnToTrip==='1' && mode==='view' && router.canGoBack() && <Button title="Return to Companion" icon={ArrowLeft} onPress={()=>router.back()}/>}
           {mode === 'list' && (
             <Button icon={BookOpen} title="Passport" onPress={() => router.push('/passport?section=memories' as never)} />
           )}

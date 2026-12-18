@@ -2,7 +2,7 @@ export const JOURNAL_KEY = 'aaroh.journal.v1';
 export const JOURNAL_LIMIT = 50;
 export interface JournalPhoto { dataUrl: string; caption: string }
 export interface JournalTrip { id: string; destination: string; startDate: string; endDate: string }
-export interface JournalEntry { id: string; place: string; date: string; note: string; updatedAt: string; photos?: JournalPhoto[]; trip?: JournalTrip; narrative?: string }
+export interface JournalEntry { visit?: {stop:string;at:string}; id: string; place: string; date: string; note: string; updatedAt: string; photos?: JournalPhoto[]; trip?: JournalTrip; narrative?: string }
 function validPhotos(value: unknown): boolean {
   return value === undefined || (Array.isArray(value) && value.length <= PHOTO_LIMIT && value.every(p => p && typeof p.dataUrl === 'string' && p.dataUrl.length <= 400000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(p.dataUrl) && typeof p.caption === 'string' && p.caption.length <= 200));
 }
@@ -20,6 +20,7 @@ function validEntry(value: unknown): value is JournalEntry {
     typeof e.date === 'string' && validJournalDate(e.date) &&
     typeof e.updatedAt === 'string' && Number.isFinite(Date.parse(e.updatedAt)) && validPhotos(e.photos) &&
     (e.trip === undefined || (!!e.trip && typeof e.trip.id === 'string' && e.trip.id.length <= 100 && typeof e.trip.destination === 'string' && e.trip.destination.length <= 120 && validJournalDate(e.trip.startDate) && validJournalDate(e.trip.endDate))) &&
+    (e.visit === undefined || (!!e.visit && typeof e.visit.stop === 'string' && typeof e.visit.at === 'string' && Number.isFinite(Date.parse(e.visit.at)))) &&
     (e.narrative === undefined || (typeof e.narrative === 'string' && e.narrative.length <= 6000));
 }
 export function readJournal(storage: JournalStorage): JournalEntry[] {

@@ -72,3 +72,19 @@ test('late departure preserves visits, flags the remaining conflict and expires 
  assert.ok(schedule(plan,changed,new Map(),timing)[1].start);
  assert.ok(schedule(plan,day,new Map())[1].start);
 });
+
+import { tripRecap, recapText } from './tripRecap';
+test('only confirmed visits and exactly associated memories link to trip stamps',()=>{
+ const trip={trip_id:'t',itinerary:{days:[day]}} as TripPlan;
+ const stop=tripStops(day)[0].key;
+ const at='2026-12-15T07:00:00Z';
+ const entry={place:'Palace',id:'1',date:day.date,note:'Courtyard',updatedAt:at};
+ const linked={...entry,trip:{id:'t',destination:'Jaipur',startDate:day.date,endDate:day.date},visit:{stop,at}};
+ const stamp={id:'place-id',name:'Palace',region:'Rajasthan',method:'manual' as const,recordedAt:at,links:[{trip:'scope',stop,date:at}]};
+ const pages=tripRecap(trip,{[stop]:at},[stamp],[entry,linked],'scope');
+ assert.deepEqual(pages[0].seals[0].notes,[linked]);
+ assert.equal(pages[0].memories.length,1);
+ assert.ok(!recapText(pages).includes('Bazaar'));
+ assert.equal(tripRecap(trip,{},[stamp],[entry,linked],'scope')[0].seals.length,0);
+ assert.equal(tripRecap(trip,{[stop]:at},[stamp],[linked],'other')[0].seals.length,0);
+});

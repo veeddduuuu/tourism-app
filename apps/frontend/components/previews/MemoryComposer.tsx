@@ -90,6 +90,7 @@ export default function MemoryComposer({
         date,
         note: note.trim(),
         photos,
+        visit: linked && place.trim()===initial.place && date===initial.date ? initial.visit : undefined,
         trip: linked ? trip : undefined,
         updatedAt: new Date().toISOString(),
       }),

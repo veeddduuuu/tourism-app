@@ -1,3 +1,7 @@
+import TripAlbum from '../components/trip/TripAlbum';
+import { tripRecap } from '../lib/tripRecap';
+import { loadMemories } from '../lib/memoryStorage';
+import type { JournalEntry } from '../lib/journal';
 import CulturalLens from '../components/trip/CulturalLens';
 import DayAdvice from '../components/trip/DayAdvice';
 import DayRouteEditor from '../components/trip/DayRouteEditor';
@@ -266,10 +270,13 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   const { userId } = useAppAuth();
   const scope = JSON.stringify([userId ?? 'guest', plan.trip_id]);
   const focused = useIsFocused();
+  const [entries,setEntries]=useState<JournalEntry[]>([])
+  const [memoryError,setMemoryError]=useState(false)
   const [stamps, setStamps] = useState<ManualVisit[]>([]);
   const [stampReadError, setStampReadError] = useState(false);
   useEffect(() => {
     let current = true;
+    if(focused)void loadMemories().then(items=>{if(current){setEntries(items);setMemoryError(false)}}).catch(()=>setMemoryError(true))
     if (focused)
       void loadManualVisits()
         .then((items) => {
@@ -283,6 +290,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       current = false;
     };
   }, [focused]);
+  const pages=tripRecap(plan,progress.visits,stamps,entries,scope)
+  const page=pages[index]
   const linked = stamps.filter((s) =>
     s.links?.some(
       (l) => l.trip === scope && l.stop.startsWith(day.date + ':') && progress.visits[l.stop] === l.date,
@@ -389,7 +398,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               )}
               <DeskButton
                 title="Add to Safarnama"
-                onPress={() => openVisitMemory(lead.name, visit, plan.trip_id)}
+                onPress={() => openVisitMemory(lead.name, visit, plan.trip_id, lead.key)}
               />
             </>
           ) : (
@@ -426,6 +435,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           <Text style={desk.text}>
             {day.theme} · {stops.length} stops{next ? ' · First up, ' + next.name : ''}
           </Text>
+          {page.memories[0]?.photos?.[0] && <Image source={{uri:page.memories[0].photos[0].dataUrl}} style={{width:'100%',height:150}} contentFit="contain"/>}
           <DeskButton
             title={today ? "Begin today's journey" : 'View day route'}
             onPress={() => {
@@ -439,8 +449,9 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
         <>
           <Text style={desk.title}>Your day in {city}</Text>
           <Text style={desk.text}>
-            {count} visits · {linked.length} stamps
+            {count} visits · {linked.length} stamps · {page.memories.length} memories
           </Text>
+          {page.memories[0]?.photos?.[0] && <Image source={{uri:page.memories[0].photos[0].dataUrl}} style={{width:'100%',height:150}} contentFit="contain"/>}
           <DeskButton
             title={today ? "Open today's Safarnama" : 'Open Safarnama'}
             onPress={() => setSection('Journal')}
@@ -502,6 +513,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           <Action title="Retry saved visits" onPress={progress.retry} />
         </>
       )}
+      {memoryError && <Text style={desk.note}>Saved memories unavailable. Check device storage and reopen Companion.</Text>}
       {stampReadError && <Text style={desk.note}>Passport unavailable. Existing stamps are preserved.</Text>}
       {stampError && stampError.key === selected && (
         <Text accessibilityRole="alert" style={desk.note}>
@@ -749,10 +761,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           ))}
         </>
       ) : (
-        <DeskButton
-          title={section === 'Journal' ? 'Open Safarnama' : 'Open Passport'}
-          onPress={() => router.push(section === 'Journal' ? '/feature/safarnama' : '/passport')}
-        />
+        <TripAlbum key={section+day.date} pages={pages} index={index} passport={section==='Passport'} choose={changeDay} switchSection={setSection}/>
       )}
     </PlanningDesk>
   );
