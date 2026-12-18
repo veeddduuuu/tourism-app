@@ -3,15 +3,26 @@ import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import Text from "../../components/common/ReadableText";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../../components/common/JourneyScreen";
-import { Choice, RegionPicker } from "../../components/discovery/CultureControls";
+import { Choice, RegionPicker, styles as culture } from "../../components/discovery/CultureControls";
 import { RegionFilter } from "../../components/discovery/Regions";
 import FoodCard, { dishPhoto } from "../../components/cards/FoodCard";
-import { getFoods, type Food, type FoodsQuery } from "../../services/endpoints";
-import { getCatalogStates } from "../../services/endpoints/catalog";
+import CookbookShelf from "../../components/food/CookbookShelf";
 import { useApiQuery } from "../../hooks/useApiQuery";
+import {
+  dismissRemovedDish,
+  reloadCookbook,
+  removeDishFromCookbook,
+  restoreDishToCookbook,
+  saveDishToCookbook,
+  useCookbook,
+} from "../../lib/cookbookStorage";
+import { cookbookEntryFromFood } from "../../lib/foodDiscovery";
+import { getCities, getFoods, type Food, type FoodsQuery } from "../../services/endpoints";
+import { getCatalogStates } from "../../services/endpoints/catalog";
 import { useAppStore } from "../../stores/appStore";
 
 type Diet = "all" | "veg" | "non-veg" | "vegan" | "sweet";
+type FoodTab = "catalog" | "cookbook";
 
 const DIETS: { key: Diet; label: string; a11y: string }[] = [
   { key: "all", label: "All", a11y: "All dishes" },
@@ -24,10 +35,11 @@ const DIETS: { key: Diet; label: string; a11y: string }[] = [
 const PAGE_SIZE = 20;
 
 export default function FoodScreen() {
-  const {state} = useLocalSearchParams<{state?:string}>();
+  const { state, tab } = useLocalSearchParams<{ state?: string; tab?: string }>();
   const selectedState = useAppStore((s) => s.destinationState);
   const destinationState = state || selectedState;
 
+  const [view, setView] = useState<FoodTab>(tab === "cookbook" ? "cookbook" : "catalog");
   const [stateName, setStateName] = useState<string | null>(destinationState);
   const [diet, setDiet] = useState<Diet>("all");
   const [query, setQuery] = useState("");
@@ -37,12 +49,21 @@ export default function FoodScreen() {
     items: [],
     total: 0,
   });
+  const [cookbookActionError, setCookbookActionError] = useState<string | null>(null);
+  const [lastRemoved, setLastRemoved] = useState<{ id: string; name: string } | null>(null);
+
+  const cookbook = useCookbook();
+  const savedIds = useMemo(() => new Set(cookbook.state.saved.map((entry) => entry.id)), [cookbook.state.saved]);
 
   // Follow the destination picked elsewhere in the app.
   useEffect(() => {
     setStateName(destinationState);
     setPage(1);
   }, [destinationState]);
+
+  useEffect(() => {
+    if (tab === "cookbook") setView("cookbook");
+  }, [tab]);
 
   // Search runs on the server so it covers every page, not just loaded ones.
   useEffect(() => {
@@ -85,9 +106,15 @@ export default function FoodScreen() {
     []
   );
 
+  // Resolve a catalog city when a state filter is active so "Nearby restaurants" carries city context.
+  const stateCities = useApiQuery(
+    (signal) => (stateName ? getCities(stateName, signal) : Promise.resolve([])),
+    [stateName]
+  );
+
   const stateOptions = useMemo(() => {
     const names = new Set<string>();
-    for (const state of directory.data ?? []) names.add(state.name);
+    for (const st of directory.data ?? []) names.add(st.name);
     for (const f of list.items) if (f.stateName) names.add(f.stateName);
     if (stateName) names.add(stateName);
     return [...names].sort((a, b) => a.localeCompare(b));
@@ -123,34 +150,143 @@ export default function FoodScreen() {
     setPage(1);
   };
 
+  const toggleCookbook = async (food: Food) => {
+    setCookbookActionError(null);
+    try {
+      if (savedIds.has(food.id)) {
+        await removeDishFromCookbook(food.id);
+        setLastRemoved({ id: food.id, name: food.name });
+      } else {
+        await saveDishToCookbook(cookbookEntryFromFood(food));
+        if (lastRemoved?.id === food.id) setLastRemoved(null);
+      }
+    } catch (err) {
+      setCookbookActionError(err instanceof Error ? err.message : "Could not update cookbook.");
+    }
+  };
+
+  const restoreRemoved = async (id: string) => {
+    setCookbookActionError(null);
+    try {
+      await restoreDishToCookbook(id);
+      if (lastRemoved?.id === id) setLastRemoved(null);
+    } catch (err) {
+      setCookbookActionError(err instanceof Error ? err.message : "Could not restore dish.");
+    }
+  };
+
+  const primaryCity = stateCities.data?.[0]?.name;
   const pending = query.trim() !== search;
   const visible = pending ? [] : items;
   // Feature one photographed dish without reshuffling the list on pagination.
   const cover = visible.slice(0, PAGE_SIZE).find(dishPhoto);
+
   return <JourneyScreen light aboveTabBar title="Food & recipes" parent="/explore">
-    <View style={s.group}>
-      <RegionFilter label="Search dishes" value={query} change={setQuery}
-        submit={() => { setPage(1); setSearch(query.trim()); }}
-        hint="Search by dish name, or choose a diet to narrow the list." />
-      <RegionPicker names={stateOptions} value={stateName} change={pickState}
-        retry={directory.error && !error ? directory.refetch : undefined} />
-      <View style={s.row}>
-        {DIETS.map(item => <Choice key={item.key} label={item.a11y} selected={diet === item.key}
-          onPress={() => pickDiet(item.key)}>{item.label}</Choice>)}
-      </View>
-      {filtered && <Action title="Clear filters" onPress={clearFilters} />}
-      <Action title="Nearby restaurants" onPress={() => router.push({ pathname: "/listings", params: { kind: "restaurants" } })} />
+    <View style={s.row} accessibilityRole="tablist">
+      <Choice
+        label="Browse dishes and recipes"
+        selected={view === "catalog"}
+        onPress={() => setView("catalog")}
+      >
+        Browse dishes
+      </Choice>
+      <Choice
+        label={`Personal cookbook, ${cookbook.state.saved.length} saved`}
+        selected={view === "cookbook"}
+        onPress={() => setView("cookbook")}
+      >
+        {`Cookbook (${cookbook.state.saved.length})`}
+      </Choice>
     </View>
-    {!!visible.length && <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>
-      {total} {total === 1 ? "dish" : "dishes"}
-    </Text>}
-    {cover && <FoodCard key={cover.id} item={cover} />}
-    {visible.map(item => item !== cover && <FoodCard key={item.id} item={item} />)}
-    <QueryFeedback loading={pending || loading} error={error} retry={() => {
-      refetch();
-      if (directory.error) directory.refetch();
-    }} empty={!visible.length ? "No dishes match these filters" : undefined} />
-    {!loading && !pending && !error && hasMore &&
-      <Action title={`Load more dishes, ${shown.length} of ${total} shown`} onPress={() => setPage(p => p + 1)} />}
+
+    {cookbookActionError ? (
+      <Text accessibilityRole="alert" style={s.body}>
+        {cookbookActionError}
+      </Text>
+    ) : null}
+
+    {view === "catalog" && lastRemoved ? (
+      <View style={culture.card} accessibilityLiveRegion="polite">
+        <Text style={s.body}>Removed {lastRemoved.name} from your cookbook.</Text>
+        <View style={s.row}>
+          <Action title="Restore" variant="primary" onPress={() => void restoreRemoved(lastRemoved.id)} />
+          <Action title="Dismiss" onPress={() => setLastRemoved(null)} />
+        </View>
+      </View>
+    ) : null}
+
+    {view === "cookbook" ? (
+      <CookbookShelf
+        cookbook={cookbook.state}
+        busy={cookbook.busy}
+        error={cookbook.error}
+        onRemove={(id) => {
+          const entry = cookbook.state.saved.find((item) => item.id === id);
+          void removeDishFromCookbook(id)
+            .then(() => {
+              if (entry) setLastRemoved({ id: entry.id, name: entry.name });
+            })
+            .catch((err) => setCookbookActionError(err instanceof Error ? err.message : "Could not remove dish."));
+        }}
+        onRestore={(id) => void restoreRemoved(id)}
+        onDismissRemoved={(id) =>
+          void dismissRemovedDish(id).catch((err) =>
+            setCookbookActionError(err instanceof Error ? err.message : "Could not clear removed item.")
+          )
+        }
+        onRetry={() => void reloadCookbook()}
+      />
+    ) : (
+      <>
+        <View style={s.group}>
+          <RegionFilter label="Search dishes" value={query} change={setQuery}
+            submit={() => { setPage(1); setSearch(query.trim()); }}
+            hint="Search by dish name, or choose a diet to narrow the list." />
+          <RegionPicker names={stateOptions} value={stateName} change={pickState}
+            retry={directory.error && !error ? directory.refetch : undefined} />
+          <View style={s.row}>
+            {DIETS.map(item => <Choice key={item.key} label={item.a11y} selected={diet === item.key}
+              onPress={() => pickDiet(item.key)}>{item.label}</Choice>)}
+          </View>
+          {filtered && <Action title="Clear filters" onPress={clearFilters} />}
+          <Action
+            title={primaryCity ? `Nearby restaurants in ${primaryCity}` : "Nearby restaurants"}
+            onPress={() =>
+              router.push({
+                pathname: "/listings",
+                params: primaryCity ? { kind: "restaurants", city: primaryCity } : { kind: "restaurants" },
+              })
+            }
+          />
+        </View>
+        {!!visible.length && <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>
+          {total} {total === 1 ? "dish" : "dishes"}
+        </Text>}
+        {cover && (
+          <FoodCard
+            key={cover.id}
+            item={cover}
+            saved={savedIds.has(cover.id)}
+            cookbookBusy={cookbook.busy}
+            onToggleCookbook={() => void toggleCookbook(cover)}
+          />
+        )}
+        {visible.map(item => item !== cover && (
+          <FoodCard
+            key={item.id}
+            item={item}
+            saved={savedIds.has(item.id)}
+            cookbookBusy={cookbook.busy}
+            onToggleCookbook={() => void toggleCookbook(item)}
+          />
+        ))}
+        <QueryFeedback loading={pending || loading} error={error} retry={() => {
+          refetch();
+          if (directory.error) directory.refetch();
+        }} empty={!visible.length ? "No dishes match these filters" : undefined} />
+        {!loading && !pending && !error && hasMore &&
+          <Action title={`Load more dishes, ${shown.length} of ${total} shown`} onPress={() => setPage(p => p + 1)} />}
+      </>
+    )}
   </JourneyScreen>;
 }

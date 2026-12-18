@@ -1,5 +1,5 @@
 import { Action } from "../components/common/JourneyScreen";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Modal,
   ActivityIndicator,
@@ -10,6 +10,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { TextInput } from "../components/common/EditorialControls";
 import { router, useLocalSearchParams } from "expo-router";
@@ -18,9 +19,12 @@ import * as Location from "expo-location";
 import { LocateFixed, X } from "lucide-react-native";
 
 import PressableScale from "../components/common/PressableScale";
+import EssentialsPanel from "../components/listings/EssentialsPanel";
 import { ChipGroup, ToggleChip, type ChipOption } from "../components/listings/FilterChips";
 import KindTabs from "../components/listings/KindTabs";
 import ListingCard from "../components/listings/ListingCard";
+import ListingComparison from "../components/listings/ListingComparison";
+import ListingsMap from "../components/listings/ListingsMap";
 import ResultsHeader from "../components/listings/ResultsHeader";
 import StatusPanel, { type StatusPanelProps } from "../components/listings/StatusPanel";
 import { currentAgeS, freshnessLabel, providerLabel } from "../components/listings/format";
@@ -29,12 +33,21 @@ import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../constants/spacing";
 import { useApiQuery } from "../hooks/useApiQuery";
 import {
+  detectSupportedFilters,
+  providerLimitationSummary,
+  resolveListingsCenter,
+  suggestCities,
+  type SearchTarget,
+} from "../lib/listingsModel";
+import {
+  getCities,
   getListings,
   type ApiError,
   type ListingKind,
   type ListingsQuery,
   type ListingsResponse,
 } from "../services/endpoints";
+import { useAppStore } from "../stores/appStore";
 
 const PAGE_SIZE = 20;
 /** Matches the server default for `radiusKm`. */
@@ -64,8 +77,7 @@ const RADIUS_OPTIONS: ChipOption<number>[] = [2, 5, 10, 25].map((km) => ({
 }));
 
 type Param = string | string[];
-
-type SearchTarget = { mode: "city"; city: string } | { mode: "near"; lat: number; lng: number };
+type ViewMode = "list" | "map";
 
 interface Loaded {
   response: ListingsResponse;
@@ -91,7 +103,7 @@ function targetKey(target: SearchTarget | null): string {
 /** ~100 m is plenty for a radius search and keeps exact positions out of URLs and caches. */
 const roundCoord = (v: number) => Math.round(v * 1000) / 1000;
 
-// Opened from a deep link there is nothing to go back to; fall back to Home.
+// Opened from a deep link there is nothing to go back to; fall back to Tools.
 function goBack() {
   if (router.canGoBack()) router.back();
   else router.replace("/tools");
@@ -130,18 +142,24 @@ function errorPanel(error: ApiError, noun: string, retry: () => void): StatusPan
       error.code === "upstream_error"
         ? "Nearby search is taking longer than usual. Try again."
         : "Please try again.",
-
     action: retryAction,
   };
 }
 
 export default function ListingsScreen() {
-  const params = useLocalSearchParams<{ city?: Param; kind?: Param }>();
+  const params = useLocalSearchParams<{ city?: Param; kind?: Param; dish?: Param }>();
   const initialCity = firstParam(params.city) ?? "";
+  const dishContext = firstParam(params.dish);
+  const { width, fontScale } = useWindowDimensions();
+  const wideLayout = width >= 960 && width / fontScale >= 720;
+
+  const destinationState = useAppStore((s) => s.destinationState);
+  const activePlan = useAppStore((s) => s.activePlan);
 
   const [kind, setKind] = useState<ListingKind>(
     firstParam(params.kind) === "restaurants" ? "restaurants" : "hotels",
   );
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [cityInput, setCityInput] = useState(initialCity);
   const [cityHint, setCityHint] = useState(false);
   const [target, setTarget] = useState<SearchTarget | null>(
@@ -151,6 +169,7 @@ export default function ListingsScreen() {
   const [openNow, setOpenNow] = useState(false);
   const [minRating, setMinRating] = useState<number | null>(null);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [comparedIds, setComparedIds] = useState<string[]>([]);
   const [draft, setDraft] = useState<{
     radius: number;
     rating: number | null;
@@ -161,9 +180,12 @@ export default function ListingsScreen() {
   const [locationNote, setLocationNote] = useState<LocationNote | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
-  const noun = kind === "hotels" ? "hotels" : "restaurants";
+  const noun = kind === "hotels" ? "stays" : "restaurants";
   const applyOpenNow = kind === "restaurants" && openNow;
   const key = targetKey(target);
+
+  const citiesQuery = useApiQuery((signal) => getCities(undefined, signal), []);
+  const catalogCities = useMemo(() => citiesQuery.data ?? [], [citiesQuery.data]);
 
   const result = useApiQuery<Loaded | null>(
     (signal) => {
@@ -185,6 +207,11 @@ export default function ListingsScreen() {
     [kind, key, radiusKm, applyOpenNow, minRating, maxPrice],
   );
 
+  // Clear comparison picks whenever the kind or search target changes.
+  useEffect(() => {
+    setComparedIds([]);
+  }, [kind, key]);
+
   // Re-render once a minute so "Updated N min ago" stays true while the screen is open.
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
@@ -197,16 +224,21 @@ export default function ListingsScreen() {
     else setTarget(next);
   };
 
+  const selectCity = (cityName: string) => {
+    Keyboard.dismiss();
+    setCityInput(cityName);
+    setCityHint(false);
+    setLocationNote(null);
+    search({ mode: "city", city: cityName });
+  };
+
   const submitCity = () => {
     const city = cityInput.trim();
     if (!city) {
       setCityHint(true);
       return;
     }
-    Keyboard.dismiss();
-    setCityHint(false);
-    setLocationNote(null);
-    search({ mode: "city", city });
+    selectCity(city);
   };
 
   // Permission is asked only here, when the user taps "Use my location".
@@ -258,17 +290,73 @@ export default function ListingsScreen() {
   };
 
   const nearActive = target?.mode === "near";
+  const loadedItems = result.data?.response.data ?? null;
+  const supported = useMemo(
+    () =>
+      detectSupportedFilters(kind, loadedItems, {
+        minRating,
+        maxPrice,
+        openNow: applyOpenNow,
+      }),
+    [kind, loadedItems, minRating, maxPrice, applyOpenNow],
+  );
 
   const countFilters =
     Number(radiusKm !== DEFAULT_RADIUS_KM) +
     Number(minRating !== null) +
     Number(maxPrice !== null) +
     Number(applyOpenNow);
-  const supportsPrice =
-    maxPrice !== null || result.data?.response.data.some((item) => item.priceLevel != null);
+
+  const citySuggestions = useMemo(
+    () =>
+      suggestCities(
+        cityInput,
+        catalogCities,
+        destinationState,
+        activePlan?.destination ?? null,
+        6,
+      ),
+    [cityInput, catalogCities, destinationState, activePlan?.destination],
+  );
+
+  const center = useMemo(
+    () => resolveListingsCenter(target, catalogCities, loadedItems ?? []),
+    [target, catalogCities, loadedItems],
+  );
+
+  const toggleCompare = (id: string) => {
+    setComparedIds((prev) => {
+      if (prev.includes(id)) return prev.filter((item) => item !== id);
+      if (prev.length >= 3) return prev;
+      return [...prev, id];
+    });
+  };
+
+  const comparedListings = useMemo(() => {
+    if (!loadedItems) return [];
+    return comparedIds
+      .map((id) => loadedItems.find((item) => item.id === id))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  }, [comparedIds, loadedItems]);
+
+  const tripMatch = useMemo(() => {
+    if (!activePlan || target?.mode !== "city") return null;
+    if (activePlan.destination.toLowerCase().includes(target.city.toLowerCase())) {
+      return activePlan;
+    }
+    return null;
+  }, [activePlan, target]);
+
   const renderResults = () => {
     if (!target) {
-      return <Text style={styles.prompt}>Search a city or use your location to find {noun}.</Text>;
+      return (
+        <View style={styles.results}>
+          <Text style={styles.prompt}>
+            Pick a city above, type any town name, or use your location to find {noun}.
+          </Text>
+          <Text style={styles.reason}>{providerLimitationSummary(null)}</Text>
+        </View>
+      );
     }
     if (result.loading) {
       return (
@@ -298,16 +386,71 @@ export default function ListingsScreen() {
           freshness={freshnessLabel(currentAgeS(response, receivedAt, now))}
           stale={response.stale}
         />
-        {count ? (
-          response.data.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} providerName={providerName} />
-          ))
-        ) : (
+        <Text style={styles.reason}>{providerLimitationSummary(response)}</Text>
+
+        {comparedListings.length > 0 ? (
+          <ListingComparison
+            selected={comparedListings}
+            kind={kind}
+            providerName={providerName}
+            onRemove={(id) => setComparedIds((prev) => prev.filter((item) => item !== id))}
+            onClear={() => setComparedIds([])}
+          />
+        ) : null}
+
+        {count === 0 ? (
           <StatusPanel
             tone="info"
             title={`No ${noun} match these filters.`}
-            body="Try a wider distance or fewer filters."
+            body="Try a wider distance, fewer filters, or another city."
           />
+        ) : wideLayout ? (
+          <View style={styles.wideSplit}>
+            <View style={styles.wideCol}>
+              {response.data.map((listing) => (
+                <ListingCard
+                  key={listing.id}
+                  listing={listing}
+                  kind={kind}
+                  providerName={providerName}
+                  compared={comparedIds.includes(listing.id)}
+                  compareDisabled={comparedIds.length >= 3}
+                  onToggleCompare={() => toggleCompare(listing.id)}
+                />
+              ))}
+            </View>
+            <View style={styles.wideCol}>
+              <ListingsMap
+                listings={response.data}
+                center={center}
+                kind={kind}
+                providerName={providerName}
+                comparedIds={comparedIds}
+                onToggleCompare={toggleCompare}
+              />
+            </View>
+          </View>
+        ) : viewMode === "map" ? (
+          <ListingsMap
+            listings={response.data}
+            center={center}
+            kind={kind}
+            providerName={providerName}
+            comparedIds={comparedIds}
+            onToggleCompare={toggleCompare}
+          />
+        ) : (
+          response.data.map((listing) => (
+            <ListingCard
+              key={listing.id}
+              listing={listing}
+              kind={kind}
+              providerName={providerName}
+              compared={comparedIds.includes(listing.id)}
+              compareDisabled={comparedIds.length >= 3}
+              onToggleCompare={() => toggleCompare(listing.id)}
+            />
+          ))
         )}
       </View>
     );
@@ -320,7 +463,7 @@ export default function ListingsScreen() {
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+        <View style={styles.headerBar}>
           <PressableScale
             onPress={goBack}
             style={styles.back}
@@ -335,6 +478,26 @@ export default function ListingsScreen() {
         </View>
 
         <KindTabs value={kind} onChange={setKind} />
+
+        {dishContext ? (
+          <View style={styles.contextBanner}>
+            <Text style={styles.contextTitle}>Dish context · {dishContext}</Text>
+            <Text style={styles.reason}>
+              OpenStreetMap does not index individual dish menus. Confirm whether {dishContext} is served locally.
+            </Text>
+          </View>
+        ) : null}
+
+        {tripMatch ? (
+          <View style={styles.contextBanner}>
+            <Text style={styles.contextTitle}>
+              Active trip · {tripMatch.destination} ({tripMatch.start_date} to {tripMatch.end_date})
+            </Text>
+            <Text style={styles.reason}>
+              Checking {kind === "hotels" ? "overnight bases" : "local dining"} near {tripMatch.destination}. Confirm rates and dates with the venue.
+            </Text>
+          </View>
+        ) : null}
 
         <Text style={styles.section}>City</Text>
         <View style={styles.searchRow}>
@@ -374,7 +537,7 @@ export default function ListingsScreen() {
             style={styles.searchBtn}
             onPress={submitCity}
             accessibilityRole="button"
-            accessibilityLabel={`Search ${noun} by city`}
+            accessibilityLabel={`Search ${kind === "hotels" ? "hotels" : "restaurants"} by city`}
           >
             <Text style={styles.searchBtnText}>Search</Text>
           </PressableScale>
@@ -385,12 +548,41 @@ export default function ListingsScreen() {
           </Text>
         ) : null}
 
+        {citySuggestions.length > 0 ? (
+          <View style={styles.suggestions}>
+            <Text style={styles.reason}>
+              {cityInput.trim() ? "Matching catalog cities" : "Suggested cities"}
+            </Text>
+            <View style={styles.chipRow}>
+              {citySuggestions.map((city) => {
+                const selected =
+                  target?.mode === "city" &&
+                  target.city.toLowerCase() === city.name.toLowerCase();
+                return (
+                  <PressableScale
+                    key={city.id}
+                    style={[styles.cityChip, selected && styles.cityChipOn]}
+                    onPress={() => selectCity(city.name)}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Search in ${city.name}${city.stateName ? `, ${city.stateName}` : ""}`}
+                  >
+                    <Text style={[styles.cityChipText, selected && styles.cityChipTextOn]}>
+                      {city.name}
+                    </Text>
+                  </PressableScale>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
         <PressableScale
           style={[styles.nearBtn, nearActive && styles.nearBtnOn]}
           onPress={searchNearMe}
           disabled={locating}
           accessibilityRole="button"
-          accessibilityLabel={`Find ${noun} near me`}
+          accessibilityLabel={`Find ${kind === "hotels" ? "hotels" : "restaurants"} near me`}
           accessibilityHint="Asks for your location once"
           accessibilityState={{ selected: nearActive, busy: locating }}
         >
@@ -422,15 +614,46 @@ export default function ListingsScreen() {
           </View>
         ) : null}
 
-        <Action
-          title={"Filters · " + countFilters}
-          onPress={() =>
-            setDraft({ radius: radiusKm, price: maxPrice, rating: minRating, allDay: applyOpenNow })
-          }
-        />
+        <View style={styles.controlsRow}>
+          <View style={styles.controlFlex}>
+            <Action
+              title={"Filters · " + countFilters}
+              onPress={() =>
+                setDraft({ radius: radiusKm, price: maxPrice, rating: minRating, allDay: applyOpenNow })
+              }
+            />
+          </View>
+          {!wideLayout ? (
+            <View style={styles.viewToggle} accessibilityRole="tablist" accessibilityLabel="Results view">
+              {(["list", "map"] as const).map((mode) => {
+                const active = viewMode === mode;
+                return (
+                  <PressableScale
+                    key={mode}
+                    style={[styles.viewBtn, active && styles.viewBtnOn]}
+                    onPress={() => setViewMode(mode)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    accessibilityLabel={mode === "list" ? "List view" : "Map view"}
+                  >
+                    <Text style={[styles.viewText, active && styles.viewTextOn]}>
+                      {mode === "list" ? "List" : "Map"}
+                    </Text>
+                  </PressableScale>
+                );
+              })}
+            </View>
+          ) : null}
+        </View>
         {maxPrice !== null && <Text style={styles.reason}>Only places with a listed price are shown.</Text>}
+
         <View style={styles.resultsArea}>{renderResults()}</View>
+
+        <View style={styles.essentialsWrap}>
+          <EssentialsPanel center={center} />
+        </View>
       </ScrollView>
+
       <Modal visible={!!draft} transparent animationType="none" onRequestClose={() => setDraft(null)}>
         {draft && (
           <SafeAreaView style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,.4)" }}>
@@ -443,13 +666,15 @@ export default function ListingsScreen() {
                   value={draft.radius}
                   onChange={(radius) => setDraft({ ...draft, radius })}
                 />
-                <ChipGroup
-                  label="Minimum listed rating"
-                  options={RATING_OPTIONS}
-                  value={draft.rating}
-                  onChange={(rating) => setDraft({ ...draft, rating })}
-                />
-                {supportsPrice && (
+                {supported.rating && (
+                  <ChipGroup
+                    label="Minimum listed rating"
+                    options={RATING_OPTIONS}
+                    value={draft.rating}
+                    onChange={(rating) => setDraft({ ...draft, rating })}
+                  />
+                )}
+                {supported.price && (
                   <ChipGroup
                     label="Maximum listed price"
                     options={PRICE_OPTIONS}
@@ -457,16 +682,21 @@ export default function ListingsScreen() {
                     onChange={(price) => setDraft({ ...draft, price })}
                   />
                 )}
-                {kind === "restaurants" && (
+                {supported.opening && (
                   <ToggleChip
                     label="Listed 24/7"
                     value={draft.allDay}
                     onChange={(allDay) => setDraft({ ...draft, allDay })}
                   />
                 )}
-                <Text style={styles.reason}>
-                  Places with missing values are excluded when you filter by that detail.
-                </Text>
+                <View style={styles.note}>
+                  <Text style={styles.noteText}>
+                    Unavailable for current provider: {supported.unavailableLabels.join(", ")}.
+                  </Text>
+                  <Text style={styles.reason}>
+                    Filters only appear when the listings provider supplies real values for that attribute.
+                  </Text>
+                </View>
                 <Action
                   title="Reset"
                   onPress={() =>
@@ -502,6 +732,15 @@ const styles = StyleSheet.create({
   scroll: {
     paddingHorizontal: SPACING.lg - 4,
     paddingBottom: 60,
+    width: "100%",
+    maxWidth: 1120,
+    alignSelf: "center",
+  },
+  headerBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 16,
+    marginBottom: SPACING.xs,
   },
   back: {
     alignSelf: "flex-start",
@@ -518,13 +757,17 @@ const styles = StyleSheet.create({
     fontSize: FONT_SIZE.title,
     fontFamily: FONT_FAMILY.displayBold,
   },
-  sub: {
-    marginTop: SPACING.xs,
-    marginBottom: SPACING.md,
-    color: COLORS.subtitle,
-    fontFamily: FONT_FAMILY.sans,
+  contextBanner: {
+    marginTop: SPACING.sm,
+    padding: SPACING.sm + 4,
+    borderRadius: 12,
+    backgroundColor: COLORS.elevated,
+    gap: 2,
+  },
+  contextTitle: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.caption,
-    lineHeight: 19,
   },
   searchRow: {
     flexDirection: "row",
@@ -576,6 +819,37 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sansMedium,
     fontSize: FONT_SIZE.caption,
   },
+  suggestions: {
+    marginTop: SPACING.sm,
+    gap: SPACING.xs,
+  },
+  chipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: SPACING.xs + 2,
+  },
+  cityChip: {
+    minHeight: TOUCH_TARGET,
+    paddingHorizontal: SPACING.sm + 4,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
+    justifyContent: "center",
+  },
+  cityChipOn: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  cityChipText: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.sansMedium,
+    fontSize: FONT_SIZE.caption,
+  },
+  cityChipTextOn: {
+    color: COLORS.background,
+    fontFamily: FONT_FAMILY.sansBold,
+  },
   nearBtn: {
     marginTop: SPACING.sm + 4,
     alignSelf: "flex-start",
@@ -610,6 +884,8 @@ const styles = StyleSheet.create({
     padding: SPACING.sm + 4,
     borderRadius: 12,
     backgroundColor: COLORS.card,
+    borderWidth: 1,
+    borderColor: COLORS.borderSoft,
     gap: SPACING.sm,
   },
   noteText: {
@@ -639,14 +915,61 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.subHeading,
   },
-  filters: {
-    gap: SPACING.md,
+  controlsRow: {
+    marginTop: SPACING.sm,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  controlFlex: {
+    flexShrink: 1,
+  },
+  viewToggle: {
+    flexDirection: "row",
+    borderRadius: 14,
+    padding: 3,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.borderSoft,
+    gap: 4,
+  },
+  viewBtn: {
+    minHeight: TOUCH_TARGET - 6,
+    paddingHorizontal: SPACING.md,
+    borderRadius: 11,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  viewBtnOn: {
+    backgroundColor: COLORS.primary,
+  },
+  viewText: {
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.sansSemiBold,
+    fontSize: FONT_SIZE.caption,
+  },
+  viewTextOn: {
+    color: COLORS.background,
+    fontFamily: FONT_FAMILY.sansBold,
   },
   resultsArea: {
     marginTop: SPACING.lg,
   },
   results: {
     gap: SPACING.md,
+  },
+  wideSplit: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: SPACING.lg,
+  },
+  wideCol: {
+    flex: 1,
+    gap: SPACING.md,
+  },
+  essentialsWrap: {
+    marginTop: SPACING.lg,
   },
   prompt: {
     color: COLORS.subtitle,
