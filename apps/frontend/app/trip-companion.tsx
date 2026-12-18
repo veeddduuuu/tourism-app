@@ -1,17 +1,16 @@
+import TripExplore from '../components/trip/TripExplore';
 import TripAlbum from '../components/trip/TripAlbum';
 import { tripRecap } from '../lib/tripRecap';
-import { loadMemories } from '../lib/memoryStorage';
+import { loadMemories, loadManualVisits, saveManualVisit } from '../lib/memoryStorage';
 import type { JournalEntry } from '../lib/journal';
 import CulturalLens from '../components/trip/CulturalLens';
 import DayAdvice from '../components/trip/DayAdvice';
 import DayRouteEditor from '../components/trip/DayRouteEditor';
 import { PlanningDesk, desk, DeskButton } from '../components/trip/PlanningDesk';
 import { schedule, clockTime } from '../lib/daySchedule';
-import { loadManualVisits } from '../lib/memoryStorage';
 import type { ManualVisit } from '../lib/manualPassport';
 import { useAppAuth } from '../providers/authContext';
 import { useIsFocused } from '@react-navigation/native';
-import { GUIDE as G } from '../constants/colors';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
@@ -32,12 +31,11 @@ import PressableScale from '../components/common/PressableScale';
 import { openVisitMemory } from '../components/passport/PassportAlbum';
 import { TripMap } from '../components/trip/TripMap';
 import type { MapMarker } from '../components/trip/tripMapModel';
-import { EDITORIAL as E } from '../constants/colors';
+import { EDITORIAL as E, GUIDE as G } from '../constants/colors';
 import { CURATED_BY_ID } from '../constants/curatedMedia';
 import { FONT_FAMILY as F } from '../constants/typography';
 import { useApiQuery } from '../hooks/useApiQuery';
 import { useTripVisits } from '../hooks/useTripVisits';
-import { saveManualVisit } from '../lib/memoryStorage';
 import {
   arrivalCandidate,
   currentFix,
@@ -69,9 +67,11 @@ const TRACKING_STATUS = {
 
 export default function TripCompanionScreen() {
   const { day, trip } = useLocalSearchParams<{ day?: string; trip?: string }>();
+  const { restored, journey } = useTripTracking();
   const active = useAppStore((s) => s.activePlan);
   const saved = useAppStore((s) => s.savedPlan);
   const plan = [active, saved].find((item) => item && (!trip || item.trip_id === trip));
+  if (!restored) return <ActivityIndicator accessibilityLabel="Restoring trip" />;
   if (!plan?.itinerary.days.length)
     return (
       <JourneyScreen
@@ -81,7 +81,13 @@ export default function TripCompanionScreen() {
         <Action title="My Trips" variant="primary" onPress={() => router.navigate('/trips')} />
       </JourneyScreen>
     );
-  return <Companion key={plan.trip_id} plan={plan} initialDay={day} />;
+  return (
+    <Companion
+      key={plan.trip_id}
+      plan={plan}
+      initialDay={day ?? (journey?.id === plan.trip_id ? journey.date : undefined)}
+    />
+  );
 }
 
 function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }) {
@@ -124,7 +130,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   );
 
   const progress = useTripVisits(plan.trip_id);
-  const [dismissed, setDismissed] = useState<string[]>([]);
+  const dismissed = journey?.id === plan.trip_id ? (journey.arrivals ?? []) : [];
   const [now, setNow] = useState(Date.now);
   const [category, setCategory] = useState<NearbyCategory | null>(null);
   const categoryLabel =
@@ -147,7 +153,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     setResults(null);
     setLoading(false);
   }, [running, signal]);
-  const gps = running && currentFix(fix, Math.max(now, fix?.timestamp ?? 0)) ? fix : null;
+  const gps = running && signal === 'live' && currentFix(fix, Math.max(now, Date.now())) ? fix : null;
   const pendingStops = stops.filter((stop) => !Object.hasOwn(progress.visits, stop.key));
   const places = useMemo(() => new Map(catalog.data?.map((p) => [p.id, p])), [catalog.data]);
   const rows = schedule(plan, day, places, journey?.timings?.[day.date]);
@@ -244,7 +250,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     const stamp = new Date().toISOString();
     if (!(await progress.save(stop.key, stamp))) return;
     setSelected(stop.key);
-    setMode('');
+    if (pendingStops.length === 1) setMode('Evening');
     await stampPassport(stop, stamp);
   };
   const stopTracking = () => {
@@ -270,13 +276,21 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   const { userId } = useAppAuth();
   const scope = JSON.stringify([userId ?? 'guest', plan.trip_id]);
   const focused = useIsFocused();
-  const [entries,setEntries]=useState<JournalEntry[]>([])
-  const [memoryError,setMemoryError]=useState(false)
+  const [entries, setEntries] = useState<JournalEntry[]>([]);
+  const [memoryError, setMemoryError] = useState(false);
   const [stamps, setStamps] = useState<ManualVisit[]>([]);
   const [stampReadError, setStampReadError] = useState(false);
   useEffect(() => {
     let current = true;
-    if(focused)void loadMemories().then(items=>{if(current){setEntries(items);setMemoryError(false)}}).catch(()=>setMemoryError(true))
+    if (focused)
+      void loadMemories()
+        .then((items) => {
+          if (current) {
+            setEntries(items);
+            setMemoryError(false);
+          }
+        })
+        .catch(() => setMemoryError(true));
     if (focused)
       void loadManualVisits()
         .then((items) => {
@@ -290,8 +304,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       current = false;
     };
   }, [focused]);
-  const pages=tripRecap(plan,progress.visits,stamps,entries,scope)
-  const page=pages[index]
+  const pages = tripRecap(plan, progress.visits, stamps, entries, scope);
+  const page = pages[index];
   const linked = stamps.filter((s) =>
     s.links?.some(
       (l) => l.trip === scope && l.stop.startsWith(day.date + ':') && progress.visits[l.stop] === l.date,
@@ -315,6 +329,11 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     .map((s) => CURATED_BY_ID.get(s.placeId ?? ''))
     .find(Boolean);
   const count = stops.length - pendingStops.length;
+  const departure =
+    day.date === plan.end_date ? plan.request?.preferences?.constraints?.departure : undefined;
+  const finish = departure
+    ? Math.min(1200, Number(departure.slice(0, 2)) * 60 + Number(departure.slice(3)) - 90)
+    : 1200;
   const changeDay = (date: string) => {
     setDate(date);
     setSelected('');
@@ -327,12 +346,12 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   useEffect(() => {
     if (focused && !ended && (session?.date !== day.date || session.ended)) {
       if (tripId && !running) end();
-      remember({ ...session, ended:false, id: plan.trip_id, date: day.date, begun: session?.begun ?? [] });
+      remember({ ...session, ended: false, id: plan.trip_id, date: day.date, begun: session?.begun ?? [] });
     }
   }, [focused, ended, day.date, session, remember, plan.trip_id, running, tripId, end]);
   const back = () => {
-    if (activeStop) setSelected('');
-    else if (tools) setTools(false);
+    if (tools) setTools(false);
+    else if (activeStop) setSelected('');
     else if (section !== 'Today' && !ended) setSection('Today');
     else if (router.canGoBack()) router.back();
     else router.replace('/trips');
@@ -382,7 +401,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       {lead ? (
         <>
           <Text style={desk.title}>{lead.name}</Text>
-          {activeStop && <CulturalLens key={lead.key} place={places.get(lead.placeId??'')} open={open}/>}
+          {activeStop && <CulturalLens key={lead.key} place={places.get(lead.placeId ?? '')} open={open} />}
           <DeskButton
             title="Directions"
             quiet={!!activeStop}
@@ -433,15 +452,27 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
             </>
           )}
           <Text style={desk.text}>
-            {day.theme} · {stops.length} stops{next ? ' · First up, ' + next.name : ''}
+            {day.theme} · {stops.length} {stops.length===1?'stop':'stops'}{next ? ' · First up, ' + next.name : ''}
           </Text>
-          {page.memories[0]?.photos?.[0] && <Image source={{uri:page.memories[0].photos[0].dataUrl}} style={{width:'100%',height:150}} contentFit="contain"/>}
+          {page.memories[0]?.photos?.[0] && (
+            <Image
+              source={{ uri: page.memories[0].photos[0].dataUrl }}
+              style={{ width: '100%', height: 150 }}
+              contentFit="contain"
+            />
+          )}
           <DeskButton
             title={today ? "Begin today's journey" : 'View day route'}
             onPress={() => {
               setMode('On the road');
               if (today && !begun)
-                remember({ ...session, ended:false, id: plan.trip_id, date: day.date, begun: [...(session?.begun ?? []), day.date] });
+                remember({
+                  ...session,
+                  ended: false,
+                  id: plan.trip_id,
+                  date: day.date,
+                  begun: [...(session?.begun ?? []), day.date],
+                });
             }}
           />
         </>
@@ -451,7 +482,13 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           <Text style={desk.text}>
             {count} visits · {linked.length} stamps · {page.memories.length} memories
           </Text>
-          {page.memories[0]?.photos?.[0] && <Image source={{uri:page.memories[0].photos[0].dataUrl}} style={{width:'100%',height:150}} contentFit="contain"/>}
+          {page.memories[0]?.photos?.[0] && (
+            <Image
+              source={{ uri: page.memories[0].photos[0].dataUrl }}
+              style={{ width: '100%', height: 150 }}
+              contentFit="contain"
+            />
+          )}
           <DeskButton
             title={today ? "Open today's Safarnama" : 'Open Safarnama'}
             onPress={() => setSection('Journal')}
@@ -466,10 +503,24 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       )}
     </View>
   );
-  const [edit,setEdit]=useState(false)
-  if(edit)return <DayRouteEditor plan={plan} index={index} catalog={places} close={()=>setEdit(false)} onBusyChange={()=>{}}/>
+  const [edit, setEdit] = useState(false);
+  if (edit)
+    return (
+      <DayRouteEditor
+        plan={plan}
+        index={index}
+        catalog={places}
+        close={() => setEdit(false)}
+        onBusyChange={() => {}}
+      />
+    );
   return (
     <PlanningDesk
+      scrollKey={
+        index * 100 +
+        ['Today', 'Explore', 'Journal', 'Passport'].indexOf(section) * 10 +
+        (tools ? 1 : activeStop ? 2 : moment === 'Evening' ? 3 : moment === 'On the road' ? 4 : 5)
+      }
       title={ended ? 'Trip ended' : city + ' · Day ' + (index + 1)}
       onBack={back}
       toolbarAction={
@@ -513,7 +564,9 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           <Action title="Retry saved visits" onPress={progress.retry} />
         </>
       )}
-      {memoryError && <Text style={desk.note}>Saved memories unavailable. Check device storage and reopen Companion.</Text>}
+      {memoryError && (
+        <Text style={desk.note}>Saved memories unavailable. Check device storage and reopen Companion.</Text>
+      )}
       {stampReadError && <Text style={desk.note}>Passport unavailable. Existing stamps are preserved.</Text>}
       {stampError && stampError.key === selected && (
         <Text accessibilityRole="alert" style={desk.note}>
@@ -688,14 +741,30 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               setTools(false);
               setSection('Journal');
               setSelected('');
-              remember({ ...session, id: plan.trip_id, date: day.date, begun: session?.begun ?? [], ended: true });
+              remember({
+                ...session,
+                id: plan.trip_id,
+                date: day.date,
+                begun: session?.begun ?? [],
+                ended: true,
+              });
             }}
           />
         </View>
       ) : section === 'Today' ? (
         <>
           {card}
-          {today && !activeStop && moment==='On the road' && progress.ready && pendingStops.length>0 && <DayAdvice key={day.date} plan={plan} index={index} catalog={places} gps={gps} completed={stops.filter(s=>progress.visits[s.key]).map(s=>s.name)} edit={()=>setEdit(true)}/>}
+          {today && !activeStop && moment === 'On the road' && progress.ready && pendingStops.length > 0 && (
+            <DayAdvice
+              key={day.date}
+              plan={plan}
+              index={index}
+              catalog={places}
+              gps={gps}
+              completed={stops.filter((s) => progress.visits[s.key]).map((s) => s.name)}
+              edit={() => setEdit(true)}
+            />
+          )}
           {arrival && !activeStop && moment === 'On the road' && (
             <View style={desk.surface}>
               <Text style={desk.label}>You’re near {arrival.name}</Text>
@@ -704,7 +773,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
                   key={action}
                   title={action}
                   onPress={() => {
-                    setDismissed((prev) => [...prev, arrival.key]);
+                    if (session) remember({ ...session, arrivals: [...dismissed, arrival.key] });
                     if (action === 'Open') setSelected(arrival.key);
                   }}
                 />
@@ -716,7 +785,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               {tabs(['List', 'Map'], map ? 'Map' : 'List', (label) => setMap(label === 'Map'))}
               {map && mapPanel}
               <Text style={desk.label}>
-                {count} of {stops.length} stops visited
+                {count} of {stops.length} {stops.length===1?'stop':'stops'} visited
               </Text>
               {stops.map((stop, i) => {
                 const row = rows.find((r) => r.stop.name === stop.name);
@@ -747,6 +816,20 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
         </>
       ) : section === 'Explore' ? (
         <>
+          <TripExplore
+            key={day.date}
+            plan={plan}
+            index={index}
+            origin={(today && gps) || next?.point || stops.find((s) => s.point)?.point}
+            anchor={
+              today && gps
+                ? 'your location'
+                : next?.point
+                  ? next.name
+                  : (stops.find((s) => s.point)?.name ?? city)
+            }
+            minutes={today ? finish - Math.floor((now / 60000 + 330) % 1440) : finish - 540}
+          />
           {stops.map((stop) => (
             <DeskButton
               key={stop.key}
@@ -761,7 +844,14 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           ))}
         </>
       ) : (
-        <TripAlbum key={section+day.date} pages={pages} index={index} passport={section==='Passport'} choose={changeDay} switchSection={setSection}/>
+        <TripAlbum
+          key={section + day.date}
+          pages={pages}
+          index={index}
+          passport={section === 'Passport'}
+          choose={changeDay}
+          switchSection={setSection}
+        />
       )}
     </PlanningDesk>
   );
@@ -773,42 +863,7 @@ function formatDistance(km: number) {
 }
 
 const styles = StyleSheet.create({
-  commandDeck: { gap: 14 },
-  statusCard: {
-    backgroundColor: E.panel,
-    borderRadius: 20,
-    borderBottomWidth: 5,
-    borderBottomColor: E.teal,
-    padding: 18,
-    gap: 12,
-  },
-  statusWide: { flex: 3, minWidth: 0 },
   statusTitle: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  lightTitle: { color: E.paper, fontFamily: F.displayBold, fontSize: 25, flexShrink: 1 },
-  lightCopy: { color: E.paper, fontFamily: F.sans, fontSize: 15, flexShrink: 1 },
-  privacy: { color: '#D5CEE2', fontFamily: F.sans, fontSize: 13 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  dayStrip: {
-    backgroundColor: E.ink,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#716080',
-    padding: 14,
-    gap: 9,
-  },
-  dayWide: { flex: 2, alignSelf: 'stretch', justifyContent: 'center', minWidth: 0 },
-  tab: {
-    justifyContent: 'center',
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    borderColor: '#9D88A2',
-    borderWidth: 1,
-  },
-  tabSelected: { backgroundColor: E.marigold, borderColor: E.marigold },
-  tabText: { color: E.paper, fontFamily: F.sansBold, fontSize: 14 },
-  tabActiveText: { color: E.ink },
-  columns: { gap: 14 },
-  columnsWide: { flexDirection: 'row', alignItems: 'flex-start' },
   column: { flex: 1, minWidth: 0, gap: 12 },
   panel: {
     padding: 15,
@@ -818,11 +873,6 @@ const styles = StyleSheet.create({
     borderColor: E.border,
     gap: 11,
   },
-  arrival: { flexDirection: 'row', alignItems: 'center', backgroundColor: E.teal, borderColor: '#269B88' },
-  arrivalCopy: { flex: 1, minWidth: 0, gap: 8 },
-  arrivalTitle: { flexShrink: 1 },
-  arrivalPhoto: { width: 148, alignSelf: 'stretch', borderRadius: 11 },
-  arrivalThumb: { width: 48, height: 48, borderRadius: 8 },
   heading: { color: E.ink, fontFamily: F.displayBold, fontSize: 25 },
   copy: { color: '#463B54', fontFamily: F.sans, fontSize: 14, flexShrink: 1 },
   categoryGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -861,24 +911,4 @@ const styles = StyleSheet.create({
   },
   resultCopy: { flex: 1, gap: 3 },
   resultName: { color: E.ink, fontFamily: F.sansBold, fontSize: 16 },
-  stop: { padding: 12, borderRadius: 13, backgroundColor: E.paper, gap: 9 },
-  nextStop: { borderLeftWidth: 4, borderLeftColor: '#98513E' },
-  stopNumber: {
-    width: 33,
-    height: 33,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: E.ink,
-  },
-  stopVisited: { backgroundColor: E.teal },
-  stopNumberText: { color: E.paper, fontFamily: F.sansBold, fontSize: 15 },
-  direction: {
-    padding: 9,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: 10,
-    backgroundColor: E.marigold,
-  },
 });

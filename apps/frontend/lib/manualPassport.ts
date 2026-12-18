@@ -28,6 +28,16 @@ export function readManualPassport(storage: JournalStorage): ManualVisit[] {
           v.region.trim().length > 0 &&
           v.region.length <= 120 &&
           v.method === 'manual' &&
+          (v.links === undefined ||
+            (Array.isArray(v.links) &&
+              v.links.every(
+                (l: NonNullable<ManualVisit['links']>[number]) =>
+                  l &&
+                  typeof l.stop === 'string' &&
+                  typeof l.trip === 'string' &&
+                  typeof l.date === 'string' &&
+                  Number.isFinite(Date.parse(l.date)),
+              ))) &&
           typeof v.recordedAt === 'string' &&
           Number.isFinite(Date.parse(v.recordedAt)),
       ) ||

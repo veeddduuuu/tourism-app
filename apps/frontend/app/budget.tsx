@@ -12,6 +12,8 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 export default function BudgetScreen() {
   const s = useJourneyStyles();
   const plan = useAppStore(state => state.activePlan);
+  const cap = plan?.request ? (plan.request.budget.currency==='INR'?plan.request.budget.amount:undefined) :
+    plan?.budget.currency==='INR'?plan.budget.total-plan.budget.variance:undefined;
   const [book, setBook] = useState<ExpenseBook>({ revision: 0, ledgers: [] });
   const [selected, setSelected] = useState('');
   const [ready, setReady] = useState(false), [blocked, setBlocked] = useState(false);
@@ -69,7 +71,7 @@ export default function BudgetScreen() {
     {!ready ? <Text style={s.muted}>Reading saved expenses…</Text> : <>
       <View style={s.row}><Action title="New trip ledger" onPress={() => choose('')} />{book.ledgers.map(l => <Action key={l.id} title={`${selected === l.id ? '✓ ' : ''}${l.name}`} onPress={() => choose(l.id)} />)}</View>
       <View style={s.panel}><Text style={s.heading}>{ledger ? 'Trip budget settings' : 'Start a trip ledger'}</Text>
-        {!ledger && plan && plan.budget.currency === 'INR' ? <Action title="Use current plan budget" onPress={() => { setName(plan.destination || 'My trip'); setBudget(String(plan.budget.total)); setMessage('Copied the AI estimated total as your planned budget. Expenses remain your actual entries.'); }} /> : null}
+        {!ledger && plan && cap && cap>0 && Number.isFinite(cap) ? <Action title={"Use group cap ₹"+cap.toLocaleString('en-IN')} onPress={() => { setName(plan.destination || 'My trip'); setBudget(String(cap)); setMessage('Copied the group cap. Your trip estimate and spending are unchanged.'); }} /> : null}
         {field('Trip name', name, setName, 80)}{field('Planned budget INR', budget, setBudget, 10, true)}{field('Travellers', travellers, setTravellers, 2, true)}
         <Action variant="primary" title={ledger ? 'Save trip settings' : 'Create trip ledger'} onPress={saveTrip} disabled={blocked} />
       </View>
