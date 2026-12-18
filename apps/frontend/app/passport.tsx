@@ -1,9 +1,9 @@
 import { useTourVisit } from "../components/tour/TourProvider";
-import { editorialStyles } from "../constants/editorialStyles";
+import Text from "../components/common/ReadableText";
 import React, { useState } from "react";
 import ManualPassport from "../components/passport/ManualPassport";
 import { PassportCover, PassportMemories, VisitTicket } from "../components/passport/PassportAlbum";
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import {
@@ -16,14 +16,15 @@ import {
 } from "lucide-react-native";
 
 import PressableScale from "../components/common/PressableScale";
-import StatusMessage, { apiErrorText } from "../components/festivals/StatusMessage";
+import { QueryFeedback } from "../components/common/JourneyScreen";
 import ProgressBar from "../components/passport/ProgressBar";
 import {
   formatDateTime,
   policyText,
   visitStatusText,
 } from "../components/passport/passportFormat";
-import COLORS, { EDITORIAL as E } from "../constants/colors";
+import COLORS from "../constants/utilityColors";
+import { GUIDE as G } from "../constants/colors";
 import SPACING, { TOUCH_TARGET } from "../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
 import { useApiQuery } from "../hooks/useApiQuery";
@@ -48,7 +49,7 @@ type Section = typeof SECTIONS[number]["id"];
 
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.navigate("/(tabs)");
+  else router.replace("/profile");
 }
 
 /**
@@ -56,26 +57,31 @@ function goBack() {
  * Verified badges still come from the server.
  */
 export default function PassportScreen() {
+  const { userId } = useAppAuth();
+  return <PassportCollection key={userId ?? "guest"} />;
+}
+
+function PassportCollection() {
   useTourVisit("passport");
   const params = useLocalSearchParams<{ section?: string }>();
   const [section, setSection] = useState<Section>(params.section === "memories" || params.section === "badges" ? params.section : "visits");
-  const { isLoaded, isSignedIn } = useAppAuth();
+  const { isLoaded, isSignedIn, enabled } = useAppAuth();
 
   const { data, loading, error, refetch } = useApiQuery(
     async (signal) => {
-      if (!isSignedIn) return null;
+      if (!isLoaded || !isSignedIn) return null;
       const [passport, visits] = await Promise.all([
         getPassport(signal),
         getPassportVisits({ limit: VISIT_LIMIT }, signal),
       ]);
       return { passport, visits };
     },
-    [isSignedIn]
+    [isSignedIn, isLoaded]
   );
 
   let content: React.ReactNode;
   if (!isLoaded) {
-    content = <StatusMessage loading title="Loading…" />;
+    content = <QueryFeedback loading error={null} retry={refetch} />;
   } else if (!isSignedIn) {
     content = (
       <View style={styles.card}>
@@ -84,28 +90,18 @@ export default function PassportScreen() {
         <Text style={styles.copy}>
           Verified check-ins earn account badges. Your manual stamps and Safarnama stories stay on this device.
         </Text>
-        <PressableScale
+        {enabled ? <PressableScale
           style={styles.primaryBtn}
           onPress={() => router.push({ pathname: "/(auth)/login", params: { next: "/passport?section=badges" } })}
           accessibilityRole="button"
           accessibilityLabel="Sign in for account badges"
         >
           <Text style={styles.primaryText}>Sign in</Text>
-        </PressableScale>
+        </PressableScale> : <Text style={styles.copy}>Sign-in is unavailable right now.</Text>}
       </View>
     );
-  } else if (error) {
-    content = (
-      <StatusMessage
-        title="Couldn’t load your passport"
-        body={apiErrorText(error, "Something went wrong on our side.")}
-        actionLabel="Retry"
-        onAction={refetch}
-      />
-    );
-  } else if (!data) {
-    // Also covers the render right after sign-in, before the fetch starts.
-    content = <StatusMessage loading title="Loading your passport…" />;
+  } else if (error || !data) {
+    content = <QueryFeedback loading={loading || !error} error={error} retry={refetch} />;
   } else {
     content = (
       <PassportBody
@@ -118,7 +114,7 @@ export default function PassportScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.fill} edges={["top"]}>
+    <SafeAreaView style={styles.fill}>
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={
@@ -145,17 +141,6 @@ export default function PassportScreen() {
         </PressableScale>
 
         <PassportCover />
-        {section === "visits" && (
-          <View style={editorialStyles.travelCard}>
-            <Text style={{ color: E.paper, padding: SPACING.md, ...editorialStyles.subtitle }}>
-              Keep a manual record on this device, or sign in and check in with GPS at a mapped place. Only verified visits count toward badges.
-            </Text>
-            <PressableScale accessibilityRole="button" onPress={() => router.push("/states")}
-              style={{ padding: SPACING.md }}>
-              <Text style={{ color: E.marigold, ...editorialStyles.register }}>Find a place to check in →</Text>
-            </PressableScale>
-          </View>
-        )}
         <View accessibilityRole="tablist" style={styles.tabs}>
           {SECTIONS.map((item) => {
             const selected = section === item.id;
@@ -245,10 +230,7 @@ function PassportBody({
       {visits.length ? (
         visits.map((v) => <VisitRow key={v.id} visit={v} />)
       ) : (
-        <StatusMessage
-          title="No check-ins yet"
-          body="Your verified visits will appear here when recorded."
-        />
+        <Text style={styles.copy}>Verified check-ins will appear here.</Text>
       )}
     </>
   );
@@ -341,7 +323,7 @@ function BadgeStamp({ badge }: { badge: PassportBadge }) {
         {badge.earned ? (
           <Award color="#653824" size={34} />
         ) : (
-          <Lock color={E.teal} size={22} />
+          <Lock color={G.action} size={22} />
         )}
       </View>
       <View style={styles.badgeBody}>
@@ -373,10 +355,10 @@ const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: COLORS.background },
   body: { width: "100%", maxWidth: 1050, alignSelf: "center", padding: 16, paddingBottom: 70, gap: 16 },
   tabs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tab: { flexGrow: 1, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: E.border, backgroundColor: E.panel, alignItems: "center", justifyContent: "center" },
-  tabSelected: { backgroundColor: E.marigold, borderColor: E.marigold },
-  tabLabel: { color: E.paper, fontFamily: FONT_FAMILY.sansBold, fontSize: 14 },
-  tabLabelSelected: { color: E.ink },
+  tab: { flexGrow: 1, minHeight:48, paddingHorizontal: 8, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: G.line, backgroundColor: G.surface, alignItems: "center", justifyContent: "center" },
+  tabSelected: { backgroundColor: G.accent, borderColor: G.accent },
+  tabLabel: { color: G.text, fontFamily: FONT_FAMILY.sansBold, fontSize: 14 },
+  tabLabelSelected: { color: G.text },
   back: {
     flexDirection: "row",
     alignItems: "center",
@@ -394,12 +376,12 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     marginBottom: SPACING.md,
     gap: SPACING.sm,
-    ...editorialStyles.cultureCard,
+    backgroundColor:G.surface, borderRadius:16, borderWidth:1, borderColor:G.line,
   },
   cardTitle: {
     color: COLORS.text,
     fontSize: FONT_SIZE.subHeading,
-    ...editorialStyles.title,
+    fontFamily:FONT_FAMILY.displayBold,
   },
   copy: {
     color: COLORS.text,
@@ -433,10 +415,10 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.sm + 2,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: E.marigold,
+    backgroundColor: G.accent,
   },
   primaryText: {
-    color: E.ink,
+    color: G.text,
     fontFamily: FONT_FAMILY.sansBold,
     fontSize: FONT_SIZE.body,
   },
@@ -454,7 +436,7 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderSoft,
   },
   statValue: {
-    color: COLORS.white,
+    color: G.text,
     fontFamily: FONT_FAMILY.display,
     fontSize: FONT_SIZE.title,
   },
@@ -510,10 +492,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.borderSoft,
     borderBottomWidth: 4,
-    borderBottomColor: E.teal,
+    borderBottomColor: G.action,
   },
   badgeEarned: {
-    backgroundColor: "#48342F",
+    backgroundColor: G.subtle,
     borderColor: COLORS.gold,
   },
   badgeIcon: {
@@ -522,13 +504,13 @@ const styles = StyleSheet.create({
     borderRadius: 33,
     borderWidth: 2,
     borderStyle: "dashed",
-    borderColor: E.teal,
+    borderColor: G.action,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: COLORS.elevated,
   },
   badgeIconEarned: {
-    backgroundColor: E.marigold,
+    backgroundColor: G.accent,
     borderColor: "#653824",
   },
   badgeBody: {

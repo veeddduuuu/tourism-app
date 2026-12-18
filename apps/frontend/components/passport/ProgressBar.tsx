@@ -1,7 +1,7 @@
 import React from "react";
 import { DimensionValue, StyleSheet, View } from "react-native";
 
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 
 interface Props {
   current: number;
@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
     height: 8,
     borderRadius: 4,
     overflow: "hidden",
-    backgroundColor: "rgba(255,255,255,0.12)",
+    backgroundColor: COLORS.elevated,
   },
   fill: {
     height: "100%",

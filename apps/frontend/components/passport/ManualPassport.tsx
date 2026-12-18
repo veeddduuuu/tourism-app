@@ -1,9 +1,11 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import { router } from 'expo-router';
 import { MapPin, Stamp } from 'lucide-react-native';
-import { Platform, StyleSheet, Text, View } from 'react-native';
-import { EDITORIAL as E } from '../../constants/colors';
+import Text from '../common/ReadableText';
+import { utilityStyles } from '../common/utilityStyles';
+import { Platform, StyleSheet, View } from 'react-native';
+import { GUIDE as G, EDITORIAL as E } from '../../constants/colors';
 import { FONT_FAMILY as F } from '../../constants/typography';
 import type { ManualVisit } from '../../lib/manualPassport';
 import { loadManualVisits, saveManualVisit } from '../../lib/memoryStorage';
@@ -73,7 +75,7 @@ export function ManualCheckIn({ place }: { place: Place }) {
 }
 
 export default function ManualPassport() {
-  const s = useJourneyStyles();
+  const s = utilityStyles;
   const { visits, error, load, update, busy } = useVisits();
   const [removing, setRemoving] = useState<string | null>(null);
   const groups = new Map<string, ManualVisit[]>();
@@ -87,16 +89,16 @@ export default function ManualPassport() {
   return (
     <View style={styles.collection}>
       <View style={[s.panel, styles.intro]}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>Places you’ve been</Text>
-        <Text style={s.muted}>These are the visits you’ve added yourself. They stay {Platform.OS === 'web' ? 'in this browser' : 'on this device'}.</Text>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>Manual stamps</Text>
+        <Text style={s.muted}>Only verified GPS check-ins earn badges. Manual stamps stay {Platform.OS === 'web' ? 'in this browser' : 'on this device'}.</Text>
         {!!visits.length && <View style={styles.totals}>
           <Text style={styles.total}>{visits.length} {visits.length === 1 ? 'place' : 'places'}</Text>
           {!!regionCount && <Text style={styles.total}>{regionCount} {regionCount === 1 ? 'region' : 'regions'}</Text>}
         </View>}
         {!visits.length && !error && <View style={styles.empty}>
-          <MapPin size={28} color={E.marigold} />
+          <MapPin size={28} color={G.action} />
           <Text style={s.muted}>Open a place you’ve visited and add your first stamp.</Text>
-          <Action variant="primary" title="Find places to collect" onPress={() => router.push('/states')} />
+          <Action variant="primary" title="Find places to collect" onPress={() => router.push('/explore')} />
         </View>}
         {!!error && <><Text accessibilityRole="alert" style={s.muted}>{error}</Text><Action title="Retry reading manual Passport" onPress={load} /></>}
       </View>
@@ -121,7 +123,7 @@ export default function ManualPassport() {
           </View>
         </View>
       ))}
-      {!!visits.length && <Action title="Find places to collect" onPress={() => router.push('/states')} />}
+      {!!visits.length && <Action title="Find places to collect" onPress={() => router.push('/explore')} />}
     </View>
   );
 }
@@ -129,13 +131,13 @@ export default function ManualPassport() {
 const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   collection: { gap: 17 },
-  intro: { borderTopWidth: 3, borderTopColor: E.marigold },
-  sectionTitle: { color: E.paper, fontFamily: F.displayBold, fontSize: 25 },
+  intro: { borderTopWidth: 3, borderTopColor: G.accent },
+  sectionTitle: { color: G.text, fontFamily: F.displayBold, fontSize: 25 },
   totals: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   total: { backgroundColor: E.teal, paddingHorizontal: 10, paddingVertical: 7, borderRadius: 8, color: E.ink, fontFamily: F.sansBold },
   empty: { alignItems: 'flex-start', gap: 12, paddingTop: 7 },
   region: { gap: 9 },
   ticketGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  ticketCell: { flexBasis: 295, flexGrow: 1, minWidth: 0, maxWidth: 530 },
+  ticketCell: { flexBasis: 295, flexGrow: 1, flexShrink: 1, minWidth: 0, maxWidth: 530 },
   confirm: { gap: 6 },
 });
