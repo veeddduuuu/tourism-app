@@ -59,6 +59,9 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
           traditions: festivals.traditions,
           isNational: festivals.isNational,
           stateName: states.name,
+          externalId: festivals.externalId,
+          source: festivals.source,
+          updatedAt: festivals.updatedAt,
         })
         .from(festivals)
         .leftJoin(states, eq(festivals.stateId, states.id))
@@ -98,6 +101,9 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
         traditions: festivals.traditions,
         isNational: festivals.isNational,
         stateName: states.name,
+        externalId: festivals.externalId,
+        source: festivals.source,
+        updatedAt: festivals.updatedAt,
       })
       .from(festivals)
       .leftJoin(states, eq(festivals.stateId, states.id))

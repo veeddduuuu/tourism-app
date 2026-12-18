@@ -81,3 +81,26 @@ export function formatReminderDateLong(date: Date): string {
     minute: "2-digit",
   });
 }
+
+/**
+ * Plain-language reminder status that explicitly distinguishes a saved account
+ * reminder from a delivered notification.
+ */
+export function reminderStatusLabel(
+  deliveryState: "scheduled" | "cancelled" | "sent",
+  delivery: string | null | undefined,
+  remindAt: Date | string,
+  now: Date = new Date()
+): string {
+  if (deliveryState === "cancelled") return "Cancelled";
+  if (deliveryState === "sent") return "Notification delivered";
+  const target = typeof remindAt === "string" ? new Date(remindAt) : remindAt;
+  if (target.getTime() <= now.getTime()) {
+    return delivery === "not_configured"
+      ? "Saved · Reminder time passed (notifications not active)"
+      : "Reminder time passed";
+  }
+  return delivery === "not_configured"
+    ? "Saved to account · Notification delivery not yet active"
+    : "Scheduled for notification";
+}
