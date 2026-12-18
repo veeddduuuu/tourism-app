@@ -7,80 +7,121 @@ import { translationLimiter } from '../middleware/rateLimit';
 import { getAuthUserId, optionalAuth, requireAuth } from '../middleware/auth';
 import { parseQuery } from '../utils/parseQuery';
 import { logUpstreamError } from '../middleware/errorHandler';
+import { AUTO_DETECT_CODE, LANGUAGE_REGISTRY } from '../services/languages';
 import {
-  translate,
-  transcribe,
+  getTranslationCapability,
   transcribeAndTranslate,
-  SUPPORTED_LANGUAGES,
-  translationCapability,
-  BhashiniError,
-} from '../services/bhashini';
+  transcribeAudio,
+  translateText,
+  TranslationServiceError,
+} from '../services/translationService';
 
 const router = Router();
 
 const translateSchema = z.object({
   text: z.string().min(1).max(5000),
-  source: z.string().min(2).max(5),
-  target: z.string().min(2).max(5),
+  source: z.string().min(2).max(10).default(AUTO_DETECT_CODE),
+  target: z.string().min(2).max(10),
+  quality: z.enum(['standard', 'advanced']).optional(),
+  context: z.string().trim().max(200).optional(),
 });
 
 const transcribeSchema = z.object({
   audioContent: z.string().min(1), // base64-encoded audio
-  source: z.string().min(2).max(5),
-  audioFormat: z.string().default('wav'),
-  samplingRate: z.coerce.number().int().positive().default(16000),
+  source: z.string().min(2).max(10).default(AUTO_DETECT_CODE),
+  audioFormat: z.string().min(2).max(10).default('wav'),
+  samplingRate: z.coerce.number().int().positive().optional(),
+  durationSeconds: z.coerce.number().positive().max(300).optional(),
 });
 
 const sttTranslateSchema = transcribeSchema.extend({
-  target: z.string().min(2).max(5),
+  target: z.string().min(2).max(10),
+  quality: z.enum(['standard', 'advanced']).optional(),
+  context: z.string().trim().max(200).optional(),
 });
 
-// Unsupported language pairs are the caller's problem (422, with the reason);
-// missing credentials are 503; anything Bhashini itself returns is logged and
-// surfaced as a generic 502 so provider payloads never reach the client.
 function handleServiceError(err: unknown, req: Request, res: Response, next: NextFunction): void {
-  if (err instanceof BhashiniError) {
-    if (err.code === 'unsupported_language') {
-      res.status(422).json({ error: 'Language pair not supported', code: 'unsupported_language', detail: err.message });
-      return;
+  if (err instanceof TranslationServiceError) {
+    switch (err.code) {
+      case 'unsupported_language':
+        res.status(422).json({ error: 'Language pair not supported', code: 'unsupported_language' });
+        return;
+      case 'input_too_long':
+      case 'audio_too_large':
+      case 'audio_too_long':
+        res.status(413).json({ error: err.message, code: err.code });
+        return;
+      case 'audio_invalid':
+        res.status(400).json({ error: err.message, code: 'audio_invalid' });
+        return;
+      case 'not_configured':
+        logUpstreamError(req, 'translation', err);
+        res.status(503).json({ error: 'Translation is not configured', code: 'provider_not_configured' });
+        return;
+      case 'budget_exhausted':
+        res.status(429).json({ error: 'Monthly translation budget reached', code: 'budget_exhausted' });
+        return;
+      case 'rate_limited':
+        res.status(429).json({ error: 'Translation rate limit reached, please retry shortly', code: 'rate_limited' });
+        return;
+      case 'model_unavailable':
+      case 'transcription_unavailable':
+        logUpstreamError(req, 'translation', err);
+        res.status(503).json({ error: 'Requested translation model is currently unavailable', code: err.code });
+        return;
+      case 'timeout':
+        logUpstreamError(req, 'translation', err);
+        res.status(504).json({ error: 'Translation timed out, please retry', code: 'timeout' });
+        return;
+      case 'invalid_output':
+        logUpstreamError(req, 'translation', err);
+        res.status(502).json({ error: 'Translation returned an unreadable response, please retry', code: 'invalid_output' });
+        return;
+      default:
+        logUpstreamError(req, 'translation', err);
+        res.status(502).json({ error: 'Translation provider failed, please retry', code: 'upstream_error' });
+        return;
     }
-    logUpstreamError(req, 'translation', err);
-    if (err.code === 'not_configured') {
-      res.status(503).json({ error: 'Translation is not configured', code: 'provider_not_configured' });
-      return;
-    }
-    res.status(502).json({ error: 'Translation provider failed, please retry', code: 'upstream_error' });
-    return;
   }
   next(err);
 }
 
-// GET /translation/languages — the languages this pipeline can handle
+// GET /translation/languages — centralized 23-language registry with script/RTL/capability metadata
 router.get('/languages', (_req: Request, res: Response) => {
-  const languages = Object.entries(SUPPORTED_LANGUAGES).map(([code, name]) => ({
-    code,
-    name,
-  }));
-  res.json({ data: languages, total: languages.length, coverage: "candidate_languages", note: "Candidate languages only. Check /translation/capabilities for the actual selected pair." });
+  res.json({
+    data: LANGUAGE_REGISTRY,
+    total: LANGUAGE_REGISTRY.length,
+    supportsAutoDetect: true,
+    coverage: 'scheduled_indian_plus_english',
+    note: 'Text and speech recognition capabilities are marked experimental until verified against live benchmark runs. Device speech playback depends on voices installed on your device.',
+  });
 });
 
-// Read-only provider configuration check, not a fabricated translation.
-router.get('/capabilities', translationLimiter, async (req, res, next) => {
+// GET /translation/capabilities — honest pair + service capability discovery
+router.get('/capabilities', translationLimiter, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { source, target } = z.object({ source: z.string().min(2).max(5), target: z.string().min(2).max(5) }).parse(req.query);
-    res.json(await translationCapability(source, target));
-  } catch (err) { next(err); }
+    const { source, target } = z
+      .object({
+        source: z.string().min(2).max(10),
+        target: z.string().min(2).max(10),
+      })
+      .parse(req.query);
+    res.json(await getTranslationCapability(source, target));
+  } catch (err) {
+    next(err);
+  }
 });
 
-// POST /translation/translate — text → text between two Indian languages
+// POST /translation/translate — text -> validated translation + transliteration
 router.post(
   '/translate',
   translationLimiter,
   optionalAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { text, source, target } = translateSchema.parse(req.body);
-      const result = await translate(text, source, target);
+      const { text, source, target, quality, context } = translateSchema.parse(req.body);
+      const userScope = getAuthUserId(req) ?? `guest:${req.ip ?? 'anon'}`;
+      const result = await translateText({ text, source, target, quality, context, userScope });
       res.json({ data: result });
     } catch (err) {
       handleServiceError(err, req, res, next);
@@ -88,16 +129,20 @@ router.post(
   }
 );
 
-// POST /translation/transcribe — speech-to-text (ASR) for one language
+// POST /translation/transcribe — bounded audio upload -> OpenRouter transcription
 router.post(
   '/transcribe',
   translationLimiter,
   optionalAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { audioContent, source, audioFormat, samplingRate } =
-        transcribeSchema.parse(req.body);
-      const result = await transcribe(audioContent, source, audioFormat, samplingRate);
+      const { audioContent, source, audioFormat, durationSeconds } = transcribeSchema.parse(req.body);
+      const result = await transcribeAudio({
+        audioBase64: audioContent,
+        source,
+        audioFormat,
+        durationSeconds,
+      });
       res.json({ data: result });
     } catch (err) {
       handleServiceError(err, req, res, next);
@@ -105,24 +150,26 @@ router.post(
   }
 );
 
-// POST /translation/speech-to-translation — ASR then translate the transcript.
-// This is the "translate once text is parsed" flow: audio in `source`, text out
-// in both `source` (transcript) and `target` (translation).
+// POST /translation/speech-to-translation — audio -> transcription -> same translation service
 router.post(
   '/speech-to-translation',
   translationLimiter,
   optionalAuth,
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const { audioContent, source, target, audioFormat, samplingRate } =
+      const { audioContent, source, target, audioFormat, durationSeconds, quality, context } =
         sttTranslateSchema.parse(req.body);
-      const result = await transcribeAndTranslate(
-        audioContent,
+      const userScope = getAuthUserId(req) ?? `guest:${req.ip ?? 'anon'}`;
+      const result = await transcribeAndTranslate({
+        audioBase64: audioContent,
         source,
         target,
         audioFormat,
-        samplingRate
-      );
+        durationSeconds,
+        quality,
+        context,
+        userScope,
+      });
       res.json({ data: result });
     } catch (err) {
       handleServiceError(err, req, res, next);
@@ -131,8 +178,8 @@ router.post(
 );
 
 const phraseSchema = z.object({
-  sourceLang: z.string().min(2).max(5),
-  targetLang: z.string().min(2).max(5),
+  sourceLang: z.string().min(2).max(10),
+  targetLang: z.string().min(2).max(10),
   sourceText: z.string().trim().min(1).max(1000),
   translatedText: z.string().trim().min(1).max(2000),
   transliteration: z.string().trim().max(2000).nullish(),

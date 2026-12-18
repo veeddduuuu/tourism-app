@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isSupportedLanguage } from './bhashini';
+import { isSupportedLanguage } from './languages';
 
 export const chatLanguage = z.string().refine(isSupportedLanguage).optional();
 export const chatTurns = z.array(z.object({
