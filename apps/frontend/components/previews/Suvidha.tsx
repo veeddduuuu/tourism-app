@@ -1,20 +1,47 @@
-import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useState } from 'react';
+import { Switch, View } from 'react-native';
 import { router } from 'expo-router';
-import { Action, useJourneyStyles } from '../common/JourneyScreen';
+import Text from '../common/ReadableText';
+import { desk, DeskButton, PlanningDesk } from '../trip/PlanningDesk';
+import { GUIDE as G } from '../../constants/colors';
 import { setSuvidha, suvidhaError, useSuvidha } from '../../stores/suvidhaStore';
+
+const options = [
+  ['largeText', 'Larger text', 'Enlarge text in supported guides, trip planning and your library.'],
+  ['reducedMotion', 'Reduced motion', 'Skip button scaling and planner entrance animations.'],
+  ['relaxedPace', 'Relaxed pace', 'Allow more time for breaks in new plans. Existing trips keep their pace.'],
+] as const;
+
 export default function Suvidha() {
-  const s = useJourneyStyles(); const prefs = useSuvidha(); const [feedback, setFeedback] = useState('');
+  const prefs = useSuvidha();
+  const [feedback, setFeedback] = useState('');
   const [saving, setSaving] = useState(false);
-  return <View style={s.panel}>
-    <Text style={s.tag}>SUVIDHA / YOUR TRAVEL PREFERENCES</Text>
-    <Text style={s.heading}>Make the journey easier to read</Text>
-    <Text style={s.muted}>Preferences stay on this device. Larger text applies to Home, Explore, trip planning and travel guides. Reduced motion removes shared button scaling and planner entrance animations. Relaxed pace supplies the default for new plans; a resumed plan keeps its own pace.</Text>
-    <View style={s.row}>{([
-      ['largeText', 'Larger text'], ['reducedMotion', 'Reduced motion'], ['relaxedPace', 'Relaxed pace'],
-    ] as const).map(([key,label]) => <Action key={key} title={`${prefs[key] ? '✓ ' : ''}${label}`} disabled={saving || !!suvidhaError()} onPress={async () => { setSaving(true); try { await setSuvidha(key, !prefs[key]); setFeedback('Preferences updated.'); } catch { setFeedback('Unable to save preferences. Your previous settings are kept.'); } finally { setSaving(false); } }}/>)}</View>
-    <Text style={s.muted}>A comfortable day leaves time for breaks. Venue wheelchair and step-free access must be confirmed with each venue; preferences do not verify facilities. Other screen text and animations are still being adapted.</Text>
-    {!!(feedback || suvidhaError()) && <Text accessibilityLiveRegion="polite" style={s.muted}>{suvidhaError() || feedback}</Text>}
-    <Action title="Open trip planner" onPress={() => router.push('/trip-preferences')}/>
-  </View>;
+  return (
+    <PlanningDesk title="Suvidha" heading="Travel preferences"
+      onBack={() => router.canGoBack() ? router.back() : router.replace('/profile')}>
+      <Text style={desk.note}>Your choices are saved on this device.</Text>
+      {options.map(([key,label,detail]) => (
+        <View key={key} style={[desk.surface, desk.row]}>
+          <View style={{ flex: 1, gap: 6 }}>
+            <Text style={desk.label}>{label}</Text>
+            <Text style={desk.note}>{detail}</Text>
+          </View>
+          <Switch accessibilityLabel={label} accessibilityHint={detail}
+            trackColor={{false:G.edge,true:G.action}} value={prefs[key]}
+            disabled={saving || !!suvidhaError()}
+            onValueChange={async value => {
+              setSaving(true);
+              try {
+                await setSuvidha(key,value);
+                setFeedback(label + (value ? ' on' : ' off'));
+              } catch {
+                setFeedback('Could not save this change. Your previous settings are kept.');
+              } finally { setSaving(false); }
+            }} />
+        </View>
+      ))}
+      <Text accessibilityLiveRegion="polite" style={desk.note}>{suvidhaError() || feedback}</Text>
+      <DeskButton quiet title="Open trip planner" onPress={() => router.push('/trip-preferences')} />
+    </PlanningDesk>
+  );
 }

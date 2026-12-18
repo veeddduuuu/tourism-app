@@ -44,11 +44,12 @@ function WardrobePreview(){
 export default function FeatureDetail(){
  const s=useJourneyStyles();
  const {id}=useLocalSearchParams<{id:string}>();const feature=SHOWCASE.find(item=>item.id===id);
+ if(id==='suvidha')return <Suvidha/>;
  if(id==='safarnama')return <TravelJournal/>;
  if(!feature)return <JourneyScreen title="Find a feature" intro="This destination is not in the current roadmap."><Action title="Open Feature Showcase" onPress={()=>router.replace('/showcase' as never)}/></JourneyScreen>;
  return <JourneyScreen title={feature.title} intro={feature.description}>
  <View style={s.row}><Text style={s.tag}>{feature.status.toUpperCase()}</Text><Text style={s.muted}>{feature.phase==='Growth'?'Phase 2 / Growth':'Phase 1 / Core'} · {feature.source}</Text></View>
- {(id==='wardrobe'||id==='try-on')?<WardrobePreview/>:null}{id==='suvidha'?<Suvidha/>:null}
+ {(id==='wardrobe'||id==='try-on')?<WardrobePreview/>:null}
  <View style={s.panel}><Text style={s.heading}>Why it belongs in your journey</Text>{feature.benefits.map(benefit=><Text key={benefit} style={s.muted}>• {benefit}</Text>)}</View>
  <View style={[s.panel,{borderColor:'#5A422C'}]}><Text style={s.tag}>CURRENT LIMITS & WHAT COMES NEXT</Text><Text style={s.muted}>{feature.needs}</Text></View>
  {feature.route?<Action title={`Open ${feature.title}`} onPress={()=>router.push(feature.route as never)}/>:<Action title="Explore places while this develops" onPress={()=>router.push('/states' as never)}/>}

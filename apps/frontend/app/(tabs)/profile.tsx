@@ -1,7 +1,7 @@
 import { TourAnchor } from "../../components/tour/Guidance";
 import Text from "@/components/common/ReadableText";
-import { editorialStyles } from "../../constants/editorialStyles";
-import { EDITORIAL } from "../../constants/colors";
+import { desk } from "../../components/trip/PlanningDesk";
+import { GUIDE as G } from "../../constants/colors";
 import React, { useRef, useState } from "react";
 import {
   Image,
@@ -12,7 +12,7 @@ import {
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { UserRound } from "lucide-react-native";
+import { UserRound, BookOpen, Stamp, Heart, SlidersHorizontal, Compass, ChevronRight } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
 import { tourTargets } from "../../constants/navigation";
@@ -49,56 +49,36 @@ export default function ProfileScreen() {
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView ref={tourScroll} contentContainerStyle={styles.scroll}>
+        <Text style={desk.title} accessibilityRole="header">You</Text>
         <View style={styles.identity}>
-        {user?.imageUrl ? (
-          <Image
-            source={{ uri: user.imageUrl }}
-            style={styles.avatar}
-            accessibilityLabel="Profile photo"
-          />
-        ) : (
-          <View style={[styles.avatar, styles.avatarEmpty]}>
-            <UserRound color={EDITORIAL.marigold} size={56} />
+          {user?.imageUrl ? <Image source={{uri:user.imageUrl}} style={styles.avatar} accessibilityLabel="Profile photo"/> :
+            <View style={styles.avatar}><UserRound color={G.action} size={25}/></View>}
+          <View style={{flex:1}}>
+            <Text style={desk.label}>{isSignedIn ? name : "Guest explorer"}</Text>
+            <Text style={desk.note}>{isSignedIn ? user?.email ?? "Signed in" : "Your collection stays on this device."}</Text>
           </View>
-        )}
-
-        <Text style={styles.name} accessibilityRole="header">{isSignedIn ? name : "Guest explorer"}</Text>
-        <Text style={styles.email}>
-          {isSignedIn
-            ? user?.email ?? "Signed in"
-            : isClerkConfigured
-              ? "Sign in to save trip plans"
-              : "You’re exploring as a guest"}
-        </Text>
         </View>
-
+        <Text style={styles.sectionTitle} accessibilityRole="header">Your library</Text>
         <View style={styles.card}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">Saved and travel tools</Text>
-          <PressableScale
-            style={styles.itemPress} accessibilityRole="button"
-            onPress={() => router.push("/feature/suvidha")}>
-            <Text style={styles.item}>Suvidha · Larger text and motion</Text>
-          </PressableScale>
-          <TourAnchor id="passport" scroll={tourScroll}><PressableScale
-            nativeID={tourTargets.passport}
-            onPress={() => router.push("/passport")}
-            style={styles.itemPress}
-            accessibilityRole="button"
-            accessibilityLabel="Cultural Passport"
-          >
-            <Text style={styles.item}>🪪 Cultural Passport</Text>
-          </PressableScale></TourAnchor>
-          <PressableScale onPress={() => router.push("/feature/safarnama")} style={styles.itemPress}>
-            <Text style={styles.item}>Safarnama · Travel journal</Text>
-          </PressableScale>
-          <PressableScale onPress={() => router.push("/showcase")} style={styles.itemPress}>
-            <Text style={styles.item}>Feature guide</Text>
-          </PressableScale>
-          <PressableScale onPress={() => router.push("/wishlist" as never)} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>♡ Saved on this device</Text></PressableScale>
-          <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress} accessibilityRole="button"><Text style={styles.item}>Translate</Text></PressableScale>
+          {([
+            ["Cultural Passport", "Visit stamps and badges", Stamp, "/passport"],
+            ["Safarnama", "Travel journal and photos", BookOpen, "/feature/safarnama"],
+            ["Saved places", "Places to visit", Heart, "/wishlist"],
+            ["Suvidha", "Text, motion and travel pace", SlidersHorizontal, "/feature/suvidha"],
+            ["Feature guide", "Browse travel tools", Compass, "/showcase"],
+          ] as const).map(([label,detail,Icon,href])=>{
+            const passport=href==="/passport";
+            const row=<PressableScale key={href} style={styles.library} accessibilityLabel={label}
+              accessibilityHint={detail} nativeID={passport?tourTargets.passport:undefined} onPress={()=>router.push(href)}>
+              <Icon color={G.action} size={22}/>
+              <View style={{flex:1}}><Text style={desk.label}>{label}</Text><Text style={desk.note}>{detail}</Text></View>
+              <ChevronRight color={G.secondary} size={18}/>
+            </PressableScale>;
+            return passport?<TourAnchor key={href} id="passport" scroll={tourScroll}>{row}</TourAnchor>:row;
+          })}
         </View>
+        <Text style={styles.sectionTitle} accessibilityRole="header">Account</Text>
         <View style={styles.card}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">Account</Text>
           {!isLoaded || signingOut ? <Text accessibilityLiveRegion="polite" style={styles.item}>{signingOut ? 'Finishing sign out…' : 'Restoring your account…'}</Text> : isSignedIn ? (
             <>
               <PressableScale
@@ -107,7 +87,7 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="My trips"
               >
-                <Text style={styles.item}>🧳 My trips</Text>
+                <Text style={styles.item}>My trips</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/reminders" as any)}
@@ -115,13 +95,13 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Festival reminders"
               >
-                <Text style={styles.item}>🔔 Festival reminders</Text>
+                <Text style={styles.item}>Festival reminders</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/guide-selector" as any)}
                 style={styles.itemPress}
               >
-                <Text style={styles.item}>🪷 Meet Aarohi (Guide)</Text>
+                <Text style={styles.item}>Meet Aarohi</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => void finishSignOut()}
@@ -138,7 +118,7 @@ export default function ProfileScreen() {
                 onPress={() => router.push("/guide-selector" as any)}
                 style={styles.itemPress}
               >
-                <Text style={styles.item}>🪷 Meet Aarohi (Guide)</Text>
+                <Text style={styles.item}>Meet Aarohi</Text>
               </PressableScale>
               {isClerkConfigured && <>
                 <PressableScale onPress={() => router.push("/(auth)/login")} style={styles.itemPress}>
@@ -152,13 +132,10 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {signOutError ? <Text accessibilityRole="alert" style={[styles.meta,{color:'#FCA5A5'}]}>{signOutError}</Text> : null}
-        {!isLoaded ? (
-          <Text style={styles.meta}>Restoring session…</Text>
-        ) : null}
-
-        <View style={[styles.card, styles.features]}>
-          <Text style={styles.sectionTitle} accessibilityRole="header">Help & about</Text>
+        {signOutError ? <Text accessibilityRole="alert" style={[styles.meta,{color:G.danger}]}>{signOutError}</Text> : null}
+        <Text style={styles.sectionTitle} accessibilityRole="header">Help & about</Text>
+        <View style={styles.card}>
+          <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress}><Text style={styles.item}>Translate</Text></PressableScale>
           <PressableScale style={styles.itemPress} onPress={() => router.push("/welcome?replay=1")}><Text style={styles.item}>Replay introduction</Text></PressableScale>
           <PressableScale onPress={() => router.push("/diagnostics")} style={styles.itemPress}><Text style={styles.item}>Diagnostics & privacy</Text></PressableScale>
           <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>Photo credits</Text></PressableScale>
@@ -169,78 +146,16 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: EDITORIAL.deep,
-  },
-  scroll: {
-    alignItems: "center",
-    paddingTop: 18,
-    paddingBottom: 120,
-    gap: 14,
-  },
-  identity: {
-    width: "90%", maxWidth: 760, padding: 24, borderRadius: 22, alignItems: "center",
-    backgroundColor: EDITORIAL.ink, borderBottomWidth: 4, borderBottomColor: EDITORIAL.coral,
-  },
-  avatar: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    borderWidth: 3,
-    borderColor: EDITORIAL.marigold,
-  },
-  avatarEmpty: {
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: EDITORIAL.panel,
-  },
-  name: {
-    fontSize: 30,
-    marginTop: 20,
-    color: "#F8FAFC",
-    ...editorialStyles.title,
-  },
-  email: {
-    color: EDITORIAL.muted,
-    textAlign: "center",
-    marginTop: 6,
-  },
-  card: {
-    width: "90%",
-    maxWidth: 760,
-    paddingHorizontal: 8,
-    ...editorialStyles.raisedCard,
-  },
-  itemPress: {
-    width: "100%",
-  },
-  features: {
-    marginTop: 20,
-  },
-  sectionTitle: {
-    paddingHorizontal: 12,
-    paddingTop: 18,
-    color: EDITORIAL.marigold,
-    fontSize: 18,
-    ...editorialStyles.title,
-  },
-  item: {
-    fontSize: 18,
-    paddingVertical: 18,
-    paddingHorizontal: 12,
-    borderBottomWidth: 1,
-    borderColor: EDITORIAL.border,
-    color: "#F8FAFC",
-  },
-  last: {
-    borderBottomWidth: 0,
-  },
-  signOut: {
-    color: "#FCA5A5",
-  },
-  meta: {
-    marginTop: 16,
-    color: "#71717A",
-  },
+  container: { flex:1, backgroundColor:G.canvas },
+  scroll: { ...desk.frame, paddingTop:16, paddingBottom:96, gap:12 },
+  identity: { ...desk.row, gap:12 },
+  avatar: { width:48,height:48,borderRadius:24,backgroundColor:G.subtle,alignItems:"center",justifyContent:"center" },
+  card: {...desk.surface,paddingVertical:0,gap:0},
+  library: {...desk.row,gap:12,paddingVertical:12,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:G.line},
+  itemPress:{minHeight:52,justifyContent:"center"},
+  item:{...desk.text,paddingVertical:14,borderBottomWidth:StyleSheet.hairlineWidth,borderColor:G.line},
+  sectionTitle:{...desk.label,fontSize:19,lineHeight:26,marginTop:8},
+  last:{borderBottomWidth:0},
+  signOut:{color:G.danger},
+  meta:desk.note,
 });
