@@ -2,7 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Clock, TriangleAlert } from "lucide-react-native";
 
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING from "../../constants/spacing";
 import type { Label } from "./format";

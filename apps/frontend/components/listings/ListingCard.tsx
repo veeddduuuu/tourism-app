@@ -1,12 +1,13 @@
-import { editorialStyles } from "../../constants/editorialStyles";
+import { mapsDirections } from "../../lib/tripCompanion";
+import { Action } from "../common/JourneyScreen";
 import React, { useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
 import { Clock, ExternalLink, MapPin, Star } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import type { Listing } from "../../services/contracts";
@@ -27,7 +28,11 @@ export default function ListingCard({ listing, providerName }: Props) {
   const price = priceLabel(listing);
   const distance = distanceLabel(listing.distanceKm);
   const hours =
-    listing.openNow == null ? "Hours unknown" : listing.openNow ? "Listed 24/7 · confirm locally" : "Listed closed · confirm locally";
+    listing.openNow == null
+      ? "Hours unknown"
+      : listing.openNow
+        ? "Listed 24/7 · confirm locally"
+        : "Listed closed · confirm locally";
   const action = "View details";
   const bookingUrl = isWebUrl(listing.bookingUrl) ? listing.bookingUrl : null;
 
@@ -60,9 +65,7 @@ export default function ListingCard({ listing, providerName }: Props) {
             accessible
             accessibilityLabel={`Photo of ${listing.name}`}
           />
-          {listing.imageCredit ? (
-            <Text style={styles.imageCredit}>Photo: {listing.imageCredit}</Text>
-          ) : null}
+          {listing.imageCredit ? <Text style={styles.imageCredit}>Photo: {listing.imageCredit}</Text> : null}
         </View>
       ) : null}
 
@@ -95,9 +98,23 @@ export default function ListingCard({ listing, providerName }: Props) {
           ) : null}
         </View>
 
-        {listing.provider === "open_street_map" ? <Text style={styles.metaText}>Community listing · prices and availability unverified. Any rating is an OSM tag, not a verified review score.</Text> : null}
+        {listing.provider === "open_street_map" ? (
+          <Text style={styles.metaText}>
+            Community listing · Confirm hours and availability. Ratings are unverified.
+          </Text>
+        ) : null}
         {listing.address ? <Text style={styles.address}>{listing.address}</Text> : null}
 
+        {listing.lat != null && listing.lng != null && (
+          <Action
+            title="Directions"
+            onPress={() =>
+              void Linking.openURL(mapsDirections({ lat: listing.lat!, lng: listing.lng! })).catch(() =>
+                setOpenError("Could not open Maps."),
+              )
+            }
+          />
+        )}
         {bookingUrl ? (
           <PressableScale
             style={styles.bookBtn}
@@ -125,7 +142,9 @@ export default function ListingCard({ listing, providerName }: Props) {
 const styles = StyleSheet.create({
   card: {
     overflow: "hidden",
-    ...editorialStyles.travelCard,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.borderSoft,
+    borderRadius: 16,
   },
   image: {
     width: "100%",
@@ -146,7 +165,7 @@ const styles = StyleSheet.create({
   name: {
     color: COLORS.text,
     fontSize: FONT_SIZE.subHeading,
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   metaRow: {
     flexDirection: "row",

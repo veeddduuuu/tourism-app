@@ -1,11 +1,21 @@
-import { editorialStyles } from "../constants/editorialStyles";
+import { Action } from "../components/common/JourneyScreen";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Keyboard, Linking, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Modal,
+  ActivityIndicator,
+  Keyboard,
+  Linking,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { TextInput } from "../components/common/EditorialControls";
 import { router, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Location from "expo-location";
-import { LocateFixed, Search } from "lucide-react-native";
+import { LocateFixed, X } from "lucide-react-native";
 
 import PressableScale from "../components/common/PressableScale";
 import { ChipGroup, ToggleChip, type ChipOption } from "../components/listings/FilterChips";
@@ -14,7 +24,7 @@ import ListingCard from "../components/listings/ListingCard";
 import ResultsHeader from "../components/listings/ResultsHeader";
 import StatusPanel, { type StatusPanelProps } from "../components/listings/StatusPanel";
 import { currentAgeS, freshnessLabel, providerLabel } from "../components/listings/format";
-import COLORS from "../constants/colors";
+import COLORS from "../constants/utilityColors";
 import { FONT_FAMILY, FONT_SIZE } from "../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../constants/spacing";
 import { useApiQuery } from "../hooks/useApiQuery";
@@ -55,9 +65,7 @@ const RADIUS_OPTIONS: ChipOption<number>[] = [2, 5, 10, 25].map((km) => ({
 
 type Param = string | string[];
 
-type SearchTarget =
-  | { mode: "city"; city: string }
-  | { mode: "near"; lat: number; lng: number };
+type SearchTarget = { mode: "city"; city: string } | { mode: "near"; lat: number; lng: number };
 
 interface Loaded {
   response: ListingsResponse;
@@ -77,9 +85,7 @@ function firstParam(value: Param | undefined): string | undefined {
 
 function targetKey(target: SearchTarget | null): string {
   if (!target) return "";
-  return target.mode === "city"
-    ? `city:${target.city.toLowerCase()}`
-    : `near:${target.lat},${target.lng}`;
+  return target.mode === "city" ? `city:${target.city.toLowerCase()}` : `near:${target.lat},${target.lng}`;
 }
 
 /** ~100 m is plenty for a radius search and keeps exact positions out of URLs and caches. */
@@ -88,7 +94,7 @@ const roundCoord = (v: number) => Math.round(v * 1000) / 1000;
 // Opened from a deep link there is nothing to go back to; fall back to Home.
 function goBack() {
   if (router.canGoBack()) router.back();
-  else router.replace("/");
+  else router.replace("/tools");
 }
 
 function errorPanel(error: ApiError, noun: string, retry: () => void): StatusPanelProps {
@@ -96,8 +102,8 @@ function errorPanel(error: ApiError, noun: string, retry: () => void): StatusPan
   if (error.code === "provider_not_configured") {
     return {
       tone: "info",
-      title: "Hotel and restaurant listings are coming soon.",
-      body: "We're finalising a listings partner.",
+      title: "Nearby search is unavailable.",
+      body: "Try again later.",
     };
   }
   if (error.code === "rate_limited" || error.status === 429) {
@@ -122,34 +128,35 @@ function errorPanel(error: ApiError, noun: string, retry: () => void): StatusPan
     title: `Couldn't load ${noun}.`,
     body:
       error.code === "upstream_error"
-        ? "Our listings partner isn't responding. Please try again."
+        ? "Nearby search is taking longer than usual. Try again."
         : "Please try again.",
-    footnote: error.requestId ? `Reference: ${error.requestId}` : undefined,
+
     action: retryAction,
   };
 }
 
-/**
- * Hotels and restaurants from an external provider (§5.12). The provider is
- * still Gate 4, so today every search answers `provider_not_configured` and
- * this screen shows a "coming soon" state — never placeholder listings.
- */
 export default function ListingsScreen() {
   const params = useLocalSearchParams<{ city?: Param; kind?: Param }>();
   const initialCity = firstParam(params.city) ?? "";
 
   const [kind, setKind] = useState<ListingKind>(
-    firstParam(params.kind) === "restaurants" ? "restaurants" : "hotels"
+    firstParam(params.kind) === "restaurants" ? "restaurants" : "hotels",
   );
   const [cityInput, setCityInput] = useState(initialCity);
   const [cityHint, setCityHint] = useState(false);
   const [target, setTarget] = useState<SearchTarget | null>(
-    initialCity ? { mode: "city", city: initialCity } : null
+    initialCity ? { mode: "city", city: initialCity } : null,
   );
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
   const [openNow, setOpenNow] = useState(false);
   const [minRating, setMinRating] = useState<number | null>(null);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [draft, setDraft] = useState<{
+    radius: number;
+    rating: number | null;
+    price: number | null;
+    allDay: boolean;
+  } | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationNote, setLocationNote] = useState<LocationNote | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -162,9 +169,7 @@ export default function ListingsScreen() {
     (signal) => {
       if (!target) return Promise.resolve(null);
       const query: ListingsQuery = {
-        ...(target.mode === "city"
-          ? { city: target.city }
-          : { lat: target.lat, lng: target.lng }),
+        ...(target.mode === "city" ? { city: target.city } : { lat: target.lat, lng: target.lng }),
         radiusKm,
         openNow: applyOpenNow || undefined,
         minRating: minRating ?? undefined,
@@ -177,7 +182,7 @@ export default function ListingsScreen() {
         receivedAt: Date.now(),
       }));
     },
-    [kind, key, radiusKm, applyOpenNow, minRating, maxPrice]
+    [kind, key, radiusKm, applyOpenNow, minRating, maxPrice],
   );
 
   // Re-render once a minute so "Updated N min ago" stays true while the screen is open.
@@ -204,7 +209,7 @@ export default function ListingsScreen() {
     search({ mode: "city", city });
   };
 
-  // Permission is asked only here, when the user taps "Near me".
+  // Permission is asked only here, when the user taps "Use my location".
   const searchNearMe = async () => {
     if (locating) return;
     Keyboard.dismiss();
@@ -220,7 +225,7 @@ export default function ListingsScreen() {
             : {
                 text: "Location access is off for this app. Turn it on in Settings, or search by city.",
                 settings: Platform.OS !== "web",
-              }
+              },
         );
         return;
       }
@@ -254,9 +259,16 @@ export default function ListingsScreen() {
 
   const nearActive = target?.mode === "near";
 
+  const countFilters =
+    Number(radiusKm !== DEFAULT_RADIUS_KM) +
+    Number(minRating !== null) +
+    Number(maxPrice !== null) +
+    Number(applyOpenNow);
+  const supportsPrice =
+    maxPrice !== null || result.data?.response.data.some((item) => item.priceLevel != null);
   const renderResults = () => {
     if (!target) {
-      return <Text style={styles.prompt}>Search a city or use Near me to find {noun}.</Text>;
+      return <Text style={styles.prompt}>Search a city or use your location to find {noun}.</Text>;
     }
     if (result.loading) {
       return (
@@ -302,26 +314,31 @@ export default function ListingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-        <PressableScale
-          onPress={goBack}
-          style={styles.back}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-        >
-          <Text style={styles.backText}>‹ Back</Text>
-        </PressableScale>
-        <Text style={styles.title} accessibilityRole="header">
-          Hotels & restaurants
-        </Text>
-        <Text style={styles.sub}>Find places to stay and eat, with links to book.</Text>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <ScrollView
+        aria-hidden={!!draft}
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+          <PressableScale
+            onPress={goBack}
+            style={styles.back}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <Text style={styles.backText}>‹ Back</Text>
+          </PressableScale>
+          <Text style={styles.title} accessibilityRole="header">
+            Nearby
+          </Text>
+        </View>
 
         <KindTabs value={kind} onChange={setKind} />
 
+        <Text style={styles.section}>City</Text>
         <View style={styles.searchRow}>
           <View style={styles.inputWrap}>
-            <Search color={COLORS.subtitle} size={18} />
             <TextInput
               style={styles.input}
               value={cityInput}
@@ -339,6 +356,19 @@ export default function ListingsScreen() {
               accessibilityLabel="City"
               accessibilityHint={`Search ${noun} in this city`}
             />
+            {!!cityInput && (
+              <PressableScale
+                accessibilityLabel="Clear city"
+                onPress={() => {
+                  setCityInput("");
+                  setTarget(null);
+                  setCityHint(false);
+                }}
+                style={{ alignItems: "center", justifyContent: "center" }}
+              >
+                <X color={COLORS.primary} size={20} />
+              </PressableScale>
+            )}
           </View>
           <PressableScale
             style={styles.searchBtn}
@@ -370,7 +400,7 @@ export default function ListingsScreen() {
             <LocateFixed color={nearActive ? COLORS.background : COLORS.primary} size={18} />
           )}
           <Text style={[styles.nearText, nearActive && styles.nearTextOn]}>
-            {locating ? "Finding you…" : "Near me"}
+            {locating ? "Finding you…" : "Use my location"}
           </Text>
         </PressableScale>
         <Text style={styles.reason}>We use your location once, only to find places near you.</Text>
@@ -392,30 +422,74 @@ export default function ListingsScreen() {
           </View>
         ) : null}
 
-        <Text style={styles.section} accessibilityRole="header">
-          Filters
-        </Text>
-        <View style={styles.filters}>
-          {kind === "restaurants" ? (
-            <ToggleChip label="Listed 24/7" value={openNow} onChange={setOpenNow} />
-          ) : null}
-          <ChipGroup
-            label="Minimum provider rating (unknowns excluded)"
-            options={RATING_OPTIONS}
-            value={minRating}
-            onChange={setMinRating}
-          />
-          <ChipGroup
-            label="Maximum known price (unknowns excluded)"
-            options={PRICE_OPTIONS}
-            value={maxPrice}
-            onChange={setMaxPrice}
-          />
-          <ChipGroup label="Within" options={RADIUS_OPTIONS} value={radiusKm} onChange={setRadiusKm} />
-        </View>
-
+        <Action
+          title={"Filters · " + countFilters}
+          onPress={() =>
+            setDraft({ radius: radiusKm, price: maxPrice, rating: minRating, allDay: applyOpenNow })
+          }
+        />
+        {maxPrice !== null && <Text style={styles.reason}>Only places with a listed price are shown.</Text>}
         <View style={styles.resultsArea}>{renderResults()}</View>
       </ScrollView>
+      <Modal visible={!!draft} transparent animationType="none" onRequestClose={() => setDraft(null)}>
+        {draft && (
+          <SafeAreaView style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,.4)" }}>
+            <View style={{ maxHeight: "95%", backgroundColor: COLORS.background, borderRadius: 20 }}>
+              <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
+                <Text style={styles.title}>Filters</Text>
+                <ChipGroup
+                  label="Within"
+                  options={RADIUS_OPTIONS}
+                  value={draft.radius}
+                  onChange={(radius) => setDraft({ ...draft, radius })}
+                />
+                <ChipGroup
+                  label="Minimum listed rating"
+                  options={RATING_OPTIONS}
+                  value={draft.rating}
+                  onChange={(rating) => setDraft({ ...draft, rating })}
+                />
+                {supportsPrice && (
+                  <ChipGroup
+                    label="Maximum listed price"
+                    options={PRICE_OPTIONS}
+                    value={draft.price}
+                    onChange={(price) => setDraft({ ...draft, price })}
+                  />
+                )}
+                {kind === "restaurants" && (
+                  <ToggleChip
+                    label="Listed 24/7"
+                    value={draft.allDay}
+                    onChange={(allDay) => setDraft({ ...draft, allDay })}
+                  />
+                )}
+                <Text style={styles.reason}>
+                  Places with missing values are excluded when you filter by that detail.
+                </Text>
+                <Action
+                  title="Reset"
+                  onPress={() =>
+                    setDraft({ radius: DEFAULT_RADIUS_KM, rating: null, price: null, allDay: false })
+                  }
+                />
+                <Action
+                  title="Apply filters"
+                  variant="primary"
+                  onPress={() => {
+                    setRadiusKm(draft.radius);
+                    setOpenNow(draft.allDay);
+                    setMinRating(draft.rating);
+                    setMaxPrice(draft.price);
+                    setDraft(null);
+                  }}
+                />
+                <Action title="Cancel" onPress={() => setDraft(null)} />
+              </ScrollView>
+            </View>
+          </SafeAreaView>
+        )}
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -442,7 +516,7 @@ const styles = StyleSheet.create({
   title: {
     color: COLORS.text,
     fontSize: FONT_SIZE.title,
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   sub: {
     marginTop: SPACING.xs,
@@ -457,20 +531,26 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     alignItems: "stretch",
     gap: SPACING.sm,
-    marginTop: SPACING.md,
+    marginTop: 4,
   },
   inputWrap: {
     flexGrow: 1,
-    flexBasis: 180,
+    flexBasis: 145,
     flexDirection: "row",
     alignItems: "center",
     gap: SPACING.sm,
     minHeight: TOUCH_TARGET,
     paddingHorizontal: SPACING.sm + 4,
-    ...editorialStyles.raisedCard,
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    borderColor: COLORS.border,
+    borderWidth: 1,
   },
   input: {
     flex: 1,
+    minWidth: 0,
+    borderWidth: 0,
+    paddingHorizontal: 0,
     minHeight: TOUCH_TARGET,
     paddingVertical: SPACING.sm,
     color: COLORS.text,

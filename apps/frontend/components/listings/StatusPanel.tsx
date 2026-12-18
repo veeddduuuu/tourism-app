@@ -1,10 +1,9 @@
-import { editorialStyles } from "../../constants/editorialStyles";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Hourglass, TriangleAlert } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 
@@ -69,7 +68,7 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     fontSize: FONT_SIZE.subHeading,
     textAlign: "center",
-    ...editorialStyles.title,
+    fontFamily: FONT_FAMILY.displayBold,
   },
   body: {
     color: COLORS.subtitle,

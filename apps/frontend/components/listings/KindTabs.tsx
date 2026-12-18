@@ -3,14 +3,14 @@ import { StyleSheet, Text, View } from "react-native";
 import { Hotel, UtensilsCrossed } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
-import COLORS from "../../constants/colors";
+import COLORS from "../../constants/utilityColors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import type { ListingKind } from "../../services/contracts";
 
 const OPTIONS: { value: ListingKind; label: string; Icon: typeof Hotel }[] = [
-  { value: "hotels", label: "Hotels", Icon: Hotel },
-  { value: "restaurants", label: "Restaurants", Icon: UtensilsCrossed },
+  { value: "hotels", label: "Stays", Icon: Hotel },
+  { value: "restaurants", label: "Food", Icon: UtensilsCrossed },
 ];
 
 interface Props {
