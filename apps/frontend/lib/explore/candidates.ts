@@ -152,7 +152,7 @@ export function editorialCards(): FeedCard[] {
     { kind: "threads", sourceId: "banarasi-saree", title: "Banarasi saree",
       scope: scope(undefined, "Uttar Pradesh"), topics: ["Culture", "Shopping"],
       source: { label: "Threads of India" },
-      action: { label: "Explore garment", href: "/feature/wardrobe" } },
+      action: { label: "Explore garment", href: { pathname: "/feature/[id]", params: { id: "wardrobe", garment: "banarasi-saree", state: "Uttar Pradesh" } } } },
   ];
 }
 
