@@ -103,7 +103,7 @@ const DIRECTORY: readonly { title: string; href: Href; keywords?: string }[] = [
   { title: "Then and now", href: "/monument-time", keywords: "history comparison taj" },
   { title: "State stories", href: "/story", keywords: "history local knowledge" },
   { title: "Landmark films", href: "/videos", keywords: "place videos india in 60 seconds" },
-  { title: "India in motion", href: "/cinema", keywords: "cinema films" },
+  { title: "Landmark photographs", href: "/cinema", keywords: "cinema photographs stills" },
   { title: "Ask Bharat", href: "/ask-bharat", keywords: "local knowledge culture question" },
   { title: "Threads of India", href: "/feature/wardrobe", keywords: "garments textiles clothing" },
   { title: "Traditional attire", href: "/feature/try-on", keywords: "garments try on" },
@@ -123,7 +123,7 @@ export function DirectoryRow({ title, open }: { title: string; open: () => void 
   </PressableScale>;
 }
 
-export function Directory({ close, city, weekend }: { close: () => void; city?: string; weekend: () => void }) {
+export function Directory({ close, city, state, weekend }: { close: () => void; city?: string; state?: string; weekend: () => void }) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const results = DIRECTORY.filter(item => (item.title + " " + (item.keywords ?? "")).toLowerCase().includes(term));
@@ -134,7 +134,9 @@ export function Directory({ close, city, weekend }: { close: () => void; city?: 
     {results.map(item => <DirectoryRow key={item.title} title={item.title} open={() => {
       close();
       if (item.href === "/listings" && city) router.push({ pathname: "/listings", params: { city } });
-      else router.push(item.href);
+      else if ((item.href === "/history" || item.href === "/story" || item.href === "/videos") && state) {
+        router.push({ pathname: item.href, params: { state } });
+      } else router.push(item.href);
     }} />)}
     {!results.length && !outing && <Text accessibilityLiveRegion="polite" style={s.secondary}>No matching categories.</Text>}
   </>;

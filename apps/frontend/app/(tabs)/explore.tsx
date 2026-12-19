@@ -281,7 +281,9 @@ function Explore({ owner }: { owner: string | null }) {
         selected={filters.category === category}
         onPress={() => {
           if (category === "Events") router.push({ pathname: "/festivals", params: { state: stateName } });
-          else if (nearby || weekend) router.push(category === "Food" ? "/food" : "/history");
+          else if (nearby || weekend) router.push(category === "Food"
+            ? (stateName ? { pathname: "/food", params: { state: stateName } } : "/food")
+            : (stateName ? { pathname: "/history", params: { state: stateName } } : "/history"));
           else changeFilters({ category: filters.category === category ? undefined : category });
         }} />)}
       <Chip title="More" onPress={() => setSheet("More")} />
@@ -407,7 +409,7 @@ function Explore({ owner }: { owner: string | null }) {
         choose={chooseCity} near={() => void nearMe()} loadingGPS={locating} loading={cities.loading} error={cities.error} retry={cities.refetch} />}
       {sheet === "Date range" && <DatePicker dates={filters.range ?? dates ?? { start: day, end: day }}
         apply={range => { changeFilters({ range, date: "Date range" }); setSheet(undefined); }} />}
-      {sheet === "More" && <Directory city={cityName} close={() => setSheet(undefined)} weekend={() => switchView("Weekend")} />}
+      {sheet === "More" && <Directory city={cityName} state={stateName} close={() => setSheet(undefined)} weekend={() => switchView("Weekend")} />}
       {sheet === "States and regions" && <>
         <QueryFeedback loading={states.loading} error={states.error} retry={states.refetch} />
         <RegionsPicker states={directory} filters={filters} change={patch => { changeFilters(patch); setSheet(undefined); }} />

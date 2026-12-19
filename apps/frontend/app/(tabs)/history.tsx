@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { BookOpen, Calendar, Film, Sparkles } from "lucide-react-native";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../../components/common/JourneyScreen";
 import Text from "../../components/common/ReadableText";
@@ -46,7 +46,10 @@ const deviceAdapter: StorageAdapter = {
 };
 
 export default function HistoryScreen() {
-  const destinationState = useAppStore((store) => store.destinationState);
+  const { state: rawState } = useLocalSearchParams<{ state?: string }>();
+  const paramState = typeof rawState === "string" ? rawState.trim() : "";
+  const storeState = useAppStore((store) => store.destinationState);
+  const destinationState = paramState || storeState;
   const [period, setPeriod] = useState<HistoryPeriod>("all");
   const [page, setPage] = useState(1);
   const [list, setList] = useState<{ items: HistoryEntry[]; total: number }>({
