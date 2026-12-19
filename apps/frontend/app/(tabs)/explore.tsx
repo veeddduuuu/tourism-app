@@ -8,6 +8,7 @@ import PressableScale from "../../components/common/PressableScale";
 import Text from "../../components/common/ReadableText";
 import PlaceCarousel from "../../components/common/PlaceCarousel";
 import ExploreEditorial from "../../components/home/ExploreEditorial";
+import DailyDiscovery from "../../components/discovery/DailyDiscovery";
 import { RegionFilter } from "../../components/discovery/Regions";
 import HistoryTimeline from "../../components/discovery/HistoryTimeline";
 import { GUIDE as G } from "../../constants/colors";
@@ -78,6 +79,7 @@ export default function ExploreScreen() {
   }
   const search=()=>router.push({pathname:"/search",params:{q:query.trim()}});
   const params=state?{state}:{};
+  const editorialDay = today.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   return <SafeAreaView edges={["top"]} style={s.screen}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={[s.row, { alignItems: "center", justifyContent: "space-between" }]}>
@@ -104,6 +106,7 @@ export default function ExploreScreen() {
         <Link title="States & regions" href="/states"/>
         <Link title="Map" href={city?.stateName ? { pathname: "/map", params: { selected: city.stateName } } : "/map"}/>
       </View>
+      <DailyDiscovery key={city?.id ?? "india"} city={city?.name} state={city?.stateName ?? undefined} day={editorialDay} />
       <View style={s.group}>
         <Text style={s.heading}>{state??"India"} · {today.toLocaleString("en-IN",{month:"long"})}</Text>
         {!events.loading && !events.error && events.data?.items.map(f=>
