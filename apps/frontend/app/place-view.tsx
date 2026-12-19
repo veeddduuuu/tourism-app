@@ -1,15 +1,16 @@
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Platform, View } from "react-native";
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action, guideStyles as s } from "../components/common/JourneyScreen";
-import { Directions, PlaceUnavailable } from "../components/common/PlaceAccess";
+import { Directions } from "../components/common/PlaceAccess";
 import Text from "../components/common/ReadableText";
 import { GUIDE as G } from "../constants/colors";
 import * as Location from "expo-location";
 import { Navigation } from "lucide-react-native";
 
-import { useApiQuery } from "../hooks/useApiQuery";
-import { getPlace } from "../services/endpoints";
+import type { Place } from "../services/contracts";
+import { ResolvedPlace } from "../components/place/PlaceJourney";
+import { hubLink, placeLocality, readPlaceContext, type PlaceParams } from "../components/place/placeContext";
 
 /** Initial bearing from point 1 to point 2, degrees clockwise from true north. */
 function bearingDeg(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -43,13 +44,13 @@ type Status = "idle" | "asking" | "denied" | "tracking" | "error";
  * (recognition method, confidence and privacy policy).
  */
 export default function PlaceViewScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const placeId = Array.isArray(id) ? id[0] : id;
-  const { data: place, loading, error, refetch } = useApiQuery(
-    (signal) => placeId ? getPlace(placeId, signal) : Promise.resolve(null),
-    [placeId]
-  );
+  const context = readPlaceContext(useLocalSearchParams<PlaceParams>());
+  return <ResolvedPlace context={context} route="viewer" key={JSON.stringify(context)}>
+    {result => result.kind === "place" ? <PlaceCompass place={result.place} date={context.date} /> : null}
+  </ResolvedPlace>;
+}
 
+function PlaceCompass({ place, date }: { place: Place; date?: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [fix, setFix] = useState<Location.LocationObject | null>(null);
   const [heading, setHeading] = useState<number | null>(null);
@@ -97,7 +98,6 @@ export default function PlaceViewScreen() {
     }
   }
 
-  if (loading || error || !place) return <PlaceUnavailable loading={loading} error={error} retry={refetch} />;
   const { lat, lng } = place;
   const coords = fix?.coords;
   const dist = coords && lat != null && lng != null ? distanceM(coords.latitude, coords.longitude, lat, lng) : null;
@@ -105,9 +105,9 @@ export default function PlaceViewScreen() {
   const arrow = bearing != null && heading != null ? (bearing - heading + 360) % 360 : null;
   const accuracy = coords?.accuracy;
   const close = dist != null && accuracy != null && dist <= accuracy;
-  return <JourneyScreen light title={place.name} parent="/states">
+  return <JourneyScreen light title={place.name} intro={placeLocality(place)} parent={hubLink(place, date)}>
     {lat == null || lng == null ? <Text style={s.body}>This place has no map location yet.</Text> : <>
-      <Text style={s.heading}>Distance and direction</Text>
+      <Text accessibilityRole="header" style={s.heading}>Distance and direction</Text>
       <Text style={s.body}>Use your location to see the distance and bearing to {place.name}. Location stays on this device while this screen is open.</Text>
       {status === "denied" && <>
         <Text style={s.body} accessibilityRole="alert">Location permission is off. You can still open directions in Maps.</Text>
@@ -130,5 +130,6 @@ export default function PlaceViewScreen() {
       </> : <Action variant="primary" title={status === "idle" ? "Use my location" : "Try again"} onPress={start} />}
       <Directions lat={lat} lng={lng} />
     </>}
+    <Action title="Explore around this place" onPress={() => router.push(hubLink(place, date, "nearby"))} />
   </JourneyScreen>;
 }
