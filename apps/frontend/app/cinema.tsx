@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Animated, Image, View } from "react-native";
+import { Animated, Image, Linking, View } from "react-native";
 import { router } from "expo-router";
 import { useIsFocused } from "@react-navigation/native";
 import { useReducedMotion } from "react-native-reanimated";
@@ -8,18 +8,28 @@ import Text from "../components/common/ReadableText";
 import PressableScale from "../components/common/PressableScale";
 import { CURATED_MEDIA as frames } from "../constants/curatedMedia";
 import { GUIDE as G } from "../constants/colors";
+import { useApiQuery } from "../hooks/useApiQuery";
+import { getEditorialCinema } from "../services/endpoints/editorial";
 import { useSuvidha } from "../stores/suvidhaStore";
 
 export default function CinemaScreen() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [linkFailed, setLinkFailed] = useState<string | null>(null);
   const [width, setWidth] = useState(320);
   const focused = useIsFocused();
   const systemMotion = useReducedMotion();
   const reduced = useSuvidha().reducedMotion || systemMotion;
   const scale = useRef(new Animated.Value(1)).current;
+  const cinemaEditorial = useApiQuery((signal) => getEditorialCinema(undefined, signal), []);
   const frame = frames[index];
+  const editorial = cinemaEditorial.data?.items.find((item) => item.id === frame.id);
+  const author = editorial?.author ?? frame.author;
+  const license = editorial?.license ?? frame.license;
+  const altText = editorial?.altText ?? `${frame.place} still photograph`;
+  const sourceUrl = editorial?.sourceUrl ?? frame.sourceUrl;
+  const licenseUrl = editorial?.licenseUrl;
 
   useEffect(() => {
     if (!focused || reduced || failed) setPlaying(false);
@@ -71,7 +81,7 @@ export default function CinemaScreen() {
               source={frame.image}
               onError={() => setFailed(true)}
               style={{ width: "100%", height: Math.min(440, width * 0.8), transform: [{ scale }] }}
-              accessibilityLabel={frame.place + " still photograph"}
+              accessibilityLabel={altText}
             />
           </View>
         )}
@@ -79,8 +89,32 @@ export default function CinemaScreen() {
           {frame.place}
         </Text>
         <Text style={s.secondary}>
-          {frame.state} · {frame.author} · {frame.license}
+          {frame.state} · {author} · {license}
         </Text>
+        {!!editorial?.altText && <Text style={s.body}>{editorial.altText}</Text>}
+        <View style={s.row}>
+          <Action
+            title="Image source ↗"
+            onPress={() => {
+              setLinkFailed(null);
+              void Linking.openURL(sourceUrl).catch(() => setLinkFailed(sourceUrl));
+            }}
+          />
+          {licenseUrl && (
+            <Action
+              title="Licence terms ↗"
+              onPress={() => {
+                setLinkFailed(null);
+                void Linking.openURL(licenseUrl).catch(() => setLinkFailed(licenseUrl));
+              }}
+            />
+          )}
+        </View>
+        {linkFailed && (
+          <Text selectable style={s.secondary}>
+            Couldn&apos;t open link: {linkFailed}
+          </Text>
+        )}
         {reduced ? (
           <Text style={s.body}>Reduced motion is on. Choose another photo below.</Text>
         ) : (
@@ -100,6 +134,12 @@ export default function CinemaScreen() {
           title="Open this place"
           onPress={() => router.push(`/destination/${frame.id}`)}
         />
+        {editorial?.routes.includes("/monument-time") && (
+          <Action
+            title="Compare archival & modern Taj photos"
+            onPress={() => router.push("/monument-time")}
+          />
+        )}
       </View>
       <View style={s.row}>
         {frames.map((item, i) => (

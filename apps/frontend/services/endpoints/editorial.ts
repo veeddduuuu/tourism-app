@@ -19,3 +19,26 @@ export function getDailyEditorial(
     { signal },
   );
 }
+
+export interface CinemaAssetItem {
+  id: string;
+  place: string;
+  state: string;
+  assetPath: string;
+  author: string;
+  license: string;
+  licenseUrl: string;
+  sourceUrl: string;
+  altText: string;
+  relatedHistoryExternalIds: string[];
+  relatedStoryIds: string[];
+  routes: string[];
+}
+
+export function getEditorialCinema(state?: string, signal?: AbortSignal) {
+  return apiGet<{ items: CinemaAssetItem[]; total: number }>(
+    "/editorial/cinema",
+    state ? { state } : undefined,
+    { signal },
+  );
+}
