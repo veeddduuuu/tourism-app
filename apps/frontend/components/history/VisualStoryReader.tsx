@@ -14,6 +14,7 @@ import { typeStyles } from "../../constants/typography";
 import { readDevice, writeDevice } from "../../lib/deviceStorage";
 import {
   getStoryProgressForId,
+  relatedTextileForState,
   saveStoryProgress,
   type StorageAdapter,
   type StoryDeck,
@@ -479,6 +480,27 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
           </View>
         </View>
       )}
+
+      {(() => {
+        const textile = relatedTextileForState(deck.stateName);
+        if (!textile) return null;
+        return (
+          <Action
+            title={textile.label}
+            onPress={() =>
+              router.push({
+                pathname: "/feature/[id]",
+                params: {
+                  id: "wardrobe",
+                  ...(textile.garment ? { garment: textile.garment } : {}),
+                  ...(textile.state ? { state: textile.state } : {}),
+                  ...(deck.cityName ? { city: deck.cityName } : {}),
+                },
+              })
+            }
+          />
+        );
+      })()}
 
       {extraActions}
     </View>

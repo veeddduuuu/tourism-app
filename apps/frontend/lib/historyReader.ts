@@ -201,6 +201,54 @@ export function buildContextualQuestions(input: {
   return questions;
 }
 
+export interface RelatedTextileLink {
+  label: string;
+  garment?: string;
+  state?: string;
+}
+
+/** Maps a story's state to a verified Threads of India regional garment or collection. */
+export function relatedTextileForState(stateName?: string | null): RelatedTextileLink | null {
+  const s = (stateName ?? "").trim().toLowerCase();
+  if (!s) return null;
+  if (s === "uttar pradesh") {
+    return {
+      label: "Related textiles · Banarasi & Uttar Pradesh weaves",
+      garment: "banarasi-saree",
+      state: "Uttar Pradesh",
+    };
+  }
+  if (s === "tamil nadu") {
+    return {
+      label: "Related textiles · Kanjeevaram silk",
+      garment: "kanjeevaram-saree",
+      state: "Tamil Nadu",
+    };
+  }
+  if (s === "rajasthan" || s === "gujarat") {
+    return {
+      label: "Related textiles · Bandhani & western crafts",
+      garment: "bandhani",
+      state: "Rajasthan & Gujarat",
+    };
+  }
+  if (s === "assam") {
+    return {
+      label: "Related textiles · Mekhela Chador",
+      garment: "mekhela-chador",
+      state: "Assam",
+    };
+  }
+  if (s === "punjab") {
+    return {
+      label: "Related textiles · Phulkari embroidery",
+      garment: "phulkari",
+      state: "Punjab",
+    };
+  }
+  return { label: `Related regional textiles · Threads of India` };
+}
+
 function buildPlaceVisitDetails(place?: Place | null): string | null {
   if (!place) return null;
   const parts: string[] = [];

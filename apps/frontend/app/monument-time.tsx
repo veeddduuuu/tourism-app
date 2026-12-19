@@ -220,6 +220,15 @@ export default function MonumentTimeScreen() {
               })
             }
           />
+          <Action
+            title="Related regional textiles · Banarasi & UP"
+            onPress={() =>
+              router.push({
+                pathname: "/feature/[id]",
+                params: { id: "wardrobe", garment: "banarasi-saree", state: "Uttar Pradesh" },
+              })
+            }
+          />
         </View>
       </View>
 

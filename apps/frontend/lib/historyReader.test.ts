@@ -9,6 +9,7 @@ import {
   getLatestResumeCandidate,
   getStoryProgressForId,
   readAllStoryProgress,
+  relatedTextileForState,
   saveStoryProgress,
   selectDailyHistory,
   type StorageAdapter,
@@ -206,6 +207,10 @@ test("buildContextualQuestions keeps geographic relevance strict", () => {
     placeName: "Shaniwar Wada",
   });
   assert.ok(puneQuestions.some((q) => q.route === "/ask-bharat" && q.params.city === "Pune"));
+
+  assert.equal(relatedTextileForState("Uttar Pradesh")?.garment, "banarasi-saree");
+  assert.equal(relatedTextileForState("Rajasthan")?.garment, "bandhani");
+  assert.equal(relatedTextileForState(null), null);
 });
 
 test("selectDailyHistory separates local matches from all-India fallback", () => {
