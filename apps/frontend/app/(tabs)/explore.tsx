@@ -304,6 +304,10 @@ function Explore({ owner }: { owner: string | null }) {
           ...(current?.rain ? { rain: "1" } : {}),
         },
       })} />
+      <Chip title="Trails" onPress={() => router.push({
+        pathname: "/trails",
+        params: { ...(cityName ? { city: cityName } : {}), ...(stateName ? { state: stateName } : {}) },
+      })} />
     </View>
   </View>;
   const regionButton = national && <View style={s.row}>
