@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {addPack,decodePacks,recipeLines,type OfflinePack} from './offlinePacks';
+import {addPack,decodePacks,OFFLINE_COVERAGE,packStats,recipeLines,type OfflinePack} from './offlinePacks';
 function pack(id:string):OfflinePack{return {version:1,downloadedAt:'2026-11-05T00:00:00Z',truncated:false,note:'Test fixture',region:{id,name:id,capital:null,description:null,language:null,bestSeason:null,source:null},places:[{id:'p',title:'Test place',description:'Text',source:'Test fixture'}],foods:[],festivals:[],history:[]};}
 test('snapshot serialization round trips content and timestamps',()=>{
  const fixture=pack('region1');assert.deepEqual(decodePacks(JSON.stringify([fixture])),[fixture]);assert.deepEqual(decodePacks(null),[]);
@@ -20,4 +20,13 @@ test('offline recipes retain actual quantities and instructions, ignoring malfor
  assert.deepEqual(recipeLines([{name:'rice',qty:2,unit:'cups'},null,{}],'ingredients'),['2 cups rice']);
  assert.deepEqual(recipeLines([{step_no:1,instruction:'Wash the rice.'},'Cook until tender.'],'steps'),['Wash the rice.','Cook until tender.']);
  assert.deepEqual(recipeLines(null,'steps'),[]);
+});
+test('offline pack stats and coverage statements stay accurate',()=>{
+ const fixture=pack('region1');
+ const stats=packStats(fixture);
+ assert.equal(stats.totalEntries,1);
+ assert.ok(stats.approxBytes>100);
+ assert.match(stats.sizeLabel,/^\d+ KB$/);
+ assert.ok(OFFLINE_COVERAGE.included.length>=3);
+ assert.ok(OFFLINE_COVERAGE.excluded.length>=3);
 });

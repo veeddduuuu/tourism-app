@@ -49,6 +49,51 @@ export function expenseTotals(ledger: Ledger) {
   for (const e of ledger.expenses) { spent += e.paise; categories[e.category] = (categories[e.category] || 0) + e.paise; days[e.date] = (days[e.date] || 0) + e.paise; }
   return { spent, remaining: ledger.budgetPaise - spent, categories, days, perPerson: Math.floor(spent / ledger.travellers), remainder: spent % ledger.travellers };
 }
+export interface CategoryBreakdownItem {
+  category: Category;
+  paise: number;
+  count: number;
+  sharePct: number;
+}
+export function categoryBreakdown(ledger: Ledger): CategoryBreakdownItem[] {
+  const counts: Partial<Record<Category, { paise: number; count: number }>> = {};
+  let spent = 0;
+  for (const e of ledger.expenses) {
+    spent += e.paise;
+    const prev = counts[e.category] ?? { paise: 0, count: 0 };
+    counts[e.category] = { paise: prev.paise + e.paise, count: prev.count + 1 };
+  }
+  return CATEGORIES.flatMap((category) => {
+    const entry = counts[category];
+    if (!entry) return [];
+    const sharePct = spent > 0 ? Math.round((entry.paise * 100) / spent) : 0;
+    return [{ category, paise: entry.paise, count: entry.count, sharePct }];
+  }).sort((a, b) => b.paise - a.paise || a.category.localeCompare(b.category));
+}
+export function budgetProgress(budgetPaise: number, spentPaise: number) {
+  if (budgetPaise <= 0) {
+    return { ratio: spentPaise > 0 ? 1 : 0, pct: spentPaise > 0 ? 100 : 0, overBudget: spentPaise > 0, unbudgeted: true };
+  }
+  const rawPct = Math.round((spentPaise * 100) / budgetPaise);
+  return {
+    ratio: Math.min(1, Math.max(0, spentPaise / budgetPaise)),
+    pct: rawPct,
+    overBudget: spentPaise > budgetPaise,
+    unbudgeted: false,
+  };
+}
+export function ledgerSummary(ledger: Ledger) {
+  const { spent, remaining } = expenseTotals(ledger);
+  return {
+    id: ledger.id,
+    name: ledger.name,
+    budgetPaise: ledger.budgetPaise,
+    spentPaise: spent,
+    remainingPaise: remaining,
+    expenseCount: ledger.expenses.length,
+    travellers: ledger.travellers,
+  };
+}
 const csvCell = (value: string) => '"' + (/^[\s]*[=+\-@\t\r]/.test(value) ? "'" + value : value).replace(/"/g, '""') + '"';
 export function expenseCSV(ledger: Ledger): string {
   const t = expenseTotals(ledger);

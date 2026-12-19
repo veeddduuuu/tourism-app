@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EXPENSE_KEY, expenseCSV, expenseTotals, parseINR, readExpenses, writeLedger, type Ledger } from './expenses';
+import { EXPENSE_KEY, budgetProgress, categoryBreakdown, expenseCSV, expenseTotals, ledgerSummary, parseINR, readExpenses, writeLedger, type Ledger } from './expenses';
 const ledger = (): Ledger => ({ id: 'trip-a', name: 'Jaipur', budgetPaise: 10000, travellers: 3, expenses: [{ id: 'food', date: '2026-11-09', category: 'Food', description: 'Lunch', paise: 1001 }] });
 const store = () => { const map = new Map<string, string>(); return { getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => { map.set(k, v); } }; };
 test('INR parsing rejects precision loss, negative/invalid amounts and enforces bounds', () => {
@@ -30,4 +30,22 @@ test('quota failure keeps prior data; CSV escapes user formulas, commas and quot
   assert.throws(() => writeLedger({ ...s, setItem: () => { throw new Error('quota'); } }, 1, ledger()), /full/); assert.equal(s.getItem(EXPENSE_KEY), before);
   const l = ledger(); l.name = '=HYPERLINK("bad")'; l.expenses[0].description = 'Tea, "snack"';
   const csv = expenseCSV(l); assert.ok(csv.includes('"\'=HYPERLINK(""bad"")"')); assert.ok(csv.includes('"Tea, ""snack"""')); assert.ok(csv.includes('"10.01"'));
+});
+test('category breakdown, budget progress and ledger summary reconcile exact paise totals', () => {
+  const l = ledger();
+  l.expenses.push(
+    { id: 'stay', date: '2026-11-09', category: 'Stay', description: 'Hotel', paise: 6000 },
+    { id: 'tea', date: '2026-11-10', category: 'Food', description: 'Chai', paise: 999 },
+  );
+  const breakdown = categoryBreakdown(l);
+  assert.deepEqual(breakdown, [
+    { category: 'Stay', paise: 6000, count: 1, sharePct: 75 },
+    { category: 'Food', paise: 2000, count: 2, sharePct: 25 },
+  ]);
+  assert.deepEqual(budgetProgress(10000, 8000), { ratio: 0.8, pct: 80, overBudget: false, unbudgeted: false });
+  assert.deepEqual(budgetProgress(10000, 12500), { ratio: 1, pct: 125, overBudget: true, unbudgeted: false });
+  assert.deepEqual(budgetProgress(0, 500), { ratio: 1, pct: 100, overBudget: true, unbudgeted: true });
+  assert.deepEqual(ledgerSummary(l), {
+    id: 'trip-a', name: 'Jaipur', budgetPaise: 10000, spentPaise: 8000, remainingPaise: 2000, expenseCount: 3, travellers: 3,
+  });
 });
