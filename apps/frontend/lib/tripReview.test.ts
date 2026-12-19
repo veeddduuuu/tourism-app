@@ -68,3 +68,7 @@ test('weather swaps preserve stop order and reject duplicate catalog IDs', () =>
   assert.deepEqual(updated.stops?.map(stop => stop.place_id), ['museum', 'garden']);
   assert.throws(() => proposeWeatherSwap(original, 0, { ...replacement, place_id: 'garden' }), /already present/);
 });
+
+import './calendarProposal.test';
+import './guideTips.test';
+import './tripBriefing.test';

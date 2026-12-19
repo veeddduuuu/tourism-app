@@ -65,6 +65,18 @@ function asStr(v: unknown): string {
 }
 
 const localTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const festivalDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const acceptedFestivalConstraintSchema = z.object({
+  eventId: z.string().trim().min(1).max(120),
+  eventName: z.string().trim().min(1).max(160),
+  locality: z.string().trim().max(120).optional(),
+  start: festivalDate,
+  end: festivalDate,
+  choice: z.enum(['include_celebration', 'avoid_affected_areas', 'keep_current_plan']),
+  accessSummary: z.string().trim().max(300).optional(),
+  verifiedOccurrence: z.boolean().optional(),
+});
+
 const preferencesSchema = z.object({
   pilgrimage: z.literal("amritsar").optional(),
   constraints: z.object({
@@ -80,6 +92,7 @@ const preferencesSchema = z.object({
     accessibility: z.string().max(160).optional(),
     mustVisit: z.string().max(300).optional(),
     avoid: z.string().max(300).optional(),
+    festivals: z.array(acceptedFestivalConstraintSchema).max(6).optional(),
   }).optional(),
   pace: z.enum(['relaxed', 'moderate', 'packed']).default('moderate'),
   interests: z.array(z.string()).default([]),

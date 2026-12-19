@@ -25,12 +25,14 @@ export default function DayRouteEditor({
   catalog,
   close,
   onBusyChange,
+  onApplied,
 }: {
   plan: TripPlan;
   index: number;
   catalog: Map<string, Place>;
   close: () => void;
   onBusyChange: (busy: boolean) => void;
+  onApplied?: (beforePlan: TripPlan) => void;
 }) {
   const day = plan.itinerary.days[index];
   const city = cityForDay(day, plan.destination);
@@ -123,6 +125,7 @@ export default function DayRouteEditor({
       }
       setSavedPlan(next);
       setActivePlan(next);
+      onApplied?.(latest);
       close();
     } catch (e) {
       setNotice((e as Error).message);

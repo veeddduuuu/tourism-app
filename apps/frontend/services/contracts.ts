@@ -287,6 +287,17 @@ export interface SearchQuery {
 // AI Trip planner — embedded multi-agent pipeline on Aaroh backend
 // ---------------------------------------------------------------------------
 
+export interface AcceptedFestivalConstraint {
+  eventId: string;
+  eventName: string;
+  locality?: string;
+  start: string;
+  end: string;
+  choice: "include_celebration" | "avoid_affected_areas" | "keep_current_plan";
+  accessSummary?: string;
+  verifiedOccurrence?: boolean;
+}
+
 /** Prefs collected in-app. Mapped 1:1 onto TripPlanRequest. */
 export interface TripConstraints {
   allocation?: { stay: number; travel: number };
@@ -297,6 +308,7 @@ export interface TripConstraints {
   accessibility?: string;
   mustVisit?: string;
   avoid?: string;
+  festivals?: AcceptedFestivalConstraint[];
 }
 
 export interface TripParams {
@@ -460,10 +472,101 @@ export interface Critique {
   revised_priorities: string[];
 }
 
+export interface FestivalOverlayItem {
+  id: string;
+  name: string;
+  month: number | null;
+  state: string | null;
+  national: boolean | null;
+  source?: string | null;
+}
+
+export interface FestivalOverlay {
+  status: string;
+  items: FestivalOverlayItem[];
+  note?: string;
+}
+
+export type FestivalChoice =
+  | "include_celebration"
+  | "avoid_affected_areas"
+  | "keep_current_plan";
+
+export interface CalendarProposal {
+  proposalId: string;
+  eventId: string;
+  eventName: string;
+  occurrence: {
+    verified: boolean;
+    startDate: string;
+    endDate: string;
+    label?: string;
+    uncertain?: boolean;
+  };
+  source: {
+    label: string;
+    url?: string;
+    freshness?: string;
+  };
+  locality: {
+    city?: string;
+    state?: string;
+    scope: "city" | "state" | "national";
+  };
+  start: string;
+  end: string;
+  affectedStopIds: string[];
+  accessEvidence: {
+    status: "confirmed" | "unconfirmed" | "none";
+    summary: string;
+    sourceUrl?: string;
+  };
+  choice: FestivalChoice;
+  tripRevision: string;
+  alternatives?: Array<{
+    stopId?: string;
+    name: string;
+    reason: string;
+  }>;
+}
+
+export interface AcceptedFestivalRecord {
+  proposalId: string;
+  eventId: string;
+  eventName: string;
+  choice: FestivalChoice;
+  locality: CalendarProposal["locality"];
+  start: string;
+  end: string;
+  occurrence: CalendarProposal["occurrence"];
+  source: CalendarProposal["source"];
+  accessEvidence: CalendarProposal["accessEvidence"];
+  affectedDays: number[];
+  appliedAt: string;
+}
+
+export interface FestivalUndoSnapshot {
+  proposalId: string;
+  eventName: string;
+  appliedAt: string;
+  before: TripPlan;
+}
+
+export interface TripPilgrimageGuide {
+  circuit?: string;
+  title?: string;
+  guidance?: string[];
+  sources?: Array<{ label?: string; url?: string }>;
+}
+
 /** Full multi-agent response from POST /ai/trip/plan */
 export interface TripPlan {
   request?: TripPlanRequest;
   edit_undo?: TripPlan;
+  festival_overlay?: FestivalOverlay;
+  accepted_festivals?: AcceptedFestivalRecord[];
+  festival_undo?: FestivalUndoSnapshot;
+  pilgrimage?: TripPilgrimageGuide;
   trip_id: string;
   /** ai_trips row id when the plan was saved (signed-in users only). */
   saved_trip_id?: string | null;

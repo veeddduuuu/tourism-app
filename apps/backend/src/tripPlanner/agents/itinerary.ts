@@ -61,6 +61,9 @@ export class ItineraryAgent extends BaseAgent<ItineraryPlan> {
       `${remainingDailyHint(memory)}\n` +
       `Pace=${r.preferences.pace}, interests=${r.preferences.interests}\n` +
       (r.preferences.pilgrimage ? "Prioritise Sri Harmandir Sahib (Golden Temple) in Amritsar. Allow time for footwear deposit, queues and rest breaks, respecting mobility constraints. Do not infer ritual rules, opening hours or auspicious dates.\n" : "") +
+      (r.preferences.constraints?.festivals?.length
+        ? `Accepted festival constraints: ${JSON.stringify(r.preferences.constraints.festivals)}. Respect each traveller choice (include_celebration, avoid_affected_areas, keep_current_plan) without breaking budget or travel feasibility. Never infer monument closures from a celebration unless explicitly confirmed in accessSummary.\n`
+        : '') +
       (r.preferences.constraints ? `Traveller constraints: ${JSON.stringify(r.preferences.constraints)}. Treat as preferences only. Respect arrival and departure in destination local time, leave transfer time, omit unavailable slots and prioritise must-visit stops. Flag any unmet needs in the summary.\n` : '') +
       `${extra}` +
       `${this.catalogBlock(memory)}` +

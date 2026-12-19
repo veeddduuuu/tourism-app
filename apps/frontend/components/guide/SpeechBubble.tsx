@@ -29,6 +29,8 @@ export interface SpeechBubbleProps {
   style?: StyleProp<ViewStyle>;
   /** Optional text style override for the message */
   textStyle?: StyleProp<TextStyle>;
+  /** Optional children rendered below the message (e.g. quick handoff actions) */
+  children?: React.ReactNode;
   /** Optional testID */
   testID?: string;
 }
@@ -45,6 +47,7 @@ function SpeechBubbleComponent({
   onDismiss,
   style,
   textStyle,
+  children,
   testID = "speech-bubble",
 }: SpeechBubbleProps) {
   const getCornerRadiusStyle = (): ViewStyle => {
@@ -84,6 +87,8 @@ function SpeechBubbleComponent({
       ) : null}
 
       <Text style={[styles.msg, textStyle]}>{message}</Text>
+
+      {children}
 
       {onNext ? (
         <PressableScale haptic={false} onPress={onNext}>

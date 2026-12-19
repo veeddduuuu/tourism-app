@@ -1,5 +1,7 @@
 import TripExplore from '../components/trip/TripExplore';
 import TripAlbum from '../components/trip/TripAlbum';
+import BeforeYouGoBriefing from '../components/trip/BeforeYouGoBriefing';
+import GuideCompanion from '../components/guide/GuideCompanion';
 import { tripRecap } from '../lib/tripRecap';
 import { loadMemories, loadManualVisits, saveManualVisit } from '../lib/memoryStorage';
 import type { JournalEntry } from '../lib/journal';
@@ -314,6 +316,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   const [section, setSection] = useState('Today');
   const { tools: openTools } = useLocalSearchParams<{ tools?: string }>();
   const [tools, setTools] = useState(openTools === '1');
+  const [showBriefing, setShowBriefing] = useState(false);
   const [map, setMap] = useState(false);
   const [selected, setSelected] = useState('');
   const [mode, setMode] = useState('');
@@ -341,6 +344,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     setSelected('');
     setMode('');
     setTools(false);
+    setShowBriefing(false);
     setCategory(null);
     setResults(null);
     request.current?.abort();
@@ -352,7 +356,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     }
   }, [focused, ended, day.date, session, remember, plan.trip_id, running, tripId, end]);
   const back = () => {
-    if (tools) setTools(false);
+    if (showBriefing) setShowBriefing(false);
+    else if (tools) setTools(false);
     else if (activeStop) setSelected('');
     else if (section !== 'Today' && !ended) setSection('Today');
     else if (router.canGoBack()) router.back();
@@ -470,6 +475,11 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
                 });
             }}
           />
+          <DeskButton
+            quiet
+            title="Before-you-go briefing"
+            onPress={() => setShowBriefing(true)}
+          />
         </>
       ) : moment === 'Evening' ? (
         <>
@@ -510,11 +520,12 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       />
     );
   return (
+    <>
     <PlanningDesk
       scrollKey={
         index * 100 +
         ['Today', 'Explore', 'Journal', 'Passport'].indexOf(section) * 10 +
-        (tools ? 1 : activeStop ? 2 : moment === 'Evening' ? 3 : moment === 'On the road' ? 4 : 5)
+        (showBriefing ? 6 : tools ? 1 : activeStop ? 2 : moment === 'Evening' ? 3 : moment === 'On the road' ? 4 : 5)
       }
       title={ended ? 'Trip ended' : city + ' · Day ' + (index + 1)}
       onBack={back}
@@ -538,6 +549,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
         tabs(['Today', 'Explore', 'Journal', 'Passport'], section, (value) => {
           setSection(value);
           setTools(false);
+          setShowBriefing(false);
           setSelected('');
         })}
       {days.length > 1 &&
@@ -568,9 +580,22 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           Visit saved. Stamp could not be saved.
         </Text>
       )}
-      {tools ? (
+      {showBriefing ? (
+        <>
+          <BeforeYouGoBriefing plan={plan} dayIndex={index} catalog={places} />
+          <DeskButton quiet title="Back to companion" onPress={() => setShowBriefing(false)} />
+        </>
+      ) : tools ? (
         <View style={desk.surface}>
           <Text style={desk.label}>Trip tools · {city}</Text>
+          <DeskButton
+            quiet
+            title="Before-you-go briefing"
+            onPress={() => {
+              setTools(false);
+              setShowBriefing(true);
+            }}
+          />
           <DeskButton
             quiet
             title="View itinerary"
@@ -580,6 +605,16 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
             }}
           />
           <DeskButton quiet title="Track actual spending" onPress={() => router.push('/budget')} />
+          <DeskButton
+            quiet
+            title="Ask Bharat"
+            onPress={() => router.push({ pathname: '/ask-bharat', params: { city } } as never)}
+          />
+          <DeskButton
+            quiet
+            title="Guide & tip preferences"
+            onPress={() => router.push('/guide-selector' as never)}
+          />
           {plan.saved_trip_id ? (
             <DeskButton
               quiet
@@ -849,6 +884,13 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
         />
       )}
     </PlanningDesk>
+    <GuideCompanion
+      suppressed={tools || edit || !!activeStop || !!arrival || running || showBriefing}
+      tripStage={ended ? 'completed' : 'active'}
+      destination={plan.destination}
+      savedTripId={plan.saved_trip_id}
+    />
+    </>
   );
 }
 

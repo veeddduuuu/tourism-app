@@ -7,6 +7,7 @@
 
 import { apiGet, apiPost } from "../http";
 import type {
+  CalendarProposal,
   ItineraryDay,
   ListResponse,
   SavedTrip,
@@ -137,4 +138,20 @@ export async function decideTripEdit(tripId: string, action: 'apply' | 'reject' 
 
 export async function lockTripStop(tripId: string, day: number, name: string, locked: boolean): Promise<{plan: TripPlan}> {
   return apiPost(`/ai/trip/${tripId}/edit-lock`, {day,name,locked});
+}
+
+export async function applyFestivalProposal(
+  tripId: string,
+  proposal: CalendarProposal,
+): Promise<{ plan: TripPlan; revision: string }> {
+  return apiPost(`/ai/trip/${encodeURIComponent(tripId)}/festival-proposal`, proposal);
+}
+
+export async function undoFestivalProposal(
+  tripId: string,
+  expectedRevision?: string,
+): Promise<{ plan: TripPlan; revision: string }> {
+  return apiPost(`/ai/trip/${encodeURIComponent(tripId)}/festival-proposal/undo`, {
+    expectedRevision,
+  });
 }

@@ -11,6 +11,14 @@ import {
   validatePatch,
   type TripEditPatch,
 } from './tripEditPatch';
+import {
+  applyFestivalProposal,
+  computeTripRevision,
+  FestivalProposalError,
+  undoFestivalProposal,
+  type AcceptedFestivalRecord,
+  type FestivalProposalPreview,
+} from './festivalProposal';
 import type { AiTripRow } from './tripStore';
 import { ItineraryAgent } from '../tripPlanner/agents/itinerary';
 import { reconcileBudget } from '../tripPlanner/budgetMath';
@@ -165,7 +173,8 @@ function buildEditorPrompt(
   totals: { total: number },
   memory: TripMemory,
   history: TripChatEntry[],
-  message: string
+  message: string,
+  acceptedFestivals: AcceptedFestivalRecord[] = [],
 ): string {
   const days = itinerary.days.map((d, i) => ({
     day_index: i,
@@ -189,6 +198,17 @@ function buildEditorPrompt(
     `Budget cap ${request.budget.amount} ${request.budget.currency}; ` +
     `current total ${totals.total}. Pace ${request.preferences.pace}; ` +
     `interests ${request.preferences.interests.join(', ') || '-'}.\n` +
+    (acceptedFestivals.length
+      ? `ACCEPTED FESTIVAL CONSTRAINTS (preserve traveller choices and never infer unconfirmed closures): ${JSON.stringify(
+          acceptedFestivals.map((f) => ({
+            event: f.eventName,
+            choice: f.choice,
+            start: f.start,
+            end: f.end,
+            access: f.accessEvidence.summary,
+          })),
+        )}\n`
+      : '') +
     `CURRENT DAYS:\n${JSON.stringify(days)}\n` +
     (memory.catalog.length
       ? `CATALOG (ref | name | category | city | brief):\n${catalogPromptLines(memory.catalog)}\n`
@@ -240,12 +260,15 @@ export async function editTrip(
   const memory = memoryFromPlan(request, originalJson);
   await (deps.loadCatalog ?? loadCatalog)(memory);
 
+  const acceptedFestivals = Array.isArray(originalJson.accepted_festivals)
+    ? (originalJson.accepted_festivals as AcceptedFestivalRecord[])
+    : [];
   const llm = deps.llm ?? getTripPlannerLlm();
   let patch: TripEditPatch;
   try {
     patch = await llm.completeJson({
       system: EDITOR_SYSTEM,
-      user: buildEditorPrompt(request, plan.itinerary, plan.budget, memory, history, message),
+      user: buildEditorPrompt(request, plan.itinerary, plan.budget, memory, history, message, acceptedFestivals),
       schema: tripEditPatchSchema,
       temperature: 0.2,
     });
@@ -411,8 +434,10 @@ export async function decideTripEdit(row: AiTripRow, action: 'apply' | 'reject' 
       if (checkItinerary(candidate.itinerary.days, candidate.budget.total, cap).some(c => c.status === 'conflict'))
         throw new TripEditRejected('Resolve the deterministic contradictions before applying this proposal.');
     }
-    const { edit_proposal: _proposal, edit_undo, ...base } = original;
-    next = action === 'apply' ? { ...pending.next, edit_undo: base } : { ...base, ...(edit_undo ? { edit_undo } : {}) };
+    const { edit_proposal: _proposal, edit_undo, festival_undo: _festivalUndo, ...base } = original;
+    next = action === 'apply'
+      ? { ...pending.next, edit_undo: base }
+      : { ...base, ...(edit_undo ? { edit_undo } : {}), ...(original.festival_undo ? { festival_undo: original.festival_undo } : {}) };
   }
   if (!await (deps.saveTrip ?? saveTripGuarded)(row.id, original, {
     generatedItinerary: next, packingList: null, packingListHash: null, packingListGeneratedAt: null,
@@ -426,7 +451,7 @@ export async function lockTripStop(row: AiTripRow, dayIndex: number, name: strin
   const stop = next?.itinerary?.days[dayIndex]?.stops?.find((s: any) => s.name === name);
   if (!stop) throw new TripEditRejected('Stop not found.');
   stop.locked = locked;
-  delete next.edit_proposal; delete next.edit_undo;
+  delete next.edit_proposal; delete next.edit_undo; delete next.festival_undo;
   if (!await saveTripGuarded(row.id, original, {generatedItinerary:next})) throw new TripEditConflict();
   return next;
 }
@@ -461,6 +486,66 @@ export async function updateDayRoute(row: AiTripRow, input: {
   try { next.itinerary.days[input.index]=reviseDay(day,stops); }
   catch(error){throw new TripEditRejected((error as Error).message);}
   delete next.edit_undo;
+  delete next.festival_undo;
   if(!await saveTripGuarded(row.id,original,{generatedItinerary:next}))throw new TripEditConflict();
   return next;
+}
+
+/** Validate and apply an accepted D07 festival calendar proposal once with optimistic concurrency. */
+export async function applySavedFestivalProposal(
+  row: AiTripRow,
+  rawProposal: unknown,
+  deps: Partial<TripEditorDeps> = {},
+): Promise<{ plan: Record<string, unknown>; preview: FestivalProposalPreview; revision: string }> {
+  const original = row.generatedItinerary as Record<string, unknown> | null;
+  if (!original) throw new FestivalProposalError('invalid_plan', 'No saved plan.', 422);
+  const stored = savedPlanSchema.safeParse(original);
+  const cap = stored.success ? requestFromTrip(row, stored.data).budget.amount : undefined;
+  const { plan: nextPlan, preview } = applyFestivalProposal(original, rawProposal, cap);
+  const saved = await (deps.saveTrip ?? saveTripGuarded)(row.id, original, {
+    generatedItinerary: nextPlan,
+    packingList: null,
+    packingListHash: null,
+    packingListGeneratedAt: null,
+  });
+  if (!saved) {
+    throw new FestivalProposalError(
+      'stale_revision',
+      'Trip was changed by another request; reload and review the festival preview again.',
+      409,
+    );
+  }
+  return {
+    plan: nextPlan,
+    preview,
+    revision: computeTripRevision(nextPlan),
+  };
+}
+
+/** Undo the last applied festival proposal on a saved trip with revision verification. */
+export async function undoSavedFestivalProposal(
+  row: AiTripRow,
+  expectedRevision?: string,
+  deps: Partial<TripEditorDeps> = {},
+): Promise<{ plan: Record<string, unknown>; revision: string }> {
+  const original = row.generatedItinerary as Record<string, unknown> | null;
+  if (!original) throw new FestivalProposalError('invalid_plan', 'No saved plan.', 422);
+  const restored = undoFestivalProposal(original, expectedRevision);
+  const saved = await (deps.saveTrip ?? saveTripGuarded)(row.id, original, {
+    generatedItinerary: restored,
+    packingList: null,
+    packingListHash: null,
+    packingListGeneratedAt: null,
+  });
+  if (!saved) {
+    throw new FestivalProposalError(
+      'stale_revision',
+      'Trip was changed by another request; reload before undoing.',
+      409,
+    );
+  }
+  return {
+    plan: restored,
+    revision: computeTripRevision(restored),
+  };
 }

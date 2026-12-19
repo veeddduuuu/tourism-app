@@ -38,9 +38,10 @@ Given a trip itinerary, weather summary, month, cities, and activities, respond 
 
 Rules:
 - Include 15-35 practical items for the trip duration
-- Respect Indian context: temple dress codes, monsoon gear, altitude layers
+- Respect Indian cultural context when present in trip data: temple/gurudwara/pilgrimage dress codes (headscarf, socks, covered shoulders), accepted festival attire or crowd essentials, monsoon gear, altitude layers, and mobility/accessibility needs
 - Mark essential items: ID, tickets, medications, phone charger, wallet
 - Quantities must match trip duration
+- Never invent a live weather forecast or unstated cultural restrictions
 - No markdown, no preamble — only valid JSON`;
 
 

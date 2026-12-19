@@ -33,7 +33,17 @@ import {
   storyEvidenceCount,
   storyFallbackNotice,
 } from '../services/storyGrounding';
-import { updateDayRoute, lockTripStop, decideTripEdit, editTrip, TripEditConflict, TripEditRejected } from '../services/tripEditor';
+import {
+  applySavedFestivalProposal,
+  decideTripEdit,
+  editTrip,
+  lockTripStop,
+  TripEditConflict,
+  TripEditRejected,
+  undoSavedFestivalProposal,
+  updateDayRoute,
+} from '../services/tripEditor';
+import { FestivalProposalError } from '../services/festivalProposal';
 import { findTripForUser } from '../services/tripStore';
 import { planWeatherReroute } from '../services/weatherReroute';
 import { itineraryDaySchema } from '../tripPlanner/types';
@@ -446,6 +456,41 @@ router.post('/trip/:id/edit-lock', requireAuth, async (req, res, next) => {
   } catch (err) {
     if (err instanceof TripEditConflict) {res.status(409).json({error:err.message});return;}
     if (err instanceof TripEditRejected) {res.status(422).json({error:err.message});return;}
+    next(err);
+  }
+});
+
+// POST /ai/trip/:id/festival-proposal — validate and apply an accepted calendar proposal once
+router.post('/trip/:id/festival-proposal', tripAssistLimiter, requireAuth, async (req, res, next) => {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id);
+    const trip = id.success ? await findTripForUser(id.data, getAuthUserId(req)) : null;
+    if (!trip) { res.status(404).json({ error: 'Trip not found' }); return; }
+    const result = await applySavedFestivalProposal(trip, req.body);
+    res.json(result);
+  } catch (err) {
+    if (err instanceof FestivalProposalError) {
+      res.status(err.httpStatus).json({ error: err.message, code: err.code });
+      return;
+    }
+    next(err);
+  }
+});
+
+// POST /ai/trip/:id/festival-proposal/undo — undo the last applied festival proposal
+router.post('/trip/:id/festival-proposal/undo', tripAssistLimiter, requireAuth, async (req, res, next) => {
+  try {
+    const id = z.string().uuid().safeParse(req.params.id);
+    const body = z.object({ expectedRevision: z.string().max(128).optional() }).parse(req.body ?? {});
+    const trip = id.success ? await findTripForUser(id.data, getAuthUserId(req)) : null;
+    if (!trip) { res.status(404).json({ error: 'Trip not found' }); return; }
+    const result = await undoSavedFestivalProposal(trip, body.expectedRevision);
+    res.json(result);
+  } catch (err) {
+    if (err instanceof FestivalProposalError) {
+      res.status(err.httpStatus).json({ error: err.message, code: err.code });
+      return;
+    }
     next(err);
   }
 });
