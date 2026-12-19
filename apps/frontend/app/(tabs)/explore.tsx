@@ -80,7 +80,10 @@ export default function ExploreScreen() {
   const params=state?{state}:{};
   return <SafeAreaView edges={["top"]} style={s.screen}>
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-      <Text accessibilityRole="header" style={s.title}>{city?.name??"Explore India"}</Text>
+      <View style={[s.row, { alignItems: "center", justifyContent: "space-between" }]}>
+        <Text accessibilityRole="header" style={s.title}>{city?.name??"Explore India"}</Text>
+        <Action title="Saved places" onPress={() => router.push("/wishlist")} />
+      </View>
       <View style={s.group}>
         <RegionFilter label="Search India" value={query} change={setQuery} submit={search}
           hint="Pick a city for a local feed or search all places, dishes and festivals."/>
@@ -114,7 +117,6 @@ export default function ExploreScreen() {
       {!!ids && !saved.loading && !saved.error && !!saved.data?.items.length &&
         <PlaceCarousel light key={ids} title="From your saves" places={dailyOrder(saved.data.items,today)}/>}
       <View style={s.row}>
-        <Link title="Saved places" href="/wishlist"/>
         <Link title="Cultural Passport" href="/passport"/>
         <Link title="Safarnama" href="/feature/safarnama"/>
       </View>
