@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../components/common/JourneyScreen";
 import { RegionCard, RegionFilter } from "../components/discovery/Regions";
 import { useApiQuery } from "../hooks/useApiQuery";
@@ -9,12 +9,13 @@ import { matchesRegion } from "../lib/regions";
 
 export default function StatesScreen() {
   const result = useApiQuery(getCatalogStates);
-  const [query, setQuery] = useState("");
+  const params = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(typeof params.q === "string" ? params.q : "");
   const items = result.data?.filter(state => matchesRegion([state.name, state.region, state.capital].join(" "), query));
   return <JourneyScreen light title="States & territories" parent="/explore">
     <RegionFilter value={query} change={setQuery} label="Filter states by name, region or capital"
       hint="Choose a state or territory to see its places and plan a trip." />
-    <Action title="Explore on map" onPress={() => router.push({ pathname: "/map", params: { q: query } })} />
+    <Action title="Explore on map" onPress={() => router.push({ pathname: "/map", params: query.trim() ? { q: query, view: "List" } : {} })} />
     <QueryFeedback loading={result.loading} error={result.error} retry={result.refetch}
       empty={!items?.length ? "No regions found. Try a different name." : undefined} />
     <View style={s.row}>{items?.map(region => <RegionCard key={region.id} region={region} />)}</View>
