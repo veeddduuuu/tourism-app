@@ -102,6 +102,10 @@ export default function MapScreen() {
           pathname: "/outings",
           params: { ...(city ? { city } : {}), ...(selected ? { state: selected } : {}) },
         })} />
+        <Action title={city ? `Trails in ${city}` : `Trails in ${selected}`} onPress={() => router.push({
+          pathname: "/trails",
+          params: { ...(city ? { city } : {}), ...(selected ? { state: selected } : {}) },
+        })} />
         {selected && city && <Action title={`All of ${selected}`} onPress={() => select(selected)} />}
         <Action title="All India" onPress={() => select(null)} />
       </View>

@@ -84,6 +84,10 @@ export default function SearchScreen() {
           pathname: "/outings",
           params: { ...(city ? { city: city.name } : {}), ...(filter.state ? { state: filter.state } : {}) },
         })} />
+        <Action title={city ? `Aaroh Trails · ${city.name}` : "Aaroh Trails"} onPress={() => router.push({
+          pathname: "/trails",
+          params: { ...(city ? { city: city.name } : {}), ...(filter.state ? { state: filter.state } : {}) },
+        })} />
         <Action title="Browse states" onPress={() => router.push("/states")} />
       </View>
       {chooseCity && <DiscoveryCityPicker directory={cities} city={prefs.city} />}

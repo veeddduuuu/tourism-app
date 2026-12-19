@@ -21,7 +21,7 @@ import { loadTrailsProgress } from '../../lib/trailsStorage';
 import { useSuvidha } from '../../stores/suvidhaStore';
 
 export default function TrailsDirectoryScreen() {
-  const params = useLocalSearchParams<{ theme?: string; city?: string; trail?: string }>();
+  const params = useLocalSearchParams<{ theme?: string; city?: string; state?: string; trail?: string }>();
   const { relaxedPace } = useSuvidha();
 
   const initialTheme: TrailTheme | 'all' =
@@ -29,9 +29,11 @@ export default function TrailsDirectoryScreen() {
       ? (params.theme as TrailTheme)
       : 'all';
   const initialCity = typeof params.city === 'string' ? params.city.trim() : 'all';
+  const initialState = typeof params.state === 'string' ? params.state.trim() : '';
 
   const [selectedTheme, setSelectedTheme] = useState<TrailTheme | 'all'>(initialTheme);
   const [selectedCity, setSelectedCity] = useState<string>(initialCity || 'all');
+  const [selectedState, setSelectedState] = useState<string>(initialCity ? '' : initialState);
   const [query, setQuery] = useState('');
   const [progressMap, setProgressMap] = useState<TrailsProgressMap>({});
   const [storageError, setStorageError] = useState<string | null>(null);
@@ -66,6 +68,9 @@ export default function TrailsDirectoryScreen() {
       if (selectedCity !== 'all' && trail.city.toLowerCase() !== selectedCity.toLowerCase()) {
         return false;
       }
+      if (selectedState && trail.state.toLowerCase() !== selectedState.toLowerCase()) {
+        return false;
+      }
       if (q) {
         const hay = `${trail.title} ${trail.subtitle} ${trail.city} ${trail.state} ${trail.theme} ${trail.stops
           .map((st) => st.name)
@@ -74,7 +79,7 @@ export default function TrailsDirectoryScreen() {
       }
       return true;
     });
-  }, [selectedTheme, selectedCity, query]);
+  }, [selectedTheme, selectedCity, selectedState, query]);
 
   const activeResume = useMemo(
     () => findMostRecentActiveTrail(PUBLISHED_TRAILS, progressMap),
@@ -172,16 +177,29 @@ export default function TrailsDirectoryScreen() {
             <FilterChip
               label="All cities"
               selected={selectedCity === 'all'}
-              onPress={() => setSelectedCity('all')}
+              onPress={() => {
+                setSelectedCity('all');
+                setSelectedState('');
+              }}
             />
             {cities.map((city) => (
               <FilterChip
                 key={city}
                 label={city}
                 selected={selectedCity.toLowerCase() === city.toLowerCase()}
-                onPress={() => setSelectedCity(city)}
+                onPress={() => {
+                  setSelectedCity(city);
+                  setSelectedState('');
+                }}
               />
             ))}
+            {!!selectedState && (
+              <FilterChip
+                label={`State: ${selectedState} ×`}
+                selected
+                onPress={() => setSelectedState('')}
+              />
+            )}
           </View>
         </View>
       </View>
@@ -198,6 +216,7 @@ export default function TrailsDirectoryScreen() {
             onPress={() => {
               setSelectedTheme('all');
               setSelectedCity('all');
+              setSelectedState('');
               setQuery('');
             }}
           />

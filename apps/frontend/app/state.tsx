@@ -76,6 +76,7 @@ export default function StateScreen() {
         <Action title="Hear the story" onPress={() => router.push({ pathname: "/story", params: { state: name } })} />
         <Action title="Watch videos" onPress={() => router.push({ pathname: "/videos", params: { state: name } })} />
         <Action title="Short outings" onPress={() => router.push({ pathname: "/outings", params: { state: name } })} />
+        <Action title="Aaroh Trails" onPress={() => router.push({ pathname: "/trails", params: { state: name } })} />
       </View>
     </>}
   </JourneyScreen>;
