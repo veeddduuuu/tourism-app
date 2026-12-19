@@ -175,6 +175,7 @@ export async function generatePlaceChatReply(opts: {
   city: string;
   place?: string;
   destination?: string;
+  date?: string;
   facts: string;
   messages: ChatTurn[];
 }): Promise<string> {
@@ -182,6 +183,9 @@ export async function generatePlaceChatReply(opts: {
     ? `${opts.place} in ${opts.city}`
     : opts.city;
   const where = opts.destination ? `${focus} (${opts.destination})` : focus;
+  const dateContext = opts.date
+    ? `\nVisit date context: ${opts.date}. Use this only to frame seasonal relevance; never invent live schedules or confirmed events for this date.`
+    : '';
 
   const history = opts.messages.slice(-10).map((m) => ({
     role: m.role as 'user' | 'assistant',
@@ -201,7 +205,7 @@ export async function generatePlaceChatReply(opts: {
         {
           role: 'system',
           content:
-            `${PLACE_CHAT_SYSTEM} ${opts.language ? "Answer in language code " + opts.language : "Match the user language."}\n\nYou are currently guiding: ${where}.\n\nFACTS:\n${opts.facts || '(none in catalog)'}`,
+            `${PLACE_CHAT_SYSTEM} ${opts.language ? "Answer in language code " + opts.language : "Match the user language."}\n\nYou are currently guiding: ${where}.${dateContext}\n\nFACTS:\n${opts.facts || '(none in catalog)'}`,
         },
         ...history,
       ],
