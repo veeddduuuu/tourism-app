@@ -8,6 +8,11 @@ export interface ShowcaseFeature {
   tip: string;
   webOnly?: boolean;
   preview?: boolean;
+  internal?: boolean;
+}
+
+export function visibleShowcase(isWeb: boolean): ShowcaseFeature[] {
+  return SHOWCASE.filter((item) => !item.internal && (!item.webOnly || isWeb));
 }
 
 // Only destinations a traveller can open. Old proposal links use the feature fallback.
@@ -195,6 +200,7 @@ export const SHOWCASE: ShowcaseFeature[] = [
     route: "/diagnostics",
     keywords: "consent analytics",
     tip: "Review your sharing choice.",
+    internal: true,
   },
   {
     id: "credits",
@@ -202,6 +208,7 @@ export const SHOWCASE: ShowcaseFeature[] = [
     route: "/credits",
     keywords: "authors licence license",
     tip: "View a photographer’s source.",
+    internal: true,
   },
   {
     id: "wardrobe",
