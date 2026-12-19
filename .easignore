@@ -1,0 +1,81 @@
+# EAS Build ignores files in .easignore INSTEAD of .gitignore,
+# so standard .gitignore entries are included here as well.
+
+# Git & editor metadata
+.git/
+.github/
+.vscode/
+.idea/
+.claude/
+.agents/
+.aws/
+.codex/
+.codex-attachments/
+*.code-workspace
+.DS_Store
+Thumbs.db
+.~lock.*#
+
+# Dependencies (reinstalled remotely by EAS)
+node_modules/
+apps/*/node_modules/
+packages/*/node_modules/
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment files (use EAS Secrets / eas env instead)
+.env
+.env.*
+!.env.example
+
+# Build & tool caches
+.turbo/
+.expo/
+apps/frontend/.expo/
+dist/
+apps/frontend/dist/
+apps/backend/dist/
+web-build/
+expo-env.d.ts
+.metro-health-check*
+coverage/
+*.tsbuildinfo
+packages/shared/src/**/*.js
+packages/shared/src/**/*.d.ts
+packages/shared/src/**/*.d.ts.map
+
+# Generated native folders
+android/
+ios/
+apps/frontend/android/
+apps/frontend/ios/
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+
+# Large non-build directories (cuts ~120MB+ from upload)
+apps/frontend/evidence/
+project-tracking/
+docs/
+scripts/
+apps/backend/content/
+apps/backend/drizzle/
+apps/backend/.cache/
+apps/backend/src/
+apps/backend/Dockerfile
+apps/frontend/Dockerfile
+
+# Documentation & progress notes
+*.md
+apps/frontend/*.md
+apps/backend/*.md
+render.yaml
+docker-compose.yml
+.dockerignore
