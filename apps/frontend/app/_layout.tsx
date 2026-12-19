@@ -86,6 +86,9 @@ export default function RootLayout() {
         <Stack.Screen name="search" />
         <Stack.Screen name="states" />
         <Stack.Screen name="state" />
+        <Stack.Screen name="map" />
+        <Stack.Screen name="outings" />
+        <Stack.Screen name="ask-bharat" />
         <Stack.Screen name="weather" />
         <Stack.Screen name="budget" />
         <Stack.Screen name="route-order" />

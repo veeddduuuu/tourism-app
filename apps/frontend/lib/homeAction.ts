@@ -60,6 +60,12 @@ export const CONTEXTUAL_FEATURE_INTROS: readonly Omit<FeatureIntro, "route">[] =
     summary: "Preview regional Indian garments, weaves and colour patterns.",
     cta: "Explore textiles",
   },
+  {
+    id: "outings",
+    title: "Short outings & moods",
+    summary: "Find practical two-hour, half-day or weekend outings matched to your mood and budget.",
+    cta: "Plan a short outing",
+  },
 ];
 
 export function daysUntilDate(targetDate: string, today: string): number {

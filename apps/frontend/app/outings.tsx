@@ -106,8 +106,10 @@ export default function OutingsScreen() {
   const setPlannerDraft = useAppStore((s) => s.setPlannerDraft);
 
   const rawParams = useLocalSearchParams<Record<string, string | string[]>>();
+  const stateParam = (Array.isArray(rawParams.state) ? rawParams.state[0] : rawParams.state)?.trim();
+  const cityParam = (Array.isArray(rawParams.city) ? rawParams.city[0] : rawParams.city)?.trim();
   const hasExplicitParams = Object.keys(rawParams).some((k) =>
-    ["city", "duration", "budget", "mood", "transport", "radius", "rain", "minutes", "hour", "weekday"].includes(k),
+    ["city", "state", "duration", "budget", "mood", "transport", "radius", "rain", "minutes", "hour", "weekday"].includes(k),
   );
 
   const [prefs, setPrefs] = useState<OutingPreferences>(() =>
@@ -150,6 +152,14 @@ export default function OutingsScreen() {
 
   const citiesQuery = useApiQuery((signal) => getCities(undefined, signal));
   const cities = useMemo(() => citiesQuery.data ?? [], [citiesQuery.data]);
+  useEffect(() => {
+    if (!stateParam || cityParam || !cities.length) return;
+    const match = cities.find((c) => c.stateName?.toLowerCase() === stateParam.toLowerCase());
+    if (match) {
+      setPrefs((prev) => (prev.originCity === match.name ? prev : { ...prev, originCity: match.name }));
+      setCityQuery(match.name);
+    }
+  }, [stateParam, cityParam, cities]);
   const selectedCity: CatalogCity | undefined = useMemo(
     () => findCityRecord(cities, prefs.originCity),
     [cities, prefs.originCity],

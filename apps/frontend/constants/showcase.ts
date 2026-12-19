@@ -218,4 +218,11 @@ export const SHOWCASE: ShowcaseFeature[] = [
     tip: "Change a pattern.",
     preview: true,
   },
+  {
+    id: "outings",
+    title: "Short outings & moods",
+    route: "/outings",
+    keywords: "outings mood two hours weekend overlooked budget",
+    tip: "Pick your city, budget and mood.",
+  },
 ];
