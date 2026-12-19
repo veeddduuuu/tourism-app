@@ -615,6 +615,15 @@ export default function FoodDetails() {
           title={`All ${foodTrail.stateName} dishes`}
           onPress={() => router.push({ pathname: "/food", params: { state: foodTrail.stateName } })}
         />
+        <Action
+          title="Explore Aaroh food trails"
+          onPress={() =>
+            router.push({
+              pathname: "/trails",
+              params: { theme: "food", ...(tryCities[0]?.name ? { city: tryCities[0].name } : {}) },
+            })
+          }
+        />
       </View>
     ) : null}
 
