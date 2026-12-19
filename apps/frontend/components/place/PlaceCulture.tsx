@@ -84,7 +84,12 @@ export function PlaceConversation({ active, title, query, confirmLocation }: {
     {failed && <Text accessibilityRole="alert" style={s.body}>The AI guide couldn’t answer. Your question is still here.</Text>}
     <Action title={failed ? "Try again" : "Send"} loading={sending} disabled={!draft.trim() || unmatched} onPress={send} variant="primary" />
     <Action title="Ask Bharat · Reviewed sources" onPress={() => router.push({
-      pathname: "/ask-bharat", params: { city: query.city, ...(query.place ? { place: query.place } : {}) },
+      pathname: "/ask-bharat",
+      params: {
+        city: query.city,
+        ...(query.place ? { place: query.place } : {}),
+        ...(query.date ? { date: query.date } : {}),
+      },
     })} />
   </View>;
 }
@@ -143,7 +148,15 @@ export function TryOnTab({
       <Text style={s.body}>
         Choose a regional outfit for an optional AI illustration of a fictional traveller.
       </Text>
-      <PressableScale style={guideCard} onPress={() => router.push("/feature/try-on")}>
+      <PressableScale style={guideCard} onPress={() => router.push({
+        pathname: "/feature/[id]",
+        params: {
+          id: "try-on",
+          ...(city ? { city } : {}),
+          ...(destination ? { state: destination } : {}),
+          mode: "concept",
+        },
+      })}>
         <Text style={s.heading}>Explore colours and patterns in the wardrobe →</Text>
       </PressableScale>
       <View style={s.row}>

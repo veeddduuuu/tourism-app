@@ -9,6 +9,7 @@ import SavePlaceButton from "../common/SavePlaceButton";
 import StoryCard from "../common/StoryCard";
 import Text from "../common/ReadableText";
 import { GUIDE as G } from "../../constants/colors";
+import { CURATED_MEDIA } from "../../constants/curatedMedia";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { getHistory, getNearbyPlaces, getPlaceHub, getPlaces, type Place } from "../../services/endpoints";
 import { PlaceConversation, TryOnTab, guideCard } from "./PlaceCulture";
@@ -156,6 +157,10 @@ function PlacePage({ result, context, tab, route }: {
           empty="A sourced audio story is unavailable for this location." />}
       {!!place && <Action title={`Videos of ${place.name}`} onPress={() =>
         router.push({ pathname: "/videos", params: { placeId: place.id, placeName: place.name } })} />}
+      {place?.id === CURATED_MEDIA[0].id && <Action title="Compare archival & modern photos"
+        onPress={() => router.push("/monument-time")} />}
+      {!!state && <Action title={`Story of ${state}`}
+        onPress={() => router.push({ pathname: "/story", params: { state } })} />}
     </>}
     {tab === "nearby" && <>
       <NearbyPlaces place={place} city={city} state={state} date={context.date} />
@@ -204,6 +209,8 @@ function PlacePage({ result, context, tab, route }: {
         empty={areaMatches && hub?.foods.length ? undefined : "No dishes are listed for this region."} />
       {!!city && <Action title="Find restaurants" onPress={() =>
         router.push({ pathname: "/listings", params: { city, kind: "restaurants" } })} />}
+      {!!state && <Action title={`Browse ${state} food & recipes`} onPress={() =>
+        router.push({ pathname: "/food", params: { state } })} />}
     </>}
     <PlaceConversation active={tab === "chat"} title={title} query={query}
       confirmLocation={signal => confirmChatLocation(place, city, signal)} />
@@ -211,7 +218,10 @@ function PlacePage({ result, context, tab, route }: {
       {areaMatches && !!hub?.outfits.length ? <TryOnTab accent={G.action} outfits={hub.outfits} city={query.city} destination={state} /> : <>
         <QueryFeedback loading={guide.loading} error={guide.error} retry={guide.refetch}
           empty="No regional outfits are listed for this location." />
-        <Action title="Explore Threads of India" onPress={() => router.push("/feature/try-on")} />
+        <Action title="Explore Threads of India" onPress={() => router.push({
+          pathname: "/feature/[id]",
+          params: { id: "wardrobe", ...(city ? { city } : {}), ...(state ? { state } : {}) },
+        })} />
       </>}
     </>}
   </JourneyScreen>;
