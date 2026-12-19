@@ -80,6 +80,10 @@ export default function SearchScreen() {
       <View style={s.row}>
         <Action title={`Discovery city · ${city?.name ?? "All India"}`} onPress={() => setChooseCity(open => !open)} />
         {city && <Action title={`Map of ${city.name}`} onPress={() => openCityMap(city)} />}
+        <Action title={city ? `Short outings · ${city.name}` : "Short outings"} onPress={() => router.push({
+          pathname: "/outings",
+          params: { ...(city ? { city: city.name } : {}), ...(filter.state ? { state: filter.state } : {}) },
+        })} />
         <Action title="Browse states" onPress={() => router.push("/states")} />
       </View>
       {chooseCity && <DiscoveryCityPicker directory={cities} city={prefs.city} />}

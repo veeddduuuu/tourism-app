@@ -98,6 +98,10 @@ export default function MapScreen() {
           else openRegion(selected);
         }} />}
         {selected && <PlanHere name={selected} />}
+        <Action title={city ? `Short outings in ${city}` : `Short outings in ${selected}`} onPress={() => router.push({
+          pathname: "/outings",
+          params: { ...(city ? { city } : {}), ...(selected ? { state: selected } : {}) },
+        })} />
         {selected && city && <Action title={`All of ${selected}`} onPress={() => select(selected)} />}
         <Action title="All India" onPress={() => select(null)} />
       </View>
