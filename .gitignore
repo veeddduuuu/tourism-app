@@ -67,3 +67,6 @@ apps/backend/.cache/
 /docs/ai-feature-specs/*
 !/docs/ai-feature-specs/README.md
 !/docs/ai-feature-specs/[0-9][0-9]-*.md
+PROFESSOR_UPDATES.md
+AGENTS.md
+docs
