@@ -119,6 +119,10 @@ function PlacePage({ result, context, tab, route }: {
   const intro = place ? [placeLocality(place), place.category].filter(Boolean).join(" · ") : city ? state : undefined;
 
   return <JourneyScreen light title={title} intro={intro || undefined} parent="/explore">
+    <Action title="Translate for this visit" onPress={() => router.push({
+      pathname: "/(tabs)/translate",
+      params: { context: [...new Set([title, city, state].filter(Boolean))].join(", ").slice(0, 200) },
+    })} />
     {!!place && <PlaceHero key={place.id} place={place} />}
     <View style={styles.tabs} accessibilityRole="tablist">
       {(Object.keys(tabs) as PlaceTab[]).map(key => <Pressable key={key}

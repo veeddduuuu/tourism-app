@@ -246,3 +246,9 @@ export const userBadges = pgTable('user_badges', {
 }, (table) => ({
   userBadgeUid: uniqueIndex('user_badges_user_badge_uidx').on(table.userId, table.badgeId),
 }));
+
+export const wishlistCollections = pgTable('wishlist_collections', {
+  userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+  revision: integer('revision').notNull(),
+  entries: jsonb('entries').notNull(),
+});

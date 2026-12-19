@@ -69,7 +69,7 @@ export function PlaceConversation({ active, title, query, confirmLocation }: {
     {messages.map((message, i) => <View key={i} style={guideCard}>
       <Text style={s.secondary}>{message.role === "assistant" ? "AI guide" : "Your question"}</Text>
       <Text selectable style={s.body}>{message.content}</Text>
-      {message.role === "assistant" && <TranslateAction text={message.content} />}
+      {message.role === "assistant" && <TranslateAction text={message.content} context={[...new Set([title, query.city, query.destination].filter(Boolean))].join(", ").slice(0, 200)} />}
     </View>)}
     <View style={s.row}>
       <Action title="Local food" disabled={sending} onPress={() => edit(`What local food should I try near ${title}?`)} />

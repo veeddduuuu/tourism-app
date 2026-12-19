@@ -1,3 +1,4 @@
+import wishlistRouter from './wishlist';
 import community from './community';
 import { Router } from 'express';
 import { apiLimiter } from '../middleware/rateLimit';
@@ -28,6 +29,7 @@ const router = Router();
 router.use(apiLimiter);
 router.use(community);
 
+router.use('/wishlist', wishlistRouter);
 router.use('/catalog', catalogRouter);
 router.use('/editorial', createEditorialRouter());
 router.use('/weather', weatherRouter);

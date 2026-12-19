@@ -1,3 +1,4 @@
+import DailyDiscovery from "../../components/discovery/DailyDiscovery";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -299,8 +300,9 @@ function Explore({ owner }: { owner: string | null }) {
   const shortcuts = <View style={{ gap: 8 }}>
     {wide ? <View style={styles.shortcuts}>{categories}</View> : <Strip label="Discovery categories">{categories}</Strip>}
     <View style={styles.shortcuts}>
-      <Chip title="Map" onPress={() => router.push({ pathname: "/map", params: { selected: stateName } })} />
+      <Chip title="Map" onPress={() => router.push({ pathname: "/map", params: { selected: stateName, city: cityName } })} />
       <Chip title="States" onPress={() => router.push("/states")} />
+      {!!cityName && <Chip title="Place Hub" onPress={() => router.push({ pathname: "/place-hub", params: { city: cityName, destination: stateName } })} />}
       <Chip title="Ask Bharat" onPress={() => router.push("/ask-bharat")} />
     </View>
   </View>;
@@ -373,6 +375,9 @@ function Explore({ owner }: { owner: string | null }) {
           {!wide && visibleMap && map}
           {hasHero && renderCard(visible[0], true)}
           {!wide && shortcuts}
+          {ready && filters.view === "For you" && !filters.savedOnly && !filters.category &&
+            (filters.date === "Any date" || filters.date === "Today") &&
+            <DailyDiscovery key={JSON.stringify([cityName, stateName])} city={cityName} state={stateName} day={day} />}
           {ready && !setupLocation && (!visible.length || current?.failed) && <QueryFeedback
             loading={feed.loading || !wishlist.loaded} error={feed.error ?? (current?.failed ? new Error("Explore catalog unavailable") : null)}
             retry={feed.refetch} empty={!visible.length ? filters.savedOnly ? "No saved places match these filters." :
