@@ -89,6 +89,8 @@ export default function RootLayout() {
         <Stack.Screen name="map" />
         <Stack.Screen name="outings" />
         <Stack.Screen name="ask-bharat" />
+        <Stack.Screen name="trails/index" />
+        <Stack.Screen name="trails/[id]" />
         <Stack.Screen name="weather" />
         <Stack.Screen name="budget" />
         <Stack.Screen name="route-order" />

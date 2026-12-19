@@ -66,6 +66,12 @@ export const CONTEXTUAL_FEATURE_INTROS: readonly Omit<FeatureIntro, "route">[] =
     summary: "Find practical two-hour, half-day or weekend outings matched to your mood and budget.",
     cta: "Plan a short outing",
   },
+  {
+    id: "trails",
+    title: "Aaroh Trails",
+    summary: "Follow sourced heritage, food, cinema, textile and market walks stop by stop.",
+    cta: "Browse trails",
+  },
 ];
 
 export function daysUntilDate(targetDate: string, today: string): number {

@@ -225,4 +225,11 @@ export const SHOWCASE: ShowcaseFeature[] = [
     keywords: "outings mood two hours weekend overlooked budget",
     tip: "Pick your city, budget and mood.",
   },
+  {
+    id: "trails",
+    title: "Aaroh Trails",
+    route: "/trails",
+    keywords: "trails heritage food walks cinema architecture textiles markets",
+    tip: "Follow a self-guided walking trail.",
+  },
 ];

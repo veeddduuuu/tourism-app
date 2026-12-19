@@ -21,6 +21,7 @@ import catalogRouter from './catalog';
 import weatherRouter from './weather';
 import askBharatRouter from './askBharat';
 import telemetryRouter from './telemetry';
+import trailsRouter from '../trails/router';
 import { createEditorialRouter } from '../editorial/router';
 
 const router = Router();
@@ -50,6 +51,7 @@ router.use('/passport', passportRouter);
 router.use('/reminders', remindersRouter);
 router.use('/videos', videosRouter);
 router.use('/listings', listingsRouter);
+router.use('/trails', trailsRouter);
 router.use('/telemetry', telemetryRouter);
 
 export default router;
