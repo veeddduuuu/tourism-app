@@ -37,11 +37,20 @@ function splitTag(tag: string): { lang: string; region: string } {
 
 let voiceCache: Speech.Voice[] | null = null;
 
-async function availableVoices(): Promise<Speech.Voice[]> {
+async function availableVoices(): Promise<Pick<Speech.Voice, "identifier" | "language">[]> {
+  if (Platform.OS === "web") {
+    if (typeof window === "undefined" || !window.speechSynthesis) return [];
+    // Expo waits for a voiceschanged event when the list is empty. Browsers
+    // with no voices may never emit that event. Read the list again on each tap.
+    return window.speechSynthesis.getVoices().map(voice => ({
+      identifier: voice.voiceURI,
+      language: voice.lang,
+    }));
+  }
   if (voiceCache) return voiceCache;
   try {
     const voices = await Speech.getAvailableVoicesAsync();
-    // Android and web can answer [] while the engine warms up — don't cache that.
+    // Android can answer [] while the engine warms up.
     if (voices.length > 0) voiceCache = voices;
     return voices;
   } catch {
@@ -56,7 +65,7 @@ export interface SpeechTarget {
 
 /**
  * Picks what to pass to `Speech.speak` for a language, or null when the
- * device lists voices but none match the requested language.
+ * browser or device has no matching voice.
  */
 export async function resolveSpeechTarget(
   code: string
@@ -68,7 +77,7 @@ export async function resolveSpeechTarget(
   const fallback = Platform.OS === "android" ? clean : speechLocaleFor(clean);
 
   const voices = await availableVoices();
-  if (voices.length === 0) return { language: fallback };
+  if (voices.length === 0) return Platform.OS === "web" ? null : { language: fallback };
 
   const wanted = VOICE_LANGUAGE_ALIASES[clean] ?? [clean];
   const matches = voices.filter((v) => wanted.includes(splitTag(v.language).lang));
