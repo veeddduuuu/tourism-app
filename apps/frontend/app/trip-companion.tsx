@@ -646,6 +646,16 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           />
           <DeskButton
             quiet
+            title="Aaroh Trails"
+            onPress={() => router.push({ pathname: '/trails', params: { city } })}
+          />
+          <DeskButton
+            quiet
+            title="Short outings"
+            onPress={() => router.push({ pathname: '/outings', params: { city } })}
+          />
+          <DeskButton
+            quiet
             title="Guide & tip preferences"
             onPress={() => router.push('/guide-selector' as never)}
           />

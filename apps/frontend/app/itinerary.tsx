@@ -489,6 +489,8 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
             router.push({ pathname: "/budget", params: { destination: plan.destination } });
           }} />
           <DeskButton title="Ask Bharat" quiet onPress={() => { close(); router.push({ pathname: "/ask-bharat", params: { city } } as never); }} />
+          <DeskButton title="Aaroh Trails" quiet onPress={() => { close(); router.push({ pathname: "/trails", params: { city } }); }} />
+          <DeskButton title="Short outings" quiet onPress={() => { close(); router.push({ pathname: "/outings", params: { city } }); }} />
           <DeskButton title="Translate" quiet onPress={() => { close(); router.push("/(tabs)/translate"); }} />
           <DeskButton title="Offline downloads" quiet onPress={() => { close(); router.push("/offline"); }} />
           <DeskButton title="Guide & tip preferences" quiet onPress={() => { close(); router.push("/guide-selector"); }} />

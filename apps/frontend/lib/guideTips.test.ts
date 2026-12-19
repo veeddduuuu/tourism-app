@@ -99,4 +99,9 @@ test("guide suppresses proactive tips during forms and navigation and persists p
   const potli = GUIDE_TIP_CATALOG.find((t) => t.id === "preview-potli-packing")!;
   assert.equal(resolveTipRoute(potli, "saved-42"), "/packing-list/saved-42");
   assert.equal(resolveTipRoute(potli, null), "/itinerary");
+
+  const outings = GUIDE_TIP_CATALOG.find((t) => t.id === "preview-pune-outings")!;
+  assert.equal(outings.route, "/outings?city=Pune");
+  const trails = GUIDE_TIP_CATALOG.find((t) => t.id === "preview-aaroh-trails")!;
+  assert.equal(trails.route, "/trails");
 });
