@@ -1,29 +1,43 @@
-import { mapsDirections } from "../../lib/tripCompanion";
-import { Action } from "../common/JourneyScreen";
 import React, { useRef, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { Image } from "expo-image";
 import * as WebBrowser from "expo-web-browser";
-import { Clock, ExternalLink, MapPin, Star } from "lucide-react-native";
+import { ArrowLeftRight, Check, Clock, ExternalLink, MapPin, Star } from "lucide-react-native";
 
-import PressableScale from "../common/PressableScale";
 import COLORS from "../../constants/utilityColors";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
-import type { Listing } from "../../services/contracts";
+import { mapsDirections } from "../../lib/tripCompanion";
+import { overnightRelevance } from "../../lib/listingsModel";
+import type { Listing, ListingKind } from "../../services/contracts";
+import { Action } from "../common/JourneyScreen";
+import PressableScale from "../common/PressableScale";
 import { distanceLabel, isWebUrl, priceLabel, ratingLabel } from "./format";
 
 interface Props {
   listing: Listing;
   /** Display name of the provider, used on the hand-off button. */
   providerName: string;
+  kind?: ListingKind;
+  compared?: boolean;
+  compareDisabled?: boolean;
+  onToggleCompare?: () => void;
 }
 
-/** One hotel or restaurant from the provider, with a hand-off to its booking page. */
-export default function ListingCard({ listing, providerName }: Props) {
+/** One hotel or restaurant from the provider, with honest metadata and hand-off. */
+export default function ListingCard({
+  listing,
+  providerName,
+  kind,
+  compared = false,
+  compareDisabled = false,
+  onToggleCompare,
+}: Props) {
   const [openError, setOpenError] = useState<string | null>(null);
   const opening = useRef(false);
 
+  const effectiveKind: ListingKind =
+    kind ?? (listing.kind === "restaurant" ? "restaurants" : "hotels");
   const rating = listing.rating != null ? ratingLabel(listing.rating, listing.ratingCount) : null;
   const price = priceLabel(listing);
   const distance = distanceLabel(listing.distanceKm);
@@ -33,6 +47,7 @@ export default function ListingCard({ listing, providerName }: Props) {
       : listing.openNow
         ? "Listed 24/7 · confirm locally"
         : "Listed closed · confirm locally";
+  const relevance = overnightRelevance(listing, effectiveKind);
   const action = "View details";
   const bookingUrl = isWebUrl(listing.bookingUrl) ? listing.bookingUrl : null;
 
@@ -55,7 +70,7 @@ export default function ListingCard({ listing, providerName }: Props) {
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, compared && styles.cardCompared]}>
       {listing.imageUrl ? (
         <View>
           <Image
@@ -80,12 +95,15 @@ export default function ListingCard({ listing, providerName }: Props) {
               <Star color={COLORS.gold} fill={COLORS.gold} size={14} />
               <Text style={styles.metaText}>{rating.text}</Text>
             </View>
-          ) : null}
-          {price ? (
-            <Text style={styles.metaText} accessibilityLabel={price.spoken}>
-              {price.text}
-            </Text>
-          ) : null}
+          ) : (
+            <Text style={styles.metaText}>Unrated</Text>
+          )}
+          <Text
+            style={styles.metaText}
+            accessibilityLabel={price ? price.spoken : "Price not listed"}
+          >
+            {price ? price.text : "Price not listed"}
+          </Text>
           <View style={styles.metaItem} accessible accessibilityLabel={hours}>
             <Clock color={listing.openNow ? COLORS.success : COLORS.subtitle} size={14} />
             <Text style={[styles.metaText, listing.openNow === true && styles.open]}>{hours}</Text>
@@ -98,23 +116,48 @@ export default function ListingCard({ listing, providerName }: Props) {
           ) : null}
         </View>
 
-        {listing.provider === "open_street_map" ? (
-          <Text style={styles.metaText}>
-            Community listing · Confirm hours and availability. Ratings are unverified.
-          </Text>
-        ) : null}
+        <Text style={styles.relevanceText}>{relevance.distanceNote}</Text>
+        <Text style={styles.metaText}>
+          {listing.provider === "open_street_map"
+            ? `Community listing · ${relevance.hoursNote} ${relevance.availabilityNote}`
+            : `${relevance.hoursNote} ${relevance.availabilityNote}`}
+        </Text>
         {listing.address ? <Text style={styles.address}>{listing.address}</Text> : null}
 
-        {listing.lat != null && listing.lng != null && (
-          <Action
-            title="Directions"
-            onPress={() =>
-              void Linking.openURL(mapsDirections({ lat: listing.lat!, lng: listing.lng! })).catch(() =>
-                setOpenError("Could not open Maps."),
-              )
-            }
-          />
-        )}
+        <View style={styles.actionRow}>
+          {listing.lat != null && listing.lng != null && (
+            <Action
+              title="Directions"
+              onPress={() =>
+                void Linking.openURL(mapsDirections({ lat: listing.lat!, lng: listing.lng! })).catch(() =>
+                  setOpenError("Could not open Maps."),
+                )
+              }
+            />
+          )}
+          {onToggleCompare ? (
+            <PressableScale
+              style={[styles.compareBtn, compared && styles.compareBtnOn]}
+              onPress={onToggleCompare}
+              disabled={!compared && compareDisabled}
+              accessibilityRole="button"
+              accessibilityState={{ selected: compared, disabled: !compared && compareDisabled }}
+              accessibilityLabel={
+                compared ? `Remove ${listing.name} from comparison` : `Compare ${listing.name}`
+              }
+            >
+              {compared ? (
+                <Check color={COLORS.background} size={16} />
+              ) : (
+                <ArrowLeftRight color={COLORS.primary} size={16} />
+              )}
+              <Text style={[styles.compareText, compared && styles.compareTextOn]}>
+                {compared ? "Comparing" : "Compare"}
+              </Text>
+            </PressableScale>
+          ) : null}
+        </View>
+
         {bookingUrl ? (
           <PressableScale
             style={styles.bookBtn}
@@ -144,7 +187,12 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: COLORS.surface,
     borderColor: COLORS.borderSoft,
+    borderWidth: 1,
     borderRadius: 16,
+  },
+  cardCompared: {
+    borderColor: COLORS.primary,
+    borderWidth: 2,
   },
   image: {
     width: "100%",
@@ -184,6 +232,11 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sansMedium,
     fontSize: FONT_SIZE.caption,
   },
+  relevanceText: {
+    color: COLORS.primary,
+    fontFamily: FONT_FAMILY.sansSemiBold,
+    fontSize: FONT_SIZE.caption,
+  },
   open: {
     color: COLORS.success,
   },
@@ -192,6 +245,34 @@ const styles = StyleSheet.create({
     fontFamily: FONT_FAMILY.sans,
     fontSize: FONT_SIZE.caption,
     lineHeight: 19,
+  },
+  actionRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: SPACING.sm,
+  },
+  compareBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.xs,
+    minHeight: TOUCH_TARGET,
+    paddingHorizontal: SPACING.md,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    backgroundColor: COLORS.background,
+  },
+  compareBtnOn: {
+    backgroundColor: COLORS.primary,
+  },
+  compareText: {
+    color: COLORS.primary,
+    fontFamily: FONT_FAMILY.sansSemiBold,
+    fontSize: FONT_SIZE.caption,
+  },
+  compareTextOn: {
+    color: COLORS.background,
   },
   bookBtn: {
     marginTop: SPACING.xs,

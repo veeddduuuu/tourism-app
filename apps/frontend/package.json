@@ -10,7 +10,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node -r ts-node/register/transpile-only --test utils/recipeScale.test.ts lib/offlinePacks.test.ts lib/journal.test.ts lib/culture.test.ts services/http.test.ts services/userMessage.test.ts lib/tripReview.test.ts lib/expenses.test.ts lib/routeOrder.test.ts lib/telemetry.test.ts lib/tripCompanion.test.ts lib/homeAction.test.ts lib/tour.test.ts lib/regions.test.ts components/festivals/reminderPresets.test.ts components/translate/errors.test.ts lib/explore/feed.test.ts components/place/placeContext.test.ts lib/discovery/catalog.test.ts lib/wishlist/collection.test.ts",
+    "test": "node -r ts-node/register/transpile-only --test utils/recipeScale.test.ts lib/offlinePacks.test.ts lib/journal.test.ts lib/culture.test.ts services/http.test.ts services/userMessage.test.ts lib/tripReview.test.ts lib/expenses.test.ts lib/routeOrder.test.ts lib/telemetry.test.ts lib/tripCompanion.test.ts lib/homeAction.test.ts lib/tour.test.ts lib/regions.test.ts lib/cookbook.test.ts lib/foodDiscovery.test.ts lib/listingsModel.test.ts components/festivals/reminderPresets.test.ts components/translate/errors.test.ts lib/explore/feed.test.ts components/place/placeContext.test.ts lib/discovery/catalog.test.ts lib/wishlist/collection.test.ts",
     "build": "expo export --platform web",
     "typecheck": "tsc --noEmit"
   },

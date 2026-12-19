@@ -1,17 +1,32 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Linking, Platform, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import * as WebBrowser from "expo-web-browser";
-import { CirclePlay } from "lucide-react-native";
+import { Bookmark, BookmarkCheck, CirclePlay, MapPin, RotateCcw } from "lucide-react-native";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../../components/common/JourneyScreen";
 import Text from "../../components/common/ReadableText";
 import PressableScale from "../../components/common/PressableScale";
 import { Choice, CulturePhoto, styles as culture } from "../../components/discovery/CultureControls";
 import { dishFacts, dishPhoto } from "../../components/cards/FoodCard";
 import { GUIDE as G } from "../../constants/colors";
-import { getFood } from "../../services/endpoints";
+import {
+  reloadCookbook,
+  removeDishFromCookbook,
+  restoreDishToCookbook,
+  saveDishToCookbook,
+  useCookbook,
+} from "../../lib/cookbookStorage";
+import {
+  buildRegionalFoodTrail,
+  buildRegionalVariants,
+  classifyDishRecord,
+  cookbookEntryFromFood,
+  formatDishTiming,
+  variantKeywords,
+} from "../../lib/foodDiscovery";
+import { getCities, getFood, getFoods } from "../../services/endpoints";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import {
   RECIPE_MULTIPLIERS,
@@ -259,10 +274,38 @@ export default function FoodDetails() {
   const [multiplier, setMultiplier] = useState<RecipeMultiplier>(1);
   const [guided, setGuided] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
+  const [justRemoved, setJustRemoved] = useState(false);
+  const [cookbookError, setCookbookError] = useState<string | null>(null);
+
+  const cookbook = useCookbook();
 
   const { data: food, loading, error, refetch } = useApiQuery(
     (signal) => getFood(foodId, signal),
     [foodId]
+  );
+
+  const stateName = food?.stateName ?? null;
+  const stateCities = useApiQuery(
+    (signal) => (stateName ? getCities(stateName, signal) : Promise.resolve([])),
+    [stateName]
+  );
+
+  const stateDishes = useApiQuery(
+    (signal) => (stateName ? getFoods({ state: stateName, limit: 12 }, signal) : Promise.resolve(null)),
+    [stateName]
+  );
+
+  const primaryVariantKeyword = useMemo(
+    () => (food ? variantKeywords(food.name)[0] ?? null : null),
+    [food]
+  );
+
+  const variantSearch = useApiQuery(
+    (signal) =>
+      primaryVariantKeyword
+        ? getFoods({ search: primaryVariantKeyword, limit: 8 }, signal)
+        : Promise.resolve(null),
+    [primaryVariantKeyword]
   );
 
   // A different dish starts from the recipe as written.
@@ -271,6 +314,8 @@ export default function FoodDetails() {
     setMultiplier(1);
     setGuided(false);
     setStepIndex(0);
+    setJustRemoved(false);
+    setCookbookError(null);
   }, [foodId]);
 
   if (loading || error || !food) return <JourneyScreen light title="Dish details" parent="/food">
@@ -282,6 +327,19 @@ export default function FoodDetails() {
   const steps = toSteps(food.recipe?.steps);
   const nutrition = toNutrition(food.recipe?.nutritionalInfo);
   const videoUrl = videoLink(food.recipe?.videoUrl);
+  const record = classifyDishRecord(food);
+  const timing = formatDishTiming(food.prepTime, food.difficulty);
+  const isSaved = cookbook.state.saved.some((item) => item.id === food.id);
+  const canRestore = !isSaved && (justRemoved || cookbook.state.removed.some((item) => item.id === food.id));
+
+  const regionalVariants = buildRegionalVariants(food, variantSearch.data?.items ?? []);
+  const foodTrail = buildRegionalFoodTrail(
+    food,
+    stateDishes.data?.items ?? [],
+    stateCities.data ?? [],
+  );
+  const tryCities = (stateCities.data ?? []).slice(0, 3);
+
   const canScale = ingredients.some(
     (item) => item.quantity !== "" && parseQuantity(item.quantity) !== null
   );
@@ -297,18 +355,110 @@ export default function FoodDetails() {
     }
   };
 
+  const toggleCookbook = async () => {
+    setCookbookError(null);
+    try {
+      if (isSaved) {
+        await removeDishFromCookbook(food.id);
+        setJustRemoved(true);
+      } else {
+        await saveDishToCookbook(cookbookEntryFromFood(food));
+        setJustRemoved(false);
+      }
+    } catch (err) {
+      setCookbookError(err instanceof Error ? err.message : "Could not update cookbook.");
+    }
+  };
+
+  const restoreCookbook = async () => {
+    setCookbookError(null);
+    try {
+      await restoreDishToCookbook(food.id);
+      setJustRemoved(false);
+    } catch (err) {
+      setCookbookError(err instanceof Error ? err.message : "Could not restore dish.");
+    }
+  };
+
   const facts = dishFacts(food);
   const source = food.recipe?.source;
+
   return <JourneyScreen light title={food.name} parent="/food">
     <View style={s.group}>
       <CulturePhoto key={food.id} label={food.name} source={dishPhoto(food)} />
+      <View style={styles.badgeRow}>
+        <View style={[styles.badge, record.kind === "dish" && styles.dishOnlyBadge]}>
+          <Text style={[styles.badgeText, record.kind === "dish" && styles.dishOnlyText]}>
+            {record.badge}
+          </Text>
+        </View>
+      </View>
       {!!facts && <Text style={s.secondary}>{facts}</Text>}
       {!!food.description && <Text style={s.body}>{food.description}</Text>}
     </View>
-    {!ingredients.length && !steps.length && <View style={culture.card}>
-      <Text style={s.body}>No recipe details for this dish yet.</Text>
+
+    <View style={culture.card}>
+      <Text style={s.heading} accessibilityRole="header">Personal cookbook</Text>
+      <View style={s.row}>
+        <PressableScale
+          style={[styles.cookbookBtn, isSaved && styles.cookbookBtnSaved]}
+          disabled={cookbook.busy}
+          accessibilityRole="button"
+          accessibilityState={{ selected: isSaved }}
+          accessibilityLabel={isSaved ? `Remove ${food.name} from cookbook` : `Save ${food.name} to cookbook`}
+          onPress={() => void toggleCookbook()}
+        >
+          {isSaved ? <BookmarkCheck color={G.inverse} size={18} /> : <Bookmark color={G.action} size={18} />}
+          <Text style={[styles.cookbookBtnText, isSaved && styles.cookbookBtnTextSaved]}>
+            {isSaved ? "Saved in cookbook · Remove" : "Save to cookbook"}
+          </Text>
+        </PressableScale>
+        <Action title="Open cookbook" onPress={() => router.push({ pathname: "/food", params: { tab: "cookbook" } })} />
+      </View>
+      {canRestore ? (
+        <View style={styles.restoreBar} accessibilityLiveRegion="polite">
+          <Text style={s.body}>Removed from your cookbook.</Text>
+          <PressableScale
+            style={styles.restoreBtn}
+            disabled={cookbook.busy}
+            accessibilityRole="button"
+            accessibilityLabel={`Restore ${food.name} to cookbook`}
+            onPress={() => void restoreCookbook()}
+          >
+            <RotateCcw color={G.inverse} size={16} />
+            <Text style={styles.restoreBtnText}>Restore</Text>
+          </PressableScale>
+        </View>
+      ) : null}
+      {cookbookError || cookbook.error ? (
+        <View style={s.group}>
+          <Text accessibilityRole="alert" style={[s.body, { color: G.danger }]}>
+            {cookbookError ?? cookbook.error}
+          </Text>
+          {cookbook.error ? <Action title="Retry cookbook" onPress={() => void reloadCookbook()} /> : null}
+        </View>
+      ) : null}
+    </View>
+
+    <View style={culture.card}>
+      <Text style={s.heading} accessibilityRole="header">Dish origin & timing</Text>
+      <Text style={s.body}>Origin · {food.stateName ?? "India (state not specified)"}</Text>
+      <Text style={s.body}>Diet category · {food.category ?? "Not specified"}</Text>
+      <Text style={s.body}>Timing · {timing.prepLabel}</Text>
+      <Text style={s.body}>Difficulty · {timing.difficultyLabel}</Text>
+      <Text style={s.secondary}>
+        {nutrition.length > 0
+          ? `Nutrition · ${nutrition.map((row) => [row.label, row.value].filter(Boolean).join(" ")).join(" · ")}`
+          : "Nutrition · Not listed in catalog"}
+      </Text>
+    </View>
+
+    {record.kind === "dish" && <View style={culture.card}>
+      <Text style={s.heading} accessibilityRole="header">Dish-only record</Text>
+      <Text style={s.body}>{record.explanation}</Text>
       <Action title="Browse dishes" onPress={() => router.canGoBack() ? router.back() : router.replace("/food")} />
     </View>}
+
     {!!ingredients.length && <View style={culture.card}>
       <PressableScale style={styles.line} accessibilityLabel="Ingredients" accessibilityState={{ expanded }}
         onPress={() => setExpanded(!expanded)}>
@@ -329,6 +479,7 @@ export default function FoodDetails() {
         {ingredients.map((item, i) => <IngredientRow key={i} item={item} multiplier={multiplier} />)}
       </>}
     </View>}
+
     {!!steps.length && <View style={s.group}>
       <Text style={s.heading} accessibilityRole="header">Cooking steps</Text>
       {steps.length > 1 && <View style={s.row}>
@@ -347,18 +498,130 @@ export default function FoodDetails() {
         <Text style={s.body}>{instruction}</Text>
       </View>)}
     </View>}
+
     {!!nutrition.length && <View style={culture.card}>
       <Text style={s.heading} accessibilityRole="header">Nutrition</Text>
       {nutrition.map((row, i) => <Text key={i} style={s.body}>{[row.label, row.value].filter(Boolean).join(" · ")}</Text>)}
     </View>}
+
     {!!videoUrl && <RecipeVideo key={videoUrl} url={videoUrl} />}
+
+    <View style={culture.card}>
+      <Text style={s.heading} accessibilityRole="header">Where to try it</Text>
+      <Text style={s.secondary}>
+        {food.stateName
+          ? `Search restaurants in ${food.stateName} cities. Confirm local menus and hours directly with the venue.`
+          : "Search nearby restaurants and confirm local menus with the venue."}
+      </Text>
+      <View style={s.row}>
+        {tryCities.map((city) => (
+          <Action
+            key={city.id}
+            title={`Restaurants in ${city.name}`}
+            variant="primary"
+            onPress={() =>
+              router.push({
+                pathname: "/listings",
+                params: { kind: "restaurants", city: city.name, dish: food.name },
+              })
+            }
+          />
+        ))}
+        {!tryCities.length ? (
+          <Action
+            title="Find nearby restaurants"
+            variant="primary"
+            onPress={() =>
+              router.push({ pathname: "/listings", params: { kind: "restaurants", dish: food.name } })
+            }
+          />
+        ) : null}
+      </View>
+      {!!food.stateName && (
+        <Action
+          title={`Explore ${food.stateName} local guide`}
+          onPress={() =>
+            router.push({
+              pathname: "/place-hub",
+              params: {
+                city: tryCities[0]?.name ?? food.stateName ?? "",
+                destination: food.stateName ?? "",
+                tab: "food",
+              },
+            })
+          }
+        />
+      )}
+    </View>
+
+    {primaryVariantKeyword ? (
+      <View style={culture.card}>
+        <Text style={s.heading} accessibilityRole="header">Regional variants</Text>
+        {variantSearch.loading ? (
+          <Text style={s.secondary}>Checking catalog for related regional styles…</Text>
+        ) : regionalVariants.length > 0 ? (
+          regionalVariants.map((variant) => (
+            <PressableScale
+              key={variant.id}
+              style={styles.trailItem}
+              accessibilityRole="button"
+              accessibilityLabel={`${variant.name}${variant.stateName ? ` from ${variant.stateName}` : ""}`}
+              onPress={() => router.push(`/food/${variant.id}`)}
+            >
+              <Text style={styles.trailTitle}>{variant.name}</Text>
+              <Text style={s.secondary}>
+                {[variant.stateName, variant.category, variant.prepTime ? `${variant.prepTime} min` : null]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </PressableScale>
+          ))
+        ) : (
+          <Text style={s.secondary}>No other regional variants of this dish are catalogued yet.</Text>
+        )}
+      </View>
+    ) : null}
+
+    {foodTrail ? (
+      <View style={culture.card}>
+        <Text style={s.heading} accessibilityRole="header">{foodTrail.title}</Text>
+        {foodTrail.cities.length > 0 ? (
+          <View style={styles.cityRow}>
+            <MapPin color={G.action} size={16} />
+            <Text style={s.secondary}>Key food cities · {foodTrail.cities.join(", ")}</Text>
+          </View>
+        ) : null}
+        {foodTrail.stops.length > 0 ? (
+          foodTrail.stops.map((stop) => (
+            <PressableScale
+              key={stop.id}
+              style={styles.trailItem}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${stop.name} on the ${foodTrail.stateName} food trail`}
+              onPress={() => router.push(`/food/${stop.id}`)}
+            >
+              <Text style={styles.trailTitle}>{stop.name}</Text>
+              <Text style={s.secondary}>
+                {[stop.category, stop.prepTime ? `${stop.prepTime} min` : null, stop.difficulty]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </PressableScale>
+          ))
+        ) : (
+          <Text style={s.secondary}>No additional dishes catalogued in {foodTrail.stateName} yet.</Text>
+        )}
+        <Action
+          title={`All ${foodTrail.stateName} dishes`}
+          onPress={() => router.push({ pathname: "/food", params: { state: foodTrail.stateName } })}
+        />
+      </View>
+    ) : null}
+
     {source?.startsWith("https://") && <PressableScale accessibilityRole="link" onPress={() => openExternally(source)}>
       <Text style={culture.label}>Recipe inspiration and method reference ↗</Text>
       <Text style={s.secondary}>Adapted for Aaroh. Read the original author’s full method.</Text>
     </PressableScale>}
-    {!!food.stateName && <Action title={`Explore ${food.stateName}`} onPress={() => router.push({
-      pathname: "/place-hub", params: { city: food.stateName ?? "", destination: food.stateName ?? "" },
-    })} />}
   </JourneyScreen>;
 }
 
@@ -370,4 +633,55 @@ const styles = StyleSheet.create({
   video: { width: "100%", aspectRatio: 16 / 9, borderRadius: 16 },
   watch: { flexDirection: "row", gap: 8, backgroundColor: G.action, borderRadius: 14, padding: 16, alignItems: "center" },
   watchText: { ...culture.label, color: G.inverse },
+  badgeRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  badge: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    backgroundColor: G.subtle,
+  },
+  dishOnlyBadge: { backgroundColor: "#F6E7DC" },
+  badgeText: { color: G.action, fontSize: 13, fontWeight: "700" },
+  dishOnlyText: { color: G.emphasis },
+  cookbookBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: G.action,
+    backgroundColor: G.canvas,
+  },
+  cookbookBtnSaved: { backgroundColor: G.action },
+  cookbookBtnText: { color: G.action, fontWeight: "700" },
+  cookbookBtnTextSaved: { color: G.inverse },
+  restoreBar: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    paddingTop: 6,
+  },
+  restoreBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    backgroundColor: G.action,
+  },
+  restoreBtnText: { color: G.inverse, fontWeight: "700" },
+  cityRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  trailItem: {
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: G.line,
+    gap: 2,
+  },
+  trailTitle: { ...culture.label, color: G.action },
 });
