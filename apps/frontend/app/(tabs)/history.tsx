@@ -1,16 +1,34 @@
-import { useEffect, useState } from "react";
-import { View } from "react-native";
-import { router } from "expo-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { BookOpen, Calendar, Film, Sparkles } from "lucide-react-native";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../../components/common/JourneyScreen";
 import Text from "../../components/common/ReadableText";
 import { Choice } from "../../components/discovery/CultureControls";
-import HistoryTimeline from "../../components/discovery/HistoryTimeline";
+import HistoryTimeline, { eventDate } from "../../components/discovery/HistoryTimeline";
+import {
+  AttributedQuotesSection,
+  CaptionedShortStoriesSection,
+} from "../../components/history/CaptionedStories";
+import { ExplainedTriviaSection, MonumentQuiz } from "../../components/history/MonumentQuiz";
+import { GUIDE as G } from "../../constants/colors";
+import { typeStyles } from "../../constants/typography";
+import { useApiQuery } from "../../hooks/useApiQuery";
+import { readDevice, writeDevice } from "../../lib/deviceStorage";
+import {
+  getLatestResumeCandidate,
+  selectDailyHistory,
+  type StorageAdapter,
+  type StoryProgress,
+} from "../../lib/historyReader";
 import {
   getHistory,
+  getPlaces,
+  getVideos,
   type HistoryEntry,
   type HistoryPeriod,
 } from "../../services/endpoints";
-import { useApiQuery } from "../../hooks/useApiQuery";
+import { useAppStore } from "../../stores/appStore";
 
 const PERIODS: { key: HistoryPeriod; label: string }[] = [
   { key: "all", label: "All" },
@@ -19,20 +37,54 @@ const PERIODS: { key: HistoryPeriod; label: string }[] = [
   { key: "modern", label: "Modern" },
 ];
 
+const FEATURED_STATES = ["Maharashtra", "Rajasthan", "Uttar Pradesh", "Karnataka", "Punjab"];
 const PAGE_SIZE = 20;
 
+const deviceAdapter: StorageAdapter = {
+  getItem: readDevice,
+  setItem: writeDevice,
+};
+
 export default function HistoryScreen() {
+  const destinationState = useAppStore((store) => store.destinationState);
   const [period, setPeriod] = useState<HistoryPeriod>("all");
   const [page, setPage] = useState(1);
   const [list, setList] = useState<{ items: HistoryEntry[]; total: number }>({
     items: [],
     total: 0,
   });
+  const [resume, setResume] = useState<StoryProgress | null>(null);
+  const [today, setToday] = useState(() => new Date());
+
+  useFocusEffect(
+    useCallback(() => {
+      setToday(new Date());
+      let active = true;
+      getLatestResumeCandidate(deviceAdapter)
+        .then((candidate) => {
+          if (active) setResume(candidate);
+        })
+        .catch(() => {
+          if (active) setResume(null);
+        });
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   const { data, loading, error, refetch } = useApiQuery(
     (signal) => getHistory({ period, page, limit: PAGE_SIZE }, signal),
     [period, page]
   );
+
+  const statePlaces = useApiQuery(
+    (signal) =>
+      destinationState ? getPlaces({ state: destinationState, limit: 30 }, signal) : Promise.resolve(null),
+    [destinationState]
+  );
+
+  const videos = useApiQuery((signal) => getVideos({ page: 1, limit: 4 }, signal), []);
 
   // Page 1 replaces the list; later pages append (deduped by id).
   useEffect(() => {
@@ -52,33 +104,210 @@ export default function HistoryScreen() {
   const shown = data && data.page <= 1 ? data.items : list.items;
   const total = data ? data.total : list.total;
 
+  const localPlaceIds = useMemo(
+    () => new Set((statePlaces.data?.items ?? []).map((p) => p.id)),
+    [statePlaces.data]
+  );
+  const dailySpotlight = useMemo(
+    () =>
+      selectDailyHistory(shown, today, {
+        preferredState: destinationState,
+        localPlaceIds,
+      }),
+    [shown, today, destinationState, localPlaceIds]
+  );
+
+  const storyStates = useMemo(() => {
+    if (!destinationState) return FEATURED_STATES;
+    return [destinationState, ...FEATURED_STATES.filter((st) => st !== destinationState)];
+  }, [destinationState]);
+
   return (
-    <JourneyScreen light aboveTabBar parent="/explore" title="A Journey Through Time">
-      <Action title="Taj Mahal · Then & now" onPress={() => router.push("/monument-time")} />
+    <JourneyScreen
+      light
+      aboveTabBar
+      parent="/explore"
+      title="A Journey Through Time"
+      intro="Explore India's periods, sourced monument stories, archival comparisons, films, trivia, and primary quotes."
+    >
+      {/* Featured Taj comparison entry */}
+      <Action
+        variant="primary"
+        title="Taj Mahal · Then & now"
+        onPress={() => router.push("/monument-time")}
+      />
+
+      {/* Continue reading if the traveller has a saved checkpoint */}
+      {resume && (
+        <View style={styles.highlightCard}>
+          <View style={[s.row, { alignItems: "center", gap: 8 }]}>
+            <BookOpen color={G.action} size={18} />
+            <Text style={styles.tag}>
+              {resume.completed ? "Recently completed" : "Continue reading"}
+            </Text>
+          </View>
+          <Text style={s.heading}>{resume.title}</Text>
+          <Text style={s.secondary}>
+            Scene {resume.currentScene + 1} of {resume.totalScenes}
+          </Text>
+          <Action
+            title={resume.completed ? "Reopen visual story" : "Resume story"}
+            onPress={() => router.push(resume.route as never)}
+          />
+        </View>
+      )}
+
+      {/* Daily local or all-India history spotlight */}
+      {dailySpotlight && (
+        <View style={styles.card}>
+          <View style={[s.row, { alignItems: "center", gap: 8 }]}>
+            <Calendar color={G.emphasis} size={18} />
+            <Text style={styles.tag}>Daily history · {dailySpotlight.scopeLabel}</Text>
+          </View>
+          <Text style={s.secondary}>{eventDate(dailySpotlight.entry)}</Text>
+          <Text accessibilityRole="header" style={s.heading}>
+            {dailySpotlight.entry.eventTitle}
+          </Text>
+          {!!dailySpotlight.entry.description && (
+            <Text style={s.body}>{dailySpotlight.entry.description}</Text>
+          )}
+          <Action
+            title="Open visual reader"
+            onPress={() => router.push(`/history/${dailySpotlight.entry.id}`)}
+          />
+        </View>
+      )}
+
+      {/* Era filters & timeline */}
       <View style={s.group}>
-        <Text style={s.heading}>Choose an era</Text>
+        <Text accessibilityRole="header" style={s.heading}>
+          Choose an era
+        </Text>
         <View style={s.row}>
           {PERIODS.map(({ key, label }) => (
-            <Choice key={key} label={key === "all" ? "All periods" : label + " period"}
-              selected={period === key} onPress={() => {
+            <Choice
+              key={key}
+              label={key === "all" ? "All periods" : label + " period"}
+              selected={period === key}
+              onPress={() => {
                 if (period !== key) {
                   setPeriod(key);
                   setPage(1);
                 }
-              }}>{label}</Choice>
+              }}
+            >
+              {label}
+            </Choice>
           ))}
         </View>
       </View>
+
       {(page > 1 || (!loading && !error)) && shown.length > 0 && (
         <View style={s.group}>
-          <Text style={s.secondary} accessibilityLiveRegion="polite">{shown.length} of {total} events</Text>
+          <Text style={s.secondary} accessibilityLiveRegion="polite">
+            {shown.length} of {total} events
+          </Text>
           <HistoryTimeline key={period} entries={shown} />
         </View>
       )}
-      <QueryFeedback loading={loading} error={error} retry={refetch}
-        empty={!shown.length ? "No events here yet. Try another era." : undefined} />
-      {!loading && !error && shown.length < total &&
-        <Action title="Load more" onPress={() => setPage(page + 1)} />}
+      <QueryFeedback
+        loading={loading}
+        error={error}
+        retry={refetch}
+        empty={!shown.length ? "No events here yet. Try another era." : undefined}
+      />
+      {!loading && !error && shown.length < total && (
+        <Action title="Load more" onPress={() => setPage(page + 1)} />
+      )}
+
+      {/* State stories & regional narration */}
+      <View style={styles.card}>
+        <View style={[s.row, { alignItems: "center", gap: 8 }]}>
+          <Sparkles color={G.action} size={18} />
+          <Text accessibilityRole="header" style={s.heading}>
+            State stories & narration
+          </Text>
+        </View>
+        <Text style={s.body}>
+          Read multi-scene regional stories with transcripts, sources, and audio narration when supported on your device.
+        </Text>
+        <View style={s.row}>
+          {storyStates.map((st) => (
+            <Action
+              key={st}
+              title={st}
+              onPress={() => router.push({ pathname: "/story", params: { state: st } })}
+            />
+          ))}
+        </View>
+      </View>
+
+      {/* Curated place videos */}
+      <View style={styles.card}>
+        <View style={[s.row, { alignItems: "center", gap: 8 }]}>
+          <Film color={G.action} size={18} />
+          <Text accessibilityRole="header" style={s.heading}>
+            Landmark films
+          </Text>
+        </View>
+        {videos.loading ? (
+          <Text style={s.secondary}>Checking curated place films…</Text>
+        ) : videos.error ? (
+          <Text style={s.secondary}>
+            Curated landmark films are unavailable right now. Still photographs and written stories remain accessible below.
+          </Text>
+        ) : videos.data?.items.length ? (
+          <View style={s.group}>
+            {videos.data.items.slice(0, 3).map((v) => (
+              <Action
+                key={v.id}
+                title={[v.title, v.placeName || v.stateName].filter(Boolean).join(" · ")}
+                onPress={() => router.push({ pathname: "/videos", params: { videoId: v.id } })}
+              />
+            ))}
+          </View>
+        ) : (
+          <Text style={s.secondary}>No curated place films are published yet.</Text>
+        )}
+        <View style={s.row}>
+          <Action title="Browse landmark films" onPress={() => router.push("/videos")} />
+          <Action title="Still photo gallery" onPress={() => router.push("/cinema")} />
+        </View>
+      </View>
+
+      {/* Captioned short stories, attributed quotes, quiz, and explained trivia */}
+      <CaptionedShortStoriesSection />
+      <AttributedQuotesSection />
+      <MonumentQuiz />
+      <ExplainedTriviaSection />
+
+      <Action title="Photo credits and licenses" onPress={() => router.push("/credits")} />
     </JourneyScreen>
   );
 }
+
+const styles = StyleSheet.create({
+  highlightCard: {
+    backgroundColor: G.subtle,
+    borderRadius: 18,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: G.action,
+  },
+  card: {
+    backgroundColor: G.surface,
+    borderRadius: 20,
+    padding: 16,
+    gap: 10,
+    borderWidth: 1,
+    borderColor: G.line,
+  },
+  tag: {
+    ...typeStyles.secondary,
+    color: G.emphasis,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.5,
+  },
+});

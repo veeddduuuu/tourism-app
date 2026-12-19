@@ -25,10 +25,13 @@ export default function CinemaScreen() {
     if (!focused || reduced || failed) setPlaying(false);
     if (reduced) scale.setValue(1);
     if (!playing || reduced || !focused || failed) return;
-    const motion = Animated.loop(Animated.sequence([
-      Animated.timing(scale, { toValue: 1.085, duration: 9500, useNativeDriver: true }),
-      Animated.timing(scale, { toValue: 1, duration: 9500, useNativeDriver: true }),
-    ]), { resetBeforeIteration: false });
+    const motion = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scale, { toValue: 1.085, duration: 9500, useNativeDriver: true }),
+        Animated.timing(scale, { toValue: 1, duration: 9500, useNativeDriver: true }),
+      ]),
+      { resetBeforeIteration: false }
+    );
     motion.start();
     return () => scale.stopAnimation();
   }, [index, playing, reduced, focused, failed, scale]);
@@ -40,37 +43,90 @@ export default function CinemaScreen() {
     setIndex((next + frames.length) % frames.length);
   }
 
-  return <JourneyScreen light parent="/explore" title="India in motion">
-    <View style={s.group}>
-      <Text style={s.secondary}>Still photograph · {index + 1} of {frames.length}</Text>
-      {failed ? <>
-        <Text accessibilityRole="alert" style={s.body}>This photograph couldn’t load.</Text>
-        <Action title="Try again" onPress={() => show(index)}/>
-      </> : <View onLayout={e => setWidth(e.nativeEvent.layout.width)} style={{ overflow: "hidden", borderRadius: 18, backgroundColor: G.subtle }}>
-        <Animated.Image key={frame.id} source={frame.image} onError={() => setFailed(true)}
-          style={{ width: "100%", height: Math.min(440, width * 0.8), transform: [{ scale }] }}
-          accessibilityLabel={frame.place + " still photograph"}/>
-      </View>}
-      <Text style={s.heading} accessibilityLiveRegion="polite">{frame.place}</Text>
-      <Text style={s.secondary}>{frame.state} · {frame.author} · {frame.license}</Text>
-      {reduced ? <Text style={s.body}>Reduced motion is on. Choose another photo below.</Text> :
-        !failed && <Action variant="primary" title={playing ? "Pause motion" : "Play motion"} onPress={() => setPlaying(!playing)}/>}
-      <View style={s.row}>
-        <Action title="Previous" onPress={() => show(index - 1)}/>
-        <Action title="Next" onPress={() => show(index + 1)}/>
+  return (
+    <JourneyScreen
+      light
+      parent="/history"
+      title="Landmark photographs"
+      intro="Licensed still photographs with optional gentle zoom. For curated motion-picture films, open Landmark films below."
+    >
+      <View style={s.group}>
+        <Text style={s.secondary}>
+          Still photograph · {index + 1} of {frames.length}
+        </Text>
+        {failed ? (
+          <>
+            <Text accessibilityRole="alert" style={s.body}>
+              This photograph couldn’t load.
+            </Text>
+            <Action title="Try again" onPress={() => show(index)} />
+          </>
+        ) : (
+          <View
+            onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+            style={{ overflow: "hidden", borderRadius: 18, backgroundColor: G.subtle }}
+          >
+            <Animated.Image
+              key={frame.id}
+              source={frame.image}
+              onError={() => setFailed(true)}
+              style={{ width: "100%", height: Math.min(440, width * 0.8), transform: [{ scale }] }}
+              accessibilityLabel={frame.place + " still photograph"}
+            />
+          </View>
+        )}
+        <Text style={s.heading} accessibilityLiveRegion="polite">
+          {frame.place}
+        </Text>
+        <Text style={s.secondary}>
+          {frame.state} · {frame.author} · {frame.license}
+        </Text>
+        {reduced ? (
+          <Text style={s.body}>Reduced motion is on. Choose another photo below.</Text>
+        ) : (
+          !failed && (
+            <Action
+              variant="primary"
+              title={playing ? "Pause motion" : "Play motion"}
+              onPress={() => setPlaying(!playing)}
+            />
+          )
+        )}
+        <View style={s.row}>
+          <Action title="Previous" onPress={() => show(index - 1)} />
+          <Action title="Next" onPress={() => show(index + 1)} />
+        </View>
+        <Action
+          title="Open this place"
+          onPress={() => router.push(`/destination/${frame.id}`)}
+        />
       </View>
-      <Action title="Open this place" onPress={() => router.push(`/destination/${frame.id}`)}/>
-    </View>
-    <View style={s.row}>
-      {frames.map((item, i) => <PressableScale key={item.id} accessibilityLabel={"Show " + item.place}
-        accessibilityState={{ selected: index === i }} onPress={() => show(i)}
-        style={{ flexGrow: 1, flexBasis: 130, padding: 8, gap: 6, borderWidth: 2, borderRadius: 14,
-          backgroundColor: G.surface, borderColor: index === i ? G.action : G.line }}>
-        <Image source={item.image} style={{ height: 94, width: "100%", borderRadius: 8 }}/>
-        <Text style={s.body}>{item.place}</Text>
-      </PressableScale>)}
-    </View>
-    <Action title="Photo credits and licenses" onPress={() => router.push("/credits")}/>
-    <Action title="Browse landmark films" onPress={() => router.push("/videos")}/>
-  </JourneyScreen>;
+      <View style={s.row}>
+        {frames.map((item, i) => (
+          <PressableScale
+            key={item.id}
+            accessibilityLabel={"Show " + item.place}
+            accessibilityState={{ selected: index === i }}
+            onPress={() => show(i)}
+            style={{
+              flexGrow: 1,
+              flexBasis: 130,
+              padding: 8,
+              gap: 6,
+              borderWidth: 2,
+              borderRadius: 14,
+              backgroundColor: G.surface,
+              borderColor: index === i ? G.action : G.line,
+            }}
+          >
+            <Image source={item.image} style={{ height: 94, width: "100%", borderRadius: 8 }} />
+            <Text style={s.body}>{item.place}</Text>
+          </PressableScale>
+        ))}
+      </View>
+      <Action title="Photo credits and licenses" onPress={() => router.push("/credits")} />
+      <Action title="Browse landmark films" onPress={() => router.push("/videos")} />
+      <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
+    </JourneyScreen>
+  );
 }
