@@ -206,6 +206,20 @@ export default function MonumentTimeScreen() {
             title="Explore Taj Mahal"
             onPress={() => router.push(`/destination/${today.id}`)}
           />
+          <Action
+            title="Ask Sthanik Gyaan about Taj Mahal"
+            onPress={() =>
+              router.push({
+                pathname: "/ask-bharat",
+                params: {
+                  city: "Agra",
+                  place: "Taj Mahal",
+                  mode: "ai",
+                  question: "What architectural details should I look for at the Taj Mahal?",
+                },
+              })
+            }
+          />
         </View>
       </View>
 

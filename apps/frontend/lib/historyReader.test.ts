@@ -199,6 +199,13 @@ test("buildContextualQuestions keeps geographic relevance strict", () => {
   });
   assert.equal(maharashtraQuestions.some((q) => q.route === "/ask-bharat"), false);
   assert.ok(maharashtraQuestions.some((q) => q.route === "/story" && q.params.state === "Maharashtra"));
+
+  const puneQuestions = buildContextualQuestions({
+    stateName: "Maharashtra",
+    cityName: "Pune",
+    placeName: "Shaniwar Wada",
+  });
+  assert.ok(puneQuestions.some((q) => q.route === "/ask-bharat" && q.params.city === "Pune"));
 });
 
 test("selectDailyHistory separates local matches from all-India fallback", () => {

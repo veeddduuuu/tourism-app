@@ -125,6 +125,12 @@ function isRajasthanScope(stateName?: string | null, cityName?: string | null): 
   return s === "rajasthan" || ["jaipur", "udaipur", "jodhpur", "jaisalmer", "bikaner", "pushkar"].includes(c);
 }
 
+function isPuneScope(cityName?: string | null, placeName?: string | null): boolean {
+  const c = (cityName ?? "").trim().toLowerCase();
+  const p = (placeName ?? "").trim().toLowerCase();
+  return c === "pune" || /shaniwar wada|kasba|ganeshotsav|misal/.test(p);
+}
+
 /**
  * Contextual questions stay strictly grounded in the story's real geography.
  * Rajasthan reviewed Ask Bharat topics (Teej, Kalbelia) only surface for
@@ -170,6 +176,17 @@ export function buildContextualQuestions(input: {
         ...(placeName ? { place: placeName } : {}),
       },
       note: "Reviewed cultural answers with verified citations.",
+    });
+  } else if (isPuneScope(cityName, placeName)) {
+    questions.push({
+      id: "ask-bharat-pune",
+      prompt: `Ask Bharat about ${placeName || "Pune"} heritage & customs`,
+      route: "/ask-bharat",
+      params: {
+        city: "Pune",
+        ...(placeName ? { place: placeName } : {}),
+      },
+      note: "Reviewed Pune cultural answers with verified citations.",
     });
   } else if (stateName) {
     questions.push({
