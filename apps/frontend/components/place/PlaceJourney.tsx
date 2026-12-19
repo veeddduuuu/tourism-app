@@ -172,6 +172,7 @@ function PlacePage({ result, context, tab, route }: {
         </View>
       </View>}
       <Action title="Explore the map" onPress={() => router.push({ pathname: "/map", params: { selected: state ?? "" } })} />
+      {!!city && <Action title={`Aaroh Trails in ${city}`} onPress={() => router.push({ pathname: "/trails", params: { city } })} />}
     </>}
     {tab === "tips" && <>
       <View style={s.group}>
@@ -195,6 +196,7 @@ function PlacePage({ result, context, tab, route }: {
           empty={areaMatches && hub?.festivals.length ? undefined : "No relevant festival records are available."} />
       </View>
       <Action title="Download a region for offline reading" onPress={() => router.push("/offline")} />
+      <Action title={city ? `Weather forecast · ${city}` : "Weather forecast"} onPress={() => router.push("/weather")} />
       {!!place && <PlacePassport place={place} />}
     </>}
     {tab === "food" && <>
