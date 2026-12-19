@@ -6,27 +6,14 @@ DISC-00 · 18 December 2026 · Planning complete · Implementation pending
 
 ## Parallel delivery
 
-Start **D01 Explore** and **D02 Place Hub** simultaneously from the same recorded baseline. Assign one owner and isolated checkout per phase. Either can ship first. The rows below are recommended scheduling pairs. Every phase has a direct entry, real baseline input and independent acceptance test. No row requires the preceding row. Pick another available phase if a provider, asset or active owner blocks work.
-
-| Priority | Lane A | Lane B |
-|---|---|---|
-| P0 | D01 Explore feed | D02 Place Hub |
-| P0 | D03 Search, regions and map | D04 Translate |
-| P1 | D05 Visual history | D06 Food and nearby listings |
-| P1 | D07 Calendar and festival planning | D08 Saved collections |
-| P1 | D09 You and Passport | D10 Safarnama |
-| P1 | D11 Adaptive Home and navigation | D12 Ask Bharat and local knowledge |
-| P1 | D13 Threads and try-on | D14 Spending, tools and preparation |
-| P1 | D15 Companion and planner handoffs | D16 Seasonal editorial publishing |
-| P2 | D17 Trails | D18 Mood and short outings |
-| P3 | D19 Shared boards | D20 Monument scanner |
+Use the maintainer’s [five-sprint schedule](docs/AAROH_DISCOVERY_SPRINTS.md). Assign one owner and isolated worktree per task from the recorded sprint baseline. D01 and D02 can ship in either order. Each phase has a direct entry, real baseline input and independent acceptance test. Continue another independent assigned task when a dependency blocks progress.
 
 ### Independence and ownership rules
 
-- Read root AGENTS.md, apps/frontend/AGENTS.md and the exact Expo SDK 54 documentation before frontend coding. Reconcile [UX02](AAROH_UI_IMPLEMENTATION.md), current progress, Git status and active allocations. Several discovery files were dirty during planning. Check the committed baseline for helpers before importing them. Preserve pending work and coordinate adoption with its owner.
+- Read root AGENTS.md, apps/frontend/AGENTS.md and the exact Expo SDK 54 documentation before frontend coding. Reconcile [UX02](docs/AAROH_UI_IMPLEMENTATION.md), current progress, Git status and active allocations. Several discovery files were dirty during planning. Check the committed baseline for helpers before importing them. Preserve pending work and coordinate adoption with its owner.
 - D01 alone edits Explore. D02 owns destination details, place viewer and Place Hub. D11 owns Home, shared tab chrome and showcase navigation. D15 belongs to the existing Trip Planner and Trip Companion team, including itinerary mutation, trip chat, guide placement and route order. Agree handoffs with them before editing shared files. D14 owns budget and Tools, D07 owns festival and reminder screens. Other phases own only their named screens and isolated domain modules. D09 and D10 must use separate Passport and journal modules. D13 alone owns the shared feature dispatcher. D10 uses the existing TravelJournal entry.
 - For new experiences, start inside the named existing host or an isolated route using current Expo routing. D16 uses a separate editorial validator, D17 a trails route, D18 an outings route, D19 a boards route and D20 a scanner route. Supply a direct link and accessible standalone result. Reserve shared route registration, provider changes, dependencies, migrations and shared package exports for one agreed integrator at a time. Never require another phase's unmerged code, copied business logic or temporary sample API.
-- Each owner tests against existing production contracts or their own complete vertical slice. Missing optional data removes only that enhancement. Each cross-screen handoff is a separate task named LINK-Dxx-Dyy. The receiving surface owner adds the entry after both ends exist, verifies both directions and logs its commit. Keep existing routes operational until replacements pass. Track link completion separately from standalone acceptance. Product completion requires both.
+- Each owner tests against existing production contracts or their own complete vertical slice. Missing optional data removes only that enhancement. Each cross-screen handoff is a separate task named LINK-Dxx-Dyy. The owner named in the integration checklist adds the entry after both ends exist, verifies both directions and logs its commit. Keep existing routes operational until replacements pass. Track link completion separately from standalone acceptance. Product completion requires both.
 - Each numbered phase is independently assignable. Split substantial screens or separately releasable actions into suffix tasks such as D05a reader and D05b comparison. Commit, verify and report each task independently. A blocked subtask stays open even when other parts ship.
 
 ## Experience contract
@@ -217,6 +204,6 @@ The first named phase owns each link unless the destination is shared trip UI, w
 2. Run relevant workspace tests and type checks. Use root npm test, npm run typecheck, npm run build and npm run test:browser for integrated releases with required services configured. Include Android device checks for camera, audio, media, offline storage and location. Exercise narrow and wide layouts, large type, reduced motion, keyboard, denied permissions, retries, stale responses, missing data and existing saved records.
 3. Verify three journeys. Pune on a quiet day → local story → place → save → rediscovery. Festival dates → preview → accept or decline → ledger and companion. Completed trip → photo collage → Passport → private memory. Measure taps to first useful content, save-to-trip completion, repeat recommendations, unsupported answers and feature discovery using consented evidence.
 4. Commit each verified task separately. Record ID, date, status, commit, files, tests, screenshots, blockers, remaining work and the five AGENTS.md report sections in the assigned progress file and conversation. Continue independent assigned tasks. Keep unavailable providers, licences, account tests and device checks visibly open.
-5. Coordinate rollback by retaining previous routes, preserving records and disabling only the failing enhancement. For a release reaching main follow root AGENTS.md Render instructions, verify the expected commit and check homepage, /health and /health/ready.
+5. Coordinate rollback by retaining previous routes, preserving records and disabling only the failing enhancement. For a release reaching main follow the [Render release checks](docs/AAROH_DISCOVERY_SPRINTS.md#release-checks-for-the-maintainer), verify the expected commit and check homepage, /health and /health/ready.
 
-Existing unrelated roadmap items such as pilgrimage, artisan booking, safety reports, conservation, membership and full interface localisation retain their existing tracking in [the feature matrix](project-tracking/FEATURE_MATRIX.md). Preserve their routes and status during navigation cleanup.
+Existing unrelated roadmap items such as pilgrimage, artisan booking, safety reports, conservation, membership and full interface localisation retain their roadmap tracking. Preserve their routes and status during navigation cleanup.
