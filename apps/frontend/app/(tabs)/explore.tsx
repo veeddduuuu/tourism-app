@@ -21,7 +21,7 @@ import {
   cardKey, coordinates, distanceKm, indiaTime, rankFeed, scopeLabel, TOPICS, VIEWS, weekendDates,
   type Coordinates, type FeedCard, type RankedCard, type ViewName,
 } from "../../lib/explore/feed";
-import { loadFeed } from "../../lib/explore/loadFeed";
+import { createFeedSources, loadFeed } from "../../lib/explore/loadFeed";
 import { readNearbyLocation } from "../../lib/explore/location";
 import { DEFAULT_FILTERS, EMPTY_FEEDBACK, rememberCity, type Filters, type SelectedCity } from "../../lib/explore/preferences";
 import { useExplorePreferences } from "../../lib/explore/useExplorePreferences";
@@ -35,7 +35,6 @@ import { useAppStore } from "../../stores/appStore";
 import { retryWishlist, toggleWishlist, useWishlist } from "../../stores/wishlistStore";
 
 const PAGE_SIZE = 8;
-const CACHE_LIFETIME = 5 * 60_000;
 type Sheet = "Choose city" | "Date range" | "More" | "States and regions" | "Feed preferences";
 type Notice = { message: string; undo?: () => Promise<void> | void; alert?: boolean };
 
@@ -71,7 +70,7 @@ function Explore({ owner }: { owner: string | null }) {
   const [deck, setDeck] = useState<{ key: string; positions: Map<string, number> }>();
   const [memory, setMemory] = useState<string>();
   const scroll = useRef<ScrollView>(null);
-  const feedCache = useRef(new Map<string, { loadedAt: number; result: Awaited<ReturnType<typeof loadFeed>> }>());
+  const [feedSources] = useState(createFeedSources);
   const day = prefs.day?.date ?? indiaTime(new Date()).day;
   const hour = prefs.day?.hour ?? indiaTime(new Date()).hour;
   const revision = prefs.day?.revision ?? 0;
@@ -113,21 +112,11 @@ function Explore({ owner }: { owner: string | null }) {
   ]);
   const feed = useApiQuery(async signal => {
     if (!ready || !wishlist.loaded) return null;
-    const cacheKey = key + ":" + wishlist.ids.join(",");
-    const cached = feedCache.current.get(cacheKey);
-    if (cached && Date.now() - cached.loadedAt < CACHE_LIFETIME) return { ...cached.result, key };
     const response = await loadFeed({
       view: filters.view, city: cityName, state: stateName, region: national ? filters.region : undefined,
       states: directory, origin, radiusKm: filters.radiusKm, day, dates,
       savedIds: wishlist.ids, savedOnly: filters.savedOnly,
-    }, signal);
-    if (!signal.aborted && !response.failed) {
-      feedCache.current.set(cacheKey, { loadedAt: Date.now(), result: response });
-      if (feedCache.current.size > 24) {
-        const oldest = feedCache.current.keys().next().value;
-        if (oldest !== undefined) feedCache.current.delete(oldest);
-      }
-    }
+    }, signal, feedSources);
     return { ...response, key };
   }, [key, ready, wishlist.loaded, wishlist.ids]);
   const current = feed.data?.key === key ? feed.data : undefined;
@@ -216,7 +205,7 @@ function Explore({ owner }: { owner: string | null }) {
     update(value => ({ ...value, day: { date: now.day, hour: now.hour,
       revision: value.day?.date === now.day ? value.day.revision + 1 : 0, interactions: value.feedback.interactions } }));
     setPage(PAGE_SIZE);
-    feedCache.current.clear();
+    feedSources.clear();
     scroll.current?.scrollTo({ y: 0, animated: false });
     feed.refetch();
   }

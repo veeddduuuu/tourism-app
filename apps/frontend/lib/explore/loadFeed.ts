@@ -23,7 +23,48 @@ type FeedInput = {
 };
 type Forecast = { days: { date: string; rainChance: number | null }[] };
 
-export async function loadFeed(input: FeedInput, signal: AbortSignal) {
+const CACHE_LIFETIME = 5 * 60_000;
+const CACHE_LIMIT = 24;
+
+function cacheQuery<Query, Result>(fetch: (query: Query, signal: AbortSignal) => Promise<Result>) {
+  const cache = new Map<string, { loadedAt: number; result: Result }>();
+  return {
+    async get(query: Query, signal: AbortSignal) {
+      const key = JSON.stringify(query);
+      const entry = cache.get(key);
+      if (entry && Date.now() - entry.loadedAt < CACHE_LIFETIME) return entry.result;
+      const result = await fetch(query, signal);
+      if (!signal.aborted) {
+        cache.delete(key);
+        cache.set(key, { loadedAt: Date.now(), result });
+        if (cache.size > CACHE_LIMIT) {
+          const oldest = cache.keys().next().value;
+          if (oldest !== undefined) cache.delete(oldest);
+        }
+      }
+      return result;
+    },
+    clear: () => cache.clear(),
+  };
+}
+
+export function createFeedSources() {
+  const places = cacheQuery(getPlaces);
+  const foods = cacheQuery(getFoods);
+  const videos = cacheQuery(getVideos);
+  const near = cacheQuery(({ lat, lng, radiusKm }: Coordinates & { radiusKm: number }, signal) =>
+    getPlacesNear(lat, lng, { radiusKm, limit: 30 }, signal));
+  const weather = cacheQuery((origin: Coordinates, signal) =>
+    apiGet<Forecast>("/weather", origin, { signal, timeoutMs: 4000 }));
+  return {
+    places, foods, videos, near, weather,
+    clear() {
+      for (const source of [places, foods, videos, near, weather]) source.clear();
+    },
+  };
+}
+
+export async function loadFeed(input: FeedInput, signal: AbortSignal, sources: ReturnType<typeof createFeedSources>) {
   const { city, state, origin, radiusKm, view, dates, day, states, savedIds, savedOnly } = input;
   const nearby = view === "Nearby" || view === "Weekend";
   const national = view === "India";
@@ -35,23 +76,23 @@ export async function loadFeed(input: FeedInput, signal: AbortSignal) {
   const local = !national && !nearby && city ? { city } : undefined;
   const ids = [...new Set([...savedIds, ...(!nearby && !savedOnly ? CURATED_MEDIA.map(item => item.id) : [])])];
   const page = (query: Parameters<typeof getPlaces>[0], limit = 30) =>
-    getPlaces({ ...query, limit }, signal).then(result => result.items);
+    sources.places.get({ ...query, limit }, signal).then(result => result.items);
   const jobs = {
     known: ids.length ? page({ ids: ids.join(",") }, 50) : Promise.resolve([]),
     places: savedOnly || nearby || noScope ? Promise.resolve([]) :
       local ? page(local, 50) : selectedStates.length ?
         Promise.all(selectedStates.map(name => page({ state: name }, 24))).then(results => results.flat()) :
         page({}, 50),
-    near: !savedOnly && origin && nearby ? getPlacesNear(origin.lat, origin.lng, { radiusKm, limit: 30 }, signal)
+    near: !savedOnly && origin && nearby ? sources.near.get({ ...origin, radiusKm }, signal)
       .then(places => places.length ? page({ ids: places.map(place => place.id).join(",") }, 30) : []) : Promise.resolve([]),
     food: nearby || savedOnly || noScope ? Promise.resolve([]) :
       Promise.all((selectedStates.length ? selectedStates : [state]).map(name =>
-        getFoods({ state: name, limit: selectedStates.length > 1 ? 5 : 18 }, signal).then(result => result.items)))
+        sources.foods.get({ state: name, limit: selectedStates.length > 1 ? 5 : 18 }, signal).then(result => result.items)))
         .then(results => results.flat()),
     videos: nearby || savedOnly || noScope ? Promise.resolve([]) :
-      getVideos({ state: !input.region ? state : undefined, limit: 20 }, signal).then(result => result.items),
+      sources.videos.get({ state: !input.region ? state : undefined, limit: 20 }, signal).then(result => result.items),
     weather: origin && !national && !savedOnly && view !== "Nearby" ?
-      apiGet<Forecast>("/weather", origin, { signal, timeoutMs: 4000 }) : Promise.resolve(null),
+      sources.weather.get(origin, signal) : Promise.resolve(null),
   };
   const [known, places, near, food, videos, weather] = await Promise.allSettled([
     jobs.known, jobs.places, jobs.near, jobs.food, jobs.videos, jobs.weather,
