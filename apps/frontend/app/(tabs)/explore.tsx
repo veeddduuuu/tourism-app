@@ -295,6 +295,15 @@ function Explore({ owner }: { owner: string | null }) {
       <Chip title="States" onPress={() => router.push("/states")} />
       {!!cityName && <Chip title="Place Hub" onPress={() => router.push({ pathname: "/place-hub", params: { city: cityName, destination: stateName } })} />}
       <Chip title="Ask Bharat" onPress={() => router.push(cityName ? { pathname: "/ask-bharat", params: { city: cityName } } : "/ask-bharat")} />
+      <Chip title="Short outings" onPress={() => router.push({
+        pathname: "/outings",
+        params: {
+          ...(cityName ? { city: cityName } : {}),
+          ...(stateName ? { state: stateName } : {}),
+          ...(weekend ? { duration: "weekend" } : {}),
+          ...(current?.rain ? { rain: "1" } : {}),
+        },
+      })} />
     </View>
   </View>;
   const regionButton = national && <View style={s.row}>

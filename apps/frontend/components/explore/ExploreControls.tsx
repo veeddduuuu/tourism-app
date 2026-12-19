@@ -108,6 +108,7 @@ const DIRECTORY: readonly { title: string; href: Href; keywords?: string }[] = [
   { title: "Threads of India", href: "/feature/wardrobe", keywords: "garments textiles clothing" },
   { title: "Traditional attire", href: "/feature/try-on", keywords: "garments try on" },
   { title: "Nearby stays & food", href: "/listings", keywords: "hotels restaurants" },
+  { title: "Short outings & moods", href: "/outings", keywords: "outings mood two hours weekend overlooked budget" },
   { title: "Saved places", href: "/wishlist", keywords: "wishlist collections" },
   { title: "Cultural Passport", href: "/passport", keywords: "challenge badges visits" },
   { title: "Safarnama", href: "/feature/safarnama", keywords: "journal travel memories" },
@@ -134,7 +135,12 @@ export function Directory({ close, city, state, weekend }: { close: () => void; 
     {results.map(item => <DirectoryRow key={item.title} title={item.title} open={() => {
       close();
       if (item.href === "/listings" && city) router.push({ pathname: "/listings", params: { city } });
-      else if (item.href === "/food" && state) router.push({ pathname: "/food", params: { state } });
+      else if (item.href === "/outings" && (city || state)) {
+        router.push({
+          pathname: "/outings",
+          params: { ...(city ? { city } : {}), ...(state ? { state } : {}) },
+        });
+      } else if (item.href === "/food" && state) router.push({ pathname: "/food", params: { state } });
       else if (item.href === "/ask-bharat" && city) router.push({ pathname: "/ask-bharat", params: { city } });
       else if ((item.href === "/feature/wardrobe" || item.href === "/feature/try-on") && (state || city)) {
         router.push({
