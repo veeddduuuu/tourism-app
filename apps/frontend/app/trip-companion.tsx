@@ -10,6 +10,7 @@ import DayAdvice from '../components/trip/DayAdvice';
 import DayRouteEditor from '../components/trip/DayRouteEditor';
 import { PlanningDesk, desk, DeskButton } from '../components/trip/PlanningDesk';
 import { schedule, clockTime } from '../lib/daySchedule';
+import { expenseTotals, formatINR, readExpenses } from '../lib/expenses';
 import type { ManualVisit } from '../lib/manualPassport';
 import { useAppAuth } from '../providers/authContext';
 import { useIsFocused } from '@react-navigation/native';
@@ -143,6 +144,29 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   const [nearbyError, setNearbyError] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const [stampError, setStampError] = useState<TripStop | null>(null);
+  const spendingSummary = useMemo(() => {
+    const fallbackBudget =
+      typeof plan.budget?.total === 'number' && Number.isFinite(plan.budget.total)
+        ? `Planned ${plan.budget.currency === 'INR' ? '₹' + Math.round(plan.budget.total).toLocaleString('en-IN') : plan.budget.total + ' ' + plan.budget.currency}`
+        : 'Record real trip expenses';
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return fallbackBudget;
+    try {
+      const book = readExpenses(window.localStorage);
+      const match = book.ledgers.find(
+        (l) => l.name.trim().toLowerCase() === plan.destination.trim().toLowerCase(),
+      );
+      if (!match) return fallbackBudget;
+      const totals = expenseTotals(match);
+      return `Spent ${formatINR(totals.spent)} · Remaining ${formatINR(totals.remaining)}`;
+    } catch {
+      return fallbackBudget;
+    }
+  }, [plan.budget?.currency, plan.budget?.total, plan.destination, section, tools]);
+  const rainHint = useMemo(() => {
+    const note = day.weather_note?.trim() ?? '';
+    if (/rain|shower|storm|monsoon|wet/i.test(note)) return note;
+    return 'Check indoor swaps if showers roll in.';
+  }, [day.weather_note]);
   const request = useRef<AbortController | null>(null);
   useEffect(() => {
     const tick = setInterval(() => setNow(Date.now()), 15_000);
@@ -604,7 +628,17 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               router.push({ pathname: '/itinerary', params: { day: day.date } });
             }}
           />
-          <DeskButton quiet title="Track actual spending" onPress={() => router.push('/budget')} />
+          <DeskButton
+            quiet
+            title="Track actual spending"
+            onPress={() => router.push({ pathname: '/budget', params: { destination: plan.destination } })}
+          />
+          <DeskButton
+            quiet
+            title="Rain alternatives"
+            onPress={() => router.push({ pathname: '/rain-plan', params: { day: String(index) } })}
+          />
+          <DeskButton quiet title="Weather forecast" onPress={() => router.push('/weather')} />
           <DeskButton
             quiet
             title="Ask Bharat"
@@ -812,6 +846,21 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           )}
           {!activeStop && (
             <>
+              <View style={desk.surface}>
+                <Text style={desk.label}>Spending & weather</Text>
+                <Text style={desk.note}>{spendingSummary}</Text>
+                <Text style={desk.note}>{rainHint}</Text>
+                <DeskButton
+                  quiet
+                  title="Track spending"
+                  onPress={() => router.push({ pathname: '/budget', params: { destination: plan.destination } })}
+                />
+                <DeskButton
+                  quiet
+                  title="Rain alternatives"
+                  onPress={() => router.push({ pathname: '/rain-plan', params: { day: String(index) } })}
+                />
+              </View>
               {tabs(['List', 'Map'], map ? 'Map' : 'List', (label) => setMap(label === 'Map'))}
               {map && mapPanel}
               <Text style={desk.label}>

@@ -464,7 +464,10 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
         :
       <PlanningDesk title="Your itinerary" heading={panel === "tools" ? "Trip tools" : panel === "days" ? "Choose a day" : "Trip budget"}
         onBack={close} footer={panel === "budget" ?
-          <DeskButton title="Track spending" quiet onPress={() => { close(); router.push("/budget"); }} /> : undefined}>
+          <DeskButton title="Track spending" quiet onPress={() => {
+            close();
+            router.push({ pathname: "/budget", params: { destination: plan.destination } });
+          }} /> : undefined}>
         {panel === "days" && days.map((day, index) =>
           <DeskButton key={day.date} title={`Day ${index + 1} · ${dateLabel(day.date, { day: "numeric", month: "short" })}`}
             quiet={index !== dayIndex} onPress={() => { setSelectedDate(day.date); close(); }} />)}
@@ -476,8 +479,15 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
           <DeskButton title="Nearby stays" quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "hotels" } }); }} />
           <DeskButton title="Nearby food" quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "restaurants" } }); }} />
           <DeskButton title="Weather forecast" quiet onPress={() => { close(); router.push("/weather"); }} />
+          <DeskButton title="Rain alternatives" quiet onPress={() => {
+            close();
+            router.push({ pathname: "/rain-plan", params: { day: String(dayIndex) } });
+          }} />
           <DeskButton title="Route order" quiet onPress={() => { close(); router.push({ pathname: "/route-order", params: { city } }); }} />
-          <DeskButton title="Track actual spending" quiet onPress={() => { close(); router.push("/budget"); }} />
+          <DeskButton title="Track actual spending" quiet onPress={() => {
+            close();
+            router.push({ pathname: "/budget", params: { destination: plan.destination } });
+          }} />
           <DeskButton title="Ask Bharat" quiet onPress={() => { close(); router.push({ pathname: "/ask-bharat", params: { city } } as never); }} />
           <DeskButton title="Translate" quiet onPress={() => { close(); router.push("/(tabs)/translate"); }} />
           <DeskButton title="Offline downloads" quiet onPress={() => { close(); router.push("/offline"); }} />
