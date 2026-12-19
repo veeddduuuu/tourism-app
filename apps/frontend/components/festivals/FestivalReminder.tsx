@@ -12,6 +12,7 @@ import {
   deviceTimeZone,
   formatReminderDate,
   formatReminderDateLong,
+  reminderStatusLabel,
   type ReminderPresetKey,
 } from "./reminderPresets";
 import { useApiQuery } from "../../hooks/useApiQuery";
@@ -205,11 +206,14 @@ function ReminderContent({ festivalId, festivalName, month }: Props) {
 
   const scheduled = existing?.deliveryState === "scheduled";
   const remindAt = existing && new Date(existing.remindAt);
-  const cancelled = existing?.deliveryState === "cancelled";
   return <View style={styles.card}>
     <Text style={s.heading} accessibilityRole="header">{existing ? "Your reminder" : "Save a reminder"}</Text>
-    {existing && remindAt && <Text style={s.body}>{cancelled ? "Cancelled" :
-      existing.deliveryState === "sent" ? "Sent" : remindAt.getTime() <= Date.now() ? "Time passed" : "Saved"} · {formatReminderDate(remindAt)}</Text>}
+    {existing && remindAt && (
+      <Text style={s.body}>
+        {reminderStatusLabel(existing.deliveryState, currentDelivery, remindAt)} ·{" "}
+        {formatReminderDate(remindAt)}
+      </Text>
+    )}
     {currentDelivery === "not_configured" && notice?.text !== NOT_CONFIGURED_TEXT &&
       <Text style={s.secondary}>Reminders are saved to your account. Notifications aren’t switched on yet.</Text>}
     <Text style={s.body}>{presets.length ? "Choose when to check the festival dates." : "No reminder month is available yet."}</Text>

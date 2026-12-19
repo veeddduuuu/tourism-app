@@ -7,6 +7,7 @@ import PressableScale from "../components/common/PressableScale";
 import { styles } from "../components/discovery/CultureControls";
 import { userMessage } from "../services/userMessage";
 import { MONTHS } from "../constants/festivalArt";
+import { reminderStatusLabel } from "../components/festivals/reminderPresets";
 import { useApiQuery } from "../hooks/useApiQuery";
 import { useAppAuth } from "../providers/authContext";
 import {
@@ -82,10 +83,11 @@ function RemindersContent() {
           const cancelled = r.deliveryState === "cancelled";
           const name = r.festivalName ?? "Festival";
           return <View style={styles.card} key={r.id}>
-            <PressableScale accessibilityLabel={`${name}, ${cancelled ? "cancelled" : whenLabel(r)}`}
+            <PressableScale accessibilityLabel={`${name}, ${reminderStatusLabel(r.deliveryState, data?.delivery, r.remindAt)}`}
               onPress={() => router.push(`/festival/${r.festivalId}`)}>
               <Text style={s.heading}>{name} →</Text>
-              <Text style={s.body}>{cancelled ? "Cancelled" : whenLabel(r)}</Text>
+              <Text style={s.body}>{whenLabel(r)}</Text>
+              <Text style={s.secondary}>{reminderStatusLabel(r.deliveryState, data?.delivery, r.remindAt)}</Text>
               {!!r.festivalMonth && <Text style={s.secondary}>Usually in {MONTHS[r.festivalMonth - 1]}</Text>}
             </PressableScale>
             {confirm === r.id ? <>
@@ -95,6 +97,8 @@ function RemindersContent() {
             </> : <>
               {r.deliveryState === "scheduled" && <Action title={`Cancel reminder for ${name}`} disabled={!!busyId}
                 onPress={() => run(r.id, () => updateReminder(r.id, { cancelled: true }))} />}
+              {cancelled && <Action title={`Restore reminder for ${name}`} disabled={!!busyId}
+                onPress={() => run(r.id, () => updateReminder(r.id, { cancelled: false }))} />}
               <Action title={`Delete reminder for ${name}`} disabled={!!busyId} onPress={() => setConfirm(r.id)} />
               {busyId === r.id && <Text accessibilityLiveRegion="polite" style={s.secondary}>Updating reminder…</Text>}
             </>}

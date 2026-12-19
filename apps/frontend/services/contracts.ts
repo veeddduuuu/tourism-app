@@ -193,6 +193,9 @@ export interface FestivalRow {
   traditions: string | null;
   isNational: boolean | null;
   stateName: string | null;
+  externalId?: string | null;
+  source?: string | null;
+  updatedAt?: string | null;
 }
 
 export type Festival = FestivalRow;
