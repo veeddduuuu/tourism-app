@@ -10,18 +10,19 @@ export default function DailyDiscovery({
   city, state, day,
 }: { city?: string; state?: string; day: string }) {
   const discovery = useApiQuery(signal => getDailyEditorial({ city, state }, signal), [city, state, day]);
-  const item = discovery.data?.items[0];
+  const item = Array.isArray(discovery.data?.items) ? discovery.data.items[0] : undefined;
   if (discovery.loading || discovery.error || !item) return null;
 
-  const scope = [item.geographicScope.city, item.geographicScope.state].filter(Boolean).join(", ") || "All India";
-  const destination = /^\/(?![/\\])[^\\\s]+$/.test(item.destinationLink) ? item.destinationLink as Href : null;
+  const scope = [item.geographicScope?.city, item.geographicScope?.state].filter(Boolean).join(", ") || "All India";
+  const destination = /^\/(?![/\\])[^\\\s]+$/.test(item.destinationLink ?? "") ? item.destinationLink as Href : null;
+  const citations = Array.isArray(item.source?.citations) ? item.source.citations : [];
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={s.heading}>Daily discovery</Text>
     <Text style={s.secondary}>{scope}</Text>
     <Text accessibilityRole="header" style={s.heading}>{item.title}</Text>
     <Text style={s.body}>{item.body}</Text>
     {destination && <Action title="Explore this discovery" onPress={() => router.push(destination)} />}
-    {item.source.citations.map(citation => (
+    {citations.map(citation => (
       <Link key={citation.url} href={citation.url as Href} style={styles.source}>
         Source · {citation.title}
       </Link>

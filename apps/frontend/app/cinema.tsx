@@ -24,7 +24,9 @@ export default function CinemaScreen() {
   const scale = useRef(new Animated.Value(1)).current;
   const cinemaEditorial = useApiQuery((signal) => getEditorialCinema(undefined, signal), []);
   const frame = frames[index];
-  const editorial = cinemaEditorial.data?.items.find((item) => item.id === frame.id);
+  const editorial = Array.isArray(cinemaEditorial.data?.items)
+    ? cinemaEditorial.data.items.find((item) => item.id === frame.id)
+    : undefined;
   const author = editorial?.author ?? frame.author;
   const license = editorial?.license ?? frame.license;
   const altText = editorial?.altText ?? `${frame.place} still photograph`;
