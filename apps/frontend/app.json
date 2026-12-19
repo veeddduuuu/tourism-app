@@ -13,6 +13,8 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "com.aaroh.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#151F4B",
         "foregroundImage": "./assets/images/aaroh-mark.png"
