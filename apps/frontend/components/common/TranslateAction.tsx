@@ -8,10 +8,10 @@ export function translationDraft(id?: string) {
   return id === String(revision) ? draft : "";
 }
 
-export default function TranslateAction({ text }: { text: string }) {
+export default function TranslateAction({ text, context }: { text: string; context?: string }) {
   return <Action title={text.length > 1000 ? "Translate first 1,000 characters" : "Translate this text"}
     onPress={() => {
       draft = text.slice(0, 1000);
-      router.push({ pathname: "/(tabs)/translate", params: { draftId: String(++revision) } });
+      router.push({ pathname: "/(tabs)/translate", params: { draftId: String(++revision), context } });
     }} />;
 }

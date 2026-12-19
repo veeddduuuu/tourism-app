@@ -31,6 +31,7 @@ export default function PlaceHubScreen() {
   const title = place || hub?.resolved.cityName || city || destination || "Local guide";
   const subtitle = [hub?.resolved.cityName || city, hub?.resolved.stateName || destination]
     .filter((item, i, all) => item && item !== title && all.indexOf(item) === i).join(" · ");
+  const translationContext = [title, subtitle].filter(Boolean).join(", ").slice(0, 200);
   const [draft, setDraft] = useState("");
   const [messages, setMessages] = useState<PlaceChatMessage[]>([]);
   const [failed, setFailed] = useState(false);
@@ -55,6 +56,9 @@ export default function PlaceHubScreen() {
   }
 
   return <JourneyScreen light title={title} intro={subtitle} parent="/states">
+    <Action title="Translate for this visit" onPress={() =>
+      router.push({ pathname: "/(tabs)/translate", params: { context: translationContext } })
+    } />
     <View style={s.row} accessibilityRole="tablist">
       {(Object.keys(tabs) as Tab[]).map(key => <Pressable key={key} accessibilityRole="tab"
         accessibilityState={{ selected: tab === key }} aria-selected={tab === key}
@@ -68,7 +72,7 @@ export default function PlaceHubScreen() {
       {messages.map((m, i) => <View key={i} style={styles.card}>
         <Text style={s.secondary}>{m.role === "assistant" ? "AI guide" : "Your question"}</Text>
         <Text selectable style={s.body}>{m.content}</Text>
-        {m.role === "assistant" && <TranslateAction text={m.content} />}
+        {m.role === "assistant" && <TranslateAction text={m.content} context={translationContext} />}
       </View>)}
       <Action title="Local food" disabled={sending} onPress={() => edit(`What local food should I try near ${title}?`)} />
       <Action title="Local customs" disabled={sending} onPress={() => edit(`What customs should I respect at ${title}?`)} />

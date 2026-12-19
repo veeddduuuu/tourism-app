@@ -83,6 +83,7 @@ export default function TranslateScreen() {
     suggestedTarget?: string;
   }>();
   const { userId, isLoaded } = useAppAuth();
+  const travelContext = typeof context === "string" ? context.trim().slice(0, 200) : undefined;
   if (!isLoaded)
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background, padding: 24 }}>
@@ -93,9 +94,9 @@ export default function TranslateScreen() {
     );
   return (
     <TranslateContent
-      key={JSON.stringify([userId, draftId, suggestedTarget])}
+      key={JSON.stringify([userId, draftId, suggestedTarget, travelContext])}
       initial={translationDraft(draftId)}
-      travelContext={typeof context === "string" ? context : undefined}
+      travelContext={travelContext}
       suggestedTarget={typeof suggestedTarget === "string" ? suggestedTarget : undefined}
     />
   );
@@ -574,6 +575,7 @@ function TranslateContent({
             Translate
           </Text>
         </View>
+        {!!travelContext && <Text style={styles.subheading}>Travel context · {travelContext}</Text>}
         <PressableScale
           accessibilityLabel="Pocket phrasebook"
           onPress={() => scrollRef.current?.scrollTo({ y: phraseTop, animated: !reducedMotion })}
