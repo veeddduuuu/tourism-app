@@ -134,6 +134,7 @@ export function Directory({ close, city, state, weekend }: { close: () => void; 
     {results.map(item => <DirectoryRow key={item.title} title={item.title} open={() => {
       close();
       if (item.href === "/listings" && city) router.push({ pathname: "/listings", params: { city } });
+      else if (item.href === "/food" && state) router.push({ pathname: "/food", params: { state } });
       else if ((item.href === "/history" || item.href === "/story" || item.href === "/videos") && state) {
         router.push({ pathname: item.href, params: { state } });
       } else router.push(item.href);
