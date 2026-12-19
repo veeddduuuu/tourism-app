@@ -10,6 +10,8 @@ import IndiaMap from "../components/map/IndiaMap";
 import { INDIA_STATES } from "../constants/indiaMap";
 import { GUIDE as G } from "../constants/colors";
 import { useApiQuery } from "../hooks/useApiQuery";
+import { coordinates } from "../lib/discovery/catalog";
+import { useDiscoveryPreferences } from "../lib/discovery/preferences";
 import { matchesRegion, regionNames } from "../lib/regions";
 import { getCatalogStates } from "../services/endpoints/catalog";
 import { getPlaces } from "../services/endpoints/places";
@@ -17,11 +19,14 @@ import { getPlaces } from "../services/endpoints/places";
 const limit = 50;
 
 export default function MapScreen() {
-  const params = useLocalSearchParams<{ q?: string; selected?: string }>();
-  const [selected, setSelected] = useState<string | null>(params.selected || null);
-  const [view, setView] = useState<"Map" | "List">("Map");
+  const params = useLocalSearchParams<{ q?: string; selected?: string; city?: string; place?: string; view?: string }>();
+  const [selected, setSelected] = useState<string | null>(typeof params.selected === "string" ? params.selected : null);
+  const [city, setCity] = useState(typeof params.city === "string" ? params.city : "");
+  const [place, setPlace] = useState(typeof params.place === "string" ? params.place : "");
+  const [view, setView] = useState<"Map" | "List">(params.view === "List" ? "List" : "Map");
   const [page, setPage] = useState(1);
-  const [query, setQuery] = useState(params.q ?? "");
+  const [query, setQuery] = useState(typeof params.q === "string" ? params.q : "");
+  const discoveryCity = useDiscoveryPreferences().city;
   const [activeId, setActiveId] = useState<string | null>(null);
   const scroll = useRef<ScrollView>(null);
   const directory = useApiQuery(getCatalogStates);
@@ -30,11 +35,17 @@ export default function MapScreen() {
     const region = catalog.find(item => item.name === name);
     return matchesRegion([name, region?.region, region?.capital].join(" "), query);
   });
-  const places = useApiQuery(async signal => selected ?
-    { selected, ...await getPlaces({ state: selected, limit, page }, signal), page } : null, [selected, page]);
-  const data = places.data?.selected === selected && places.data?.page === page ? places.data : null;
-  const markers = data?.items.flatMap(p => p.lat != null && p.lng != null && p.stateName === selected
-    ? [{ id: p.id, name: p.name, lat: p.lat, lng: p.lng }] : []) ?? [];
+  const scopeKey = JSON.stringify([selected, city, place, page]);
+  const places = useApiQuery(async signal => selected || city ? {
+    key: scopeKey, ...await getPlaces({ state: selected ?? undefined, city, search: place, limit, page }, signal),
+  } : null, [scopeKey]);
+  const data = places.data?.key === scopeKey ? places.data : null;
+  const markers = data?.items.flatMap(item => {
+    const point = coordinates(item.lat, item.lng);
+    return point ? [{ id: item.id, name: item.name, ...point }] : [];
+  }) ?? [];
+  const pinIds = new Set(markers.map(marker => marker.id));
+  const orderedMarkers = [...markers.filter(marker => marker.id !== activeId), ...markers.filter(marker => marker.id === activeId)];
   const active = data?.items.find(p => p.id === activeId);
   const filtering = !!query.trim();
 
@@ -43,10 +54,12 @@ export default function MapScreen() {
     setActiveId(null);
     scroll.current?.scrollTo({ y: 0, animated: false });
   }
-  function select(name: string | null) {
+  function select(name: string | null, cityName = "") {
     Keyboard.dismiss();
     setSelected(name);
+    setCity(cityName);
     setQuery("");
+    setPlace("");
     resetPage(1);
   }
   function focusMarker(id: string) {
@@ -65,23 +78,34 @@ export default function MapScreen() {
       </PressableScale>)}
     </View>
     <RegionFilter label="Find a state or territory" selection={selected}
-      hint="Tap a state on the map or choose it from List. Select View places to see the sights." value={query} change={setQuery} />
+      hint="Tap a state on the map, or type a region or capital to find it in the list." value={query} change={setQuery} />
     {view === "Map" && !filtering && <View style={{ alignItems: "center" }}>
-      <IndiaMap selected={selected} onSelect={select} markers={markers} activeMarker={activeId}
+      <IndiaMap selected={selected} onSelect={select} markers={orderedMarkers} activeMarker={activeId}
         onMarkerPress={marker => focusMarker(marker.id)} zoomToSelected={!!selected} />
     </View>}
-    {selected && !filtering && <View style={[s.group, { backgroundColor: G.surface, padding: 16, borderRadius: 16 }]}>
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>{selected}</Text>
+    {!selected && !city && !filtering && discoveryCity &&
+      <Action title={`Map of ${discoveryCity.name}`} onPress={() => select(discoveryCity.stateName, discoveryCity.name)} />}
+    {(selected || city) && !filtering && <View style={[s.group, { backgroundColor: G.surface, padding: 16, borderRadius: 16 }]}>
+      <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>{city || selected}</Text>
+      {city && selected && <Text style={s.secondary}>{selected}</Text>}
+      {!!place && <View style={s.row}>
+        <Text style={s.body}>Places matching “{place}”</Text>
+        <Action title="Clear place filter" onPress={() => { setPlace(""); resetPage(1); }} />
+      </View>}
       <View style={s.row}>
-        <Action variant="primary" title="View places" onPress={() => openRegion(selected)} />
-        <PlanHere name={selected} />
+        {selected && <Action variant="primary" title={city ? "View state places" : "View places"} onPress={() => {
+          if (place) router.push({ pathname: "/state", params: { name: selected, place } });
+          else openRegion(selected);
+        }} />}
+        {selected && <PlanHere name={selected} />}
+        {selected && city && <Action title={`All of ${selected}`} onPress={() => select(selected)} />}
         <Action title="All India" onPress={() => select(null)} />
       </View>
-      {view === "Map" && !INDIA_STATES.some(state => state.name === selected) &&
-        <Text style={s.body}>No outline available. Use View places to explore this region.</Text>}
+      {view === "Map" && selected && !INDIA_STATES.some(state => state.name === selected) &&
+        <Text style={s.body}>No region outline is available. The list includes every place.</Text>}
       {active && <Action title={`Open ${active.name}`} onPress={() => router.push(`/destination/${active.id}`)} />}
     </View>}
-    {(view === "List" || filtering) && <View style={s.group}>
+    {((view === "List" && !selected && !city) || filtering) && <View style={s.group}>
       <QueryFeedback loading={directory.loading} error={directory.error} retry={directory.refetch}
         empty={!names.length ? "No matches. Clear the filter to see all regions." : undefined} />
       {names.map(name => <PressableScale key={name} accessibilityLabel={`Map region ${name}`}
@@ -91,7 +115,7 @@ export default function MapScreen() {
         {name === selected && <Check size={20} color={G.action} />}
       </PressableScale>)}
     </View>}
-    {view === "Map" && !filtering && selected && <View style={s.group}>
+    {!filtering && (selected || city) && <View style={s.group}>
       <QueryFeedback loading={places.loading} error={places.error} retry={places.refetch}
         empty={data && !data.items.length ? "No places available here yet." : undefined} />
       {!!data?.items.length && <>
@@ -100,7 +124,7 @@ export default function MapScreen() {
         {data.items.map(place => <View key={place.id} style={[s.group, { paddingVertical: 12, borderTopWidth: 1, borderColor: G.line }]}>
           <Text style={s.body}>{place.name}</Text>
           <View style={s.row}>
-            {markers.some(m => m.id === place.id) ?
+            {pinIds.has(place.id) ?
               <PressableScale accessibilityLabel={`Select ${place.name} on map`} aria-pressed={activeId === place.id} accessibilityState={{ selected: activeId === place.id }}
                 style={styles.line} onPress={() => focusMarker(place.id)}>
                 <MapPin size={20} color={G.action} /><Text style={styles.link}>Show pin</Text>
