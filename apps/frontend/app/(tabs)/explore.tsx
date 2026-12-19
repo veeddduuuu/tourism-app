@@ -93,14 +93,14 @@ export default function ExploreScreen() {
         {cities.error && <Action title="Retry local discovery" onPress={cities.refetch}/>}
         {!!note && <Text accessibilityLiveRegion="polite" style={s.body}>{note}</Text>}
       </View>
-      {city?<LocalFeed key={city.id} city={city} today={today}/>:<>
-        <ExploreEditorial cover={cover}/>
-        <View style={s.row}>
-          <Link title="Ask Bharat" href="/ask-bharat"/>
-          <Link title="States & regions" href="/states"/>
-          <Link title="Map" href="/map"/>
-        </View>
-      </>}
+      {city
+        ? <LocalFeed key={city.id} city={city} today={today}/>
+        : <ExploreEditorial cover={cover}/>}
+      <View style={s.row}>
+        {!city && <Link title="Ask Bharat" href="/ask-bharat"/>}
+        <Link title="States & regions" href="/states"/>
+        <Link title="Map" href={city?.stateName ? { pathname: "/map", params: { selected: city.stateName } } : "/map"}/>
+      </View>
       <View style={s.group}>
         <Text style={s.heading}>{state??"India"} · {today.toLocaleString("en-IN",{month:"long"})}</Text>
         {!events.loading && !events.error && events.data?.items.map(f=>
