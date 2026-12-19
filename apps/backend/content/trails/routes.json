@@ -1,0 +1,909 @@
+[
+  {
+    "id": "peshwa-pune-heritage",
+    "slug": "peshwa-pune-heritage",
+    "title": "Peshwa Pune Heritage Walk",
+    "subtitle": "From the fortified palace of the Peshwas through Kasba and Sadashiv Peth's historic wadas.",
+    "theme": "heritage",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "status": "published",
+    "bestTime": "Morning 07:30–11:30 or late afternoon",
+    "distanceKm": 2.4,
+    "estimatedDurationMin": 215,
+    "accessibility": {
+      "summary": "Mostly level old-city lanes with narrow sidewalks; historic wada thresholds have stone or timber steps.",
+      "stepFree": "partial",
+      "terrain": "Paved streets, courtyard gravel at Shaniwar Wada, stone plinths and interior stairs at older wadas.",
+      "restNotes": "Shaded seating in Shaniwar Wada gardens; public benches and tea stalls along Laxmi Road and Vishrambaug.",
+      "verified": false
+    },
+    "sources": [
+      {
+        "title": "Shaniwar Wada — Archaeological Survey of India & Wikipedia record",
+        "publisher": "Wikipedia / Maharashtra Tourism",
+        "url": "https://en.wikipedia.org/wiki/Shaniwar_Wada",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      },
+      {
+        "title": "Vishrambaug Wada & Kasba Peth heritage documentation",
+        "publisher": "Pune Municipal Corporation Heritage Cell / Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Vishrambaug_Wada",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      }
+    ],
+    "linkedStories": [
+      {
+        "title": "Maratha sovereignty and the road from Raigad to Pune",
+        "summary": "Trace how Chhatrapati Shivaji's sovereign foundation later shaped Pune's 18th-century Peshwa urban core.",
+        "route": "/story?state=Maharashtra",
+        "kind": "story",
+        "sourceTitle": "Aaroh Maharashtra State Story",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Maratha_Confederacy"
+      },
+      {
+        "title": "Explore Maharashtra historical timeline",
+        "summary": "Inspect Maratha-era events and surviving heritage entries in the timeline.",
+        "route": "/history",
+        "kind": "history",
+        "sourceTitle": "Aaroh History Catalog"
+      }
+    ],
+    "optionalStamp": {
+      "id": "stamp-peshwa-pune",
+      "title": "Peshwa Pune Walk",
+      "subtitle": "Self-guided old Pune heritage route",
+      "manualOnly": true
+    },
+    "stops": [
+      {
+        "id": "shaniwar-wada",
+        "order": 1,
+        "name": "Shaniwar Wada",
+        "catalogPlaceName": "Shaniwar Wada",
+        "role": "18th-century fortified Peshwa seat",
+        "summary": "Built in 1732 under Bajirao I; note the spiked Delhi Darwaza doors, Hazari Karanje fountain plinths, and surviving perimeter bastions.",
+        "lat": 18.5196,
+        "lng": 73.8553,
+        "visitMinutes": 50,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": null,
+        "timings": "Confirm local ASI gate hours on arrival",
+        "entryFee": null,
+        "accessibilityNote": "Garden courtyard paths are mostly level; stepped stone thresholds at the main gate and plinths.",
+        "linkedStory": {
+          "title": "Place Hub · Shaniwar Wada context",
+          "summary": "Ask local history questions or view surrounding Pune heritage.",
+          "route": "/place-hub?city=Pune&place=Shaniwar+Wada&destination=Maharashtra",
+          "kind": "place_hub",
+          "sourceTitle": "Wikipedia — Shaniwar Wada",
+          "sourceUrl": "https://en.wikipedia.org/wiki/Shaniwar_Wada"
+        }
+      },
+      {
+        "id": "kasba-ganpati",
+        "order": 2,
+        "name": "Kasba Ganpati Temple",
+        "catalogPlaceName": "Kasba Ganpati Temple",
+        "role": "Gramadevata shrine of old Pune",
+        "summary": "Historic stone-and-timber shrine in Kasba Peth consecrated in the 17th century during Jijabai's rebuilding of Pune.",
+        "lat": 18.5198,
+        "lng": 73.8576,
+        "visitMinutes": 20,
+        "travelMinutesFromPrev": 5,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.35,
+        "timings": null,
+        "entryFee": 0,
+        "accessibilityNote": "Narrow lane approach; low stone step at entrance. Footwear removal required.",
+        "linkedStory": null
+      },
+      {
+        "id": "lal-mahal",
+        "order": 3,
+        "name": "Lal Mahal",
+        "catalogPlaceName": "Lal Mahal",
+        "role": "Reconstructed childhood residence of Shivaji",
+        "summary": "Red-brick municipal reconstruction on the site of Shahaji Bhosale's 17th-century residence, housing Maratha historical murals.",
+        "lat": 18.5186,
+        "lng": 73.8565,
+        "visitMinutes": 25,
+        "travelMinutesFromPrev": 4,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.25,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Paved outer garden; confirm current ramp access at the side entrance.",
+        "linkedStory": null
+      },
+      {
+        "id": "vishrambaug-wada",
+        "order": 4,
+        "name": "Vishrambaug Wada",
+        "catalogPlaceName": "Vishrambaug Wada",
+        "role": "Teakwood Peshwa mansion on Bajirao Road",
+        "summary": "Three-storeyed early-19th-century wada known for its carved teak Meghadambari balcony and central chowks.",
+        "lat": 18.5138,
+        "lng": 73.8548,
+        "visitMinutes": 35,
+        "travelMinutesFromPrev": 10,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.7,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Ground courtyard is accessible from Bajirao Road; upper galleries require steep wooden staircases.",
+        "linkedStory": null
+      },
+      {
+        "id": "raja-dinkar-kelkar-museum",
+        "order": 5,
+        "name": "Raja Dinkar Kelkar Museum",
+        "catalogPlaceName": "Raja Dinkar Kelkar Museum",
+        "role": "Everyday crafts, lamps, and Mastani Mahal gallery",
+        "summary": "Collection assembled by Dr. Dinkar G. Kelkar preserving Maratha household objects, musical instruments, and carved woodwork.",
+        "lat": 18.5108,
+        "lng": 73.8546,
+        "visitMinutes": 60,
+        "travelMinutesFromPrev": 6,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.45,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Multi-storey building with stairs between galleries; confirm elevator availability at the ticket counter.",
+        "linkedStory": null
+      }
+    ]
+  },
+  {
+    "id": "pune-misal-breakfast",
+    "slug": "pune-misal-breakfast",
+    "title": "Pune Misal & Old Peth Breakfast Trail",
+    "subtitle": "Compare Pune's milder tarri, sweet-spicy matki, and kolhapuri-style misal traditions across the Peths.",
+    "theme": "food",
+    "city": "Pune",
+    "state": "Maharashtra",
+    "status": "published",
+    "bestTime": "Morning 08:00–11:30 (many Peth kitchens sell out by noon)",
+    "distanceKm": 4.2,
+    "estimatedDurationMin": null,
+    "accessibility": {
+      "summary": "Busy morning street frontage; small heritage snack halls often have narrow aisles and steps.",
+      "stepFree": "unknown",
+      "terrain": "Busy urban Peth lanes, followed by a wider Erandwane avenue for the final stop.",
+      "restNotes": "Plan water and spacing between spice levels; ask for milder rassa or extra curd if needed.",
+      "verified": false
+    },
+    "sources": [
+      {
+        "title": "Misal pav — Maharashtrian culinary documentation",
+        "publisher": "Wikipedia / Aaroh Reviewed Food Catalog",
+        "url": "https://en.wikipedia.org/wiki/Misal_pav",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      },
+      {
+        "title": "Puneri cuisine & Peth upahar-gruha traditions",
+        "publisher": "Wikipedia — Culture of Pune",
+        "url": "https://en.wikipedia.org/wiki/Culture_of_Pune",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      }
+    ],
+    "linkedStories": [
+      {
+        "title": "Misal Pav recipe & regional variations",
+        "summary": "Explore sprouted matki curry, farsan toppings, and Pune vs Kolhapur spice profiles in the Aaroh Cookbook.",
+        "route": "/food",
+        "kind": "food",
+        "sourceTitle": "Aaroh Food Catalog — Misal Pav",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Misal_pav"
+      },
+      {
+        "title": "Explore Pune local knowledge",
+        "summary": "Ask Sthanik Gyaan about Pune breakfast customs and Peth neighbourhoods.",
+        "route": "/place-hub?city=Pune&destination=Maharashtra&tab=chat",
+        "kind": "place_hub",
+        "sourceTitle": "Aaroh Place Hub"
+      }
+    ],
+    "optionalStamp": {
+      "id": "stamp-pune-misal",
+      "title": "Pune Misal Trail",
+      "subtitle": "Self-guided Puneri breakfast route",
+      "manualOnly": true
+    },
+    "stops": [
+      {
+        "id": "shrikrishna-bhuvan-tulshibaug",
+        "order": 1,
+        "name": "Shrikrishna Bhuvan, Tulshibaug",
+        "catalogPlaceName": null,
+        "role": "Classic Puneri mild-spiced misal with potato bhaji",
+        "summary": "Long-running Tulshibaug breakfast hall serving Puneri-style misal balanced with spiced potato and soft pav.",
+        "lat": 18.5147,
+        "lng": 73.8562,
+        "visitMinutes": 30,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": null,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Inside busy Tulshibaug market lane; best reached on foot before midday stalls open.",
+        "linkedStory": null
+      },
+      {
+        "id": "bedekar-misal-narayan-peth",
+        "order": 2,
+        "name": "Bedekar Tea Stall, Narayan Peth",
+        "catalogPlaceName": null,
+        "role": "Sweet-tangy Puneri misal served with sliced bread",
+        "summary": "Known since 1948 for a distinct sweet-and-tangy rassa served with sliced bread rather than ladi pav.",
+        "lat": 18.5152,
+        "lng": 73.8505,
+        "visitMinutes": 30,
+        "travelMinutesFromPrev": 9,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.7,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Small indoor seating hall with a roadside step; queues form on weekend mornings.",
+        "linkedStory": null
+      },
+      {
+        "id": "vaidya-upahar-gruha",
+        "order": 3,
+        "name": "Vaidya Upahar Gruha, Raviwar Peth",
+        "catalogPlaceName": null,
+        "role": "Century-old green-chilli rassa misal",
+        "summary": "Established in 1918 in Raviwar Peth, noted for a green-chilli and coriander-tinted matki preparation.",
+        "lat": 18.5149,
+        "lng": 73.8602,
+        "visitMinutes": 30,
+        "travelMinutesFromPrev": 14,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 1.1,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Compact historic dining room; narrow doorway.",
+        "linkedStory": null
+      },
+      {
+        "id": "kata-kirr-erandwane",
+        "order": 4,
+        "name": "Kata Kirr, Erandwane",
+        "catalogPlaceName": null,
+        "role": "Fiery Kolhapuri-inspired red tarri finish",
+        "summary": "Modern Pune misal stop contrasting the older Peth mild styles with sharp red-chilli tarri and multi-level spice options.",
+        "lat": 18.5089,
+        "lng": 73.8318,
+        "visitMinutes": 35,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "auto",
+        "distanceKmFromPrev": 3.2,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": null,
+        "linkedStory": null
+      }
+    ]
+  },
+  {
+    "id": "old-delhi-markets",
+    "slug": "old-delhi-markets",
+    "title": "Old Delhi Markets & Bazaars",
+    "subtitle": "Walk Shahjahanabad's 17th-century ceremonial spine from Red Fort into Chandni Chowk, Dariba Kalan, and Khari Baoli.",
+    "theme": "market",
+    "city": "New Delhi",
+    "state": "Delhi",
+    "status": "published",
+    "bestTime": "Morning 09:30–13:00 (Monday markets are mostly closed)",
+    "distanceKm": 2.9,
+    "estimatedDurationMin": 195,
+    "accessibility": {
+      "summary": "Chandni Chowk's main pedestrianised boulevard is wide and paved; side bazaars are narrow, crowded, and uneven.",
+      "stepFree": "limited",
+      "terrain": "Wide stone pedestrian plaza on the main axis; tight market alleys with steps and handcarts in side lanes.",
+      "restNotes": "Cycle rickshaws operate along stretches of Chandni Chowk; shaded courtyards around Jama Masjid offer pauses.",
+      "verified": false
+    },
+    "sources": [
+      {
+        "title": "Chandni Chowk & Shahjahanabad historic market documentation",
+        "publisher": "Wikipedia / UNESCO Red Fort Complex",
+        "url": "https://en.wikipedia.org/wiki/Chandni_Chowk",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      },
+      {
+        "title": "Khari Baoli & Dariba Kalan heritage bazaars",
+        "publisher": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Khari_Baoli",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      }
+    ],
+    "linkedStories": [
+      {
+        "title": "Shahjahanabad and the Red Fort (1648)",
+        "summary": "Read how Shah Jahan laid out the walled city's ceremonial bazaar spine facing the Lahori Gate.",
+        "route": "/story?state=Delhi",
+        "kind": "story",
+        "sourceTitle": "Aaroh Delhi State Story",
+        "sourceUrl": "https://en.wikipedia.org/wiki/Old_Delhi"
+      },
+      {
+        "title": "Browse Delhi historical entries",
+        "summary": "Jump to Mughal and Sultanate timeline entries in the History reader.",
+        "route": "/history",
+        "kind": "history",
+        "sourceTitle": "Aaroh History Catalog"
+      }
+    ],
+    "optionalStamp": {
+      "id": "stamp-old-delhi-markets",
+      "title": "Old Delhi Bazaars",
+      "subtitle": "Shahjahanabad market circuit",
+      "manualOnly": true
+    },
+    "stops": [
+      {
+        "id": "red-fort-lahori-gate",
+        "order": 1,
+        "name": "Red Fort (Lahori Gate)",
+        "catalogPlaceName": "Red Fort",
+        "role": "Mughal citadel anchoring the bazaar spine",
+        "summary": "Begin outside Lahori Gate, aligned with Chandni Chowk and the covered Chhatta Chowk arcade inside the UNESCO-listed fort.",
+        "lat": 28.6562,
+        "lng": 77.241,
+        "visitMinutes": 45,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": null,
+        "timings": "Confirm ASI hours (typically closed Mondays)",
+        "entryFee": 35,
+        "accessibilityNote": "Paved entry forecourt and Chhatta Chowk arcade; gravel lawns inside.",
+        "linkedStory": {
+          "title": "Place Hub · Red Fort",
+          "summary": "Explore nearby Delhi landmarks and local context.",
+          "route": "/place-hub?city=New+Delhi&place=Red+Fort&destination=Delhi",
+          "kind": "place_hub",
+          "sourceTitle": "Aaroh Places Catalog"
+        }
+      },
+      {
+        "id": "chandni-chowk-spine",
+        "order": 2,
+        "name": "Chandni Chowk Pedestrian Boulevard",
+        "catalogPlaceName": "Chandni Chowk",
+        "role": "Jahanara Begum's 17th-century moonlight canal avenue",
+        "summary": "Designed in 1650 with a central water channel; today's redeveloped sandstone promenade connects historic temples, gurdwaras, and havelis.",
+        "lat": 28.656,
+        "lng": 77.2309,
+        "visitMinutes": 30,
+        "travelMinutesFromPrev": 8,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.65,
+        "timings": null,
+        "entryFee": 0,
+        "accessibilityNote": "Wide, mostly step-free sandstone promenade; heavy foot traffic by late morning.",
+        "linkedStory": null
+      },
+      {
+        "id": "dariba-kalan",
+        "order": 3,
+        "name": "Dariba Kalan (Silver Market)",
+        "catalogPlaceName": null,
+        "role": "Historic street of silversmiths and attar",
+        "summary": "17th-century jewellery and silver lane branching south toward Jama Masjid, alongside traditional perfume (attar) sellers.",
+        "lat": 28.6537,
+        "lng": 77.2328,
+        "visitMinutes": 30,
+        "travelMinutesFromPrev": 5,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.35,
+        "timings": null,
+        "entryFee": 0,
+        "accessibilityNote": "Narrow lane with raised shop thresholds; avoid peak afternoon congestion if step-free space is needed.",
+        "linkedStory": null
+      },
+      {
+        "id": "kinari-bazaar",
+        "order": 4,
+        "name": "Kinari Bazaar",
+        "catalogPlaceName": null,
+        "role": "Zari, gota, and festive trimmings alley",
+        "summary": "Dense textile-trimming market behind Dariba Kalan famous for metallic borders, ceremonial turbans, and festival decorations.",
+        "lat": 28.6542,
+        "lng": 77.2308,
+        "visitMinutes": 25,
+        "travelMinutesFromPrev": 4,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.25,
+        "timings": null,
+        "entryFee": 0,
+        "accessibilityNote": "Very narrow overhead-covered lane; frequent crowds and steps.",
+        "linkedStory": null
+      },
+      {
+        "id": "khari-baoli",
+        "order": 5,
+        "name": "Khari Baoli Spice Market",
+        "catalogPlaceName": "Khari Baoli",
+        "role": "Asia's famed wholesale spice street",
+        "summary": "Named after a former saltwater stepwell near Fatehpuri Masjid; sacks of dried chillies, saffron, nuts, and whole spices fill the wholesale arcade.",
+        "lat": 28.657,
+        "lng": 77.2202,
+        "visitMinutes": 40,
+        "travelMinutesFromPrev": 12,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.95,
+        "timings": null,
+        "entryFee": 0,
+        "accessibilityNote": "Heavy loading handcarts and pungent spice dust in the air; masks help sensitive travellers.",
+        "linkedStory": null
+      }
+    ]
+  },
+  {
+    "id": "mumbai-cinema-heritage",
+    "slug": "mumbai-cinema-heritage",
+    "title": "Mumbai Cinema & Art Deco Walk",
+    "subtitle": "Trace South Mumbai's 1930s Art Deco picture palaces and classic waterfront film locations.",
+    "theme": "cinema",
+    "city": "Mumbai",
+    "state": "Maharashtra",
+    "status": "published",
+    "bestTime": "Late afternoon 16:00–19:30 to finish at Marine Drive sunset",
+    "distanceKm": 3.4,
+    "estimatedDurationMin": 165,
+    "accessibility": {
+      "summary": "Wide colonial and Art Deco footpaths with curb cuts at major crossings; exterior architecture viewing is step-free.",
+      "stepFree": "partial",
+      "terrain": "Flat urban sidewalks across Colaba, Churchgate, and Marine Drive.",
+      "restNotes": "Benches along the Marine Drive sea wall and cafes near Horniman Circle / Churchgate.",
+      "verified": false
+    },
+    "sources": [
+      {
+        "title": "Victorian Gothic and Art Deco Ensembles of Mumbai",
+        "publisher": "UNESCO World Heritage Centre",
+        "url": "https://whc.unesco.org/en/list/1480/",
+        "license": "UNESCO reference",
+        "reviewedAt": "2026-12-18"
+      },
+      {
+        "title": "Eros Cinema & Regal Cinema Mumbai architectural records",
+        "publisher": "Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Regal_Cinema,_Mumbai",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      }
+    ],
+    "linkedStories": [
+      {
+        "title": "India in Motion & landmark film locations",
+        "summary": "View curated photography and landmark film reels in Aaroh's cinema and video galleries.",
+        "route": "/cinema",
+        "kind": "cinema",
+        "sourceTitle": "Aaroh Curated Media & Videos"
+      },
+      {
+        "title": "Landmark films & short features",
+        "summary": "Open Aaroh's captioned video gallery for Maharashtra places.",
+        "route": "/videos",
+        "kind": "cinema",
+        "sourceTitle": "Aaroh Curated Videos"
+      }
+    ],
+    "optionalStamp": {
+      "id": "stamp-mumbai-cinema",
+      "title": "Mumbai Cinema Deco",
+      "subtitle": "South Mumbai picture-palace trail",
+      "manualOnly": true
+    },
+    "stops": [
+      {
+        "id": "gateway-cinema-prologue",
+        "order": 1,
+        "name": "Gateway of India Promenade",
+        "catalogPlaceName": "Gateway of India",
+        "role": "Iconic harbour backdrop across decades of Hindi cinema",
+        "summary": "Basalt Indo-Saracenic arch at Apollo Bunder featured in countless Bombay arrivals and classic location shoots.",
+        "lat": 18.922,
+        "lng": 72.8347,
+        "visitMinutes": 25,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": null,
+        "timings": "Open daily (harbour plaza)",
+        "entryFee": 0,
+        "accessibilityNote": "Flat paved harbour plaza; security screening lanes at entry.",
+        "linkedStory": {
+          "title": "Place Hub · Gateway of India",
+          "summary": "Explore nearby Fort and Colaba landmarks.",
+          "route": "/place-hub?city=Mumbai&place=Gateway+of+India&destination=Maharashtra",
+          "kind": "place_hub",
+          "sourceTitle": "Aaroh Places Catalog"
+        }
+      },
+      {
+        "id": "regal-cinema-colaba",
+        "order": 2,
+        "name": "Regal Cinema, Colaba",
+        "catalogPlaceName": "Regal Cinema",
+        "role": "1933 Art Deco landmark by Charles Stevens",
+        "summary": "Opened in 1933 as Mumbai's first air-conditioned cinema with underground parking and streamlined Art Deco sun-ray motifs.",
+        "lat": 18.9235,
+        "lng": 72.8315,
+        "visitMinutes": 20,
+        "travelMinutesFromPrev": 5,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.4,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Exterior facade viewing from the Shyama Prasad Mukherjee Chowk footpath is level and step-free.",
+        "linkedStory": null
+      },
+      {
+        "id": "eros-cinema-churchgate",
+        "order": 3,
+        "name": "Eros Cinema, Churchgate",
+        "catalogPlaceName": "Eros Cinema",
+        "role": "1938 Streamline Moderne cinema in red Agra sandstone",
+        "summary": "Designed by Sohrabji Bhedwar, crowning the Backbay Reclamation Art Deco ensemble opposite Churchgate Station.",
+        "lat": 18.9324,
+        "lng": 72.8275,
+        "visitMinutes": 25,
+        "travelMinutesFromPrev": 14,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 1.15,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Wide paved corner plaza; active restoration status varies—confirm interior access locally.",
+        "linkedStory": null
+      },
+      {
+        "id": "liberty-cinema-marine-lines",
+        "order": 4,
+        "name": "Liberty Cinema, Marine Lines",
+        "catalogPlaceName": null,
+        "role": "Post-Independence 1949 Art Deco theatre",
+        "summary": "Celebrated for Burma teak interiors and premiere galas of 1950s–70s Bombay cinema near Bombay Hospital.",
+        "lat": 18.9412,
+        "lng": 72.8281,
+        "visitMinutes": 20,
+        "travelMinutesFromPrev": 12,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 1.0,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Flat pavement viewing outside; interior heritage access depends on scheduled screenings.",
+        "linkedStory": null
+      },
+      {
+        "id": "marine-drive-promenade",
+        "order": 5,
+        "name": "Marine Drive",
+        "catalogPlaceName": "Marine Drive",
+        "role": "Art Deco crescent & sunset cinema silhouette",
+        "summary": "Sweeping 3-km Backbay sea wall framed by UNESCO-listed Art Deco apartment blocks and iconic Mumbai film montages.",
+        "lat": 18.9432,
+        "lng": 72.8235,
+        "visitMinutes": 35,
+        "travelMinutesFromPrev": 9,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.7,
+        "timings": "Open 24 hours",
+        "entryFee": 0,
+        "accessibilityNote": "Wide flat promenade with continuous sea-wall seating; pedestrian subways/crossings at major signals.",
+        "linkedStory": null
+      }
+    ]
+  },
+  {
+    "id": "jaipur-architecture",
+    "slug": "jaipur-architecture",
+    "title": "Jaipur Pink City Architecture",
+    "subtitle": "Explore Vidyadhar Bhattacharya's 1727 grid city: wind-cooled jharokhas, stone observatories, and hilltop Rajput fortifications.",
+    "theme": "architecture",
+    "city": "Jaipur",
+    "state": "Rajasthan",
+    "status": "published",
+    "bestTime": "Early morning 08:00–12:00 (brightest light on east facades)",
+    "distanceKm": 10.6,
+    "estimatedDurationMin": 260,
+    "accessibility": {
+      "summary": "Jantar Mantar and City Palace courtyards are mostly flat; Hawa Mahal's upper ramps have narrow slopes; Amber Fort has steep climbs.",
+      "stepFree": "partial",
+      "terrain": "Paved stone courtyards inside the Walled City; steep cobbles and stairs at Amber Fort.",
+      "restNotes": "Shaded verandas in City Palace and Jantar Mantar; short auto/cab ride recommended between Tripolia and Amber.",
+      "verified": false
+    },
+    "sources": [
+      {
+        "title": "Jaipur City, Rajasthan & Jantar Mantar World Heritage records",
+        "publisher": "UNESCO World Heritage Centre",
+        "url": "https://whc.unesco.org/en/list/1605/",
+        "license": "UNESCO reference",
+        "reviewedAt": "2026-12-18"
+      },
+      {
+        "title": "Hawa Mahal & Amber Fort architectural overview",
+        "publisher": "Wikimedia Commons / Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Hawa_Mahal",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      }
+    ],
+    "linkedStories": [
+      {
+        "title": "Rajasthan heritage story",
+        "summary": "Listen to or read the state narration covering Rajput architecture and planned desert cities.",
+        "route": "/story?state=Rajasthan",
+        "kind": "story",
+        "sourceTitle": "Aaroh Rajasthan State Story"
+      },
+      {
+        "title": "Hawa Mahal curated place record",
+        "summary": "Inspect curated photography and visit facts for Hawa Mahal.",
+        "route": "/destination/dc74ef89-3076-44ec-9c3d-961ffc6373ff",
+        "kind": "place_hub",
+        "sourceTitle": "Aaroh Curated Media (Donvikro, CC BY-SA 4.0)",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_Jaipur,_Rajasthan,_India_in_2026.jpg"
+      }
+    ],
+    "optionalStamp": {
+      "id": "stamp-jaipur-architecture",
+      "title": "Jaipur Pink City",
+      "subtitle": "Walled City & Amber architecture trail",
+      "manualOnly": true
+    },
+    "stops": [
+      {
+        "id": "hawa-mahal",
+        "order": 1,
+        "name": "Hawa Mahal",
+        "catalogPlaceName": "Hawa Mahal",
+        "catalogPlaceId": "dc74ef89-3076-44ec-9c3d-961ffc6373ff",
+        "role": "1799 five-storey honeycomb sandstone facade",
+        "summary": "Built by Sawai Pratap Singh with 953 latticed jharokha windows designed to draw Venturi cooling breezes across the zenana chambers.",
+        "lat": 26.9239,
+        "lng": 75.8267,
+        "visitMinutes": 45,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": null,
+        "timings": "Confirm Rajasthan Tourism composite ticket hours",
+        "entryFee": 200,
+        "accessibilityNote": "Uses sloping ramps rather than stairs between upper levels, though corridors are narrow.",
+        "linkedStory": {
+          "title": "Open Hawa Mahal Place Page",
+          "summary": "View curated photography, nearby stops, and GPS check-in.",
+          "route": "/destination/dc74ef89-3076-44ec-9c3d-961ffc6373ff",
+          "kind": "place_hub",
+          "sourceTitle": "Wikimedia Commons — Donvikro",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hawa_Mahal,_Jaipur,_Rajasthan,_India_in_2026.jpg"
+        }
+      },
+      {
+        "id": "jantar-mantar-jaipur",
+        "order": 2,
+        "name": "Jantar Mantar, Jaipur",
+        "catalogPlaceName": "Jantar Mantar",
+        "role": "1734 masonry astronomical observatory",
+        "summary": "UNESCO-listed collection of 19 monumental stone-and-marble instruments commissioned by Sawai Jai Singh II, including the Samrat Yantra.",
+        "lat": 26.9248,
+        "lng": 75.8246,
+        "visitMinutes": 50,
+        "travelMinutesFromPrev": 5,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.35,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Wide paved observatory grounds; individual instrument viewing steps are optional.",
+        "linkedStory": null
+      },
+      {
+        "id": "city-palace-jaipur",
+        "order": 3,
+        "name": "City Palace, Jaipur",
+        "catalogPlaceName": "City Palace",
+        "role": "Chandra Mahal, Mubarak Mahal, and Pritam Niwas Chowk",
+        "summary": "Royal courtyard complex fusing Rajput chhatris with Mughal cusped arches and painted seasonal doorways.",
+        "lat": 26.9258,
+        "lng": 75.8237,
+        "visitMinutes": 60,
+        "travelMinutesFromPrev": 4,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.3,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Ground courtyards (Mubarak Mahal & Diwan-i-Khas) are mostly flat with low stone sills.",
+        "linkedStory": null
+      },
+      {
+        "id": "tripolia-bazaar-gates",
+        "order": 4,
+        "name": "Tripolia Bazaar & Chaupar Grid",
+        "catalogPlaceName": null,
+        "role": "Uniform terracotta-pink colonnaded market street",
+        "summary": "Inspect the planned 18th-century bazaar street geometry with uniform arcaded shopfronts and the triple-arched Tripolia Gate.",
+        "lat": 26.9235,
+        "lng": 75.8213,
+        "visitMinutes": 20,
+        "travelMinutesFromPrev": 6,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.45,
+        "timings": "Street exterior open daily",
+        "entryFee": 0,
+        "accessibilityNote": "Covered bazaar arcades have occasional step transitions between shopfront blocks.",
+        "linkedStory": null
+      },
+      {
+        "id": "amber-fort",
+        "order": 5,
+        "name": "Amber Fort",
+        "catalogPlaceName": "Amber Fort",
+        "role": "Kachwaha hilltop palace above Maota Lake",
+        "summary": "End north of the walled city at Amer's sandstone-and-marble fortress, renowned for Sheesh Mahal mirror inlay and Ganesh Pol.",
+        "lat": 26.9855,
+        "lng": 75.8513,
+        "visitMinutes": 75,
+        "travelMinutesFromPrev": 25,
+        "travelModeFromPrev": "auto",
+        "distanceKmFromPrev": 9.5,
+        "timings": null,
+        "entryFee": 100,
+        "accessibilityNote": "Steep ramp climb and interior steps across terraces; vehicle road reaches the upper Suraj Pol courtyard.",
+        "linkedStory": null
+      }
+    ]
+  },
+  {
+    "id": "varanasi-textiles",
+    "slug": "varanasi-textiles",
+    "title": "Varanasi Textiles & Banarasi Weaving",
+    "subtitle": "From riverfront ghats and chowk silk alleys to Madanpura's weaving quarters and BHU's textile museum.",
+    "theme": "textile",
+    "city": "Varanasi",
+    "state": "Uttar Pradesh",
+    "status": "published",
+    "bestTime": "Morning 09:00–13:00 (check Bharat Kala Bhavan museum days before heading south)",
+    "distanceKm": null,
+    "estimatedDurationMin": null,
+    "accessibility": {
+      "summary": "Old-city galis near Chowk and Madanpura are narrow pedestrian alleys with steps; BHU campus museum is spacious and quieter.",
+      "stepFree": "limited",
+      "terrain": "Steep ghat steps at the riverfront, narrow stone-flagged alleys in old Varanasi, paved paths at BHU.",
+      "restNotes": "Madanpura karkhanas are working neighbourhood workshops rather than ticketed monuments—visit respectfully without expecting fixed hours.",
+      "verified": false
+    },
+    "sources": [
+      {
+        "title": "Banarasi sari & Geographical Indication craft documentation",
+        "publisher": "Wikipedia / Geographical Indications Registry",
+        "url": "https://en.wikipedia.org/wiki/Banarasi_sari",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      },
+      {
+        "title": "Bharat Kala Bhavan textile and decorative arts collections",
+        "publisher": "Banaras Hindu University / Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Bharat_Kala_Bhavan",
+        "license": "CC BY-SA 4.0",
+        "reviewedAt": "2026-12-18"
+      }
+    ],
+    "linkedStories": [
+      {
+        "title": "Threads of India · Banarasi weave & regional garments",
+        "summary": "Read the curated textile story, weave motifs, and occasion guide in Threads of India.",
+        "route": "/feature/wardrobe",
+        "kind": "textile",
+        "sourceTitle": "Aaroh Threads of India"
+      },
+      {
+        "title": "Uttar Pradesh cultural story",
+        "summary": "Explore Ganga heritage and craft traditions of eastern Uttar Pradesh.",
+        "route": "/story?state=Uttar+Pradesh",
+        "kind": "story",
+        "sourceTitle": "Aaroh Uttar Pradesh Story"
+      }
+    ],
+    "optionalStamp": {
+      "id": "stamp-varanasi-textiles",
+      "title": "Banarasi Weave Trail",
+      "subtitle": "Ghats, Chowk & BHU textile study route",
+      "manualOnly": true
+    },
+    "stops": [
+      {
+        "id": "varanasi-ghats-start",
+        "order": 1,
+        "name": "Varanasi Ghats (Dashashwamedh)",
+        "catalogPlaceName": "Varanasi Ghats",
+        "role": "Riverfront starting point and silk-trade landing",
+        "summary": "Historic Ganga steps connecting Kashi's pilgrim quarters with the wholesale textile lanes rising toward Chowk.",
+        "lat": 25.3069,
+        "lng": 83.0104,
+        "visitMinutes": 35,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": null,
+        "timings": "Open daily",
+        "entryFee": 0,
+        "accessibilityNote": "Steep stone steps descend toward the riverfront; upper approach road is congested.",
+        "linkedStory": {
+          "title": "Place Hub · Varanasi Ghats",
+          "summary": "See local customs, food, and nearby stops in Varanasi.",
+          "route": "/place-hub?city=Varanasi&place=Varanasi+Ghats&destination=Uttar+Pradesh",
+          "kind": "place_hub",
+          "sourceTitle": "Aaroh Places Catalog"
+        }
+      },
+      {
+        "id": "chowk-silk-bazaar",
+        "order": 2,
+        "name": "Chowk & Thatheri Bazaar Silk Alleys",
+        "catalogPlaceName": null,
+        "role": "Historic brocade trading houses & zari showrooms",
+        "summary": "Old-city merchant lanes where katan silk, kadwa brocade, and tanchoi weaves have been traded for generations.",
+        "lat": 25.3137,
+        "lng": 83.0112,
+        "visitMinutes": 45,
+        "travelMinutesFromPrev": 12,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": 0.9,
+        "timings": null,
+        "entryFee": 0,
+        "accessibilityNote": "Narrow pedestrian galis with raised shop plinths and cycle traffic.",
+        "linkedStory": null
+      },
+      {
+        "id": "madanpura-weaving-quarter",
+        "order": 3,
+        "name": "Madanpura Weaving Quarter",
+        "catalogPlaceName": null,
+        "role": "Living handloom & jacquard neighbourhood",
+        "summary": "Residential weaving mohalla known for Banarasi zari and jamdani craftsmanship. Coordinates and hours are intentionally omitted because workshops are private homes.",
+        "lat": null,
+        "lng": null,
+        "visitMinutes": null,
+        "travelMinutesFromPrev": null,
+        "travelModeFromPrev": "walk",
+        "distanceKmFromPrev": null,
+        "timings": null,
+        "entryFee": null,
+        "accessibilityNote": "Residential alleys; visit only with local courtesy or an invited weaver introduction.",
+        "linkedStory": {
+          "title": "Explore Banarasi textiles in Threads of India",
+          "summary": "Inspect regional garment stories and weave details.",
+          "route": "/feature/wardrobe",
+          "kind": "textile",
+          "sourceTitle": "Aaroh Threads of India"
+        }
+      },
+      {
+        "id": "bharat-kala-bhavan-bhu",
+        "order": 4,
+        "name": "Bharat Kala Bhavan, BHU",
+        "catalogPlaceName": "Bharat Kala Bhavan",
+        "role": "Historic Banarasi brocade & Mughal textile gallery",
+        "summary": "University museum housing rare 18th–20th-century Banarasi brocades, baluchari weaves, and Benares decorative arts.",
+        "lat": 25.2677,
+        "lng": 82.9913,
+        "visitMinutes": 60,
+        "travelMinutesFromPrev": 25,
+        "travelModeFromPrev": "auto",
+        "distanceKmFromPrev": 5.4,
+        "timings": "Confirm university museum hours (closed Sundays & university holidays)",
+        "entryFee": null,
+        "accessibilityNote": "Spacious BHU campus approach; check gallery wing access at reception.",
+        "linkedStory": null
+      }
+    ]
+  }
+]
