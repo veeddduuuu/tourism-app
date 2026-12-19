@@ -1,10 +1,15 @@
 import { useMemo, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
+import { router } from "expo-router";
 import { GUIDE as G } from "../../constants/colors";
 import { typeStyles } from "../../constants/typography";
-import type { Festival } from "../../services/contracts";
+import {
+  computeTripRevision,
+  writePendingCalendarProposal,
+} from "../../lib/calendarProposal";
+import type { CalendarProposal as PlannerCalendarProposal, Festival } from "../../services/contracts";
 import { useAppStore } from "../../stores/appStore";
-import { guideStyles as s } from "../common/JourneyScreen";
+import { Action, guideStyles as s } from "../common/JourneyScreen";
 import Text from "../common/ReadableText";
 import { Choice, styles as cultureStyles } from "../discovery/CultureControls";
 import {
@@ -278,6 +283,95 @@ export default function FestivalImpactPlanner({
           This preview does not overwrite your saved trip. Applying calendar changes to a saved
           itinerary with revision checks and undo is handled inside Trip Planner.
         </Text>
+
+        {sourceMode === "trip" && activePlan ? (
+          proposal.overlap.matchesLocation && proposal.overlap.matchesDates ? (
+            <Action
+              variant="primary"
+              title="Send proposal to Trip Planner"
+              onPress={() => {
+                const start = proposal.start || activePlan.start_date;
+                const end = proposal.end || activePlan.end_date;
+                const mapped: PlannerCalendarProposal = {
+                  proposalId: `${proposal.eventId}:${start}:${end}:${proposal.travellerChoice}`,
+                  eventId: proposal.eventId,
+                  eventName: proposal.eventName,
+                  occurrence: {
+                    verified: proposal.occurrence.status === "verified",
+                    startDate: proposal.occurrence.startDate || start,
+                    endDate: proposal.occurrence.endDate || end,
+                    label: proposal.occurrence.uncertaintyNote ?? undefined,
+                    uncertain: proposal.occurrence.status !== "verified",
+                  },
+                  source: {
+                    label: proposal.occurrence.sources[0] || "Aaroh festival calendar",
+                    freshness: proposal.occurrence.freshness ?? undefined,
+                  },
+                  locality: {
+                    city: proposal.locality.city ?? undefined,
+                    state: proposal.locality.state ?? undefined,
+                    scope: proposal.locality.scope,
+                  },
+                  start,
+                  end,
+                  affectedStopIds: proposal.affectedStopIds,
+                  accessEvidence: {
+                    status: proposal.accessEvidence.confirmed
+                      ? "confirmed"
+                      : proposal.accessEvidence.note
+                        ? "unconfirmed"
+                        : "none",
+                    summary: proposal.accessEvidence.summary,
+                    sourceUrl: proposal.accessEvidence.sourceUrl ?? undefined,
+                  },
+                  choice: proposal.travellerChoice,
+                  tripRevision: computeTripRevision(activePlan),
+                  alternatives: proposal.beforeAfterPreview.alternatives.map((alt) => ({
+                    name: alt.title,
+                    reason: alt.reason,
+                  })),
+                };
+                writePendingCalendarProposal(activePlan.trip_id, mapped);
+                router.push({
+                  pathname: "/itinerary",
+                  params: {
+                    ...(activePlan.saved_trip_id ? { id: activePlan.saved_trip_id } : {}),
+                    slide: "festivals",
+                  },
+                });
+              }}
+            />
+          ) : (
+            <Text style={s.secondary}>
+              No overlapping dates or locality with your active trip, so no itinerary change is needed.
+            </Text>
+          )
+        ) : !dateValidationError ? (
+          <Action
+            variant="primary"
+            title="Plan a trip with these festival dates"
+            onPress={() => {
+              const start = proposal.start || visitWindow.startDate;
+              const end = proposal.end || visitWindow.endDate;
+              const locality = [city.trim(), stateName.trim() || festival.stateName].filter(Boolean).join(", ");
+              router.push({
+                pathname: "/trip-preferences",
+                params: {
+                  ...(city.trim() ? { city: city.trim() } : {}),
+                  ...(festival.month ? { month: String(festival.month) } : {}),
+                  festivalId: proposal.eventId,
+                  festivalName: proposal.eventName,
+                  festivalChoice: proposal.travellerChoice,
+                  festivalStart: start,
+                  festivalEnd: end,
+                  ...(locality ? { festivalLocality: locality } : {}),
+                  festivalAccess: accessEvidence.summary,
+                  festivalVerified: proposal.occurrence.status === "verified" ? "1" : "0",
+                },
+              });
+            }}
+          />
+        ) : null}
       </View>
     </View>
   );

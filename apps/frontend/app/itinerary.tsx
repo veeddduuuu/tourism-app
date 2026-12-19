@@ -73,11 +73,11 @@ type Slide =
 
 export default function ItineraryScreen() {
   const auth = useAppAuth();
-  const { id, day } = useLocalSearchParams<{ id?: string; day?: string }>();
-  return <ItineraryContent key={JSON.stringify([auth.userId, id])} id={id} day={day} />;
+  const { id, day, slide } = useLocalSearchParams<{ id?: string; day?: string; slide?: string }>();
+  return <ItineraryContent key={JSON.stringify([auth.userId, id])} id={id} day={day} slide={slide} />;
 }
 
-function ItineraryContent({ id, day }: { id?: string; day?: string }) {
+function ItineraryContent({ id, day, slide }: { id?: string; day?: string; slide?: string }) {
   const auth = useAppAuth();
   const savedPlan = useAppStore(state => state.savedPlan);
   const activePlan = useAppStore(state => state.activePlan);
@@ -111,7 +111,7 @@ function ItineraryContent({ id, day }: { id?: string; day?: string }) {
   if (!plan?.itinerary.days.length) {
     return <TripEmpty title="Your itinerary" message="Open a saved trip or plan a new one to see your itinerary." />;
   }
-  return <ItineraryDeck key={plan.trip_id} plan={plan} initialDay={day} />;
+  return <ItineraryDeck key={plan.trip_id} plan={plan} initialDay={day} initialSlide={slide} />;
 }
 
 function backToTrips() {
@@ -123,8 +123,16 @@ function dateLabel(date: string, options: Intl.DateTimeFormatOptions) {
   return new Date(date + "T12:00:00Z").toLocaleDateString("en-IN", { ...options, timeZone: "UTC" });
 }
 
-function ItineraryDeck({ plan, initialDay }: { plan: TripPlan; initialDay?: string }) {
-  const [detail, setDetail] = useState<Slide["kind"]>("brief");
+function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; initialDay?: string; initialSlide?: string }) {
+  const [detail, setDetail] = useState<Slide["kind"]>(() =>
+    initialSlide === "festivals" || initialSlide === "briefing" || initialSlide === "weather" || initialSlide === "budget"
+      ? initialSlide
+      : "brief");
+  useEffect(() => {
+    if (initialSlide === "festivals" || initialSlide === "briefing" || initialSlide === "weather" || initialSlide === "budget") {
+      setDetail(initialSlide);
+    }
+  }, [initialSlide]);
   const days = plan.itinerary.days;
   const stripWidth = Math.min(useWindowDimensions().width - 32, 432);
   const [selectedDate, setSelectedDate] = useState(() =>
