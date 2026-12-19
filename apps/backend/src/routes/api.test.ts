@@ -9,7 +9,7 @@ import { errorHandler } from '../middleware/errorHandler';
 test('API starts without optional providers and handles unavailable workflows', async () => {
   // Configure a non-routable test database URL for client construction only.
   process.env.DATABASE_URL = 'postgresql://test:test@db.invalid/test';
-  for (const key of ['GROQ_API_KEY','REDIS_URL','BHASHINI_API_KEY','KARIGAR_WORKSHOPS_FILE',
+  for (const key of ['GROQ_API_KEY','REDIS_URL','OPENROUTER_API_KEY','KARIGAR_WORKSHOPS_FILE',
     'SURAKSHA_REPORTS_FILE','DHAROHAR_PROJECTS_FILE']) delete process.env[key];
   const app = express();
   app.use(requestContext,express.json({limit:512}));
@@ -27,6 +27,7 @@ test('API starts without optional providers and handles unavailable workflows', 
       ['/suraksha/nearby',503,'{"lat":20,"lng":80}'],
       ['/dharohar/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',503],
       ['/karigar/workshops?city=Jaipur',503], ['/ai/try-on/outfits',400], ['/ai/try-on/outfits?city=Jaipur',200],
+      ['/translation/languages',200],
       ['/translation/capabilities?source=en&target=hi',200],
     ];
     for (const [path,status,body] of cases) {
@@ -40,6 +41,15 @@ test('API starts without optional providers and handles unavailable workflows', 
         assert.ok(data.code);
       }
     }
+    const legacy = await fetch(`http://127.0.0.1:${address.port}/api/translate`, {
+      method: 'POST',
+      body: JSON.stringify({ text: 'Hello', source: 'en', target: 'en' }),
+      headers: { 'Content-Type': 'application/json' },
+    });
+    assert.equal(legacy.status, 200);
+    assert.equal(legacy.headers.get('link'), '</api/translation/translate>; rel="successor-version"');
+    assert.deepEqual(await legacy.json(), { translation: 'Hello', source: 'en', target: 'en', cached: false });
+
     const folder = await mkdtemp('.review-test-');
     const file = folder + '/reviews.json';
     process.env.SURAKSHA_REPORTS_FILE = file;

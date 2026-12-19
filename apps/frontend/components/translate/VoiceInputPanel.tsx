@@ -1,6 +1,6 @@
 import React from "react";
-import { ActivityIndicator, Linking, StyleSheet, Text, View } from "react-native";
-import { Mic, MicOff, Square } from "lucide-react-native";
+import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from "react-native";
+import { Mic, MicOff, Square, X } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
 import COLORS from "../../constants/utilityColors";
@@ -10,14 +10,16 @@ import { MAX_RECORDING_MS, type VoiceState } from "./useVoiceInput";
 
 interface Props {
   supported: boolean;
+  asrAvailable: boolean;
   state: VoiceState;
-  /** Name of the language the user will speak, e.g. "English". */
+  /** Name of the language the user will speak, e.g. "English" or "Auto-detect". */
   sourceName: string;
   /** A translation is in flight or the pair is invalid — mic can't start. */
   disabled: boolean;
   onToggle: () => void;
   onAllow: () => void;
   onDismiss: () => void;
+  onCancel: () => void;
 }
 
 function formatClock(ms: number): string {
@@ -26,28 +28,30 @@ function formatClock(ms: number): string {
 }
 
 /**
- * Voice input card. Permission is explained before the OS prompt and every
- * refusal leaves a way forward (Settings, retry, or typing instead).
+ * Voice input card. Permission is explained before the OS/browser prompt and
+ * every refusal leaves a way forward (Settings, retry, cancel, or typing instead).
  */
 export default function VoiceInputPanel({
   supported,
+  asrAvailable,
   state,
   sourceName,
   disabled,
   onToggle,
   onAllow,
   onDismiss,
+  onCancel,
 }: Props) {
-  if (!supported) {
+  if (!supported || !asrAvailable) {
     return (
       <View style={styles.card}>
         <View style={styles.infoRow} accessible>
           <MicOff color={COLORS.subtitle} size={22} />
           <View style={styles.flex}>
             <Text style={styles.title}>
-              Voice input is unavailable here
+              {!supported ? "Voice input is unavailable on this device" : "Voice transcription is unavailable right now"}
             </Text>
-            <Text style={styles.body}>You can type your phrase above instead.</Text>
+            <Text style={styles.body}>You can type your phrase above or use offline Hindi phrases below.</Text>
           </View>
         </View>
       </View>
@@ -62,8 +66,8 @@ export default function VoiceInputPanel({
         </Text>
         <Text style={styles.body}>
           Aaroh only listens while you are recording. Your clip (up to{" "}
-          {MAX_RECORDING_MS / 1000} seconds) is sent to our translation service to turn
-          your {sourceName} speech into text.
+          {MAX_RECORDING_MS / 1000} seconds) is sent to our AI translation service to
+          transcribe your speech and is not stored.
         </Text>
         <View style={styles.buttonRow}>
           <PressableScale
@@ -128,15 +132,23 @@ export default function VoiceInputPanel({
               {formatClock(MAX_RECORDING_MS)}
             </Text>
             <Text style={styles.body}>
-              Speak in {sourceName}, then tap stop.
+              Speak now ({sourceName}), then tap stop.
             </Text>
           </View>
+          <PressableScale
+            style={styles.cancelBtn}
+            onPress={onCancel}
+            accessibilityRole="button"
+            accessibilityLabel="Cancel recording"
+            accessibilityHint="Discards the current recording without translating"
+          >
+            <X color={COLORS.text} size={20} />
+          </PressableScale>
         </View>
       </View>
     );
   }
 
-  // idle, denied and error all keep the mic available so there is no dead end.
   return (
     <View style={styles.card}>
       {state.kind === "denied" ? (
@@ -144,9 +156,9 @@ export default function VoiceInputPanel({
           <Text style={styles.body}>
             {state.canAskAgain
               ? "Aaroh needs microphone access to hear your phrase. Tap the mic to try again, or type your phrase above."
-              : "Microphone access is turned off for Aaroh. Turn it on in Settings to speak, or type your phrase above."}
+              : "Microphone access is turned off. Turn it on in your settings to speak, or type your phrase above."}
           </Text>
-          {state.canAskAgain ? null : (
+          {!state.canAskAgain && Platform.OS !== "web" ? (
             <PressableScale
               style={styles.secondary}
               onPress={() => {
@@ -158,7 +170,7 @@ export default function VoiceInputPanel({
             >
               <Text style={styles.secondaryText}>Open Settings</Text>
             </PressableScale>
-          )}
+          ) : null}
         </View>
       ) : null}
 
@@ -182,7 +194,7 @@ export default function VoiceInputPanel({
         </PressableScale>
         <View style={styles.flex}>
           <Text style={styles.title}>Speak instead</Text>
-          <Text style={styles.body}>Tap the mic and talk in {sourceName}.</Text>
+          <Text style={styles.body}>Tap the mic to record ({sourceName}). You can edit the transcript afterward.</Text>
         </View>
       </View>
     </View>
@@ -193,7 +205,9 @@ const styles = StyleSheet.create({
   card: {
     padding: SPACING.md,
     gap: SPACING.sm + SPACING.xs,
-    backgroundColor: COLORS.surface, borderColor: COLORS.borderSoft, borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderColor: COLORS.borderSoft,
+    borderRadius: 16,
   },
   flex: {
     flex: 1,
@@ -222,6 +236,15 @@ const styles = StyleSheet.create({
   micDisabled: {
     opacity: 0.4,
   },
+  cancelBtn: {
+    minWidth: TOUCH_TARGET,
+    minHeight: TOUCH_TARGET,
+    borderRadius: TOUCH_TARGET / 2,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   notice: {
     gap: SPACING.sm,
   },
@@ -249,7 +272,6 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     backgroundColor: COLORS.primary,
   },
-  // Near-black on saffron is ~5.5:1; white would fail AA for body text.
   primaryText: {
     color: COLORS.background,
     fontFamily: FONT_FAMILY.sansBold,

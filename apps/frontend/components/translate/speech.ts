@@ -3,22 +3,31 @@ import { Audio } from "expo-av";
 import * as Speech from "expo-speech";
 
 /**
- * Speech output helpers for the Translate tab, on top of expo-speech.
- *
- * Bhashini language codes are bare ISO 639 codes ("hi", "ta", "gom"); the
- * device TTS engines want BCP-47 tags and differ in how they parse them, so
- * the choice of tag/voice lives here instead of in the screen.
+ * Native device speech synthesis helpers for Translate, built on expo-speech.
+ * Maps ISO 639 codes to BCP-47 tags and matches installed device voices
+ * dynamically without silently falling back to an unrelated language.
  */
 
-/** Device voices tagged differently from Bhashini's code. */
 const VOICE_LANGUAGE_ALIASES: Record<string, string[]> = {
-  // Goan Konkani — engines that ship it use the macrolanguage tag.
   gom: ["gom", "kok"],
+  mni: ["mni"],
+  sat: ["sat"],
+  brx: ["brx"],
+  doi: ["doi"],
+  mai: ["mai"],
 };
 
-/** BCP-47 tag for a Bhashini code, e.g. "hi" → "hi-IN". */
+const RTL_CODES = new Set(["ur", "ks", "sd"]);
+
+export function isRtlCode(code: string): boolean {
+  return RTL_CODES.has(code.trim().toLowerCase());
+}
+
+/** BCP-47 tag for a language code, e.g. "hi" → "hi-IN". */
 export function speechLocaleFor(code: string): string {
-  return `${code}-IN`;
+  const clean = code.trim().toLowerCase();
+  if (!clean || clean === "auto") return "en-IN";
+  return `${clean}-IN`;
 }
 
 function splitTag(tag: string): { lang: string; region: string } {
@@ -47,21 +56,21 @@ export interface SpeechTarget {
 
 /**
  * Picks what to pass to `Speech.speak` for a language, or null when the
- * device lists voices but none for it. An empty list means "unknown", so we
- * still try the plain locale rather than claim speech is unavailable.
+ * device lists voices but none match the requested language.
  */
 export async function resolveSpeechTarget(
   code: string
 ): Promise<SpeechTarget | null> {
-  // Android's engine does `new Locale(language)`, which does not parse region
-  // tags, so it gets the bare language code; iOS and web want a full tag.
-  const fallback =
-    Platform.OS === "android" ? code : speechLocaleFor(code);
+  const clean = code.trim().toLowerCase();
+  if (!clean || clean === "auto") return null;
+
+  // Android's engine expects bare language tags for offline voices; iOS/web use BCP-47.
+  const fallback = Platform.OS === "android" ? clean : speechLocaleFor(clean);
 
   const voices = await availableVoices();
   if (voices.length === 0) return { language: fallback };
 
-  const wanted = VOICE_LANGUAGE_ALIASES[code] ?? [code];
+  const wanted = VOICE_LANGUAGE_ALIASES[clean] ?? [clean];
   const matches = voices.filter((v) => wanted.includes(splitTag(v.language).lang));
   if (matches.length === 0) return null;
 
@@ -69,8 +78,6 @@ export async function resolveSpeechTarget(
     matches.find((v) => splitTag(v.language).region === "IN") ?? matches[0];
 
   if (Platform.OS === "android") {
-    // Let the engine choose its default voice for the language — a named
-    // voice may be a network-only one that fails offline.
     return { language: splitTag(pick.language).lang };
   }
   return { language: pick.language, voice: pick.identifier };
@@ -78,7 +85,7 @@ export async function resolveSpeechTarget(
 
 /**
  * iOS speech is silent while the ringer switch is off unless the shared audio
- * session plays in silent mode (expo-speech uses the app's session).
+ * session plays in silent mode.
  */
 export async function prepareSpeechOutput(): Promise<void> {
   if (Platform.OS !== "ios") return;

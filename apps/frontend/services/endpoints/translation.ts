@@ -5,11 +5,12 @@ import type {
   Paginated,
   SavedPhrase,
   SpeechTranslationResult,
+  TranslationCapability,
   TranslationLanguage,
   TranslationResult,
 } from "../contracts";
 
-/** GET /translation/languages — languages the Bhashini pipeline accepts. */
+/** GET /translation/languages — centralized 23-language registry. */
 export async function getTranslationLanguages(
   signal?: AbortSignal
 ): Promise<TranslationLanguage[]> {
@@ -21,17 +22,37 @@ export async function getTranslationLanguages(
   return res.data;
 }
 
-/** POST /translation/translate — text → text. 422 `unsupported_language` for bad pairs. */
+/** GET /translation/capabilities — honest pair + service capability discovery. */
+export async function getTranslationCapability(
+  source: string,
+  target: string,
+  signal?: AbortSignal
+): Promise<TranslationCapability> {
+  return apiGet<TranslationCapability>(
+    "/translation/capabilities",
+    { source, target },
+    { signal, timeoutMs: 16_000 }
+  );
+}
+
+/** POST /translation/translate — text → validated translation + transliteration. */
 export async function translateText(
   text: string,
   source: string,
   target: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  opts?: { quality?: "standard" | "advanced"; context?: string }
 ): Promise<TranslationResult> {
   const res = await apiPost<{ data: TranslationResult }>(
     "/translation/translate",
-    { text, source, target },
-    { signal, timeoutMs: 20_000 }
+    {
+      text,
+      source,
+      target,
+      ...(opts?.quality ? { quality: opts.quality } : {}),
+      ...(opts?.context ? { context: opts.context } : {}),
+    },
+    { signal, timeoutMs: 25_000 }
   );
   return res.data;
 }
@@ -44,6 +65,9 @@ export async function translateSpeech(
     target: string;
     audioFormat?: string;
     samplingRate?: number;
+    durationSeconds?: number;
+    quality?: "standard" | "advanced";
+    context?: string;
   },
   signal?: AbortSignal
 ): Promise<SpeechTranslationResult> {

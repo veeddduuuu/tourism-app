@@ -1,9 +1,9 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { FlatList, Modal, StyleSheet, Text, View } from "react-native";
-import { Pressable } from "../common/EditorialControls";
+import { Pressable, TextInput } from "../common/EditorialControls";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useReducedMotion } from "react-native-reanimated";
-import { Check, X } from "lucide-react-native";
+import { Check, Search, X } from "lucide-react-native";
 
 import PressableScale from "../common/PressableScale";
 import COLORS from "../../constants/utilityColors";
@@ -17,35 +17,65 @@ interface Props {
   title: string;
   languages: readonly TranslationLanguage[];
   selected: string;
+  allowAutoDetect?: boolean;
   onSelect: (code: string) => void;
   onClose: () => void;
 }
 
-/** Bottom-sheet list of Bhashini languages, built on RN's Modal (no new deps). */
+const AUTO_DETECT_ITEM: TranslationLanguage = {
+  code: "auto",
+  name: "Detect language",
+  nativeName: "Auto-detect source",
+};
+
+/** Searchable bottom-sheet list of English + 22 scheduled Indian languages. */
 export default function LanguagePickerModal({
   visible,
   title,
   languages,
   selected,
+  allowAutoDetect = false,
   onSelect,
   onClose,
 }: Props) {
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  const [query, setQuery] = useState("");
+
+  const items = useMemo(() => {
+    const base = allowAutoDetect ? [AUTO_DETECT_ITEM, ...languages] : [...languages];
+    const q = query.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.code.toLowerCase().includes(q) ||
+        (item.nativeName?.toLowerCase().includes(q) ?? false)
+    );
+  }, [allowAutoDetect, languages, query]);
+
+  const handleClose = () => {
+    setQuery("");
+    onClose();
+  };
+
+  const handleSelect = (code: string) => {
+    setQuery("");
+    onSelect(code);
+  };
 
   return (
     <Modal
       visible={visible}
       transparent
       animationType={reducedMotion ? "none" : "slide"}
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
       statusBarTranslucent
     >
       <View style={styles.backdrop}>
-        {/* Tap outside the sheet to close; screen readers use the Close button. */}
         <Pressable
           style={StyleSheet.absoluteFill}
-          onPress={onClose}
+          onPress={handleClose}
           accessible={false}
           importantForAccessibility="no"
         />
@@ -60,7 +90,7 @@ export default function LanguagePickerModal({
             </Text>
             <PressableScale
               style={styles.close}
-              onPress={onClose}
+              onPress={handleClose}
               accessibilityRole="button"
               accessibilityLabel="Close language list"
             >
@@ -68,28 +98,61 @@ export default function LanguagePickerModal({
             </PressableScale>
           </View>
 
+          <View style={styles.searchWrap}>
+            <Search color={COLORS.subtitle} size={18} />
+            <TextInput
+              style={styles.searchInput}
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Find a language…"
+              placeholderTextColor={COLORS.subtitle}
+              accessibilityLabel="Search languages"
+              autoCorrect={false}
+            />
+            {query.length > 0 ? (
+              <PressableScale
+                style={styles.clearSearch}
+                onPress={() => setQuery("")}
+                accessibilityRole="button"
+                accessibilityLabel="Clear language search"
+              >
+                <X color={COLORS.subtitle} size={16} />
+              </PressableScale>
+            ) : null}
+          </View>
+
           <FlatList
-            data={languages}
+            data={items}
             keyExtractor={(item) => item.code}
             style={styles.list}
             contentContainerStyle={styles.listContent}
+            keyboardShouldPersistTaps="handled"
             renderItem={({ item }) => {
               const isSelected = item.code === selected;
+              const showNative = item.nativeName && item.nativeName !== item.name;
               return (
                 <PressableScale
                   style={[styles.row, isSelected && styles.rowSelected]}
-                  onPress={() => onSelect(item.code)}
+                  onPress={() => handleSelect(item.code)}
                   accessibilityRole="button"
-                  accessibilityLabel={item.name}
+                  accessibilityLabel={showNative ? `${item.name}, ${item.nativeName}` : item.name}
                   accessibilityState={{ selected: isSelected }}
                 >
-                  <Text style={[styles.rowText, isSelected && styles.rowTextSelected]}>
-                    {item.name}
-                  </Text>
+                  <View style={styles.rowLabels}>
+                    <Text style={[styles.rowText, isSelected && styles.rowTextSelected]}>
+                      {item.name}
+                    </Text>
+                    {showNative ? (
+                      <Text style={styles.nativeText}>{item.nativeName}</Text>
+                    ) : null}
+                  </View>
                   {isSelected ? <Check color={COLORS.primary} size={20} /> : null}
                 </PressableScale>
               );
             }}
+            ListEmptyComponent={
+              <Text style={styles.empty}>No languages match “{query}”.</Text>
+            }
           />
         </View>
       </View>
@@ -104,7 +167,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.6)",
   },
   sheet: {
-    maxHeight: "80%",
+    maxHeight: "82%",
     backgroundColor: COLORS.surface,
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
@@ -132,33 +195,73 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  searchWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: SPACING.sm,
+    marginHorizontal: SPACING.md,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.xs,
+    paddingHorizontal: SPACING.sm + SPACING.xs,
+    minHeight: TOUCH_TARGET,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.borderSoft,
+    backgroundColor: COLORS.background,
+  },
+  searchInput: {
+    flex: 1,
+    color: COLORS.text,
+    fontFamily: FONT_FAMILY.sans,
+    fontSize: FONT_SIZE.body,
+    paddingVertical: SPACING.xs,
+  },
+  clearSearch: {
+    minWidth: 32,
+    minHeight: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   list: {
     flexGrow: 0,
   },
   listContent: {
     paddingHorizontal: SPACING.sm + SPACING.xs,
-    paddingTop: SPACING.sm,
+    paddingTop: SPACING.xs,
   },
   row: {
-    minHeight: 52,
+    minHeight: 54,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm + SPACING.xs,
+    paddingVertical: SPACING.sm,
     borderRadius: 14,
   },
   rowSelected: {
     backgroundColor: COLORS.elevated,
   },
-  rowText: {
+  rowLabels: {
     flex: 1,
+    gap: 2,
+  },
+  rowText: {
     color: COLORS.text,
     fontFamily: FONT_FAMILY.sansMedium,
     fontSize: FONT_SIZE.body + 1,
   },
-  // Cream, not saffron: saffron on the elevated fill is below 4.5:1.
   rowTextSelected: {
     fontFamily: FONT_FAMILY.sansBold,
+  },
+  nativeText: {
+    color: COLORS.subtitle,
+    fontSize: FONT_SIZE.caption,
+  },
+  empty: {
+    padding: SPACING.lg,
+    textAlign: "center",
+    color: COLORS.subtitle,
+    fontFamily: FONT_FAMILY.sans,
+    fontSize: FONT_SIZE.body,
   },
 });

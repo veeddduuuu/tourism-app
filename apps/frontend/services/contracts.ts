@@ -725,17 +725,50 @@ export interface ApiErrorBody {
 export interface TranslationLanguage {
   code: string;
   name: string;
+  nativeName?: string;
+  locale?: string;
+  defaultScript?: string;
+  scripts?: readonly string[];
+  direction?: 'ltr' | 'rtl';
+  capabilities?: {
+    text: 'supported' | 'experimental' | 'unavailable';
+    asr: 'supported' | 'experimental' | 'unavailable';
+    tts: 'device_dependent';
+  };
+}
+
+export interface TranslationCapability {
+  provider: string;
+  configured: boolean;
+  supported: boolean;
+  status: string;
+  detail: string;
+  mode?: string;
+  textStatus?: 'experimental' | 'unavailable';
+  asrSupported?: boolean;
+  asrStatus?: 'experimental' | 'unavailable';
+  advancedAvailable?: boolean;
+  budgetAvailable?: boolean;
+  maxInputChars?: number;
+  maxAudioSeconds?: number;
 }
 
 export interface TranslationResult {
+  originalText?: string;
   source: string;
   target: string;
   sourceText: string;
   translatedText: string;
+  transliteration?: string | null;
+  warnings?: string[];
+  model?: string;
+  cached?: boolean;
+  quality?: 'standard' | 'advanced';
+  provenance?: 'ai_generated' | 'identity';
 }
 
 export interface SpeechTranslationResult {
-  transcript: { language: string; text: string };
+  transcript: { language: string; text: string; model?: string; warnings?: string[] };
   translation: TranslationResult;
 }
 

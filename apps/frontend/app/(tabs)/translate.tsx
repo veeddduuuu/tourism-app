@@ -19,14 +19,14 @@ import SavedPhrasesSection from "../../components/translate/SavedPhrasesSection"
 import StatusMessage from "../../components/translate/StatusMessage";
 import VoiceInputPanel from "../../components/translate/VoiceInputPanel";
 import { describeApiError } from "../../components/translate/errors";
-import { prepareSpeechOutput, resolveSpeechTarget } from "../../components/translate/speech";
+import { isRtlCode, prepareSpeechOutput, resolveSpeechTarget } from "../../components/translate/speech";
 import type { DisplayResult, ResultState, SaveStatus } from "../../components/translate/types";
 import {
   useVoiceInput,
   VOICE_INPUT_SUPPORTED,
   VOICE_SAMPLE_RATE,
+  type RecordedAudio,
 } from "../../components/translate/useVoiceInput";
-import { apiGet } from "../../services/http";
 import COLORS from "../../constants/utilityColors";
 import {
   QUICK_PHRASES,
@@ -39,6 +39,7 @@ import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { useAppAuth } from "../../providers/authContext";
 import {
+  getTranslationCapability,
   getTranslationLanguages,
   savePhrase,
   translateSpeech,
@@ -48,19 +49,19 @@ import {
 
 const DEFAULT_SOURCE = "en";
 const DEFAULT_TARGET = "hi";
-/** Matches the saved-phrase limit so anything typed here can be saved. */
 const MAX_INPUT_LENGTH = 1000;
 
-/** Names shown before /translation/languages answers (or if it fails). */
-const FALLBACK_NAMES: Record<string, string> = { en: "English", hi: "Hindi" };
+const FALLBACK_NAMES: Record<string, string> = {
+  auto: "Detect language",
+  en: "English",
+  hi: "Hindi",
+};
 
-/** Last request, kept so Retry can resend it (including the recorded audio). */
 type PendingRequest =
   | { kind: "text"; text: string; source: string; target: string }
-  | { kind: "voice"; audio: string; source: string; target: string };
+  | { kind: "voice"; audio: RecordedAudio; source: string; target: string };
 
 function announce(message: string) {
-  // Web gets the same update through accessibilityLiveRegion (aria-live).
   if (Platform.OS !== "web") AccessibilityInfo.announceForAccessibility(message);
 }
 
@@ -69,12 +70,18 @@ function goToSignIn() {
 }
 
 /**
- * Language Translator (spec §5.7): pick languages, type or speak, hear the
- * result, save phrases, and use a bundled Hindi phrasebook offline. All
- * online translation goes through our backend to Bhashini.
+ * D04 Translate and Pocket Phrasebook: pick languages (English + 22 scheduled
+ * Indian languages, with auto-detect source), type or speak, review/edit
+ * transcription, hear native device speech, save phrases, and use bundled
+ * offline Hindi phrases. Online translation routes through our backend to
+ * OpenRouter.
  */
 export default function TranslateScreen() {
-  const { draftId } = useLocalSearchParams<{ draftId?: string }>();
+  const { draftId, context, suggestedTarget } = useLocalSearchParams<{
+    draftId?: string;
+    context?: string;
+    suggestedTarget?: string;
+  }>();
   const { userId, isLoaded } = useAppAuth();
   if (!isLoaded)
     return (
@@ -84,9 +91,25 @@ export default function TranslateScreen() {
         </Text>
       </SafeAreaView>
     );
-  return <TranslateContent key={JSON.stringify([userId, draftId])} initial={translationDraft(draftId)} />;
+  return (
+    <TranslateContent
+      key={JSON.stringify([userId, draftId, suggestedTarget])}
+      initial={translationDraft(draftId)}
+      travelContext={typeof context === "string" ? context : undefined}
+      suggestedTarget={typeof suggestedTarget === "string" ? suggestedTarget : undefined}
+    />
+  );
 }
-function TranslateContent({ initial }: { initial: string }) {
+
+function TranslateContent({
+  initial,
+  travelContext,
+  suggestedTarget,
+}: {
+  initial: string;
+  travelContext?: string;
+  suggestedTarget?: string;
+}) {
   useTourVisit("translate");
   const { isLoaded: authLoaded, isSignedIn } = useAppAuth();
   const reducedMotion = useReducedMotion();
@@ -97,18 +120,27 @@ function TranslateContent({ initial }: { initial: string }) {
 
   const [source, setSource] = useState<string>(DEFAULT_SOURCE);
   const [target, setTarget] = useState<string>(DEFAULT_TARGET);
+  const [appliedSuggestion, setAppliedSuggestion] = useState(false);
+
+  // Respect suggested regional language from Place Hub / Companion handoffs
+  // without forcing or overriding a subsequent user selection.
+  useEffect(() => {
+    if (appliedSuggestion || !suggestedTarget || !languages.length) return;
+    const match = languages.find((l) => l.code === suggestedTarget.toLowerCase());
+    if (match && match.code !== source) setTarget(match.code);
+    setAppliedSuggestion(true);
+  }, [appliedSuggestion, languages, source, suggestedTarget]);
+
   const capability = useApiQuery(
-    (signal) =>
-      apiGet<{ supported: boolean; status: string; detail: string }>(
-        "/translation/capabilities",
-        { source, target },
-        { signal, timeoutMs: 16000 },
-      ),
-    [source, target],
+    (signal) => getTranslationCapability(source, target, signal),
+    [source, target]
   );
+
   const [picker, setPicker] = useState<"source" | "target" | null>(null);
   const [input, setInput] = useState(initial);
   const [result, setResult] = useState<ResultState>({ kind: "idle" });
+  const [improving, setImproving] = useState(false);
+  const [improveError, setImproveError] = useState<string | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [speechNote, setSpeechNote] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>({ kind: "idle" });
@@ -116,8 +148,8 @@ function TranslateContent({ initial }: { initial: string }) {
 
   const mountedRef = useRef(true);
   const requestRef = useRef<AbortController | null>(null);
+  const improveRef = useRef<AbortController | null>(null);
   const lastRequestRef = useRef<PendingRequest | null>(null);
-  // Bumped whenever speech starts or stops so stale callbacks are ignored.
   const speechTokenRef = useRef(0);
   const shownResultRef = useRef<DisplayResult | null>(null);
   const scrollRef = useRef<ScrollView>(null);
@@ -125,6 +157,7 @@ function TranslateContent({ initial }: { initial: string }) {
   const [phraseTop, setPhraseTop] = useState(0);
   const previousSection = useRef(section);
   const jumped = useRef(false);
+
   useFocusEffect(
     useCallback(() => {
       if (section === "phrases" && phraseTop && !jumped.current) {
@@ -135,14 +168,16 @@ function TranslateContent({ initial }: { initial: string }) {
       }
       previousSection.current = section;
       if (!section) jumped.current = false;
-    }, [section, phraseTop]),
+    }, [section, phraseTop])
   );
   const resultYRef = useRef(0);
 
   const languageName = useCallback(
-    (code: string) =>
-      languages.find((l) => l.code === code)?.name ?? FALLBACK_NAMES[code] ?? code.toUpperCase(),
-    [languages],
+    (code: string) => {
+      if (code === "auto") return "Detect language";
+      return languages.find((l) => l.code === code)?.name ?? FALLBACK_NAMES[code] ?? code.toUpperCase();
+    },
+    [languages]
   );
 
   const stopSpeech = useCallback(() => {
@@ -154,36 +189,51 @@ function TranslateContent({ initial }: { initial: string }) {
   const showResult = useCallback(
     (next: DisplayResult) => {
       stopSpeech();
+      improveRef.current?.abort();
+      setImproving(false);
+      setImproveError(null);
       shownResultRef.current = next;
       setSpeechNote(null);
       setSaveStatus({ kind: "idle" });
       setResult({ kind: "done", result: next });
       announce("Translation ready");
     },
-    [stopSpeech],
+    [stopSpeech]
   );
 
   const run = useCallback(
     async (request: PendingRequest) => {
       requestRef.current?.abort();
+      improveRef.current?.abort();
       const controller = new AbortController();
       requestRef.current = controller;
       lastRequestRef.current = request;
       stopSpeech();
+      setImproving(false);
+      setImproveError(null);
       shownResultRef.current = null;
       setSpeechNote(null);
       setResult({ kind: "loading", via: request.kind });
 
       try {
         if (request.kind === "text") {
-          const res = await translateText(request.text, request.source, request.target, controller.signal);
+          const res = await translateText(
+            request.text,
+            request.source,
+            request.target,
+            controller.signal,
+            { context: travelContext }
+          );
           if (controller.signal.aborted) return;
           showResult({
             sourceLang: res.source,
             targetLang: res.target,
             sourceText: res.sourceText,
             translatedText: res.translatedText,
-            transliteration: null,
+            transliteration: res.transliteration ?? null,
+            warnings: res.warnings,
+            model: res.model,
+            quality: res.quality ?? "standard",
             origin: "text",
             refId: null,
           });
@@ -192,19 +242,22 @@ function TranslateContent({ initial }: { initial: string }) {
 
         const res = await translateSpeech(
           {
-            audioContent: request.audio,
+            audioContent: request.audio.audioBase64,
             source: request.source,
             target: request.target,
-            audioFormat: "wav",
+            audioFormat: request.audio.audioFormat,
             samplingRate: VOICE_SAMPLE_RATE,
+            durationSeconds: request.audio.durationSeconds,
+            context: travelContext,
           },
-          controller.signal,
+          controller.signal
         );
         if (controller.signal.aborted) return;
 
         const heard = res.transcript.text.trim();
         if (!heard) {
-          const message = "We couldn't make out any words. Try again closer to the mic, or type your phrase.";
+          const message =
+            "We couldn't make out any words. Try again closer to the mic, or type your phrase.";
           setResult({
             kind: "error",
             error: { message, retryable: false, needsSignIn: false, requestId: null },
@@ -212,14 +265,17 @@ function TranslateContent({ initial }: { initial: string }) {
           announce(message);
           return;
         }
-        // Put the transcript in the box so it can be corrected and re-sent.
+        // Put the transcript in the input box so the user can edit and retranslate.
         setInput(heard.slice(0, MAX_INPUT_LENGTH));
         showResult({
           sourceLang: res.translation.source,
           targetLang: res.translation.target,
           sourceText: heard,
           translatedText: res.translation.translatedText,
-          transliteration: null,
+          transliteration: res.translation.transliteration ?? null,
+          warnings: res.translation.warnings,
+          model: res.translation.model,
+          quality: res.translation.quality ?? "standard",
           origin: "voice",
           refId: null,
         });
@@ -233,8 +289,49 @@ function TranslateContent({ initial }: { initial: string }) {
         if (requestRef.current === controller) requestRef.current = null;
       }
     },
-    [showResult, stopSpeech],
+    [showResult, stopSpeech, travelContext]
   );
+
+  // Optional "Improve translation": retains prior output on failure.
+  const onImprove = useCallback(async () => {
+    if (result.kind !== "done" || improving) return;
+    const current = result.result;
+    improveRef.current?.abort();
+    const controller = new AbortController();
+    improveRef.current = controller;
+    setImproving(true);
+    setImproveError(null);
+
+    try {
+      const res = await translateText(
+        current.sourceText,
+        current.sourceLang,
+        current.targetLang,
+        controller.signal,
+        { quality: "advanced", context: travelContext }
+      );
+      if (controller.signal.aborted || shownResultRef.current !== current) return;
+      showResult({
+        ...current,
+        sourceLang: res.source,
+        targetLang: res.target,
+        translatedText: res.translatedText,
+        transliteration: res.transliteration ?? null,
+        warnings: res.warnings,
+        model: res.model,
+        quality: "advanced",
+      });
+    } catch (err) {
+      if (controller.signal.aborted || shownResultRef.current !== current) return;
+      const friendly = describeApiError(err);
+      setImproveError(
+        friendly?.message ?? "Couldn't improve the translation right now. Your previous result is kept."
+      );
+    } finally {
+      if (improveRef.current === controller) improveRef.current = null;
+      if (mountedRef.current) setImproving(false);
+    }
+  }, [improving, result, showResult, travelContext]);
 
   const voice = useVoiceInput((audio) => {
     void run({ kind: "voice", audio, source, target });
@@ -246,19 +343,19 @@ function TranslateContent({ initial }: { initial: string }) {
     return () => {
       mountedRef.current = false;
       requestRef.current?.abort();
+      improveRef.current?.abort();
       speechTokenRef.current += 1;
       Speech.stop().catch(() => {});
     };
   }, []);
 
-  // Tabs stay mounted: leaving this one must not keep talking or listening.
   useFocusEffect(
     useCallback(() => {
       return () => {
         stopSpeech();
         cancelVoice();
       };
-    }, [stopSpeech, cancelVoice]),
+    }, [stopSpeech, cancelVoice])
   );
 
   const scrollToResult = useCallback(() => {
@@ -270,13 +367,13 @@ function TranslateContent({ initial }: { initial: string }) {
 
   const showOffline = useCallback(
     (next: DisplayResult) => {
-      // No network involved: drop any online request so it can't overwrite this.
       requestRef.current?.abort();
+      improveRef.current?.abort();
       lastRequestRef.current = null;
       showResult(next);
       scrollToResult();
     },
-    [showResult, scrollToResult],
+    [showResult, scrollToResult]
   );
 
   const onQuickPhrase = useCallback(
@@ -290,7 +387,7 @@ function TranslateContent({ initial }: { initial: string }) {
         origin: "offline",
         refId: phrase.id,
       }),
-    [showOffline],
+    [showOffline]
   );
 
   const onSavedPhrase = useCallback(
@@ -304,7 +401,7 @@ function TranslateContent({ initial }: { initial: string }) {
         origin: "saved",
         refId: phrase.id,
       }),
-    [showOffline],
+    [showOffline]
   );
 
   const onRetry = useCallback(() => {
@@ -366,7 +463,6 @@ function TranslateContent({ initial }: { initial: string }) {
       });
       if (!mountedRef.current) return;
       setSavedRefreshKey((k) => k + 1);
-      // The card may have moved on to another result while this was saving.
       if (shownResultRef.current !== shown) return;
       setSaveStatus({ kind: "saved" });
       announce("Phrase saved");
@@ -379,21 +475,36 @@ function TranslateContent({ initial }: { initial: string }) {
 
   function resetPair() {
     requestRef.current?.abort();
+    improveRef.current?.abort();
+    setImproving(false);
+    setImproveError(null);
     cancelVoice();
     stopSpeech();
-    setResult({kind: "idle"});
+    setResult({ kind: "idle" });
   }
+
   const onSwap = () => {
+    const resolvedFrom =
+      source === "auto"
+        ? result.kind === "done" && result.result.sourceLang !== "auto"
+          ? result.result.sourceLang
+          : target === "en"
+            ? "hi"
+            : "en"
+        : source;
     resetPair();
+    setAppliedSuggestion(true);
     setSource(target);
-    setTarget(source);
+    setTarget(resolvedFrom);
   };
 
-  // Picking the language already on the other side swaps them instead.
   const onPick = (code: string) => {
     resetPair();
+    setAppliedSuggestion(true);
     if (picker === "source") {
-      if (code === target) setTarget(source);
+      if (code !== "auto" && code === target) {
+        setTarget(source === "auto" ? (code === "en" ? "hi" : "en") : source);
+      }
       setSource(code);
     } else if (picker === "target") {
       if (code === source) setSource(target);
@@ -409,8 +520,9 @@ function TranslateContent({ initial }: { initial: string }) {
 
   const sourceName = languageName(source);
   const targetName = languageName(target);
+  const inputRtl = isRtlCode(source);
   const trimmed = input.trim();
-  const samePair = source === target;
+  const samePair = source !== "auto" && source === target;
   const translating = result.kind === "loading";
   const voiceBusy =
     voice.state.kind === "recording" ||
@@ -434,6 +546,12 @@ function TranslateContent({ initial }: { initial: string }) {
   const shown = result.kind === "done" ? result.result : null;
   const activeQuickId = shown?.origin === "offline" ? shown.refId : null;
   const activeSavedId = shown?.origin === "saved" ? shown.refId : null;
+  const canImprove = Boolean(
+    shown &&
+      (shown.origin === "text" || shown.origin === "voice") &&
+      shown.quality !== "advanced" &&
+      capability.data?.advancedAvailable === true
+  );
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
@@ -480,7 +598,9 @@ function TranslateContent({ initial }: { initial: string }) {
               tone="error"
               message={
                 capability.data && !capability.error && languages.length && !languagesError
-                  ? "Try another language pair or use offline Hindi phrases."
+                  ? capability.data.status === "Budget Exhausted"
+                    ? "Online translation has reached its monthly limit. Offline Hindi phrases remain available."
+                    : "Try another language pair or use offline Hindi phrases."
                   : "Online translation is unavailable. You can keep typing or use offline Hindi phrases."
               }
               action={{
@@ -493,19 +613,23 @@ function TranslateContent({ initial }: { initial: string }) {
               }}
             />
           ) : (
-            <Text style={styles.subheading}>Online translation by Bhashini</Text>
+            <Text style={styles.subheading}>
+              AI translation (experimental) · Verify critical prices, names and directions
+            </Text>
           ))}
 
         <View style={styles.card}>
           <TextInput
-            style={styles.input}
+            style={[styles.input, inputRtl && styles.rtlInput]}
             value={input}
             onChangeText={setInput}
-            placeholder={`Type in ${sourceName}…`}
+            placeholder={
+              source === "auto" ? "Type any phrase to detect & translate…" : `Type in ${sourceName}…`
+            }
             placeholderTextColor={COLORS.subtitle}
             multiline
             maxLength={MAX_INPUT_LENGTH}
-            accessibilityLabel={`Text to translate, in ${sourceName}`}
+            accessibilityLabel={`Text to translate, ${sourceName}`}
             accessibilityHint="Type a phrase, then tap Translate"
           />
 
@@ -550,12 +674,14 @@ function TranslateContent({ initial }: { initial: string }) {
         <View style={styles.section}>
           <VoiceInputPanel
             supported={VOICE_INPUT_SUPPORTED}
+            asrAvailable={capability.data?.asrSupported === true}
             state={voice.state}
             sourceName={sourceName}
             disabled={samePair || translating || !!capability.error || !capability.data?.supported}
             onToggle={onMicPress}
             onAllow={voice.allow}
             onDismiss={voice.dismiss}
+            onCancel={voice.cancel}
           />
         </View>
 
@@ -572,6 +698,10 @@ function TranslateContent({ initial }: { initial: string }) {
             speechNote={speechNote}
             onToggleSpeak={() => void onToggleSpeak()}
             onRetry={onRetry}
+            canImprove={canImprove}
+            improving={improving}
+            improveError={improveError}
+            onImprove={() => void onImprove()}
             isSignedIn={authLoaded ? isSignedIn : null}
             saveStatus={saveStatus}
             onSave={() => void onSave()}
@@ -596,6 +726,7 @@ function TranslateContent({ initial }: { initial: string }) {
         title={picker === "target" ? "Translate to" : "Translate from"}
         languages={languages}
         selected={picker === "target" ? target : source}
+        allowAutoDetect={picker === "source"}
         onSelect={onPick}
         onClose={() => setPicker(null)}
       />
@@ -622,7 +753,7 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
     marginBottom: SPACING.lg,
     color: COLORS.subtitle,
-    fontSize: FONT_SIZE.body,
+    fontSize: FONT_SIZE.caption + 1,
   },
   section: {
     marginTop: SPACING.md,
@@ -635,7 +766,6 @@ const styles = StyleSheet.create({
     borderColor: COLORS.borderSoft,
     borderRadius: 16,
   },
-  // System font: the source can be any of 23 scripts and the brand sans is Latin-only.
   input: {
     minHeight: 112,
     color: COLORS.text,
@@ -643,6 +773,10 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     padding: 0,
     textAlignVertical: "top",
+  },
+  rtlInput: {
+    writingDirection: "rtl",
+    textAlign: "right",
   },
   inputFooter: {
     flexDirection: "row",
@@ -688,7 +822,6 @@ const styles = StyleSheet.create({
   translateDisabled: {
     opacity: 0.4,
   },
-  // Near-black on saffron is ~5.5:1; white would fail AA for body text.
   translateText: {
     color: COLORS.background,
     fontFamily: FONT_FAMILY.sansExtraBold,

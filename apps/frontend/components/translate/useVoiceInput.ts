@@ -2,36 +2,45 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { Audio } from "expo-av";
 
+export interface RecordedAudio {
+  audioBase64: string;
+  audioFormat: "wav" | "m4a" | "webm";
+  durationSeconds: number;
+}
+
+function webRecordingSupported(): boolean {
+  if (Platform.OS !== "web") return false;
+  return (
+    typeof navigator !== "undefined" &&
+    typeof navigator.mediaDevices?.getUserMedia === "function" &&
+    typeof MediaRecorder !== "undefined"
+  );
+}
+
 /**
- * Voice input for the Translate tab: record a short clip with expo-av and
- * hand it over as base64 WAV.
- *
- * The backend sends audio straight to Bhashini ASR as WAV, 16 kHz, mono.
- * expo-av can only write linear-PCM WAV on iOS — Android's MediaRecorder has
- * no PCM encoder and web records WebM — so voice input is iOS-only until
- * another format is validated end to end with the backend.
+ * Voice input is supported on iOS (WAV), Android (M4A/AAC), and Web (WebM via
+ * MediaRecorder), all accepted by OpenRouter's /api/v1/audio/transcriptions.
  */
-export const VOICE_INPUT_SUPPORTED = Platform.OS === "ios";
+export const VOICE_INPUT_SUPPORTED =
+  Platform.OS === "ios" || Platform.OS === "android" || webRecordingSupported();
 
 export const VOICE_SAMPLE_RATE = 16000;
-export const MAX_RECORDING_MS = 30_000;
+export const MAX_RECORDING_MS = 60_000;
 const MIN_RECORDING_MS = 600;
 
-const WAV_16K_MONO: Audio.RecordingOptions = {
+const RECORDING_OPTIONS: Audio.RecordingOptions = {
   isMeteringEnabled: false,
   ios: {
-    // AVAudioRecorder picks the container from the extension: .wav → RIFF/WAVE.
     extension: ".wav",
     outputFormat: Audio.IOSOutputFormat.LINEARPCM,
     audioQuality: Audio.IOSAudioQuality.HIGH,
     sampleRate: VOICE_SAMPLE_RATE,
     numberOfChannels: 1,
-    bitRate: VOICE_SAMPLE_RATE * 16, // ignored for PCM, required by the type
+    bitRate: VOICE_SAMPLE_RATE * 16,
     linearPCMBitDepth: 16,
     linearPCMIsBigEndian: false,
     linearPCMIsFloat: false,
   },
-  // Never used (voice input is gated to iOS) but the type requires it.
   android: {
     extension: ".m4a",
     outputFormat: Audio.AndroidOutputFormat.MPEG_4,
@@ -45,7 +54,7 @@ const WAV_16K_MONO: Audio.RecordingOptions = {
 
 export type VoiceState =
   | { kind: "idle" }
-  /** Explaining why we need the mic, before the OS prompt. */
+  /** Explaining why we need the mic, before the OS/browser prompt. */
   | { kind: "primer" }
   | { kind: "requesting" }
   | { kind: "denied"; canAskAgain: boolean }
@@ -58,62 +67,60 @@ export interface VoiceInput {
   state: VoiceState;
   /** Mic button: starts (checking permission first) or stops a recording. */
   toggle: () => void;
-  /** User accepted the explanation — show the OS permission prompt. */
+  /** User accepted the explanation — show the OS/browser permission prompt. */
   allow: () => void;
   /** Close the explanation or a message without recording. */
   dismiss: () => void;
-  /** Stop and discard any recording (tab blur). */
+  /** Stop and discard any recording without sending it. */
   cancel: () => void;
 }
 
-/** Reads a local file into base64 without expo-file-system. */
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Could not read the recording"));
+    reader.onload = () => {
+      const result = reader.result;
+      if (typeof result !== "string") {
+        reject(new Error("Unexpected recording data"));
+        return;
+      }
+      resolve(result.slice(result.indexOf(",") + 1));
+    };
+    reader.readAsDataURL(blob);
+  });
+}
+
 function readFileAsBase64(uri: string): Promise<string> {
   return fetch(uri)
     .then((res) => res.blob())
-    .then(
-      (blob) =>
-        new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error("Could not read the recording"));
-          reader.onload = () => {
-            const result = reader.result;
-            if (typeof result !== "string") {
-              reject(new Error("Unexpected recording data"));
-              return;
-            }
-            // Data URL: "data:audio/wav;base64,<payload>"
-            resolve(result.slice(result.indexOf(",") + 1));
-          };
-          reader.readAsDataURL(blob);
-        })
-    );
+    .then(blobToBase64);
 }
 
-/** "RIFF" at byte 0 and "WAVE" at byte 8, checked on the base64 text. */
-function looksLikeWav(base64: string): boolean {
-  return base64.startsWith("UklGR") && base64.slice(12, 16) === "QVZF";
-}
-
-/** Stops the recorder and gives iOS playback back to the speaker. */
-async function release(recording: Audio.Recording): Promise<number> {
+async function releaseNative(recording: Audio.Recording): Promise<number> {
   let durationMs = 0;
   try {
     const status = await recording.stopAndUnloadAsync();
     durationMs = status.durationMillis;
   } catch {
-    // Stopping too soon after start rejects; the clip is unusable anyway.
+    // Stopping too soon after start rejects; clip is unusable anyway.
   }
   await Audio.setAudioModeAsync({ allowsRecordingIOS: false }).catch(() => {});
   return durationMs;
 }
 
 export function useVoiceInput(
-  onRecorded: (audioBase64: string) => void
+  onRecorded: (audio: RecordedAudio) => void
 ): VoiceInput {
   const [state, setState] = useState<VoiceState>({ kind: "idle" });
 
   const recordingRef = useRef<Audio.Recording | null>(null);
-  // Bumped by cancel/unmount so in-flight async steps know to bail out.
+  const webRecorderRef = useRef<MediaRecorder | null>(null);
+  const webStreamRef = useRef<MediaStream | null>(null);
+  const webChunksRef = useRef<Blob[]>([]);
+  const webStartedAtRef = useRef<number>(0);
+  const webTickRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   const sessionRef = useRef(0);
   const busyRef = useRef(false);
   const mountedRef = useRef(true);
@@ -121,24 +128,105 @@ export function useVoiceInput(
   const onRecordedRef = useRef(onRecorded);
   onRecordedRef.current = onRecorded;
 
-  const clearAutoStop = useCallback(() => {
+  const clearTimers = useCallback(() => {
     if (autoStopRef.current) {
       clearTimeout(autoStopRef.current);
       autoStopRef.current = null;
     }
+    if (webTickRef.current) {
+      clearInterval(webTickRef.current);
+      webTickRef.current = null;
+    }
   }, []);
 
-  const finish = useCallback(async () => {
+  const stopWebStream = useCallback(() => {
+    const stream = webStreamRef.current;
+    webStreamRef.current = null;
+    if (stream) {
+      for (const track of stream.getTracks()) {
+        try {
+          track.stop();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }, []);
+
+  const finishWeb = useCallback(() => {
+    const recorder = webRecorderRef.current;
+    if (!recorder) return;
+    webRecorderRef.current = null;
+    clearTimers();
+    const session = sessionRef.current;
+    busyRef.current = true;
+    setState({ kind: "processing" });
+
+    const elapsedMs = Date.now() - webStartedAtRef.current;
+
+    recorder.onstop = () => {
+      stopWebStream();
+      void (async () => {
+        try {
+          if (session !== sessionRef.current) return;
+          if (elapsedMs < MIN_RECORDING_MS || webChunksRef.current.length === 0) {
+            setState({
+              kind: "error",
+              message: "That was too short. Tap the mic and say your phrase.",
+            });
+            return;
+          }
+          const blob = new Blob(webChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+          webChunksRef.current = [];
+          const audioBase64 = await blobToBase64(blob);
+          if (session !== sessionRef.current) return;
+          setState({ kind: "idle" });
+          onRecordedRef.current({
+            audioBase64,
+            audioFormat: "webm",
+            durationSeconds: Math.max(1, Math.round(elapsedMs / 1000)),
+          });
+        } catch {
+          if (session === sessionRef.current) {
+            setState({
+              kind: "error",
+              message: "Couldn't read the recording. Please try again.",
+            });
+          }
+        } finally {
+          busyRef.current = false;
+        }
+      })();
+    };
+
+    try {
+      if (recorder.state !== "inactive") {
+        recorder.stop();
+      } else {
+        stopWebStream();
+        busyRef.current = false;
+        if (session === sessionRef.current) setState({ kind: "idle" });
+      }
+    } catch {
+      stopWebStream();
+      busyRef.current = false;
+      if (session === sessionRef.current) {
+        setState({ kind: "error", message: "Couldn't finish recording. Please try again." });
+      }
+    }
+  }, [clearTimers, stopWebStream]);
+
+  const finishNative = useCallback(async () => {
     const recording = recordingRef.current;
     if (!recording) return;
     recordingRef.current = null;
-    clearAutoStop();
+    clearTimers();
     const session = sessionRef.current;
     busyRef.current = true;
     setState({ kind: "processing" });
 
     try {
-      const durationMs = await release(recording);
+      const durationMs = await releaseNative(recording);
       const uri = recording.getURI();
       if (session !== sessionRef.current) return;
 
@@ -150,21 +238,15 @@ export function useVoiceInput(
         return;
       }
 
-      const audio = await readFileAsBase64(uri);
+      const audioBase64 = await readFileAsBase64(uri);
       if (session !== sessionRef.current) return;
 
-      // Never send a format the backend hasn't been validated against.
-      if (!looksLikeWav(audio)) {
-        setState({
-          kind: "error",
-          message:
-            "The recording wasn't in a format we can translate. Please type your phrase instead.",
-        });
-        return;
-      }
-
       setState({ kind: "idle" });
-      onRecordedRef.current(audio);
+      onRecordedRef.current({
+        audioBase64,
+        audioFormat: Platform.OS === "ios" ? "wav" : "m4a",
+        durationSeconds: Math.max(1, Math.round(durationMs / 1000)),
+      });
     } catch {
       if (session === sessionRef.current) {
         setState({
@@ -175,9 +257,59 @@ export function useVoiceInput(
     } finally {
       busyRef.current = false;
     }
-  }, [clearAutoStop]);
+  }, [clearTimers]);
 
-  const begin = useCallback(async () => {
+  const beginWeb = useCallback(async () => {
+    const session = sessionRef.current;
+    setState({ kind: "starting" });
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (session !== sessionRef.current) {
+        for (const t of stream.getTracks()) t.stop();
+        return;
+      }
+      webStreamRef.current = stream;
+      webChunksRef.current = [];
+      const mimeType =
+        typeof MediaRecorder.isTypeSupported === "function" &&
+        MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : "audio/webm";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      recorder.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) webChunksRef.current.push(ev.data);
+      };
+      webRecorderRef.current = recorder;
+      webStartedAtRef.current = Date.now();
+      recorder.start(250);
+      setState({ kind: "recording", durationMs: 0 });
+      webTickRef.current = setInterval(() => {
+        if (!mountedRef.current || session !== sessionRef.current) return;
+        setState((prev) =>
+          prev.kind === "recording"
+            ? { kind: "recording", durationMs: Date.now() - webStartedAtRef.current }
+            : prev
+        );
+      }, 250);
+      autoStopRef.current = setTimeout(() => {
+        finishWeb();
+      }, MAX_RECORDING_MS);
+    } catch (err) {
+      stopWebStream();
+      if (session !== sessionRef.current) return;
+      const name = err instanceof Error ? err.name : "";
+      if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        setState({ kind: "denied", canAskAgain: false });
+      } else {
+        setState({
+          kind: "error",
+          message: "Couldn't start the microphone. Check your browser microphone settings or type your phrase.",
+        });
+      }
+    }
+  }, [finishWeb, stopWebStream]);
+
+  const beginNative = useCallback(async () => {
     const session = sessionRef.current;
     setState({ kind: "starting" });
     try {
@@ -186,7 +318,7 @@ export function useVoiceInput(
         playsInSilentModeIOS: true,
       });
       const { recording } = await Audio.Recording.createAsync(
-        WAV_16K_MONO,
+        RECORDING_OPTIONS,
         (status) => {
           if (!status.isRecording || !mountedRef.current) return;
           setState((prev) =>
@@ -198,16 +330,15 @@ export function useVoiceInput(
         250
       );
 
-      // Cancelled (tab blur / unmount) while the recorder was starting.
       if (session !== sessionRef.current) {
-        await release(recording);
+        await releaseNative(recording);
         return;
       }
 
       recordingRef.current = recording;
       setState({ kind: "recording", durationMs: 0 });
       autoStopRef.current = setTimeout(() => {
-        void finish();
+        void finishNative();
       }, MAX_RECORDING_MS);
     } catch {
       await Audio.setAudioModeAsync({ allowsRecordingIOS: false }).catch(() => {});
@@ -219,12 +350,22 @@ export function useVoiceInput(
         });
       }
     }
-  }, [finish]);
+  }, [finishNative]);
 
   const toggle = useCallback(() => {
     if (!VOICE_INPUT_SUPPORTED) return;
+    if (Platform.OS === "web") {
+      if (webRecorderRef.current) {
+        finishWeb();
+        return;
+      }
+      if (busyRef.current) return;
+      setState({ kind: "primer" });
+      return;
+    }
+
     if (recordingRef.current) {
-      void finish();
+      void finishNative();
       return;
     }
     if (busyRef.current) return;
@@ -233,11 +374,10 @@ export function useVoiceInput(
     const session = sessionRef.current;
     void (async () => {
       try {
-        // Permission is only ever asked from here, i.e. after a mic tap.
         const permission = await Audio.getPermissionsAsync();
         if (session !== sessionRef.current) return;
         if (permission.granted) {
-          await begin();
+          await beginNative();
         } else if (!permission.canAskAgain) {
           setState({ kind: "denied", canAskAgain: false });
         } else {
@@ -254,7 +394,7 @@ export function useVoiceInput(
         busyRef.current = false;
       }
     })();
-  }, [begin, finish]);
+  }, [beginNative, finishNative, finishWeb]);
 
   const allow = useCallback(() => {
     if (busyRef.current) return;
@@ -262,12 +402,23 @@ export function useVoiceInput(
     setState({ kind: "requesting" });
 
     const session = sessionRef.current;
+    if (Platform.OS === "web") {
+      void (async () => {
+        try {
+          await beginWeb();
+        } finally {
+          busyRef.current = false;
+        }
+      })();
+      return;
+    }
+
     void (async () => {
       try {
         const permission = await Audio.requestPermissionsAsync();
         if (session !== sessionRef.current) return;
         if (permission.granted) {
-          await begin();
+          await beginNative();
         } else {
           setState({ kind: "denied", canAskAgain: permission.canAskAgain });
         }
@@ -282,33 +433,58 @@ export function useVoiceInput(
         busyRef.current = false;
       }
     })();
-  }, [begin]);
+  }, [beginNative, beginWeb]);
 
   const dismiss = useCallback(() => {
-    if (recordingRef.current) return;
+    if (recordingRef.current || webRecorderRef.current) return;
     setState({ kind: "idle" });
   }, []);
 
   const cancel = useCallback(() => {
     sessionRef.current += 1;
-    clearAutoStop();
+    clearTimers();
     const recording = recordingRef.current;
     recordingRef.current = null;
-    if (recording) void release(recording);
+    if (recording) void releaseNative(recording);
+
+    const webRec = webRecorderRef.current;
+    webRecorderRef.current = null;
+    webChunksRef.current = [];
+    if (webRec) {
+      webRec.onstop = null;
+      try {
+        if (webRec.state !== "inactive") webRec.stop();
+      } catch {
+        // ignore
+      }
+    }
+    stopWebStream();
+    busyRef.current = false;
     if (mountedRef.current) setState({ kind: "idle" });
-  }, [clearAutoStop]);
+  }, [clearTimers, stopWebStream]);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       sessionRef.current += 1;
-      clearAutoStop();
+      clearTimers();
       const recording = recordingRef.current;
       recordingRef.current = null;
-      if (recording) void release(recording);
+      if (recording) void releaseNative(recording);
+      const webRec = webRecorderRef.current;
+      webRecorderRef.current = null;
+      if (webRec) {
+        webRec.onstop = null;
+        try {
+          if (webRec.state !== "inactive") webRec.stop();
+        } catch {
+          // ignore
+        }
+      }
+      stopWebStream();
     };
-  }, [clearAutoStop]);
+  }, [clearTimers, stopWebStream]);
 
   return { state, toggle, allow, dismiss, cancel };
 }

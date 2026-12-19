@@ -1,17 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { translate, translationCapability } from './bhashini';
+import { getTranslationCapability, translateText } from './translationService';
 
 test('translation distinguishes invalid pairs, identity and missing credentials', async () => {
-  const key = process.env.BHASHINI_API_KEY;
-  delete process.env.BHASHINI_API_KEY;
+  const key = process.env.OPENROUTER_API_KEY;
+  delete process.env.OPENROUTER_API_KEY;
   try {
-    assert.equal((await translationCapability('hi','en')).supported, false);
-    assert.equal((await translate('hello','en','en')).translatedText, 'hello');
-    await assert.rejects(translate('hello','zz','hi'), { code: 'unsupported_language' });
-    await assert.rejects(translate('hello','en','hi'), { code: 'not_configured' });
+    assert.equal((await getTranslationCapability('hi','en')).supported, false);
+    assert.equal((await translateText({ text: 'hello', source: 'en', target: 'en' })).translatedText, 'hello');
+    await assert.rejects(translateText({ text: 'hello', source: 'zz', target: 'hi' }), { code: 'unsupported_language' });
+    await assert.rejects(translateText({ text: 'hello', source: 'en', target: 'hi' }), { code: 'not_configured' });
   } finally {
-    if (key !== undefined) process.env.BHASHINI_API_KEY = key;
+    if (key !== undefined) process.env.OPENROUTER_API_KEY = key;
   }
 });
 
