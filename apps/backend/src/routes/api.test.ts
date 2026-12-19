@@ -50,6 +50,14 @@ test('API starts without optional providers and handles unavailable workflows', 
     assert.equal(legacy.headers.get('link'), '</api/translation/translate>; rel="successor-version"');
     assert.deepEqual(await legacy.json(), { translation: 'Hello', source: 'en', target: 'en', cached: false });
 
+    const editorial = await fetch(`http://127.0.0.1:${address.port}/api/editorial/daily?city=Pune&date=2026-12-19&limit=1`);
+    assert.equal(editorial.status, 200);
+    const daily = await editorial.json();
+    assert.equal(daily.resolvedState, 'Maharashtra');
+    assert.equal(daily.items[0].geographicScope.city, 'Pune');
+    const invalidDate = await fetch(`http://127.0.0.1:${address.port}/api/editorial/daily?date=2026-02-30`);
+    assert.equal(invalidDate.status, 400);
+
     const folder = await mkdtemp('.review-test-');
     const file = folder + '/reviews.json';
     process.env.SURAKSHA_REPORTS_FILE = file;

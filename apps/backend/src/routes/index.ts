@@ -20,6 +20,7 @@ import catalogRouter from './catalog';
 import weatherRouter from './weather';
 import askBharatRouter from './askBharat';
 import telemetryRouter from './telemetry';
+import { createEditorialRouter } from '../editorial/router';
 
 const router = Router();
 
@@ -28,6 +29,7 @@ router.use(apiLimiter);
 router.use(community);
 
 router.use('/catalog', catalogRouter);
+router.use('/editorial', createEditorialRouter());
 router.use('/weather', weatherRouter);
 router.use('/ask-bharat', askBharatRouter);
 router.use('/auth', authRouter);
