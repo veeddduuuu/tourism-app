@@ -144,24 +144,6 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   const [nearbyError, setNearbyError] = useState(false);
   const [linkError, setLinkError] = useState(false);
   const [stampError, setStampError] = useState<TripStop | null>(null);
-  const spendingSummary = useMemo(() => {
-    const fallbackBudget =
-      typeof plan.budget?.total === 'number' && Number.isFinite(plan.budget.total)
-        ? `Planned ${plan.budget.currency === 'INR' ? '₹' + Math.round(plan.budget.total).toLocaleString('en-IN') : plan.budget.total + ' ' + plan.budget.currency}`
-        : 'Record real trip expenses';
-    if (Platform.OS !== 'web' || typeof window === 'undefined') return fallbackBudget;
-    try {
-      const book = readExpenses(window.localStorage);
-      const match = book.ledgers.find(
-        (l) => l.name.trim().toLowerCase() === plan.destination.trim().toLowerCase(),
-      );
-      if (!match) return fallbackBudget;
-      const totals = expenseTotals(match);
-      return `Spent ${formatINR(totals.spent)} · Remaining ${formatINR(totals.remaining)}`;
-    } catch {
-      return fallbackBudget;
-    }
-  }, [plan.budget?.currency, plan.budget?.total, plan.destination, section, tools]);
   const rainHint = useMemo(() => {
     const note = day.weather_note?.trim() ?? '';
     if (/rain|shower|storm|monsoon|wet/i.test(note)) return note;
@@ -340,6 +322,24 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
   const [section, setSection] = useState('Today');
   const { tools: openTools } = useLocalSearchParams<{ tools?: string }>();
   const [tools, setTools] = useState(openTools === '1');
+  const spendingSummary = useMemo(() => {
+    const fallbackBudget =
+      typeof plan.budget?.total === 'number' && Number.isFinite(plan.budget.total)
+        ? `Planned ${plan.budget.currency === 'INR' ? '₹' + Math.round(plan.budget.total).toLocaleString('en-IN') : plan.budget.total + ' ' + plan.budget.currency}`
+        : 'Record real trip expenses';
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return fallbackBudget;
+    try {
+      const book = readExpenses(window.localStorage);
+      const match = book.ledgers.find(
+        (l) => l.name.trim().toLowerCase() === plan.destination.trim().toLowerCase(),
+      );
+      if (!match) return fallbackBudget;
+      const totals = expenseTotals(match);
+      return `Spent ${formatINR(totals.spent)} · Remaining ${formatINR(totals.remaining)}`;
+    } catch {
+      return fallbackBudget;
+    }
+  }, [plan.budget?.currency, plan.budget?.total, plan.destination, section, tools, focused]);
   const [showBriefing, setShowBriefing] = useState(false);
   const [map, setMap] = useState(false);
   const [selected, setSelected] = useState('');

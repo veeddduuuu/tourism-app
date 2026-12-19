@@ -297,11 +297,11 @@ export default function FestivalImpactPlanner({
                   eventId: proposal.eventId,
                   eventName: proposal.eventName,
                   occurrence: {
-                    verified: proposal.occurrence.status === "verified",
+                    verified: proposal.occurrence.status === "confirmed",
                     startDate: proposal.occurrence.startDate || start,
                     endDate: proposal.occurrence.endDate || end,
                     label: proposal.occurrence.uncertaintyNote ?? undefined,
-                    uncertain: proposal.occurrence.status !== "verified",
+                    uncertain: proposal.occurrence.status !== "confirmed",
                   },
                   source: {
                     label: proposal.occurrence.sources[0] || "Aaroh festival calendar",
@@ -316,13 +316,17 @@ export default function FestivalImpactPlanner({
                   end,
                   affectedStopIds: proposal.affectedStopIds,
                   accessEvidence: {
-                    status: proposal.accessEvidence.confirmed
-                      ? "confirmed"
-                      : proposal.accessEvidence.note
-                        ? "unconfirmed"
-                        : "none",
+                    status:
+                      proposal.accessEvidence.status === "confirmed_change"
+                        ? "confirmed"
+                        : proposal.accessEvidence.status === "no_confirmed_closure"
+                          ? "unconfirmed"
+                          : "none",
                     summary: proposal.accessEvidence.summary,
-                    sourceUrl: proposal.accessEvidence.sourceUrl ?? undefined,
+                    sourceUrl:
+                      proposal.accessEvidence.source && /^https?:\/\//i.test(proposal.accessEvidence.source)
+                        ? proposal.accessEvidence.source
+                        : undefined,
                   },
                   choice: proposal.travellerChoice,
                   tripRevision: computeTripRevision(activePlan),
@@ -366,7 +370,7 @@ export default function FestivalImpactPlanner({
                   festivalEnd: end,
                   ...(locality ? { festivalLocality: locality } : {}),
                   festivalAccess: accessEvidence.summary,
-                  festivalVerified: proposal.occurrence.status === "verified" ? "1" : "0",
+                  festivalVerified: proposal.occurrence.status === "confirmed" ? "1" : "0",
                 },
               });
             }}
