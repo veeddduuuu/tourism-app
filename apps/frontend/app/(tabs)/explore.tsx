@@ -294,7 +294,7 @@ function Explore({ owner }: { owner: string | null }) {
       <Chip title="Map" onPress={() => router.push({ pathname: "/map", params: { selected: stateName, city: cityName } })} />
       <Chip title="States" onPress={() => router.push("/states")} />
       {!!cityName && <Chip title="Place Hub" onPress={() => router.push({ pathname: "/place-hub", params: { city: cityName, destination: stateName } })} />}
-      <Chip title="Ask Bharat" onPress={() => router.push("/ask-bharat")} />
+      <Chip title="Ask Bharat" onPress={() => router.push(cityName ? { pathname: "/ask-bharat", params: { city: cityName } } : "/ask-bharat")} />
     </View>
   </View>;
   const regionButton = national && <View style={s.row}>
