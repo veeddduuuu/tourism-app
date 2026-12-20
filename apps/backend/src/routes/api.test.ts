@@ -42,6 +42,16 @@ test('API starts without optional providers and handles unavailable workflows', 
         assert.ok(data.code);
       }
     }
+    const photoOutfits = await fetch(`http://127.0.0.1:${address.port}/api/ai/try-on/photo/outfits`);
+    assert.equal(photoOutfits.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await photoOutfits.json(), { outfits: [] });
+    const anonymousPhoto = await fetch(`http://127.0.0.1:${address.port}/api/ai/try-on/photo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ garmentId: 'kurta', consent: true, photo: 'data:image/jpeg;base64,AAAA' }),
+    });
+    assert.equal(anonymousPhoto.status, 401);
+
     const legacy = await fetch(`http://127.0.0.1:${address.port}/api/translate`, {
       method: 'POST',
       body: JSON.stringify({ text: 'Hello', source: 'en', target: 'en' }),

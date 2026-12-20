@@ -199,3 +199,21 @@ test('trip brief repairs a provider-wrapped patch instead of accepting an empty 
     else process.env.OPENROUTER_API_KEY = key;
   }
 });
+
+test('D13 requires upload consent and strips metadata from valid photo input', async () => {
+  const { default: sharp } = await import('sharp');
+  const { normalizeTryOnPhoto, photoTryOnBody } = await import('./photoTryOn');
+  const source = await sharp({
+    create: { width: 256, height: 384, channels: 3, background: '#888' },
+  }).withMetadata({ orientation: 6 }).jpeg().toBuffer();
+  const photo = 'data:image/jpeg;base64,' + source.toString('base64');
+  const input = { garmentId: 'kurta', photo, consent: true };
+  assert.equal(photoTryOnBody.safeParse(input).success, true);
+  assert.equal(photoTryOnBody.safeParse({ ...input, consent: false }).success, false);
+  await assert.rejects(normalizeTryOnPhoto('data:image/jpeg;base64,AAAA'));
+  const normalized = await normalizeTryOnPhoto(photo);
+  const metadata = await sharp(Buffer.from(normalized.split(',')[1], 'base64')).metadata();
+  assert.equal(metadata.exif, undefined);
+  assert.equal(metadata.width, 384);
+  assert.equal(metadata.height, 256);
+});

@@ -1,3 +1,4 @@
+import { usePhotoTryOnOutfits } from "../previews/PhotoTryOn";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Image, Keyboard, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -109,6 +110,7 @@ export function TryOnTab({
   city: string;
   destination?: string;
 }) {
+  const photoOutfits = usePhotoTryOnOutfits();
   const [gender, setGender] = useState<"women" | "men" | "anyone">("anyone");
   const [selected, setSelected] = useState<string | null>(outfits[0]?.id ?? null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -141,6 +143,24 @@ export function TryOnTab({
       if (!controller.signal.aborted) setBusy(false);
     }
   };
+
+  if (photoOutfits.length > 0) {
+    const matching = outfits
+      .map(({ id }) => photoOutfits.find(({ garmentId }) =>
+        (id === "india-kurta" && garmentId === "kurta") ||
+        (id === "tamil-saree" && garmentId === "kanjeevaram-saree")
+      ))
+      .find(Boolean);
+    return <Action title="Open Wardrobe to try on an outfit" onPress={() => router.push({
+      pathname: "/feature/[id]",
+      params: {
+        id: "wardrobe",
+        ...(city ? { city } : {}),
+        ...(destination ? { state: destination } : {}),
+        ...(matching ? { garment: matching.garmentId } : {}),
+      },
+    })} />;
+  }
 
   return (
     <View style={s.group}>

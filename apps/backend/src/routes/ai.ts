@@ -1,3 +1,4 @@
+import { generatePhotoTryOn, normalizeTryOnPhoto, photoTryOnBody, photoTryOnOutfits, reservePhotoTryOn } from '../services/photoTryOn';
 import { isOpenRouterConfigured, OpenRouterError } from '../services/openrouter';
 import { tripAttemptId } from "../services/tripAttempt";
 import { photoRequest, recognize } from '../services/monument';
@@ -669,6 +670,44 @@ router.post(
     }
   }
 );
+
+router.get('/try-on/photo/outfits', (_req, res) => {
+  res.set('Cache-Control', 'no-store').json({ outfits: photoTryOnOutfits() });
+});
+
+router.post('/try-on/photo', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+}, requireAuth, async (req, res) => {
+  const userId = getAuthUserId(req);
+  if (!userId) return res.status(401).json({ error: 'Sign in to generate a preview.' });
+  const body = photoTryOnBody.safeParse(req.body);
+  if (!body.success) return res.status(400).json({ error: 'Select a valid photo and consent to upload.' });
+  const outfits = photoTryOnOutfits();
+  if (!outfits.length) return res.status(503).json({ error: 'Photo try-on is unavailable.' });
+  const outfit = outfits.find(item => item.garmentId === body.data.garmentId);
+  if (!outfit) return res.status(404).json({ error: 'This outfit is unavailable for photo try-on.' });
+  let photo: string;
+  try {
+    photo = await normalizeTryOnPhoto(body.data.photo);
+  } catch {
+    return res.status(400).json({ error: 'Choose a clear JPEG, PNG or WebP at least 256 pixels on each side.' });
+  }
+  try {
+    if (!await reservePhotoTryOn(userId)) {
+      return res.status(429).json({ error: 'Daily try-on limit reached. Try again tomorrow (UTC).' });
+    }
+  } catch {
+    return res.status(503).json({ error: 'Photo try-on is temporarily unavailable.' });
+  }
+  try {
+    const jpeg = await generatePhotoTryOn(photo, outfit.referenceUrl);
+    return res.json({ image: 'data:image/jpeg;base64,' + jpeg.toString('base64') });
+  } catch (error) {
+    const timeout = error instanceof Error && error.name === 'TimeoutError';
+    return res.status(timeout ? 504 : 502).json({ error: 'Could not generate the preview. Try again.' });
+  }
+});
 
 // GET /ai/try-on/outfits
 router.get('/try-on/outfits', async (req: Request, res: Response, next: NextFunction) => {

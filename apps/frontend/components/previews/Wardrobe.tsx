@@ -9,6 +9,7 @@ import { typeStyles } from "../../constants/typography";
 import { useSuvidha } from "../../stores/suvidhaStore";
 import GarmentIllustration from "./GarmentIllustration";
 import ThreadsTryOnPanel from "./ThreadsTryOnPanel";
+import PhotoTryOn from "./PhotoTryOn";
 import {
   filterGarments,
   GARMENT_STORIES,
@@ -410,6 +411,7 @@ export default function Wardrobe({
           tryOnY.current = event.nativeEvent.layout.y;
         }}
       >
+        <PhotoTryOn garmentId={item.id} />
         <ThreadsTryOnPanel
           garment={item}
           city={city}
