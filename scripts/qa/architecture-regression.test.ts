@@ -24,7 +24,7 @@ function walkFiles(dir, out = []) {
 }
 
 function resolveExpoRoute(route) {
-  const clean = route.replace(/^\/+/, '').replace(/\/+$/, '');
+  const clean = new URL(route, 'https://aaroh.test').pathname.replace(/^\/+|\/+$/g, '');
   const candidates = [
     join(FRONTEND_APP_DIR, `${clean}.tsx`),
     join(FRONTEND_APP_DIR, clean, 'index.tsx'),
@@ -32,7 +32,19 @@ function resolveExpoRoute(route) {
     join(FRONTEND_APP_DIR, '(tabs)', `${clean}.tsx`),
     join(FRONTEND_APP_DIR, '(auth)', `${clean}.tsx`),
   ];
-  return candidates.some((p) => existsSync(p) && statSync(p).isFile());
+  if (candidates.some((p) => existsSync(p) && statSync(p).isFile())) return true;
+
+  const segments = clean.split('/');
+  return walkFiles(FRONTEND_APP_DIR).some((file: string) => {
+    const routeSegments = file.slice(FRONTEND_APP_DIR.length + 1)
+      .replace(/\.(tsx?|jsx?)$/, '')
+      .split('/')
+      .filter((segment) => !/^\(.*\)$/.test(segment));
+    if (routeSegments.at(-1) === 'index') routeSegments.pop();
+    return routeSegments.length === segments.length && routeSegments.every(
+      (segment, index) => segment === segments[index] || /^\[[^.[\]]+\]$/.test(segment)
+    );
+  });
 }
 
 test('SHOWCASE routes resolve to existing Expo Router screen files', () => {
@@ -46,30 +58,40 @@ test('SHOWCASE routes resolve to existing Expo Router screen files', () => {
   }
 });
 
-test('Backend API router mounts every prefix imported in routes/index.ts', () => {
-  const indexSrc = readFileSync(BACKEND_ROUTES_INDEX, 'utf8');
-  const importMatches = [...indexSrc.matchAll(/import\s+(\w+)\s+from\s+['"]\.\/([^'"]+)['"]/g)];
-  const mountMatches = [...indexSrc.matchAll(/router\.use\(\s*['"]([^'"]+)['"]\s*,\s*(\w+)\s*\)/g)];
-
-  assert.ok(mountMatches.length >= 18, 'Expected all /api sub-routers mounted in routes/index.ts');
-
-  for (const [, , file] of importMatches) {
-    const target = join(dirname(BACKEND_ROUTES_INDEX), `${file}.ts`);
-    assert.ok(existsSync(target), `Imported route module "${file}.ts" must exist`);
+const indexSrc = readFileSync(BACKEND_ROUTES_INDEX, 'utf8');
+const routerModules = new Map<string, string>();
+for (const [, bindings, file] of indexSrc.matchAll(/import\s+([\w\s,{}]+?)\s+from\s+['"](\.[^'"]+)['"]/g)) {
+  const target = resolve(dirname(BACKEND_ROUTES_INDEX), `${file}.ts`);
+  for (const binding of bindings.replace(/[{}]/g, '').split(',')) {
+    routerModules.set(binding.trim().split(/\s+as\s+/).at(-1)!, target);
   }
+}
+const mounts = [...indexSrc.matchAll(/router\.use\(\s*['"]([^'"]+)['"]\s*,\s*(\w+)(?:\(\))?\s*\)/g)];
+const prefixlessRouters = [...indexSrc.matchAll(/router\.use\(\s*(\w+)\s*\)/g)]
+  .filter(([, handler]) => handler !== 'apiLimiter');
 
-  const importedSymbols = new Set(importMatches.map((m) => m[1]));
-  for (const [, prefix, handler] of mountMatches) {
+test('Backend API router mounts handlers from existing route modules', () => {
+  assert.ok(mounts.length >= 18, 'Expected all /api sub-routers mounted in routes/index.ts');
+
+  for (const [, prefix] of mounts) {
     assert.ok(prefix.startsWith('/'), `Mounted prefix "${prefix}" should begin with '/'`);
-    assert.ok(importedSymbols.has(handler), `Mounted handler "${handler}" must match an imported router`);
+  }
+  for (const handler of [...mounts.map(([, , name]) => name), ...prefixlessRouters.map(([, name]) => name)]) {
+    const module = routerModules.get(handler);
+    assert.ok(module && existsSync(module), `Mounted handler "${handler}" must match an imported route module`);
   }
 });
 
 test('Every frontend endpoint API path targets a mounted backend router prefix', () => {
-  const indexSrc = readFileSync(BACKEND_ROUTES_INDEX, 'utf8');
-  const mountedPrefixes = new Set(
-    [...indexSrc.matchAll(/router\.use\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
-  );
+  const mountedPrefixes = new Set(mounts.map(([, prefix]) => prefix));
+  for (const [, handler] of prefixlessRouters) {
+    const module = routerModules.get(handler);
+    assert.ok(module, `Missing module for ${handler}`);
+    const source = readFileSync(module, 'utf8');
+    for (const [, prefix] of source.matchAll(/router\.(?:get|post|patch|delete|put|use)\(\s*['"](\/[^/'"]+)/g)) {
+      mountedPrefixes.add(prefix);
+    }
+  }
 
   const files = readdirSync(ENDPOINTS_DIR).filter((f) => f.endsWith('.ts'));
   const checkedPaths = [];
