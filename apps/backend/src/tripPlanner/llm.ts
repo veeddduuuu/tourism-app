@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from 'node:timers/promises';
 import { isOpenRouterConfigured, openRouterChatCompletion, OpenRouterError } from '../services/openrouter';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { ZodError } from 'zod';
@@ -30,13 +31,12 @@ function extractJson(text: string): unknown {
   return JSON.parse(raw);
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 export class TripPlannerLlm {
   readonly model: string;
-  constructor(private readonly purpose: 'planner' | 'routine' = 'planner') {
+  constructor(
+    private readonly purpose: 'planner' | 'routine' = 'planner',
+    private readonly signal?: AbortSignal,
+  ) {
     if (!isOpenRouterConfigured()) {
       throw new TripPlannerConfigError(
         'OPENROUTER_API_KEY is missing. Add it to .env to enable trip planning.'
@@ -65,13 +65,16 @@ export class TripPlannerLlm {
       { role: 'user', content: user },
     ];
 
+    // The caller waits for the entire routine request, including schema retries.
+    const signal = this.purpose === 'routine' ? AbortSignal.timeout(30_000) : this.signal;
     let lastErr: unknown;
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
         return await this.createValidated(
           messages,
           schema,
-          attempt === 0 ? temperature : 0.1
+          attempt === 0 ? temperature : 0.1,
+          signal,
         );
       } catch (err) {
         if (err instanceof OpenRouterRateLimited) throw err;
@@ -99,12 +102,14 @@ export class TripPlannerLlm {
   private async createValidated<T>(
     messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>,
     schema: ZodType<T, ZodTypeDef, unknown>,
-    temperature: number
+    temperature: number,
+    signal?: AbortSignal,
   ): Promise<T> {
     for (let rateTry = 0; rateTry < 3; rateTry++) {
       try {
         const completion = await openRouterChatCompletion({
           model: this.model,
+          signal,
           messages,
           temperature,
           responseFormat: { type: 'json_object' },
@@ -118,13 +123,20 @@ export class TripPlannerLlm {
       } catch (err) {
         if (err instanceof OpenRouterError && err.code === 'rate_limited') {
           const wait = err.retryAfterSeconds ?? 5;
-          if (wait > 90 || rateTry === 2) {
+          if (wait > 10 || rateTry === 2) {
             throw new OpenRouterRateLimited(
               `OpenRouter rate limit on \`${this.model}\`. ${err instanceof Error ? err.message : err}`,
               wait
             );
           }
-          await sleep(Math.min((wait + 0.5) * 1000, 30_000));
+          try {
+            await sleep((wait + 0.5) * 1000, undefined, { signal });
+          } catch (err) {
+            if (signal?.aborted) {
+              throw new OpenRouterError('OpenRouter request timed out during retry', 'timeout');
+            }
+            throw err;
+          }
           continue;
         }
         throw err;
@@ -134,6 +146,6 @@ export class TripPlannerLlm {
   }
 }
 
-export function getTripPlannerLlm(purpose: 'planner' | 'routine' = 'planner'): TripPlannerLlm {
-  return new TripPlannerLlm(purpose);
+export function getTripPlannerLlm(purpose: 'planner' | 'routine' = 'planner', signal?: AbortSignal): TripPlannerLlm {
+  return new TripPlannerLlm(purpose, signal);
 }

@@ -21,7 +21,10 @@ export async function getTrip(tripId: string, signal?: AbortSignal) {
 }
 
 export async function getOrCreatePackingList(tripId: string, signal?: AbortSignal): Promise<PackingList> {
-  const response = await apiPost<any>(`/trips/${tripId}/packing-list`, {}, { signal });
+  const response = await apiPost<{ data: PackingList }>(`/trips/${tripId}/packing-list`, {}, {
+    signal,
+    timeoutMs: 40_000,
+  });
   return response.data;
 }
 

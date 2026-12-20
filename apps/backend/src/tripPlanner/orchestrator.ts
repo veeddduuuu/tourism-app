@@ -67,8 +67,8 @@ export class Orchestrator {
   private budget: BudgetAgent;
   private critic: CriticAgent;
 
-  constructor() {
-    const llm = getTripPlannerLlm();
+  constructor(signal?: AbortSignal) {
+    const llm = getTripPlannerLlm('planner', signal);
     this.weather = new WeatherAgent(llm);
     this.safety = new SafetyAgent(llm);
     this.travel = new TravelAgent(llm);
@@ -194,6 +194,7 @@ export async function planTrip(request: TripPlanRequest): Promise<TripPlanRespon
   if (request.budget.currency.toUpperCase() === 'INR' && request.budget.amount < 5_000) {
     throw new TripBudgetUnmetError('Enter a trip budget of at least ₹5,000.');
   }
-  const orchestrator = new Orchestrator();
+  // Leave room for catalog lookups and persistence within the web client's 180s window.
+  const orchestrator = new Orchestrator(AbortSignal.timeout(150_000));
   return orchestrator.plan(request);
 }

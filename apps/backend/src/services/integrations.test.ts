@@ -130,3 +130,52 @@ test('planner and scanner use OpenRouter with their respective model and input f
     else process.env.OPENROUTER_API_KEY = key;
   }
 });
+
+test('OpenRouter reads Retry-After dates and the planner stops on a long rate limit', async (t) => {
+  const { TripPlannerLlm, OpenRouterRateLimited } = await import('../tripPlanner/llm');
+  const { z } = await import('zod');
+  const key = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = 'test-key';
+  const retryAt = new Date(Date.now() + 45_000).toUTCString();
+  const provider = t.mock.method(globalThis, 'fetch', async () => new Response(null, {
+    status: 429,
+    headers: { 'Retry-After': retryAt },
+  }));
+  try {
+    await assert.rejects(new TripPlannerLlm('routine').completeJson({
+      system: 'Read this brief.',
+      user: 'Jaipur',
+      schema: z.object({ city: z.string() }),
+    }), (err) => err instanceof OpenRouterRateLimited && (err.retryAfterS ?? 0) > 40);
+    assert.equal(provider.mock.callCount(), 1);
+  } finally {
+    if (key === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = key;
+  }
+});
+
+test('OpenRouter preserves a timeout after response headers arrive', async () => {
+  const { openRouterChatCompletion, openRouterTranscribeAudio } = await import('./openrouter');
+  const key = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = 'test-key';
+  const caller = new AbortController();
+  const abortWhileReading: typeof fetch = async () => new Response(new ReadableStream({
+    start(stream) {
+      queueMicrotask(() => {
+        caller.abort();
+        stream.error(caller.signal.reason);
+      });
+    },
+  }));
+  try {
+    await assert.rejects(openRouterChatCompletion({
+      model: 'test-model', messages: [{ role: 'user', content: 'Jaipur' }], signal: caller.signal,
+    }, abortWhileReading), { code: 'timeout' });
+    await assert.rejects(openRouterTranscribeAudio({
+      model: 'test-model', audioBase64: 'test-audio', format: 'wav', signal: caller.signal,
+    }, abortWhileReading), { code: 'timeout' });
+  } finally {
+    if (key === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = key;
+  }
+});

@@ -1,4 +1,4 @@
-import { isOpenRouterConfigured } from '../services/openrouter';
+import { isOpenRouterConfigured, OpenRouterError } from '../services/openrouter';
 import { tripAttemptId } from "../services/tripAttempt";
 import { photoRequest, recognize } from '../services/monument';
 import { places, cities } from '../db/schema';
@@ -68,7 +68,10 @@ router.post('/trip/brief', aiLimiter, async (req,res)=>{
   const input=briefInput.safeParse(req.body);
   if(!input.success){res.status(400).json({error:"Check your trip details and try again.",code:"validation_error"});return;}
   try {res.json(await readBrief(input.data));}
-  catch {res.status(503).json({error:"Could not read that message. Please try again.",code:"brief_unavailable"});}
+  catch (err) {
+    if (sendPlannerError(req, res, err, 'Aarohi')) return;
+    res.status(503).json({error:"Could not read that message. Please try again.",code:"brief_unavailable"});
+  }
 });
 
 const historyQuerySchema = z.object({
@@ -292,6 +295,17 @@ function sendPlannerError(req: Request, res: Response, err: unknown, label: stri
       code: 'ai_rate_limited',
       detail: `Retry in about ${wait}s.`,
     });
+    return true;
+  }
+  if (err instanceof OpenRouterError) {
+    logUpstreamError(req, label, err);
+    if (err.code === 'timeout') {
+      res.status(504).json({ error: `${label} took too long. Please try again.`, code: 'provider_timeout' });
+    } else if (['auth_failed', 'credits_exhausted', 'model_unavailable'].includes(err.code)) {
+      res.status(503).json({ error: `${label} is temporarily unavailable`, code: 'provider_unavailable' });
+    } else {
+      res.status(502).json({ error: `${label} could not complete the request. Please try again.`, code: 'upstream_error' });
+    }
     return true;
   }
   return false;

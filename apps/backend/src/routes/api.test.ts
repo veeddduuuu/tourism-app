@@ -22,6 +22,7 @@ test('API starts without optional providers and handles unavailable workflows', 
     assert.ok(address && typeof address !== 'string');
     const cases: [string,number,string?][] = [
       ['/ai/trip/brief',400,'{'], ['/ai/trip/brief',400,'{}'],
+      ['/ai/trip/brief',503,'{"message":"I want to visit Jaipur","current":{}}'],
       ['/ai/monument',413,JSON.stringify('x'.repeat(600))],
       ['/ai/monument',400,'{}'], ['/ai/place-chat',400,'{}'],
       ['/suraksha/nearby',503,'{"lat":20,"lng":80}'],

@@ -102,8 +102,10 @@ function mapHttpError(status: number, model: string, retryAfter: string | null):
     return new OpenRouterError(`OpenRouter request timed out (${status})`, 'timeout', status);
   }
   if (status === 429) {
-    const seconds = retryAfter === null ? NaN : Number(retryAfter);
-    const delay = Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+    const seconds = retryAfter?.trim() ? Number(retryAfter) : NaN;
+    const retryDate = retryAfter && !Number.isFinite(seconds) ? Date.parse(retryAfter) : NaN;
+    const delay = Number.isFinite(retryDate) ? Math.max(0, (retryDate - Date.now()) / 1000)
+      : Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
     return new OpenRouterError('OpenRouter rate limit exceeded', 'rate_limited', status, delay);
   }
   if (status === 502 || status === 503) {
@@ -119,6 +121,17 @@ function combineSignal(timeoutMs: number, callerSignal?: AbortSignal): AbortSign
     return AbortSignal.any([timeoutSignal, callerSignal]);
   }
   return timeoutSignal;
+}
+
+async function readProviderJson(res: Response, signal: AbortSignal, label: string) {
+  try {
+    return await res.json();
+  } catch {
+    if (signal.aborted) {
+      throw new OpenRouterError(`OpenRouter ${label} request timed out`, 'timeout');
+    }
+    throw new OpenRouterError(`OpenRouter ${label} returned invalid JSON`, 'upstream_error');
+  }
 }
 
 function parseUsage(raw: unknown): OpenRouterUsage {
@@ -170,16 +183,17 @@ export async function openRouterChatCompletion(
     };
   }
 
+  const signal = combineSignal(params.timeoutMs ?? cfg.requestTimeoutMs, params.signal);
   let res: Response;
   try {
     res = await fetchImpl(`${cfg.baseUrl}/chat/completions`, {
       method: 'POST',
       headers: buildHeaders(cfg.apiKey),
       body: JSON.stringify(body),
-      signal: combineSignal(params.timeoutMs ?? cfg.requestTimeoutMs, params.signal),
+      signal,
     });
   } catch (err) {
-    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+    if (signal.aborted || (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError'))) {
       throw new OpenRouterError('OpenRouter chat request timed out', 'timeout');
     }
     throw new OpenRouterError('OpenRouter chat network request failed', 'upstream_error');
@@ -189,12 +203,7 @@ export async function openRouterChatCompletion(
     throw mapHttpError(res.status, params.model, res.headers.get('retry-after'));
   }
 
-  let json: any;
-  try {
-    json = await res.json();
-  } catch {
-    throw new OpenRouterError('OpenRouter returned invalid JSON envelope', 'upstream_error');
-  }
+  const json = await readProviderJson(res, signal, 'chat');
 
   const choice = json?.choices?.[0];
   if (choice?.finish_reason === 'length' || choice?.finish_reason === 'error') {
@@ -245,16 +254,17 @@ export async function openRouterTranscribeAudio(
     body.provider = { allow_fallbacks: false };
   }
 
+  const signal = combineSignal(params.timeoutMs ?? cfg.audioTimeoutMs, params.signal);
   let res: Response;
   try {
     res = await fetchImpl(`${cfg.baseUrl}/audio/transcriptions`, {
       method: 'POST',
       headers: buildHeaders(cfg.apiKey),
       body: JSON.stringify(body),
-      signal: combineSignal(params.timeoutMs ?? cfg.audioTimeoutMs, params.signal),
+      signal,
     });
   } catch (err) {
-    if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) {
+    if (signal.aborted || (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError'))) {
       throw new OpenRouterError('OpenRouter transcription request timed out', 'timeout');
     }
     throw new OpenRouterError('OpenRouter transcription network request failed', 'upstream_error');
@@ -264,12 +274,7 @@ export async function openRouterTranscribeAudio(
     throw mapHttpError(res.status, params.model, res.headers.get('retry-after'));
   }
 
-  let json: any;
-  try {
-    json = await res.json();
-  } catch {
-    throw new OpenRouterError('OpenRouter transcription returned invalid JSON', 'upstream_error');
-  }
+  const json = await readProviderJson(res, signal, 'transcription');
 
   const text = typeof json?.text === 'string' ? json.text.trim() : '';
   if (!text) {
