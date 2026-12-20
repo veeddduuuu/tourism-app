@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH || 'playwright');
 const base = process.env.DEMO_WEB_URL || 'http://localhost:8082';
 const output = resolve(process.env.BROWSER_EVIDENCE_DIR || 'project-tracking/evidence/frontend-routes');
-const source = JSON.parse(execFileSync(process.execPath, ['scripts/ui-inventory.mjs', '--check'], { encoding: 'utf8' }));
+const source = JSON.parse(execFileSync(process.execPath, ['scripts/ui-inventory.mjs'], { encoding: 'utf8' }));
 const trip = JSON.parse(await readFile(new URL('./fixtures/jaipur-trip-2026-11-05.json', import.meta.url), 'utf8'));
 const featureIds = [...(await readFile(new URL('../apps/frontend/constants/showcase.ts', import.meta.url), 'utf8'))
   .matchAll(/\{id:'([^']+)',title:/g)].map((match) => match[1]);
@@ -17,6 +17,7 @@ const samples = {
   'history/[id]': 'history/unavailable-catalog-event',
   'festival/[id]': 'festival/unavailable-catalog-festival',
   'packing-list/[tripId]': 'packing-list/private-itinerary',
+  'trails/[id]': 'trails/peshwa-pune-heritage',
 };
 const cases = source.routes.filter((sourcePath) => !sourcePath.endsWith('/_layout.tsx'))
   .flatMap((sourcePath) => {
