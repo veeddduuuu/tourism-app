@@ -246,4 +246,11 @@ export const SHOWCASE: ShowcaseFeature[] = [
     keywords: "conservation restoration heritage project updates",
     tip: "Find conservation updates for a catalog place.",
   },
+  {
+    id: "suraksha",
+    title: "Suraksha Shield",
+    route: "/feature/suraksha",
+    keywords: "safety incident reports fraud overcharging impersonation",
+    tip: "Check reviewed community reports nearby or sign in to report an incident.",
+  },
 ];

@@ -3,6 +3,7 @@ import { Redirect, router, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action } from "../../components/common/JourneyScreen";
 import Karigar from "../../components/community/Karigar";
 import Dharohar from "../../components/community/Dharohar";
+import Suraksha from "../../components/community/Suraksha";
 import { SHOWCASE } from "../../constants/showcase";
 import Suvidha from "../../components/previews/Suvidha";
 import TravelJournal from "../../components/previews/TravelJournal";
@@ -24,12 +25,14 @@ export default function FeatureDetail() {
     placeId?: string;
   }>();
 
-  if (firstParam(params.id)?.trim() === "karigar") return <Karigar initialCity={firstParam(params.city)} />;
-  if (firstParam(params.id)?.trim() === "dharohar") {
+  const id = firstParam(params.id)?.trim();
+  if (id === "karigar") return <Karigar initialCity={firstParam(params.city)} />;
+  if (id === "dharohar") {
     const placeId = firstParam(params.placeId);
     return <Dharohar key={placeId} initialPlaceId={placeId} />;
   }
-  const target = resolveFeatureDispatch(params.id, Platform.OS === "web", SHOWCASE);
+  if (id === "suraksha") return <Suraksha />;
+  const target = resolveFeatureDispatch(id, Platform.OS === "web", SHOWCASE);
 
   if (target.kind === "suvidha") return <Suvidha />;
   if (target.kind === "safarnama") return <TravelJournal />;
