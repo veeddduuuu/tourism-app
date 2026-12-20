@@ -239,4 +239,11 @@ export const SHOWCASE: ShowcaseFeature[] = [
     keywords: "artisan workshops craft inquiry",
     tip: "Search by city and contact an artisan about a workshop.",
   },
+  {
+    id: "dharohar",
+    title: "Dharohar Sevak",
+    route: "/feature/dharohar",
+    keywords: "conservation restoration heritage project updates",
+    tip: "Find conservation updates for a catalog place.",
+  },
 ];

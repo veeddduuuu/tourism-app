@@ -16,11 +16,12 @@ const textbox = name => page.getByRole("textbox", { name, exact: true });
 const evidence = process.env.COMMUNITY_EVIDENCE;
 const before = process.env.COMMUNITY_BEFORE_URL;
 const api = process.env.COMMUNITY_API?.replace(/\/$/, "");
+const catalog = process.env.COMMUNITY_CATALOG_API?.replace(/\/$/, "");
 
-async function passToBackend(route) {
-  if (!api) return route.continue();
+async function passToBackend(route, base = api) {
+  if (!base) return route.continue();
   const url = new URL(route.request().url());
-  const response = await route.fetch({ url: api + url.pathname.replace(/^\/api/, "") + url.search });
+  const response = await route.fetch({ url: base + url.pathname.replace(/^\/api/, "") + url.search });
   return route.fulfill({ response, headers: { ...response.headers(), "access-control-allow-origin": "*" } });
 }
 async function shot(id, suffix) {
@@ -91,7 +92,54 @@ async function karigar() {
   console.log("PASS Karigar guide, filters, real API, empty results and workshop details");
 }
 
-const suites = { karigar };
+async function dharohar() {
+  const id = "7fbb4af3-2850-41cc-92b4-92ed6240f971";
+  await captureBefore("B07", "dharohar");
+  await openGuideEntry("Dharohar Sevak", "dharohar");
+  if (catalog) await page.route(/\/api\/places(?:\/[^/?]+)?(?:\?.*)?$/, route => passToBackend(route, catalog));
+  let reply;
+  let requestedId;
+  await page.route("**/api/dharohar/*", async route => {
+    requestedId = new URL(route.request().url()).pathname.split("/").at(-1);
+    if (reply) await route.fulfill(reply);
+    else await passToBackend(route);
+  });
+  await textbox("Place name").fill("Taj Mahal");
+  await button("Find places").click();
+  const first = page.waitForResponse(response => response.url().includes("/api/dharohar/"));
+  await button("Taj Mahal · Agra · Uttar Pradesh").click();
+  if (process.env.COMMUNITY_EXPECT_UNAVAILABLE === "1") {
+    assert.equal((await first).status(), 503);
+    await page.getByRole("alert").filter({ hasText: "temporarily unavailable" }).waitFor();
+    await shot("B07", "unavailable");
+  } else {
+    await first;
+  }
+  assert.equal(requestedId, id);
+  reply = { status: 404, json: { error: "No approved project for this place" } };
+  await page.goto(`/feature/dharohar?placeId=${id}`);
+  await page.getByText("No approved conservation projects for this place.").waitFor();
+  reply = { json: {
+    placeId: id,
+    projects: [{
+      partner: "Conservation test listing", source: "https://example.org/project",
+      reviewedAt: "2026-05-10T10:00:00Z",
+      updates: [{ publishedAt: "2026-05-08T10:00:00Z", summary: "Reviewed conservation update.", source: "https://example.org/update" }],
+    }],
+  } };
+  await page.goto(`/place-hub?id=${id}`);
+  await button("Conservation projects").click();
+  await heading("Conservation test listing").waitFor();
+  await page.getByText("Reviewed conservation update.").waitFor();
+  await button("Project source").waitFor();
+  await button("Update source").waitFor();
+  await shot("B07", "after");
+  await button("Choose another place").click();
+  await textbox("Place name").waitFor();
+  console.log("PASS Dharohar guide, catalog selection, real API, empty results, updates and place hub entry");
+}
+
+const suites = { karigar, dharohar };
 try {
   const selected = process.argv.slice(2);
   for (const name of selected.length ? selected : Object.keys(suites)) await suites[name]();

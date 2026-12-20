@@ -2,6 +2,7 @@ import { Platform } from "react-native";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action } from "../../components/common/JourneyScreen";
 import Karigar from "../../components/community/Karigar";
+import Dharohar from "../../components/community/Dharohar";
 import { SHOWCASE } from "../../constants/showcase";
 import Suvidha from "../../components/previews/Suvidha";
 import TravelJournal from "../../components/previews/TravelJournal";
@@ -20,9 +21,14 @@ export default function FeatureDetail() {
     occasion?: string;
     city?: string;
     mode?: string;
+    placeId?: string;
   }>();
 
   if (firstParam(params.id)?.trim() === "karigar") return <Karigar initialCity={firstParam(params.city)} />;
+  if (firstParam(params.id)?.trim() === "dharohar") {
+    const placeId = firstParam(params.placeId);
+    return <Dharohar key={placeId} initialPlaceId={placeId} />;
+  }
   const target = resolveFeatureDispatch(params.id, Platform.OS === "web", SHOWCASE);
 
   if (target.kind === "suvidha") return <Suvidha />;

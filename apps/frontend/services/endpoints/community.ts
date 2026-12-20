@@ -14,3 +14,14 @@ export type Workshop = {
 export function getWorkshops(city: string, craft: string, signal: AbortSignal) {
   return apiGet<{ items: Workshop[]; notice: string }>("/karigar/workshops", { city, craft }, { signal });
 }
+
+export type ConservationProject = {
+  partner: string;
+  source: string;
+  reviewedAt: string;
+  updates: { publishedAt: string; summary: string; source: string }[];
+};
+
+export function getConservationProjects(placeId: string, signal: AbortSignal) {
+  return apiGet<{ placeId: string; projects: ConservationProject[] }>(`/dharohar/${encodeURIComponent(placeId)}`, undefined, { signal });
+}

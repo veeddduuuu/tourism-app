@@ -9,6 +9,7 @@ export type PlaceContext = { id?: string; place?: string; city?: string; destina
 export type PlaceTab = "overview" | "stories" | "nearby" | "tips" | "food" | "chat" | "wear";
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const isCatalogPlaceId = (value?: string): value is string => !!value && uuid.test(value);
 const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value)?.trim() || undefined;
 export const normalizePlaceName = (value?: string | null) =>
   (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
@@ -17,7 +18,7 @@ export function readPlaceContext(params: PlaceParams): PlaceContext {
   const place = first(params.place);
   const id = first(params.id) ?? first(params.placeId);
   return {
-    id: id?.toLowerCase() ?? (place && uuid.test(place) ? place.toLowerCase() : undefined),
+    id: id?.toLowerCase() ?? (isCatalogPlaceId(place) ? place.toLowerCase() : undefined),
     place: place && !uuid.test(place) ? place : undefined,
     city: first(params.city),
     destination: first(params.destination),
@@ -130,7 +131,7 @@ function offlinePlace(id: string): OfflinePlace | undefined {
 
 export async function resolvePlace(context: PlaceContext, signal: AbortSignal, allowArea: boolean): Promise<PlaceResolution> {
   if (!context.id && !context.place) return allowArea ? resolveArea(context, signal) : { kind: "missing" };
-  if (context.id && !uuid.test(context.id)) return { kind: "missing" };
+  if (context.id && !isCatalogPlaceId(context.id)) return { kind: "missing" };
   try {
     if (context.id) return { kind: "place", place: await getPlace(context.id, signal) };
     const result = await findNamedPlace(context, signal);

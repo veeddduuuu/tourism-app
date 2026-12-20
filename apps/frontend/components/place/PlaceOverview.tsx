@@ -140,6 +140,9 @@ export function VisitDetails({ place, date }: { place: Place; date?: string }) {
       <Action title="Scan a monument" onPress={() => router.push({
         pathname: "/scanner", params: { city: place.cityName ?? "", date },
       })} />
+      <Action title="Conservation projects" onPress={() => router.push({
+        pathname: "/feature/[id]", params: { id: "dharohar", placeId: place.id },
+      })} />
     </View>
   </>;
 }
