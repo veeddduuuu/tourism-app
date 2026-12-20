@@ -179,3 +179,23 @@ test('OpenRouter preserves a timeout after response headers arrive', async () =>
     else process.env.OPENROUTER_API_KEY = key;
   }
 });
+
+test('trip brief repairs a provider-wrapped patch instead of accepting an empty draft', async (t) => {
+  const { readBrief } = await import('../tripPlanner/brief');
+  const key = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = 'test-key';
+  const patch = { origin: 'Delhi', destination: 'Jaipur', constraints: { mustVisit: 'Hawa Mahal' } };
+  let attempts = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    const reply = ++attempts === 1 ? { output: patch } : patch;
+    return Response.json({ choices: [{ message: { content: JSON.stringify(reply) } }] });
+  });
+  try {
+    const result = await readBrief({ message: 'From Delhi to Jaipur for Hawa Mahal', current: {} });
+    assert.equal(attempts, 2);
+    assert.deepEqual(result.draft, patch);
+  } finally {
+    if (key === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = key;
+  }
+});

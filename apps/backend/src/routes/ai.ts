@@ -556,8 +556,10 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
     const label = (place || city || state || '').trim().toLowerCase();
     const subject = state || city || place;
 
+    let catalogUnavailable = false;
     const context = await retrieveStoryContext({ state, city, place }).catch((err) => {
-      console.error('[ai/story] catalog retrieval failed:', err);
+      logUpstreamError(req, 'ai/story catalog retrieval', err);
+      catalogUnavailable = true;
       return null;
     });
 
@@ -579,7 +581,7 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
     // Empty or too-thin catalog: still narrate, but say plainly that it is not sourced.
     const evidence = storyEvidenceCount(context);
     const key = `story:v2:ungrounded:${label}:${evidence}`;
-    const cached = await cacheGet(key);
+    const cached = catalogUnavailable ? null : await cacheGet(key);
     if (cached) {
       res.json({ ...cached, cached: true });
       return;
@@ -592,11 +594,13 @@ router.get('/story', aiLimiter, async (req: Request, res: Response, next: NextFu
       ...story,
       sources: [],
       grounded: false,
-      notice: storyFallbackNotice(evidence),
+      notice: catalogUnavailable
+        ? 'The catalog is temporarily unavailable. This story is AI-imagined and may contain inaccuracies.'
+        : storyFallbackNotice(evidence),
       audioUrl: null,
     };
 
-    await cacheSet(key, payload, STORY_CACHE_TTL);
+    if (!catalogUnavailable) await cacheSet(key, payload, STORY_CACHE_TTL);
 
     res.json({ ...payload, cached: false });
   } catch (err) {
@@ -632,22 +636,29 @@ router.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const body = placeChatBodySchema.parse(req.body);
-      const { facts, sources } = await loadPlaceFactsOnly({
+      const catalog = await loadPlaceFactsOnly({
         city: body.city,
         place: body.place,
         destination: body.destination,
         date: body.date,
+      }).catch((err) => {
+        logUpstreamError(req, 'ai/place-chat catalog retrieval', err);
+        return null;
       });
+      if (!catalog) {
+        res.status(503).json({ error: 'Local place information is temporarily unavailable', code: 'catalog_unavailable' });
+        return;
+      }
       const reply = await generatePlaceChatReply({
         language: body.language,
         city: body.city,
         place: body.place,
         destination: body.destination,
         date: body.date,
-        facts,
+        facts: catalog.facts,
         messages: body.messages,
       });
-      res.json({ reply, sources });
+      res.json({ reply, sources: catalog.sources });
     } catch (err) {
       if (err instanceof PlaceChatError) {
         logUpstreamError(req, 'ai/place-chat', err);

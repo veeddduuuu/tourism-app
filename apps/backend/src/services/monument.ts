@@ -24,7 +24,7 @@ export async function recognize(jpeg: string) {
     model: getAiModel('vision'),
     temperature: 0,
     maxTokens: 200,
-    timeoutMs: 15_000,
+    timeoutMs: 45_000,
     responseFormat: { type: 'json_object' },
     requireParameters: true,
     messages: [{

@@ -79,6 +79,14 @@ export class TripPlannerLlm {
       } catch (err) {
         if (err instanceof OpenRouterRateLimited) throw err;
         if (
+          attempt < retries && !signal?.aborted && err instanceof OpenRouterError &&
+          ((err.code === 'upstream_error' && (err.status === undefined || err.status >= 500)) ||
+            (err.code === 'model_unavailable' && (err.status === 502 || err.status === 503)))
+        ) {
+          lastErr = err;
+          continue;
+        }
+        if (
           err instanceof ZodError ||
           err instanceof SyntaxError ||
           (err instanceof Error && /json|parse|validation/i.test(err.message))

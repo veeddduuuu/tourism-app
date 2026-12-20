@@ -6,5 +6,5 @@ export type MonumentResult =
   | { status: "unknown"; items: [] };
 
 export function scanMonument(city: string, jpeg: string, signal: AbortSignal) {
-  return apiPost<MonumentResult>("/ai/monument", { consent: true, city, jpeg }, { signal, timeoutMs: 25_000 });
+  return apiPost<MonumentResult>("/ai/monument", { consent: true, city, jpeg }, { signal, timeoutMs: 55_000 });
 }
