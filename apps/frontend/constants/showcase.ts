@@ -232,4 +232,11 @@ export const SHOWCASE: ShowcaseFeature[] = [
     keywords: "trails heritage food walks cinema architecture textiles markets",
     tip: "Follow a self-guided walking trail.",
   },
+  {
+    id: "karigar",
+    title: "Karigar Connect",
+    route: "/feature/karigar",
+    keywords: "artisan workshops craft inquiry",
+    tip: "Search by city and contact an artisan about a workshop.",
+  },
 ];

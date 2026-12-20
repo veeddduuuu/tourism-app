@@ -1,0 +1,102 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+
+const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH || "playwright");
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const page = await browser.newPage({
+  baseURL: process.env.DEMO_WEB_URL || "http://localhost:8082",
+  viewport: { width: 390, height: 844 },
+  reducedMotion: "reduce",
+});
+const errors = [];
+page.on("pageerror", error => errors.push(error.message));
+const button = name => page.getByRole("button", { name, exact: true });
+const heading = name => page.getByRole("heading", { name, exact: true });
+const textbox = name => page.getByRole("textbox", { name, exact: true });
+const evidence = process.env.COMMUNITY_EVIDENCE;
+const before = process.env.COMMUNITY_BEFORE_URL;
+const api = process.env.COMMUNITY_API?.replace(/\/$/, "");
+
+async function passToBackend(route) {
+  if (!api) return route.continue();
+  const url = new URL(route.request().url());
+  const response = await route.fetch({ url: api + url.pathname.replace(/^\/api/, "") + url.search });
+  return route.fulfill({ response, headers: { ...response.headers(), "access-control-allow-origin": "*" } });
+}
+async function shot(id, suffix) {
+  if (evidence) await page.screenshot({ path: `${evidence}/${id}-${suffix}.png`, fullPage: true });
+}
+async function captureBefore(id, slug) {
+  if (!before) return;
+  await page.goto(`${before}/feature/${slug}`);
+  await heading("Link not found").waitFor();
+  await shot(id, "before");
+}
+async function openGuideEntry(name, slug) {
+  await page.goto("/showcase");
+  await textbox("Find a feature").fill(slug);
+  await button(name).click();
+  await page.waitForURL(url => url.pathname === `/feature/${slug}`);
+  await heading(name).waitFor();
+}
+
+async function karigar() {
+  await captureBefore("B08", "karigar");
+  await openGuideEntry("Karigar Connect", "karigar");
+  assert.equal(await button("Find workshops").isDisabled(), true);
+  let query;
+  let reply;
+  await page.route("**/api/karigar/workshops?*", async route => {
+    query = new URL(route.request().url()).searchParams;
+    if (reply) await route.fulfill(reply);
+    else await passToBackend(route);
+  });
+  await textbox("Workshop city").fill(" Jaipur ");
+  await textbox("Craft name (optional)").fill(" Block printing ");
+  const first = page.waitForResponse(response => response.url().includes("/karigar/workshops?"));
+  await button("Find workshops").click();
+  if (process.env.COMMUNITY_EXPECT_UNAVAILABLE === "1") {
+    assert.equal((await first).status(), 503);
+    await page.getByRole("alert").filter({ hasText: "temporarily unavailable" }).waitFor();
+    await shot("B08", "unavailable");
+  } else {
+    await first;
+  }
+  assert.deepEqual(Object.fromEntries(query), { city: "Jaipur", craft: "Block printing" });
+
+  // Exercise the rendering paths with controlled endpoint responses, separate from the real request.
+  reply = { json: { items: [], notice: "Confirm availability directly with the artisan." } };
+  if (await button("Try again").count()) await button("Try again").click();
+  else {
+    await textbox("Craft name (optional)").fill("");
+    await button("Find workshops").click();
+  }
+  await page.getByText("No upcoming reviewed workshops match in Jaipur.").waitFor();
+  reply = { json: {
+    notice: "Confirm availability directly with the artisan.",
+    items: [{
+      id: "95dc8d39-3dfd-4f8a-97c4-f43ffe964dc3", city: "Jaipur", craft: "Block printing", artisan: "Artisan test listing",
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+      endsAt: new Date(Date.now() + 90_000_000).toISOString(),
+      source: "https://example.org/source", inquiryUrl: "https://example.org/inquiry",
+    }],
+  } };
+  await textbox("Craft name (optional)").fill("Block printing");
+  await button("Find workshops").click();
+  await heading("Upcoming workshops").waitFor();
+  await heading("Block printing").waitFor();
+  await button("Ask Artisan test listing about availability").waitFor();
+  await button("Workshop source").waitFor();
+  await shot("B08", "after");
+  console.log("PASS Karigar guide, filters, real API, empty results and workshop details");
+}
+
+const suites = { karigar };
+try {
+  const selected = process.argv.slice(2);
+  for (const name of selected.length ? selected : Object.keys(suites)) await suites[name]();
+  assert.deepEqual(errors, []);
+} finally {
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await browser.close();
+}
