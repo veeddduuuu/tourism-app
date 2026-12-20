@@ -137,6 +137,9 @@ export function VisitDetails({ place, date }: { place: Place; date?: string }) {
     <View style={s.row}>
       {hasCoordinates(place) && <Action title="See distance and direction" onPress={() =>
         router.push({ pathname: "/place-view", params: hubLink(place, date).params })} />}
+      <Action title="Scan a monument" onPress={() => router.push({
+        pathname: "/scanner", params: { city: place.cityName ?? "", date },
+      })} />
     </View>
   </>;
 }

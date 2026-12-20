@@ -36,13 +36,7 @@ function formatDistance(m: number): string {
 
 type Status = "idle" | "asking" | "denied" | "tracking" | "error";
 
-/**
- * Place view: GPS distance and a compass arrow towards a catalog place.
- *
- * This is location context only — "you are near this place" — never visual
- * identification. Camera overlay and monument recognition wait on Gate 2
- * (recognition method, confidence and privacy policy).
- */
+/** GPS distance and bearing to a catalog place, with a separate photo scanner. */
 export default function PlaceViewScreen() {
   const context = readPlaceContext(useLocalSearchParams<PlaceParams>());
   return <ResolvedPlace context={context} route="viewer" key={JSON.stringify(context)}>
@@ -130,6 +124,9 @@ function PlaceCompass({ place, date }: { place: Place; date?: string }) {
       </> : <Action variant="primary" title={status === "idle" ? "Use my location" : "Try again"} onPress={start} />}
       <Directions lat={lat} lng={lng} />
     </>}
+    <Action title="Scan a monument" onPress={() => router.push({
+      pathname: "/scanner", params: { city: place.cityName ?? "", date },
+    })} />
     <Action title="Explore around this place" onPress={() => router.push(hubLink(place, date, "nearby"))} />
   </JourneyScreen>;
 }

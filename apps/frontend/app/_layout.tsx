@@ -103,6 +103,7 @@ export default function RootLayout() {
         <Stack.Screen name="feature/[id]" />
         <Stack.Screen name="listings" />
         <Stack.Screen name="place-view" />
+        <Stack.Screen name="scanner" />
         <Stack.Screen name="(tabs)" />
       </Stack>
       <TourReturn />

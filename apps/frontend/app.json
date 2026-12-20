@@ -45,8 +45,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose a photo to keep with a travel memory on this device.",
-          "cameraPermission": false,
+          "photosPermission": "Choose a photo for a travel memory or a monument scan.",
+          "cameraPermission": "Take a photo to identify a monument in the Aaroh catalog.",
           "microphonePermission": "Aaroh uses the microphone only when you tap the mic in the translator, to turn your speech into text."
         }
       ],
