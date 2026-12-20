@@ -58,15 +58,9 @@ coverage/
 # ingest Wikipedia summary cache
 apps/backend/.cache/
 
-# Local project notes and reference material
+# Local project notes, progress logs, and screenshot evidence
 /project-tracking/
-/docs/*
-!/docs/India_App_Part2_Market_and_Features.docx
-!/docs/India_Tourism_App_Project_Plan.docx
-!/docs/ai-feature-specs/
-/docs/ai-feature-specs/*
-!/docs/ai-feature-specs/README.md
-!/docs/ai-feature-specs/[0-9][0-9]-*.md
 PROFESSOR_UPDATES.md
-AGENTS.md
-docs
+BACKEND_PROGRESS.md
+FRONTEND_PROGRESS.md
+apps/frontend/evidence/
