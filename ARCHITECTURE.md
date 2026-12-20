@@ -16,7 +16,7 @@
 | Database & ORM | PostgreSQL (Neon serverless `@neondatabase/serverless` `1.1`), Drizzle ORM `0.45`, `drizzle-kit` `0.31` | 15 tables, 5 migrations (`0000`–`0004`), GIN full-text search on `places` & `traditional_foods` |
 | Cache | Redis (`ioredis` `5.4`), optional lazy connection | Best-effort `cacheGet`/`cacheSet` (`REDIS_URL`); gracefully degrades to no-op |
 | Auth & Identity | Clerk (`@clerk/expo` `^4.3` on frontend; RS256 JWT + JWKS/PEM verification via `jsonwebtoken` on backend) | `users.clerk_user_id` maps Clerk `sub` to Aaroh UUID; supports guest browsing |
-| AI / LLM | Groq SDK (`groq-sdk` `0.9`, default `openai/gpt-oss-20b`) | Multi-agent trip planner, trip brief parser, trip chat editor, weather reroute ranker, grounded stories, Sthanik Gyaan, Potli AI |
+| AI / LLM | OpenRouter (DeepSeek V4.1 Flash 1214 for itineraries and edits, Qwen4 35B A3B for routine text and vision) | Multi-agent trip planner, trip brief parser, trip chat editor, weather reroute ranker, grounded stories, Sthanik Gyaan, Potli AI |
 | External APIs & Data | Open-Meteo (weather + geocoding), OpenStreetMap Nominatim (listings), OpenFreeMap vector tiles (`@mapbox/vector-tile` + `pbf` for nearby services), NewsAPI (safety headlines), OpenRouter (English and 22 scheduled Indian languages, plus transcription), Pollinations.ai (try-on concept image URL), Wikidata/Wikipedia/TheMealDB (catalog ingest CLI) | Several integrations depend on optional env keys (`OPENROUTER_API_KEY`, `NEWS_API_KEY`, `GROQ_API_KEY`, `CLERK_*`) |
 | Frontend App | React Native `0.81.5`, React `19.1.0`, Expo SDK `~54.0`, Expo Router `~6.0` (file-based routing, mobile + single-origin web export) | Fonts: `Playfair Display`, `Plus Jakarta Sans`, `Noto Serif Devanagari`, `Noto Sans`; Icons: `lucide-react-native`; Maps: `maplibre-gl` (web) / `@rnmapbox/maps` + SVG India map |
 | Testing & Acceptance | Node built-in `node:test` (`ts-node/register/transpile-only`), Playwright acceptance scripts (`scripts/*.mjs`), eval CLIs (`apps/backend/src/eval/`) | Backend: 19 `.test.ts` files; Frontend: 10 `.test.ts` files |
@@ -41,7 +41,7 @@ Express API (/api/*, /health, /health/ready)  [+ optional static SPA at / via WE
    │        -> ItineraryAgent (groundItinerary)
    │        -> BudgetAgent (reconcileBudget + up to 2 revise passes; hard cap)
    │        -> CriticAgent (deterministic checkItinerary)
-   ├── Services: Groq stories/chat/Potli, OpenRouter text translation and transcription, OSM Nominatim, OpenFreeMap PBF tiles,
+   ├── Services: OpenRouter stories/chat/Potli, vision, text translation and transcription, OSM Nominatim, OpenFreeMap PBF tiles,
    │             Open-Meteo forecast, Ask Bharat reviewed pilot, Cultural Passport rules
    └── Persistence:
          ├── PostgreSQL (Neon / Drizzle) — 15 tables (catalog + user-owned data)
@@ -78,7 +78,7 @@ tourism-qa/
 │   │       ├── scripts/             # Legacy migration & SQL table ensure helpers
 │   │       ├── services/            # Business logic + external adapters + unit tests
 │   │       ├── tripPlanner/         # Orchestrator, 7 agents, tools (Open-Meteo, NewsAPI), budgetMath, grounding
-│   │       └── utils/               # envNumber, groqParams, parseQuery
+│   │       └── utils/               # envNumber, parseQuery
 │   └── frontend/
 │       ├── animations/              # Empty placeholder files (Fade.ts, Scale.ts, Slide.ts)
 │       ├── app/                     # Expo Router screens (_layout, (auth)/*, (tabs)/*, stack routes)
@@ -274,7 +274,7 @@ Defined in `apps/backend/src/db/schema.ts` with Drizzle SQL migrations `0000`–
 ### Backend (`B01`–`B13`)
 - **`B01` APIs & functional gaps**: `CriticAgent` bypasses LLM and runs deterministic checks only; `hotels` DB table unused by `/api/listings`; `curated_videos` may lack seeded approved rows.
 - **`B02` Translation service verification**: Run the OpenRouter benchmark with valid credentials and verify microphone and device voice support on Android and iOS.
-- **`B03` Sthanik Gyan functional integration**: `/api/ai/place-chat` works via Groq + `loadPlaceFactsOnly`, but lacks citation metadata, language parameter support, and rate/grounding alignment.
+- **`B03` Sthanik Gyan functional integration**: `/api/ai/place-chat` works via OpenRouter + `loadPlaceFactsOnly`, but lacks citation metadata, language parameter support, and rate/grounding alignment.
 - **`B04` Potli AI functional integration**: Works for signed-in `ai_trips`; evaluate whether guest or pre-save itinerary preview packing generation / weather refresh / edit invalidation UX needs enhancement.
 - **`B05` Festival & Trip Planner integration**: Trip planner (`Orchestrator` / `ItineraryAgent`) does **not** retrieve `festivals` from DB for the trip's `start_date`–`end_date` / `destination` (Spec 13), and `reminders` has `delivery: 'not_configured'`.
 - **`B06` Suraksha Shield workflows**: No backend routes, schema, or services exist (`SafetyAgent` only pulls NewsAPI headlines during trip planning).

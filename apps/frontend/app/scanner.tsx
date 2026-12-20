@@ -163,7 +163,7 @@ export default function ScannerScreen() {
           <Image accessibilityLabel="Selected monument photo" source={{ uri: "data:image/jpeg;base64," + jpeg }}
             resizeMode="contain" style={styles.preview} />
           <Text style={s.secondary}>
-            Scan photo sends this JPEG and the selected city to Aaroh. Aaroh shares the image with Groq for recognition.
+            Scan photo sends this JPEG and the selected city to Aaroh. Aaroh shares the image with OpenRouter for recognition.
             Photo metadata is removed before sending. Use a photo without identifiable people.
           </Text>
           <View style={s.row}>

@@ -9,9 +9,9 @@ India cultural tourism app — Expo frontend + Express backend in a Turborepo mo
 - **Docker** + Docker Compose (Redis; optional full stack)
 - **Expo Go** (or Android/iOS emulator) for the mobile app
 - A **Postgres** database (e.g. [Neon](https://neon.tech)) — set `DATABASE_URL`
-- **Groq** API key for trip planning and stories
+- **OpenRouter** API key for AI features
 
-Optional: OpenRouter (translation/ASR), NewsAPI (safety headlines), OpenTripMap.
+Optional: NewsAPI (safety headlines), OpenTripMap.
 
 ## What’s where
 
@@ -22,8 +22,8 @@ aaroh/
 │   │   ├── content/             # Curated JSON packs (cities, foods, …)
 │   │   └── src/
 │   │       ├── routes/          # HTTP routers under /api/*
-│   │       ├── tripPlanner/     # Multi-agent trip planner (Groq + tools)
-│   │       ├── services/        # Groq stories, OpenRouter translation/ASR
+│   │       ├── tripPlanner/     # Multi-agent trip planner (OpenRouter + tools)
+│   │       ├── services/        # OpenRouter stories, translation and speech-to-text
 │   │       ├── db/              # Drizzle schema, Redis, demo seed
 │   │       ├── ingest/          # Idempotent catalog ingest CLI
 │   │       └── middleware/      # Clerk auth, request ids, rate limit, errors
@@ -101,7 +101,7 @@ Point the app at the API with `EXPO_PUBLIC_API_URL` (default `http://localhost:3
    ```
 
 2. Push the intended deploy branch to GitHub. In the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint** and connect that repository and branch. Use `render.yaml` from the repository root.
-3. Enter `DATABASE_URL`, `GROQ_API_KEY`, `CLERK_SECRET_KEY` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`. Use a matching Clerk key pair from a separate development instance for demo accounts and a [Groq Free-tier key](https://console.groq.com/docs/rate-limits). For production sign-in, [configure a Clerk production instance and your own domain](https://clerk.com/docs/guides/development/deployment/production). OpenRouter translation and microphone transcription require `OPENROUTER_API_KEY` (and optional `TRANSLATION_*` model/budget settings). Put credentials in Render's Environment settings, keeping only the Clerk publishable key in `EXPO_PUBLIC_*`.
+3. Enter `DATABASE_URL`, `OPENROUTER_API_KEY`, `CLERK_SECRET_KEY` and `EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY`. Use a matching Clerk key pair from a separate development instance for demo accounts and an [OpenRouter key](https://openrouter.ai/settings/keys) with credits for paid models. For production sign-in, [configure a Clerk production instance and your own domain](https://clerk.com/docs/guides/development/deployment/production). Put credentials in Render's Environment settings, keeping only the Clerk publishable key in `EXPO_PUBLIC_*`.
 4. Open the assigned `onrender.com` link. The Blueprint uses that origin for Clerk session checks. If you add a custom domain, set `CLERK_AUTHORIZED_PARTIES` to its HTTPS origin. Check `/health`, `/health/ready`, a catalog screen and sign-in before sharing. `/health/ready` reports `redis: not_configured` when caching is disabled.
 
 Render sleeps after 15 minutes of inactivity. The first visit after sleep can take about a minute. Keep the workspace without a payment method if you want quotas to pause service or builds instead of incurring overage charges. Free Render Postgres expires after 30 days. [Render Free limits](https://render.com/docs/free)
@@ -132,12 +132,14 @@ Edit `.env` — at minimum:
 
 ```bash
 DATABASE_URL="postgresql://…"
-GROQ_API_KEY=…
+OPENROUTER_API_KEY=…
 REDIS_URL=redis://localhost:6379   # local Redis; use redis://redis:6379 inside Compose
 EXPO_PUBLIC_API_URL=http://localhost:3000/api
 CLERK_SECRET_KEY=sk_test_…          # backend verifies Clerk session tokens
 EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_…
 ```
+
+The backend defaults to Qwen4 35B A3B for trip briefs, packing, stories, local chat, weather suggestions and photo matching. DeepSeek V4.1 Flash 1214 handles itinerary generation and chat edits. Override the routes with `OPENROUTER_TEXT_MODEL`, `OPENROUTER_VISION_MODEL` and `OPENROUTER_PLANNER_MODEL`. Choose models that support JSON output where required and image input for the vision route. Translation and transcription use their own `TRANSLATION_*` settings. The translation budget covers translation and transcription. Use an OpenRouter key spending limit to cap total app AI usage.
 
 Apply migrations after pulling (`0004` adds the Clerk id mapping and the phrases, reminders, videos and passport tables): `npm run db:push -w backend`.
 

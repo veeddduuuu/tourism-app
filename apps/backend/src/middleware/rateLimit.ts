@@ -35,7 +35,7 @@ export const aiLimiter = limiter(
   'Too many AI requests from this IP, please try again after an hour'
 );
 
-// Place hub (story + catalog) — cached story, but first open per place hits Groq.
+// Place hub (story + catalog) — cached story, but first open per place hits OpenRouter.
 export const placeHubLimiter = limiter(
   60 * 60 * 1000,
   30,

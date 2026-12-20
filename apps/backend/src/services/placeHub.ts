@@ -9,7 +9,7 @@ import {
   states,
   traditionalFoods,
 } from '../db/schema';
-import { generateGroundedStory, generateStory, type StoryContent } from './groq';
+import { generateGroundedStory, generateStory, type StoryContent } from './placeNarration';
 import {
   hasStoryMaterial,
   storyContextFromRows,

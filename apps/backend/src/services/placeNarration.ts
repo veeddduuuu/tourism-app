@@ -1,11 +1,11 @@
-import Groq from 'groq-sdk';
+import { openRouterChatCompletion } from './openrouter';
+import { getAiModel } from './aiModels';
 import type { StoryContext } from './catalog';
 import {
   finalizeGroundedStory,
   storyFactsBlock,
   type GroundedStory,
 } from './storyGrounding';
-import { DEFAULT_GROQ_MODEL, reasoningParams } from '../utils/groqParams';
 
 /** Thrown when the story model fails or returns unparseable output → 502. */
 export class StoryGenerationError extends Error {
@@ -32,14 +32,6 @@ export interface ChatTurn {
   role: 'user' | 'assistant';
   content: string;
 }
-
-let client: Groq | undefined;
-export function getGroq() {
-  return client ??= new Groq({ apiKey: process.env.GROQ_API_KEY, timeout: 30000, maxRetries: 1 });
-}
-
-const STORY_MODEL = process.env.GROQ_STORY_MODEL || DEFAULT_GROQ_MODEL;
-const CHAT_MODEL = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
 
 const STORY_SYSTEM_PROMPT = `You are a master storyteller who narrates the history, culture and spirit of Indian places as an immersive audio experience.
 Given a state, city, or landmark, respond ONLY with a JSON object in this exact format:
@@ -77,33 +69,30 @@ export async function generateStory(
     place: extras.place,
   });
 
-  let content: string | null;
+  let content: string;
   try {
-    const completion = await getGroq().chat.completions.create({
-      model: STORY_MODEL,
-      ...reasoningParams(STORY_MODEL),
+    const completion = await openRouterChatCompletion({
+      model: getAiModel('routine'),
+      timeoutMs: 30_000,
       messages: [
         { role: 'system', content: STORY_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
       ],
-      max_tokens: 1500,
+      maxTokens: 1500,
       temperature: 0.7,
-      response_format: { type: 'json_object' },
+      responseFormat: { type: 'json_object' },
+      requireParameters: true,
     });
-    content = completion.choices[0]?.message?.content ?? null;
+    content = completion.content;
   } catch (err) {
     const message = err instanceof Error ? err.message : 'unknown error';
-    throw new StoryGenerationError(`Groq request failed: ${message}`);
-  }
-
-  if (!content) {
-    throw new StoryGenerationError('Groq returned an empty response');
+    throw new StoryGenerationError(`OpenRouter request failed: ${message}`);
   }
 
   try {
     return JSON.parse(content) as StoryContent;
   } catch {
-    throw new StoryGenerationError('Groq returned invalid JSON');
+    throw new StoryGenerationError('OpenRouter returned invalid JSON');
   }
 }
 
@@ -132,34 +121,31 @@ export async function generateGroundedStory(
   const userPrompt =
     `${storyUserPrompt(target)}\n\nCATALOG FACTS:\n${storyFactsBlock(context)}`;
 
-  let content: string | null;
+  let content: string;
   try {
-    const completion = await getGroq().chat.completions.create({
-      model: STORY_MODEL,
-      ...reasoningParams(STORY_MODEL),
+    const completion = await openRouterChatCompletion({
+      model: getAiModel('routine'),
+      timeoutMs: 30_000,
       messages: [
         { role: 'system', content: GROUNDED_STORY_SYSTEM_PROMPT },
         { role: 'user', content: userPrompt },
       ],
-      max_tokens: 1500,
+      maxTokens: 1500,
       temperature: 0.5,
-      response_format: { type: 'json_object' },
+      responseFormat: { type: 'json_object' },
+      requireParameters: true,
     });
-    content = completion.choices[0]?.message?.content ?? null;
+    content = completion.content;
   } catch (err) {
     const message = err instanceof Error ? err.message : 'unknown error';
-    throw new StoryGenerationError(`Groq request failed: ${message}`);
-  }
-
-  if (!content) {
-    throw new StoryGenerationError('Groq returned an empty response');
+    throw new StoryGenerationError(`OpenRouter request failed: ${message}`);
   }
 
   try {
     return finalizeGroundedStory(JSON.parse(content), context);
   } catch (err) {
     throw new StoryGenerationError(
-      `Groq returned an unusable story: ${err instanceof Error ? err.message : err}`
+      `OpenRouter returned an unusable story: ${err instanceof Error ? err.message : err}`
     );
   }
 }
@@ -198,9 +184,9 @@ export async function generatePlaceChatReply(opts: {
   }
 
   try {
-    const completion = await getGroq().chat.completions.create({
-      model: CHAT_MODEL,
-      ...reasoningParams(CHAT_MODEL),
+    const completion = await openRouterChatCompletion({
+      model: getAiModel('routine'),
+      timeoutMs: 30_000,
       messages: [
         {
           role: 'system',
@@ -209,15 +195,13 @@ export async function generatePlaceChatReply(opts: {
         },
         ...history,
       ],
-      max_tokens: 700,
+      maxTokens: 700,
       temperature: 0.6,
     });
-    const text = completion.choices[0]?.message?.content?.trim();
-    if (!text) throw new PlaceChatError('Groq returned an empty reply');
-    return text;
+    return completion.content;
   } catch (err) {
     if (err instanceof PlaceChatError) throw err;
     const message = err instanceof Error ? err.message : 'unknown error';
-    throw new PlaceChatError(`Groq request failed: ${message}`);
+    throw new PlaceChatError(`OpenRouter request failed: ${message}`);
   }
 }

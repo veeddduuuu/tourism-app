@@ -6,7 +6,7 @@ import { planTrip, tripPlanRequestSchema } from '../tripPlanner';
  * Spec 01 acceptance check: for demo city content packs, the share of named
  * activity stops that resolve to catalog places (meta.grounding) must reach
  * the target (TRIP_PLANNER_MATCH_TARGET, default 0.6). Runs the real planner,
- * so it needs GROQ_API_KEY + DATABASE_URL and uses Groq quota (~7 LLM calls
+ * so it needs OPENROUTER_API_KEY + DATABASE_URL and uses OpenRouter quota (~7 LLM calls
  * per city). Nothing is saved.
  *
  *   npm run eval:grounding

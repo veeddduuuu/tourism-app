@@ -1,17 +1,17 @@
-import Groq from 'groq-sdk';
+import { isOpenRouterConfigured, openRouterChatCompletion, OpenRouterError } from '../services/openrouter';
 import type { ZodType, ZodTypeDef } from 'zod';
 import { ZodError } from 'zod';
 
-import { DEFAULT_GROQ_MODEL, reasoningParams } from '../utils/groqParams';
+import { getAiModel } from '../services/aiModels';
 
 const JSON_BLOCK = /```(?:json)?\s*([\s\S]*?)\s*```/i;
 
-export class GroqRateLimited extends Error {
+export class OpenRouterRateLimited extends Error {
   readonly retryAfterS: number | null;
 
   constructor(message: string, retryAfterS: number | null = null) {
     super(message);
-    this.name = 'GroqRateLimited';
+    this.name = 'OpenRouterRateLimited';
     this.retryAfterS = retryAfterS;
   }
 }
@@ -30,48 +30,19 @@ function extractJson(text: string): unknown {
   return JSON.parse(raw);
 }
 
-function retryAfterSeconds(err: unknown): number | null {
-  if (err && typeof err === 'object') {
-    const headers = (err as { headers?: Record<string, string> }).headers;
-    const raw = headers?.['retry-after'] ?? headers?.['Retry-After'];
-    if (raw) {
-      const n = Number(raw);
-      if (!Number.isNaN(n)) return n;
-    }
-  }
-  const msg = err instanceof Error ? err.message : String(err);
-  const m = /try again in ([\d.]+)s/i.exec(msg);
-  return m ? Number(m[1]) : null;
-}
-
-function isRateLimitError(err: unknown): boolean {
-  if (!err || typeof err !== 'object') return false;
-  const status = (err as { status?: number; statusCode?: number }).status
-    ?? (err as { statusCode?: number }).statusCode;
-  if (status === 429) return true;
-  const name = (err as { constructor?: { name?: string } }).constructor?.name ?? '';
-  if (name.includes('RateLimit')) return true;
-  const msg = err instanceof Error ? err.message : String(err);
-  return /rate.?limit|429/i.test(msg);
-}
-
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export class TripPlannerLlm {
   readonly model: string;
-  private readonly client: Groq;
-
-  constructor() {
-    const apiKey = process.env.GROQ_API_KEY ?? '';
-    if (!apiKey) {
+  constructor(private readonly purpose: 'planner' | 'routine' = 'planner') {
+    if (!isOpenRouterConfigured()) {
       throw new TripPlannerConfigError(
-        'GROQ_API_KEY is missing. Add it to .env to enable trip planning.'
+        'OPENROUTER_API_KEY is missing. Add it to .env to enable trip planning.'
       );
     }
-    this.model = process.env.GROQ_MODEL || DEFAULT_GROQ_MODEL;
-    this.client = new Groq({ apiKey });
+    this.model = getAiModel(purpose);
   }
 
   async completeJson<T>(opts: {
@@ -103,7 +74,7 @@ export class TripPlannerLlm {
           attempt === 0 ? temperature : 0.1
         );
       } catch (err) {
-        if (err instanceof GroqRateLimited) throw err;
+        if (err instanceof OpenRouterRateLimited) throw err;
         if (
           err instanceof ZodError ||
           err instanceof SyntaxError ||
@@ -132,23 +103,24 @@ export class TripPlannerLlm {
   ): Promise<T> {
     for (let rateTry = 0; rateTry < 3; rateTry++) {
       try {
-        const completion = await this.client.chat.completions.create({
+        const completion = await openRouterChatCompletion({
           model: this.model,
-          ...reasoningParams(this.model),
           messages,
           temperature,
-          response_format: { type: 'json_object' },
-          max_tokens: 2048,
+          responseFormat: { type: 'json_object' },
+          requireParameters: true,
+          disableReasoning: this.purpose === 'routine',
+          maxTokens: this.purpose === 'planner' ? 8192 : 2048,
+          timeoutMs: this.purpose === 'planner' ? 60_000 : 30_000,
         });
-        const content = completion.choices[0]?.message?.content ?? '{}';
-        const data = extractJson(content);
+        const data = extractJson(completion.content);
         return schema.parse(data);
       } catch (err) {
-        if (isRateLimitError(err)) {
-          const wait = retryAfterSeconds(err) ?? 5;
+        if (err instanceof OpenRouterError && err.code === 'rate_limited') {
+          const wait = err.retryAfterSeconds ?? 5;
           if (wait > 90 || rateTry === 2) {
-            throw new GroqRateLimited(
-              `Groq rate limit on \`${this.model}\`. ${err instanceof Error ? err.message : err}`,
+            throw new OpenRouterRateLimited(
+              `OpenRouter rate limit on \`${this.model}\`. ${err instanceof Error ? err.message : err}`,
               wait
             );
           }
@@ -158,17 +130,10 @@ export class TripPlannerLlm {
         throw err;
       }
     }
-    throw new GroqRateLimited(`Groq rate limit on \`${this.model}\`.`);
+    throw new OpenRouterRateLimited(`OpenRouter rate limit on \`${this.model}\`.`);
   }
 }
 
-let shared: TripPlannerLlm | null = null;
-
-export function getTripPlannerLlm(): TripPlannerLlm {
-  if (!shared) shared = new TripPlannerLlm();
-  return shared;
-}
-
-export function resetTripPlannerLlm(): void {
-  shared = null;
+export function getTripPlannerLlm(purpose: 'planner' | 'routine' = 'planner'): TripPlannerLlm {
+  return new TripPlannerLlm(purpose);
 }

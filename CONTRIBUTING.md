@@ -33,7 +33,7 @@ Do **not** commit:
 
 ```bash
 npm install
-cp .env.example .env          # fill DATABASE_URL, GROQ_API_KEY, REDIS_URL, …
+cp .env.example .env          # fill DATABASE_URL, OPENROUTER_API_KEY, REDIS_URL, …
 docker compose up redis -d
 npm run dev -- --filter=backend
 cd apps/frontend && npm start
@@ -99,4 +99,4 @@ EOF
 
 ## Questions / blockers
 
-If setup fails, note OS, Node version, whether you’re on Docker vs local, and the exact error from `/health` or Expo. Include whether `DATABASE_URL` / Redis / Groq are configured (not the secret values).
+If setup fails, note OS, Node version, whether you’re on Docker vs local, and the exact error from `/health` or Expo. Include whether `DATABASE_URL` / Redis / OpenRouter are configured (not the secret values).

@@ -28,7 +28,7 @@ export function errorHandler(
 }
 
 /**
- * Logs an upstream (Groq, OpenRouter, …) failure with the request id and returns
+ * Logs an upstream (OpenRouter, …) failure with the request id and returns
  * a client-safe message. Only the error class is logged.
  */
 export function logUpstreamError(req: Request, label: string, err: unknown): void {

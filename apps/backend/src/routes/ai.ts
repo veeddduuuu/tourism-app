@@ -1,3 +1,4 @@
+import { isOpenRouterConfigured } from '../services/openrouter';
 import { tripAttemptId } from "../services/tripAttempt";
 import { photoRequest, recognize } from '../services/monument';
 import { places, cities } from '../db/schema';
@@ -26,7 +27,7 @@ import {
   generateStory,
   PlaceChatError,
   StoryGenerationError,
-} from '../services/groq';
+} from '../services/placeNarration';
 import { retrieveStoryContext } from '../services/catalog';
 import {
   hasStoryMaterial,
@@ -53,7 +54,7 @@ import { parseQuery } from '../utils/parseQuery';
 import {
   planTrip,
   tripPlanRequestSchema,
-  GroqRateLimited,
+  OpenRouterRateLimited,
   TripPlannerConfigError,
 } from '../tripPlanner';
 import { TripBudgetUnmetError } from '../tripPlanner/orchestrator';
@@ -282,7 +283,7 @@ function sendPlannerError(req: Request, res: Response, err: unknown, label: stri
     res.status(503).json({ error: `${label} unavailable`, code: 'provider_not_configured' });
     return true;
   }
-  if (err instanceof GroqRateLimited) {
+  if (err instanceof OpenRouterRateLimited) {
     const wait = Math.max(1, Math.ceil(err.retryAfterS ?? 60));
     logUpstreamError(req, label, err);
     res.setHeader('Retry-After', String(wait));
@@ -682,9 +683,8 @@ router.post('/monument', aiLimiter, async (req,res,next)=>{
   res.set('Cache-Control','no-store');
   const body = photoRequest.safeParse(req.body);
   if (!body.success) { res.status(400).json({error:'Supply consent, city and a compressed JPEG without EXIF'}); return; }
-  const {GROQ_API_KEY:key,GROQ_VISION_MODEL:model} = process.env;
-  if (!key || !model) { res.status(503).json({error:'Monument recognition unavailable'}); return; }
-  const names = await recognize(body.data.jpeg,model,key).catch(()=>null);
+  if (!isOpenRouterConfigured()) { res.status(503).json({error:'Monument recognition unavailable'}); return; }
+  const names = await recognize(body.data.jpeg).catch(()=>null);
   if (!names) { res.status(502).json({error:'Image analysis failed'}); return; }
   try {
     const items = names.length ? await db.select({

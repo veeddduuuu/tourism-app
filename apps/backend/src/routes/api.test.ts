@@ -9,7 +9,7 @@ import { errorHandler } from '../middleware/errorHandler';
 test('API starts without optional providers and handles unavailable workflows', async () => {
   // Configure a non-routable test database URL for client construction only.
   process.env.DATABASE_URL = 'postgresql://test:test@db.invalid/test';
-  for (const key of ['GROQ_API_KEY','REDIS_URL','OPENROUTER_API_KEY','KARIGAR_WORKSHOPS_FILE',
+  for (const key of ['REDIS_URL','OPENROUTER_API_KEY','KARIGAR_WORKSHOPS_FILE',
     'SURAKSHA_REPORTS_FILE','DHAROHAR_PROJECTS_FILE']) delete process.env[key];
   const app = express();
   app.use(requestContext,express.json({limit:512}));

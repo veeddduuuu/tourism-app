@@ -20,7 +20,7 @@ POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set 
 
 ## Photo privacy
 
-POST /api/ai/monument requires city, consent true and jpeg (raw base64, max 2.8M characters). The client must request camera and third-party processing consent, strip metadata and avoid identifiable people. The server checks JPEG markers and rejects EXIF, forwards to Groq only when GROQ_VISION_MODEL and GROQ_API_KEY are configured and does not store photos. Review provider retention terms before enabling. Model scores are uncalibrated. Ask for confirmation before opening /api/places/:id or offer manual search on unknown.
+POST /api/ai/monument requires city, consent true and jpeg (raw base64, max 2.8M characters). The client must request camera and third-party processing consent, strip metadata and avoid identifiable people. The server checks JPEG markers and rejects EXIF, forwards to OpenRouter when OPENROUTER_API_KEY is configured (Qwen4 by default, overridable via OPENROUTER_VISION_MODEL) and does not store photos. Review provider retention terms before enabling. Model scores are uncalibrated. Ask for confirmation before opening /api/places/:id or offer manual search on unknown.
 
 ## Outfit feasibility
 

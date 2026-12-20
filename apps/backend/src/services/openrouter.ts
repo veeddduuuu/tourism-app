@@ -20,7 +20,8 @@ export class OpenRouterError extends Error {
   constructor(
     message: string,
     readonly code: OpenRouterErrorCode = 'upstream_error',
-    readonly status?: number
+    readonly status?: number,
+    readonly retryAfterSeconds?: number
   ) {
     super(message);
     this.name = 'OpenRouterError';
@@ -34,12 +35,17 @@ export interface OpenRouterUsage {
   costUsd?: number;
 }
 
+type ChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
 export interface ChatCompletionParams {
   model: string;
-  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string }>;
+  messages: Array<{ role: 'system' | 'user' | 'assistant'; content: string | ChatContentPart[] }>;
   temperature?: number;
   maxTokens?: number;
   responseFormat?: Record<string, unknown>;
+  requireParameters?: boolean;
   disableReasoning?: boolean;
   strictFreeOnly?: boolean;
   timeoutMs?: number;
@@ -82,7 +88,7 @@ function buildHeaders(apiKey: string): Record<string, string> {
   };
 }
 
-function mapHttpError(status: number, model: string): OpenRouterError {
+function mapHttpError(status: number, model: string, retryAfter: string | null): OpenRouterError {
   if (status === 401 || status === 403) {
     return new OpenRouterError(`OpenRouter authentication failed (${status})`, 'auth_failed', status);
   }
@@ -96,7 +102,9 @@ function mapHttpError(status: number, model: string): OpenRouterError {
     return new OpenRouterError(`OpenRouter request timed out (${status})`, 'timeout', status);
   }
   if (status === 429) {
-    return new OpenRouterError('OpenRouter rate limit exceeded', 'rate_limited', status);
+    const seconds = retryAfter === null ? NaN : Number(retryAfter);
+    const delay = Number.isFinite(seconds) && seconds >= 0 ? seconds : undefined;
+    return new OpenRouterError('OpenRouter rate limit exceeded', 'rate_limited', status, delay);
   }
   if (status === 502 || status === 503) {
     return new OpenRouterError(`OpenRouter model temporarily unavailable (${status})`, 'model_unavailable', status);
@@ -155,9 +163,11 @@ export async function openRouterChatCompletion(
   if (params.disableReasoning !== false) {
     body.reasoning = { effort: 'none', exclude: true };
   }
-  if (params.strictFreeOnly) {
-    // Prevent implicit provider fallback to paid endpoints in free-only mode.
-    body.provider = { allow_fallbacks: false };
+  if (params.strictFreeOnly || params.requireParameters) {
+    body.provider = {
+      ...(params.strictFreeOnly && { allow_fallbacks: false }),
+      ...(params.requireParameters && { require_parameters: true }),
+    };
   }
 
   let res: Response;
@@ -176,7 +186,7 @@ export async function openRouterChatCompletion(
   }
 
   if (!res.ok) {
-    throw mapHttpError(res.status, params.model);
+    throw mapHttpError(res.status, params.model, res.headers.get('retry-after'));
   }
 
   let json: any;
@@ -186,7 +196,14 @@ export async function openRouterChatCompletion(
     throw new OpenRouterError('OpenRouter returned invalid JSON envelope', 'upstream_error');
   }
 
-  const content = json?.choices?.[0]?.message?.content;
+  const choice = json?.choices?.[0];
+  if (choice?.finish_reason === 'length' || choice?.finish_reason === 'error') {
+    throw new OpenRouterError(
+      'OpenRouter returned an incomplete completion',
+      'upstream_error'
+    );
+  }
+  const content = choice?.message?.content;
   if (typeof content !== 'string' || !content.trim()) {
     throw new OpenRouterError('OpenRouter returned empty completion content', 'upstream_error');
   }
@@ -244,7 +261,7 @@ export async function openRouterTranscribeAudio(
   }
 
   if (!res.ok) {
-    throw mapHttpError(res.status, params.model);
+    throw mapHttpError(res.status, params.model, res.headers.get('retry-after'));
   }
 
   let json: any;

@@ -24,8 +24,6 @@ services:
         value: /api
       - key: DATABASE_URL
         sync: false
-      - key: GROQ_API_KEY
-        sync: false
       - key: OPENROUTER_API_KEY
         sync: false
       - key: TRANSLATION_MODE

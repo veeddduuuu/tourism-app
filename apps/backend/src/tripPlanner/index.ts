@@ -5,6 +5,6 @@ export {
   type TripPlanResponse,
 } from './types';
 export {
-  GroqRateLimited,
+  OpenRouterRateLimited,
   TripPlannerConfigError,
 } from './llm';

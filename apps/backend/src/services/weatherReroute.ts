@@ -133,7 +133,7 @@ async function rankWithLlm(
       outdoor.map((a) => `- ${a.slot}: ${a.text}`).join('\n') || '- (none detected)'
     }\n` +
     `CANDIDATES:\n${candidates}`;
-  const result = await getTripPlannerLlm().completeJson({
+  const result = await getTripPlannerLlm('routine').completeJson({
     system: RANK_SYSTEM,
     user,
     schema: pickSchema,

@@ -89,3 +89,44 @@ test('external illustration uses catalog region without caller location', () => 
   assert.doesNotMatch(decodeURIComponent(url.pathname),/private-city/);
   assert.match(decodeURIComponent(url.pathname),/fictional adult/);
 });
+
+test('planner and scanner use OpenRouter with their respective model and input formats', async (t) => {
+  const { TripPlannerLlm } = await import('../tripPlanner/llm');
+  const { recognize } = await import('./monument');
+  const { z } = await import('zod');
+  const key = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = 'test-key';
+  const requests: Array<{ url: string; body: any }> = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    const body = JSON.parse(String(init.body));
+    requests.push({ url, body });
+    const result = body.messages[0].role === 'system'
+      ? { city: 'Jaipur' }
+      : { candidates: [{ name: 'Hawa Mahal', confidence: 0.9 }] };
+    return Response.json({ choices: [{ message: { content: JSON.stringify(result) } }] });
+  });
+  try {
+    const planner = new TripPlannerLlm();
+    assert.deepEqual(await planner.completeJson({
+      system: 'Return a JSON trip summary.',
+      user: 'Jaipur',
+      schema: z.object({ city: z.string() }),
+    }), { city: 'Jaipur' });
+    assert.deepEqual(await recognize('test-jpeg'), ['hawa mahal']);
+    assert.equal(requests.length, 2);
+    assert.ok(requests.every(({ url, body }) =>
+      url.endsWith('/chat/completions') &&
+      body.response_format.type === 'json_object' &&
+      body.provider.require_parameters === true
+    ));
+    assert.equal(requests[0].body.model, planner.model);
+    assert.equal(requests[0].body.reasoning, undefined);
+    assert.deepEqual(requests[1].body.messages[0].content[1], {
+      type: 'image_url',
+      image_url: { url: 'data:image/jpeg;base64,test-jpeg' },
+    });
+  } finally {
+    if (key === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = key;
+  }
+});
