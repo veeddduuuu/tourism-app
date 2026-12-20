@@ -600,8 +600,8 @@ function TranslateContent({
               tone="error"
               message={
                 capability.data && !capability.error && languages.length && !languagesError
-                  ? capability.data.status === "Budget Exhausted"
-                    ? "Online translation has reached its monthly limit. Offline Hindi phrases remain available."
+                  ? capability.data.status === "Budget Exhausted" || capability.data.status === "Temporarily Unavailable"
+                    ? capability.data.detail
                     : "Try another language pair or use offline Hindi phrases."
                   : "Online translation is unavailable. You can keep typing or use offline Hindi phrases."
               }

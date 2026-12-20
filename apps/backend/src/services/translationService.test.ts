@@ -8,6 +8,7 @@ import {
   isValidSourceLanguage,
 } from './languages';
 import {
+  BudgetStoreUnavailableError,
   InMemoryBudgetStore,
   reconcileMonthlyBudget,
   reserveMonthlyBudget,
@@ -211,10 +212,35 @@ test('concurrent budget reservations prevent overspending and reconcile unknown 
   assert.equal(after, before);
 
   // Persistent-required mode fails closed when store is non-persistent
-  const blocked = await reserveMonthlyBudget(0.0001, 2.0, true);
-  assert.equal(blocked, null);
+  await assert.rejects(reserveMonthlyBudget(0.0001, 2.0, true), BudgetStoreUnavailableError);
 
   setBudgetStoreForTests(null);
+});
+
+test('translation distinguishes a budget store outage from exhausted funds and blocks paid calls', async () => {
+  function offline(): Promise<never> {
+    return Promise.reject(new Error('Store offline'));
+  }
+  const config = testConfig();
+  const paidCall = () => assert.fail('Provider must not be called without a reservation');
+  setBudgetStoreForTests({ persistent: true, reserve: offline, reconcile: offline, getSpentMicro: offline });
+  try {
+    const capability = await getTranslationCapability('en', 'hi', { config });
+    assert.equal(capability.status, 'Temporarily Unavailable');
+    assert.equal(capability.supported, false);
+    assert.equal(capability.asrSupported, false);
+    await assert.rejects(translateText({ text: 'Where is the railway station?', source: 'en', target: 'hi' }, {
+      config, chatCompletion: paidCall,
+    }), { code: 'budget_unavailable' });
+    await assert.rejects(transcribeAudio({ audioBase64: SAMPLE_AUDIO_B64, source: 'en' }, {
+      config, transcribeAudio: paidCall,
+    }), { code: 'budget_unavailable' });
+    setBudgetStoreForTests(new InMemoryBudgetStore());
+    assert.equal((await getTranslationCapability('en', 'hi', { config: testConfig({ monthlyBudgetUsd: 0 }) })).status,
+      'Budget Exhausted');
+  } finally {
+    setBudgetStoreForTests(null);
+  }
 });
 
 test('free-only mode strictly rejects paid routes and never spends credits on failure', async () => {

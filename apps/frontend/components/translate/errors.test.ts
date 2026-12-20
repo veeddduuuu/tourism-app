@@ -15,6 +15,11 @@ test("describeApiError maps D04 OpenRouter error codes to sanitized user copy", 
   assert.equal(budget.requestId, "req-1");
   assert.doesNotMatch(budget.message, /raw upstream/i);
 
+  const outage = describeApiError(new ApiError("store details", 503, { code: "budget_unavailable" }));
+  assert.ok(outage);
+  assert.match(outage.message, /temporarily unavailable.*offline phrases/i);
+  assert.equal(outage.retryable, true);
+
   const asr = describeApiError(
     new ApiError("provider detail", 503, { code: "transcription_unavailable" })
   );

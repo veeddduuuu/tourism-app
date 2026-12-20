@@ -62,6 +62,10 @@ function handleServiceError(err: unknown, req: Request, res: Response, next: Nex
       case 'budget_exhausted':
         res.status(429).json({ error: 'Monthly translation budget reached', code: 'budget_exhausted' });
         return;
+      case 'budget_unavailable':
+        logUpstreamError(req, 'translation', err);
+        res.status(503).json({ error: 'Online translation is temporarily unavailable', code: 'budget_unavailable' });
+        return;
       case 'rate_limited':
         res.status(429).json({ error: 'Translation rate limit reached, please retry shortly', code: 'rate_limited' });
         return;

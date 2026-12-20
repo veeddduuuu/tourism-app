@@ -34,6 +34,13 @@ export interface BudgetReservation {
   reconciled: boolean;
 }
 
+export class BudgetStoreUnavailableError extends Error {
+  constructor() {
+    super('Translation budget store is unavailable');
+    this.name = 'BudgetStoreUnavailableError';
+  }
+}
+
 export interface BudgetStore {
   readonly persistent: boolean;
   reserve(key: string, amountMicro: number, limitMicro: number): Promise<boolean>;
@@ -155,7 +162,7 @@ export async function reserveMonthlyBudget(
 ): Promise<BudgetReservation | null> {
   const store = getBudgetStore();
   if (requirePersistent && !store.persistent) {
-    return null;
+    throw new BudgetStoreUnavailableError();
   }
   const limitMicro = usdToMicrodollars(monthlyLimitUsd);
   const reserveMicro = Math.max(1, usdToMicrodollars(estimatedCostUsd));
@@ -168,7 +175,7 @@ export async function reserveMonthlyBudget(
     return { key, reservedMicro: reserveMicro, reconciled: false };
   } catch {
     // If persistent budget store errors, fail closed to prevent unbounded spend.
-    return null;
+    throw new BudgetStoreUnavailableError();
   }
 }
 
@@ -201,6 +208,7 @@ export async function getMonthlyBudgetSnapshot(
   now: Date = new Date()
 ): Promise<{
   available: boolean;
+  storeUnavailable: boolean;
   persistent: boolean;
   spentUsd: number;
   limitUsd: number;
@@ -210,6 +218,7 @@ export async function getMonthlyBudgetSnapshot(
   if (requirePersistent && !store.persistent) {
     return {
       available: false,
+      storeUnavailable: true,
       persistent: false,
       spentUsd: 0,
       limitUsd: monthlyLimitUsd,
@@ -223,6 +232,7 @@ export async function getMonthlyBudgetSnapshot(
   } catch {
     return {
       available: false,
+      storeUnavailable: true,
       persistent: store.persistent,
       spentUsd: 0,
       limitUsd: monthlyLimitUsd,
@@ -232,6 +242,7 @@ export async function getMonthlyBudgetSnapshot(
   const remainingMicro = Math.max(0, limitMicro - spentMicro);
   return {
     available: remainingMicro > 0,
+    storeUnavailable: false,
     persistent: store.persistent,
     spentUsd: microdollarsToUsd(spentMicro),
     limitUsd: monthlyLimitUsd,

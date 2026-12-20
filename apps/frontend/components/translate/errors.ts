@@ -62,6 +62,10 @@ export function describeApiError(err: unknown): FriendlyError | null {
       return friendly(err, "Online translation is unavailable right now. You can still use offline Hindi phrases.");
     case "budget_exhausted":
       return friendly(err, "Online translation has reached its monthly usage limit. Offline phrases remain available.");
+    case "budget_unavailable":
+      return friendly(err, "Online translation is temporarily unavailable. You can still use offline phrases.", {
+        retryable: true,
+      });
     case "model_unavailable":
       return friendly(err, "That translation option is temporarily unavailable. Please try again shortly.", {
         retryable: true,

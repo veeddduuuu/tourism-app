@@ -31,6 +31,7 @@ import {
   type TranslationConfig,
 } from './translationConfig';
 import {
+  BudgetStoreUnavailableError,
   getMonthlyBudgetSnapshot,
   reconcileMonthlyBudget,
   reserveMonthlyBudget,
@@ -47,6 +48,7 @@ export type TranslationServiceErrorCode =
   | 'unsupported_language'
   | 'input_too_long'
   | 'budget_exhausted'
+  | 'budget_unavailable'
   | 'rate_limited'
   | 'model_unavailable'
   | 'timeout'
@@ -64,6 +66,21 @@ export class TranslationServiceError extends Error {
   ) {
     super(message);
     this.name = 'TranslationServiceError';
+  }
+}
+
+async function reserveTranslationBudget(estimatedUsd: number, cfg: TranslationConfig) {
+  try {
+    const reservation = await reserveMonthlyBudget(estimatedUsd, cfg.monthlyBudgetUsd, cfg.requirePersistentBudget);
+    if (!reservation) {
+      throw new TranslationServiceError('Monthly translation budget reached', 'budget_exhausted');
+    }
+    return reservation;
+  } catch (err) {
+    if (err instanceof BudgetStoreUnavailableError) {
+      throw new TranslationServiceError('Translation budget store is unavailable', 'budget_unavailable');
+    }
+    throw err;
   }
 }
 
@@ -375,13 +392,7 @@ async function runTextModelWithRepair(
         throw new TranslationServiceError('Paid model rejected in free-only mode', 'model_unavailable');
       }
       const estUsd = estimateTextRequestCostUsd(model, text.length, maxOutputTokens);
-      reservation = await reserveMonthlyBudget(estUsd, cfg.monthlyBudgetUsd, cfg.requirePersistentBudget);
-      if (!reservation) {
-        throw new TranslationServiceError(
-          'Monthly translation budget reached',
-          'budget_exhausted'
-        );
-      }
+      reservation = await reserveTranslationBudget(estUsd, cfg);
     }
 
     try {
@@ -568,8 +579,7 @@ export async function translateText(
       } catch (err) {
         if (err instanceof TranslationServiceError) {
           lastError = err;
-          // Do not fall back to another paid model if budget is exhausted or config is missing.
-          if (err.code === 'not_configured' || err.code === 'budget_exhausted') {
+          if (err.code === 'not_configured' || err.code === 'budget_exhausted' || err.code === 'budget_unavailable') {
             throw err;
           }
           continue;
@@ -701,10 +711,7 @@ export async function transcribeAudio(
     let reservation = null;
     if (isPaid) {
       const estUsd = estimateAudioRequestCostUsd(model, estimatedSeconds);
-      reservation = await reserveMonthlyBudget(estUsd, cfg.monthlyBudgetUsd, cfg.requirePersistentBudget);
-      if (!reservation) {
-        throw new TranslationServiceError('Monthly translation budget reached', 'budget_exhausted');
-      }
+      reservation = await reserveTranslationBudget(estUsd, cfg);
     }
 
     try {
@@ -873,8 +880,10 @@ export async function getTranslationCapability(
       provider: 'OpenRouter',
       configured: true,
       supported: false,
-      status: 'Budget Exhausted',
-      detail: 'Monthly translation budget reached. Offline phrases remain available.',
+      status: budget.storeUnavailable ? 'Temporarily Unavailable' : 'Budget Exhausted',
+      detail: budget.storeUnavailable
+        ? 'Online translation is temporarily unavailable. Offline phrases remain available.'
+        : 'Monthly translation budget reached. Offline phrases remain available.',
       mode: cfg.mode,
       textStatus: 'unavailable',
       asrSupported: false,
