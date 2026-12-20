@@ -130,6 +130,8 @@ const EDITOR_SYSTEM =
   'Rules:\n' +
   '- Only include days you change, by day_index. For each changed day include ' +
   'only the fields you change, with full replacement text for those fields.\n' +
+  '- Use exactly one of these status values: "applied", "clarify", "refuse", "needs_regen". ' +
+  'Use "applied" for a concrete patch Aaroh can present for review.\n' +
   '- Never change dates, destination, the number of days, or the budget cap. ' +
   'If asked to, use status "clarify" and say they need to plan a new trip.\n' +
   '- Pace: "lighter"/"relaxed" = fewer stops and shorter slots; "packed" = more.\n' +
@@ -146,7 +148,8 @@ const EDITOR_SYSTEM =
   '- reply: one or two friendly sentences telling the user what changed.\n' +
   'JSON keys: status, reply, days[{day_index, theme?, city?, morning?, ' +
   'afternoon?, evening?, meals?, places?, estimated_cost?, weather_note?}], ' +
-  'reorder?, budget_note?, regen_instruction?';
+  'reorder?, budget_note?, regen_instruction?. Example JSON for a small success: ' +
+  '{"status":"applied","reply":"I shortened your first morning.","days":[{"day_index":0,"morning":"Visit Amber Fort, then take a break."}]}';
 
 function requestFromTrip(
   row: AiTripRow,

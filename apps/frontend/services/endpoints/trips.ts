@@ -30,7 +30,10 @@ export async function getOrCreatePackingList(tripId: string, signal?: AbortSigna
 
 export async function getPackingList(tripId: string, signal?: AbortSignal): Promise<PackingList | null> {
   try {
-    const response = await apiGet<any>(`/trips/${tripId}/packing-list`, undefined, { signal });
+    const response = await apiGet<{ data: PackingList }>(`/trips/${tripId}/packing-list`, undefined, {
+      signal,
+      timeoutMs: 20_000,
+    });
     return response.data;
   } catch (err) {
     if (err instanceof ApiError && err.status === 404 && err.code === "not_generated") return null;
@@ -42,6 +45,8 @@ export type PackingMutation =
   | { action: 'add'; name: string; quantity?: string }
   | { action: 'remove'; itemId: string };
 export async function updatePackingList(tripId: string, mutation: PackingMutation): Promise<PackingList> {
-  const response = await apiPatch<{ data: PackingList }>(`/trips/${encodeURIComponent(tripId)}/packing-list`, mutation);
+  const response = await apiPatch<{ data: PackingList }>(`/trips/${encodeURIComponent(tripId)}/packing-list`, mutation, {
+    timeoutMs: 20_000,
+  });
   return response.data;
 }
