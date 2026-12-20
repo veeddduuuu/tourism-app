@@ -128,6 +128,8 @@ const EDITOR_SYSTEM =
   'trip metadata, the CURRENT DAYS (0-based day_index), recent chat, and ' +
   'optionally a CATALOG of real places. Return a JSON patch, not a new trip.\n' +
   'Rules:\n' +
+  '- Travelers refer to day_number starting at 1. In the patch, copy the corresponding ' +
+  'day_index from CURRENT DAYS. For Day 1 use day_index 0, for Day 2 use day_index 1.\n' +
   '- Only include days you change, by day_index. For each changed day include ' +
   'only the fields you change, with full replacement text for those fields.\n' +
   '- Use exactly one of these status values: "applied", "clarify", "refuse", "needs_regen". ' +
@@ -180,6 +182,7 @@ function buildEditorPrompt(
   acceptedFestivals: AcceptedFestivalRecord[] = [],
 ): string {
   const days = itinerary.days.map((d, i) => ({
+    day_number: i + 1,
     day_index: i,
     date: d.date,
     theme: d.theme,

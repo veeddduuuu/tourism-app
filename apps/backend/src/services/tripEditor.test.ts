@@ -195,7 +195,14 @@ async function editTrip(row: AiTripRow, message: string, dependencies: Partial<T
 test('valid patch: changes only the target day and persists it', async () => {
   const row = savedTrip();
   const store = memoryStore(row);
-  const result = await editTrip(row, 'make day 2 lighter', deps(store, fakeLlm(lighterDay2)));
+  const llm = fakeLlm(lighterDay2);
+  const complete = llm.completeJson;
+  llm.completeJson = (options) => {
+    assert.match(options.user, /"day_number":2,"day_index":1/);
+    assert.match(options.system, /For Day 1 use day_index 0, for Day 2 use day_index 1/);
+    return complete(options);
+  };
+  const result = await editTrip(row, 'make day 2 lighter', deps(store, llm));
 
   assert.equal(result.status, 'applied');
   assert.equal(result.mode, 'patch');
