@@ -57,13 +57,6 @@ export const tripAssistLimiter = limiter(
   'Too many trip edit requests. Please try again in a few minutes.'
 );
 
-// Clothing try-on image generation.
-export const tryOnLimiter = limiter(
-  60 * 60 * 1000,
-  20,
-  'Too many try-on requests. Please try again later.'
-);
-
 export const translationLimiter = limiter(
   15 * 60 * 1000,
   60,

@@ -22,6 +22,6 @@ POST /api/ai/trip/plan with destination Amritsar and preferences.pilgrimage set 
 
 POST /api/ai/monument requires city, consent true and jpeg (raw base64, max 2.8M characters). The client must request camera and third-party processing consent, strip metadata and avoid identifiable people. The server checks JPEG markers and rejects EXIF, forwards to OpenRouter when OPENROUTER_API_KEY is configured (Qwen4 by default, overridable via OPENROUTER_VISION_MODEL) and does not store photos. Review provider retention terms before enabling. Model scores are uncalibrated. Ask for confirmation before opening /api/places/:id or offer manual search on unknown.
 
-## Outfit feasibility
+## Photo try-on
 
-A user may select a catalog outfit and request a fictional illustration. Pollinations receives catalog details and the selected presentation when the client loads the URL. The public URL gives no guarantee of delivery. Show the catalog description if image loading fails. No upload, garment segmentation, sizing or pose matching exists. Personal previews need licensed garment assets, an evaluated image provider, opt-in processing, deletion controls and device tests before release.
+The attire catalog uses bundled photographs and garment illustrations. Photo try-on requires sign-in, upload consent, `D13_PHOTO_TRY_ON_ENABLED=true`, a reachable `REDIS_URL`, and a funded `OPENROUTER_API_KEY` with the image model available under zero-data-retention routing. See [D13 photo try-on](../../docs/D13_PHOTO_TRY_ON.md).

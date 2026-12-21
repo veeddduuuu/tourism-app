@@ -17,7 +17,6 @@ import {
   placeChatLimiter,
   placeHubLimiter,
   tripAssistLimiter,
-  tryOnLimiter,
 } from '../middleware/rateLimit';
 import { getAuthUserId, optionalAuth, requireAuth } from '../middleware/auth';
 import { logUpstreamError } from '../middleware/errorHandler';
@@ -50,7 +49,7 @@ import { findTripForUser } from '../services/tripStore';
 import { planWeatherReroute } from '../services/weatherReroute';
 import { itineraryDaySchema } from '../tripPlanner/types';
 import { loadPlaceFactsOnly, loadPlaceHub } from '../services/placeHub';
-import { getOutfit, outfitsForLocation, tryOnImageUrl } from '../services/tryOn';
+import { outfitsForLocation } from '../services/tryOn';
 import { parseQuery } from '../utils/parseQuery';
 import {
   planTrip,
@@ -537,13 +536,6 @@ const placeChatBodySchema = z.object({
   messages: chatTurns,
 });
 
-const tryOnBodySchema = z.object({
-  city: z.string().min(1).max(80),
-  destination: z.string().max(80).optional(),
-  outfitId: z.string().min(1).max(80),
-  gender: z.enum(['women', 'men', 'anyone']).default('anyone'),
-});
-
 const tryOnOutfitsQuery = z.object({
   city: z.string().min(1).max(80),
   destination: z.string().max(80).optional(),
@@ -719,29 +711,10 @@ router.get('/try-on/outfits', async (req: Request, res: Response, next: NextFunc
   }
 });
 
-// POST /ai/try-on — generate a clothing try-on image URL
-router.post('/try-on', tryOnLimiter, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const body = tryOnBodySchema.parse(req.body);
-    const outfit = getOutfit(body.outfitId);
-    if (!outfit) {
-      res.status(404).json({ error: 'Outfit not found' });
-      return;
-    }
-    const imageUrl = tryOnImageUrl(outfit, body.gender);
-    res.json({
-      outfit,
-      gender: body.gender,
-      city: body.city,
-      imageUrl,
-      mode: "concept_illustration",
-      disclosure: "External AI illustration of a fictional person. No camera, uploaded photo, fit simulation or AR.",
-    });
-  } catch (err) {
-    next(err);
-  }
+// Older clients receive an error instead of an external placeholder image.
+router.post('/try-on', (_req, res) => {
+  res.status(410).json({ error: 'Open Traditional attire to see garment photos and available photo try-ons.' });
 });
-
 
 router.post('/monument', aiLimiter, async (req,res,next)=>{
   res.set('Cache-Control','no-store');

@@ -806,13 +806,6 @@ export interface PlaceChatMessage {
   content: string;
 }
 
-export interface TryOnResult {
-  outfit: ClothingOutfit;
-  gender: string;
-  city: string;
-  imageUrl: string;
-}
-
 // ---------------------------------------------------------------------------
 // Errors — every non-2xx body is { error, code, detail?, requestId }
 // ---------------------------------------------------------------------------

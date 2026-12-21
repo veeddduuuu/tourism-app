@@ -11,7 +11,11 @@ const references = [
     defaultUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Half_allover_work_paithani_saree.webp',
   },
   { garmentId: 'kurta', env: 'D13_KURTA_REFERENCE_URL' },
-  { garmentId: 'kanjeevaram-saree', env: 'D13_SAREE_REFERENCE_URL' },
+  {
+    garmentId: 'kanjeevaram-saree',
+    env: 'D13_SAREE_REFERENCE_URL',
+    defaultUrl: 'https://upload.wikimedia.org/wikipedia/commons/b/b9/Sari_from_Kanchipuram%2C_India%2C_Honolulu_Museum_of_Art%2C_accession_8736.1.JPG',
+  },
 ];
 
 export function photoTryOnOutfits() {
@@ -73,7 +77,10 @@ export async function generatePhotoTryOn(photo: string, referenceUrl: string) {
       input_references: [photo, referenceUrl].map(url => ({ type: 'image_url', image_url: { url } })),
     }),
   });
-  if (!response.ok) throw new Error('Image provider unavailable');
+  if (!response.ok) {
+    console.warn('[photo-try-on] image provider returned HTTP', response.status);
+    throw new Error('Image provider unavailable');
+  }
   const result = await response.json();
   const image = result?.data?.[0]?.b64_json;
   if (typeof image !== 'string' || image.length > 5_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(image)) {

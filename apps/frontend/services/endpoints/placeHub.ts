@@ -1,5 +1,5 @@
 import { apiGet, apiPost } from "../http";
-import type { PlaceChatMessage, PlaceHub, TryOnResult } from "../contracts";
+import type { PlaceChatMessage, PlaceHub } from "../contracts";
 
 export async function getPlaceHub(
   query: {
@@ -27,16 +27,4 @@ export async function sendPlaceChat(
     signal,
     timeoutMs: 45_000,
   });
-}
-
-export async function generateTryOn(
-  body: {
-    city: string;
-    destination?: string;
-    outfitId: string;
-    gender?: "women" | "men" | "anyone";
-  },
-  signal?: AbortSignal
-): Promise<TryOnResult> {
-  return apiPost<TryOnResult>("/ai/try-on", body, { signal, timeoutMs: 20_000 });
 }

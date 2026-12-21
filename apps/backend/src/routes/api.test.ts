@@ -28,6 +28,7 @@ test('API starts without optional providers and handles unavailable workflows', 
       ['/suraksha/nearby',503,'{"lat":20,"lng":80}'],
       ['/dharohar/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa',503],
       ['/karigar/workshops?city=Jaipur',503], ['/ai/try-on/outfits',400], ['/ai/try-on/outfits?city=Jaipur',200],
+      ['/ai/try-on',410,'{}'],
       ['/translation/languages',200],
       ['/translation/capabilities?source=en&target=hi',200],
     ];

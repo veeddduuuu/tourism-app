@@ -81,15 +81,6 @@ test('vision abstains on low scores, invalid photos and missing consent', () => 
   assert.equal(photoRequest.shape.consent.safeParse(false).success,false);
 });
 
-import { outfitsForLocation, tryOnImageUrl } from './tryOn';
-test('external illustration uses catalog region without caller location', () => {
-  const [outfit] = outfitsForLocation('private-city');
-  const url = new URL(tryOnImageUrl(outfit,'anyone'));
-  assert.equal(url.hostname,'image.pollinations.ai');
-  assert.doesNotMatch(decodeURIComponent(url.pathname),/private-city/);
-  assert.match(decodeURIComponent(url.pathname),/fictional adult/);
-});
-
 test('planner and scanner use OpenRouter with their respective model and input formats', async (t) => {
   const { TripPlannerLlm } = await import('../tripPlanner/llm');
   const { recognize } = await import('./monument');
@@ -216,4 +207,22 @@ test('D13 requires upload consent and strips metadata from valid photo input', a
   assert.equal(metadata.exif, undefined);
   assert.equal(metadata.width, 384);
   assert.equal(metadata.height, 256);
+});
+
+test('photo try-on sends two references with restricted provider routing and returns a JPEG', async (t) => {
+  const { default: sharp } = await import('sharp');
+  const { generatePhotoTryOn } = await import('./photoTryOn');
+  const jpeg = await sharp({ create: { width: 256, height: 384, channels: 3, background: '#84597f' } })
+    .jpeg().toBuffer();
+  const original = 'data:image/jpeg;base64,' + jpeg.toString('base64');
+  const reference = 'https://example.com/garment.jpg';
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    assert.equal(url, 'https://openrouter.ai/api/v1/images');
+    const body = JSON.parse(String(init.body));
+    assert.deepEqual(body.provider, { zdr: true, allow_fallbacks: false });
+    assert.deepEqual(body.input_references.map((item: { image_url: { url: string } }) => item.image_url.url), [original, reference]);
+    return new Response(JSON.stringify({ data: [{ b64_json: jpeg.toString('base64') }] }));
+  });
+  const result = await generatePhotoTryOn(original, reference);
+  assert.equal((await sharp(result).metadata()).format, 'jpeg');
 });

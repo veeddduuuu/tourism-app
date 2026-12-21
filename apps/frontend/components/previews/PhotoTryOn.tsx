@@ -150,16 +150,11 @@ export function PhotoForm({ outfit }: { outfit: Outfit }) {
         onPress={() => Platform.OS === 'web' ? input.current?.click() : void choose()} />
       {!!photo && (
         <>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.muted}>Your photo</Text>
-              <Image source={{ uri: photo }} accessibilityLabel="Your original photo" style={{ width: '100%', height: 220 }} resizeMode="contain" />
-            </View>
-            {!!result && <View style={{ flex: 1 }}>
-              <Text style={s.heading}>AI outfit preview</Text>
-              <Image source={{ uri: result }} accessibilityLabel="AI outfit preview" style={{ width: '100%', height: 220 }} resizeMode="contain" />
-              <Text style={s.muted}>For style preview only. This image cannot predict fit or size.</Text>
-            </View>}
+          <View>
+            <Text style={s.heading}>{result ? "Your try-on" : "Your photo"}</Text>
+            <Image source={{ uri: result || photo }} accessibilityLabel={result ? "Your try-on" : "Your original photo"}
+              style={{ width: "100%", height: result ? 340 : 220 }} resizeMode="contain" />
+            {!!result && <Text style={s.muted}>AI style preview · Fit and size may vary.</Text>}
           </View>
           <Action title="Remove photos" disabled={picking.current} onPress={remove} />
           {!!result && <Action variant="primary" title="Save image" onPress={() => void save()} />}

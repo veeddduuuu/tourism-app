@@ -13,7 +13,7 @@ import { CURATED_MEDIA } from "../../constants/curatedMedia";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { getHistory, getNearbyPlaces, getPlaceHub, getPlaces, type Place } from "../../services/endpoints";
 import LocalClothing from "./LocalClothing";
-import { PlaceConversation, TryOnTab, guideCard } from "./PlaceCulture";
+import { PlaceConversation, guideCard } from "./PlaceCulture";
 import { hasCoordinates, PlaceHero, PlacePassport, VisitDetails } from "./PlaceOverview";
 import {
   confirmChatLocation, hubLink, placeLocality, readPlaceContext, readPlaceTab, resolvePlace,
@@ -109,7 +109,7 @@ function PlacePage({ result, context, tab, route }: {
   const state = place?.stateName || area?.state;
   const title = place?.name || area?.title || "Local guide";
   const query = { city: city || state || "India", place: place?.name, destination: state, date: context.date };
-  const usesGuide = tab === "stories" || tab === "tips" || tab === "food" || tab === "wear";
+  const usesGuide = tab === "stories" || tab === "tips" || tab === "food";
   const [guideOpened, setGuideOpened] = useState(usesGuide);
   if (usesGuide && !guideOpened) setGuideOpened(true);
   const guide = useApiQuery(signal => guideOpened ? getPlaceHub(query, signal) : Promise.resolve(null), [guideOpened]);
@@ -224,14 +224,7 @@ function PlacePage({ result, context, tab, route }: {
       confirmLocation={signal => confirmChatLocation(place, city, signal)} />
     {tab === "wear" && <>
       <LocalClothing city={city} state={state} />
-      {areaMatches && !!hub?.outfits.length ? <TryOnTab accent={G.action} outfits={hub.outfits} city={query.city} destination={state} /> : <>
-        <QueryFeedback loading={guide.loading} error={guide.error} retry={guide.refetch}
-          empty="No regional outfits are listed for this location." />
-        <Action title="Explore Threads of India" onPress={() => router.push({
-          pathname: "/feature/[id]",
-          params: { id: "wardrobe", ...(city ? { city } : {}), ...(state ? { state } : {}) },
-        })} />
-      </>}
+      <Action title="Browse all garments" onPress={() => router.push("/feature/wardrobe")} />
     </>}
   </JourneyScreen>;
 }
