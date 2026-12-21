@@ -219,6 +219,10 @@ test('photo try-on sends two references with restricted provider routing and ret
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     assert.equal(url, 'https://openrouter.ai/api/v1/images');
     const body = JSON.parse(String(init.body));
+    assert.equal(body.model, 'google/gemini-3.1-flash-lite-image');
+    assert.equal(body.resolution, '1K');
+    assert.equal(body.n, 1);
+    assert.equal(body.output_format, undefined);
     assert.deepEqual(body.provider, { zdr: true, allow_fallbacks: false });
     assert.deepEqual(body.input_references.map((item: { image_url: { url: string } }) => item.image_url.url), [original, reference]);
     return new Response(JSON.stringify({ data: [{ b64_json: jpeg.toString('base64') }] }));

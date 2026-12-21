@@ -3,6 +3,10 @@ import { z } from 'zod';
 import redis from '../db/redis';
 import { isOpenRouterConfigured } from './openrouter';
 
+const IMAGE_MODEL = 'google/gemini-3.1-flash-lite-image';
+const DAILY_USER_LIMIT = 3;
+const DAILY_SERVICE_LIMIT = 10;
+
 const references = [
   {
     garmentId: 'paithani-saree',
@@ -55,7 +59,7 @@ export async function reservePhotoTryOn(userId: string) {
       if redis.call('INCR', KEYS[i]) == 1 then redis.call('EXPIRE', KEYS[i], 172800) end
     end
     return 1
-  `, 2, `d13:{${day}}:user:${userId}`, `d13:{${day}}:total`, 3, 100)) === 1;
+  `, 2, `d13:{${day}}:user:${userId}`, `d13:{${day}}:total`, DAILY_USER_LIMIT, DAILY_SERVICE_LIMIT)) === 1;
 }
 
 export async function generatePhotoTryOn(photo: string, referenceUrl: string) {
@@ -67,10 +71,9 @@ export async function generatePhotoTryOn(photo: string, referenceUrl: string) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: 'black-forest-labs/flux-3-image-klein',
-      resolution: '768',
+      model: IMAGE_MODEL,
+      resolution: '1K',
       aspect_ratio: '2:3',
-      output_format: 'jpeg',
       n: 1,
       provider: { zdr: true, allow_fallbacks: false },
       prompt: 'Edit only the clothing of the person in the first photo. Dress them in the outfit from the second image, preserving its color, border, fabric pattern, and drape. Preserve the person’s face, body shape, pose, framing, lighting, and background.',
