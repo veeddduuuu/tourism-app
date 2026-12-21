@@ -1,3 +1,4 @@
+import { requestLocationAccess } from "../lib/deviceAccess";
 import { Action } from "../components/common/JourneyScreen";
 import React, { useEffect, useMemo, useState } from "react";
 import {
@@ -249,7 +250,7 @@ export default function ListingsScreen() {
     setLocationNote(null);
     setCityHint(false);
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const permission = await requestLocationAccess();
       if (!permission.granted) {
         setLocationNote(
           permission.canAskAgain

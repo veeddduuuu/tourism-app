@@ -1,3 +1,4 @@
+import { requestLocationAccess } from "../lib/deviceAccess";
 import {
   createContext,
   useCallback,
@@ -10,7 +11,7 @@ import {
 } from 'react';
 import { AppState } from 'react-native';
 import type { LocationFix } from '../lib/tripCompanion';
-import { readTripPermission, requestTripPermission, watchTripPosition } from '../lib/tripLocation';
+import { readTripPermission, watchTripPosition } from '../lib/tripLocation';
 import { useAppAuth } from './authContext';
 
 import { readDevice, writeDevice } from '../lib/deviceStorage';
@@ -117,7 +118,7 @@ export function TripTrackingProvider({ children }: { children: ReactNode }) {
     setBusy(true);
     setFix(null);
     try {
-      const permission = await requestTripPermission();
+      const permission = await requestLocationAccess();
       if (request !== generation.current) return;
       setCanAskAgain(permission.canAskAgain);
       setTripId(id);

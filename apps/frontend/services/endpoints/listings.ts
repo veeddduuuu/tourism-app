@@ -22,5 +22,5 @@ export function getNearbyEssentials(
   category: NearbyCategory,
   signal?: AbortSignal
 ): Promise<NearbyServices> {
-  return apiPost<NearbyServices>("/trip-companion/nearby", { lat, lng, category }, { signal });
+  return apiPost<NearbyServices>("/trip-companion/nearby", { lat, lng, category }, { signal, timeoutMs: 18_000 });
 }

@@ -59,6 +59,9 @@ const CATEGORIES = {
   bank: { title: 'Banks', icon: Landmark, tint: E.teal },
   atm: { title: 'ATMs', icon: Wallet, tint: E.marigold },
   fuel: { title: 'Petrol pumps', icon: Fuel, tint: '#E7D9FF' },
+  pharmacy: { title: 'Pharmacies', icon: CirclePlus, tint: E.teal },
+  police: { title: 'Police stations', icon: Landmark, tint: E.marigold },
+  transit: { title: 'Transit', icon: Navigation, tint: E.teal },
 };
 const TRACKING_STATUS = {
   waiting: 'Finding your location…',
@@ -556,8 +559,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       toolbarAction={
         !ended && (
           <Action
-            title={running ? 'Stop location' : 'Trip tools'}
-            onPress={running ? stopTracking : () => setTools(!tools)}
+            title={tools ? 'Done' : 'Trip tools'}
+            onPress={() => setTools(!tools)}
           />
         )
       }
@@ -568,7 +571,6 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           {signal === 'live' && !gps ? 'Location stale · refresh in Trip tools' : TRACKING_STATUS[signal]}
         </Text>
       )}
-      {running && <Action title="Trip tools" onPress={() => setTools(!tools)} />}
       {!ended &&
         tabs(['Today', 'Explore', 'Journal', 'Passport'], section, (value) => {
           setSection(value);
@@ -668,10 +670,10 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           ) : (
             <Text style={desk.note}>Save your trip to an account to open Potli packing.</Text>
           )}
-          <Text style={desk.note}>
-            Optional location pauses outside Aaroh. Nearby searches send your location when you choose a
-            service. Visits stay on this device.
-          </Text>
+          {running && <Action title="Stop live tracking" onPress={stopTracking} />}
+          <Action title="Nearby essentials map" onPress={() => router.push({
+            pathname: '/nearby-essentials', params: { city },
+          })} />
           {(!running || !gps) && (
             <DeskButton
               quiet
@@ -700,7 +702,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
               before you set off.
             </Text>
             <View style={styles.categoryGrid}>
-              {NEARBY_CATEGORIES.map((kind) => {
+              {NEARBY_CATEGORIES.filter(kind => kind === 'hospital' || kind === 'bank' || kind === 'atm' || kind === 'fuel').map((kind) => {
                 const descriptor = CATEGORIES[kind];
                 const Icon = descriptor.icon;
                 return (

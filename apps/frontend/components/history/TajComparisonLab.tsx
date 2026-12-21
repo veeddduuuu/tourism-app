@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from "react-native-svg";
 import { CheckCircle2, Circle as CircleIcon, Compass, GitBranch, Layers } from "lucide-react-native";
@@ -50,13 +50,12 @@ export function HistoricalMapOverlay() {
       <View style={[s.row, { alignItems: "center", gap: 8 }]}>
         <Layers color={G_COLORS.action} size={20} />
         <Text accessibilityRole="header" style={s.heading}>
-          Historical map overlays
+          Illustrated site plan
         </Text>
       </View>
 
-      <Text style={styles.reconstructionBanner}>{layer.reconstructionNotice}</Text>
 
-      <View style={s.row}>
+      <ScrollView horizontal contentContainerStyle={{ gap: 8 }} showsHorizontalScrollIndicator={false}>
         {TAJ_MAP_LAYERS.map((item) => {
           const active = item.id === layer.id;
           return (
@@ -68,11 +67,11 @@ export function HistoricalMapOverlay() {
               onPress={() => selectLayer(item)}
               style={[styles.pill, active && styles.pillActive]}
             >
-              <Text style={[styles.pillText, active && styles.pillTextActive]}>{item.label}</Text>
+              <Text style={[styles.pillText, active && styles.pillTextActive]}>{item.id === "1648" ? "1648" : item.label.startsWith("Present") ? "Today" : "1890s"}</Text>
             </PressableScale>
           );
         })}
-      </View>
+      </ScrollView>
 
       <Text style={styles.eraTag}>{layer.eraLabel}</Text>
       <Text style={s.body}>{layer.summary}</Text>
@@ -230,9 +229,6 @@ export function ArchitecturalSpotting() {
           {spotted.length} / {TAJ_SPOTTING.length} spotted
         </Text>
       </View>
-      <Text style={s.secondary}>
-        Look for these verified structural and decorative details during a visit or study.
-      </Text>
 
       {TAJ_SPOTTING.map((item) => {
         const done = spotted.includes(item.id);
@@ -259,10 +255,6 @@ export function ArchitecturalSpotting() {
             </View>
             <Text style={s.secondary}>Where to look: {item.whereToLook}</Text>
             <Text style={s.body}>{item.explanation}</Text>
-            <Text style={styles.reconstructionBanner}>
-              Schematic architectural note: {item.diagramNote}
-            </Text>
-            <Text style={s.secondary}>Source: {item.source}</Text>
           </View>
         );
       })}
@@ -326,15 +318,6 @@ const styles = StyleSheet.create({
     gap: 12,
     borderWidth: 1,
     borderColor: G_COLORS.line,
-  },
-  reconstructionBanner: {
-    ...typeStyles.secondary,
-    color: G_COLORS.emphasis,
-    backgroundColor: G_COLORS.canvas,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    fontStyle: "italic",
   },
   pill: {
     paddingHorizontal: 12,

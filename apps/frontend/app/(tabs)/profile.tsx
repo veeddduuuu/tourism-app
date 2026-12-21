@@ -137,7 +137,7 @@ export default function ProfileScreen() {
         <View style={styles.card}>
           <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress}><Text style={styles.item}>Translate</Text></PressableScale>
           <PressableScale style={styles.itemPress} onPress={() => router.push("/welcome?replay=1")}><Text style={styles.item}>Replay introduction</Text></PressableScale>
-          <PressableScale onPress={() => router.push("/diagnostics")} style={styles.itemPress}><Text style={styles.item}>Diagnostics & privacy</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/privacy")} style={styles.itemPress}><Text style={styles.item}>Privacy & permissions</Text></PressableScale>
           <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>Photo credits</Text></PressableScale>
         </View>
       </ScrollView>

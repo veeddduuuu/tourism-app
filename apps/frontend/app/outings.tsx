@@ -1,3 +1,4 @@
+import { requestLocationAccess } from "../lib/deviceAccess";
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -285,7 +286,7 @@ export default function OutingsScreen() {
     setGpsBusy(true);
     setGpsStatus(null);
     try {
-      const perm = await Location.requestForegroundPermissionsAsync();
+      const perm = await requestLocationAccess();
       if (!perm.granted) {
         setGpsStatus("Location access is off. Pick a city or starting landmark above.");
         return;

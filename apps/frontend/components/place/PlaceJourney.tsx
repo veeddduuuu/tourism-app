@@ -165,6 +165,10 @@ function PlacePage({ result, context, tab, route }: {
         onPress={() => router.push({ pathname: "/story", params: { state } })} />}
     </>}
     {tab === "nearby" && <>
+      <Action title="Nearby essentials map" onPress={() => router.push({
+        pathname: "/nearby-essentials",
+        params: { city: city ?? "", ...(place && hasCoordinates(place) ? { lat: String(place.lat), lng: String(place.lng) } : {}) },
+      })} />
       <NearbyPlaces place={place} city={city} state={state} date={context.date} />
       {city && <View style={s.group}>
         <Text accessibilityRole="header" style={s.heading}>Food and stays in {city}</Text>

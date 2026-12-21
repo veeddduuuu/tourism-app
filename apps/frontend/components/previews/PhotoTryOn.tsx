@@ -1,3 +1,4 @@
+import { photoUploadAllowed } from "../../lib/deviceAccess";
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, View } from 'react-native';
 import { router } from 'expo-router';
@@ -27,7 +28,7 @@ export function PhotoForm({ outfit }: { outfit: Outfit }) {
   const [open, setOpen] = useState(false);
   const [photo, setPhoto] = useState('');
   const [result, setResult] = useState('');
-  const [consent, setConsent] = useState(false);
+  const [needsPermission, setNeedsPermission] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [signIn, setSignIn] = useState(false);
@@ -58,7 +59,7 @@ export function PhotoForm({ outfit }: { outfit: Outfit }) {
       }
       setPhoto(selected);
       setResult('');
-      setConsent(false);
+      setNeedsPermission(false);
     } catch {
       setError('Could not read this photo. Choose a different image.');
     } finally {
@@ -72,11 +73,13 @@ export function PhotoForm({ outfit }: { outfit: Outfit }) {
     const controller = new AbortController();
     request.current = controller;
     setBusy(true);
-    setConsent(false);
+    setNeedsPermission(false);
     setError('');
     setSignIn(false);
     setResult('');
     try {
+      if (!await photoUploadAllowed()) { setNeedsPermission(true); return; }
+      if (controller.signal.aborted) return;
       const response = await apiPost<{ image: string }>(path, {
         garmentId: outfit.garmentId, photo, consent: true,
       }, { signal: controller.signal, timeoutMs: 55_000 });
@@ -101,7 +104,7 @@ export function PhotoForm({ outfit }: { outfit: Outfit }) {
     request.current?.abort();
     request.current = null;
     setBusy(false);
-    setConsent(false);
+    setNeedsPermission(false);
     setPhoto('');
     setResult('');
     setError('');
@@ -160,12 +163,8 @@ export function PhotoForm({ outfit }: { outfit: Outfit }) {
           </View>
           <Action title="Remove photos" disabled={picking.current} onPress={remove} />
           {!!result && <Action variant="primary" title="Save image" onPress={() => void save()} />}
-          {!result && !consent && !signIn && <Action title={error ? 'Try again' : 'Generate preview'} disabled={busy} onPress={() => setConsent(true)} />}
-          {consent && <View style={{ gap: 8 }}>
-            <Text style={s.muted}>Generating sends your photo to OpenRouter and its image provider for processing. Use a photo you have permission to share.</Text>
-            <Action variant="primary" title="Agree and generate" disabled={busy} onPress={() => void generate()} />
-            <Action title="Cancel upload" onPress={() => setConsent(false)} />
-          </View>}
+          {!result && !signIn && <Action variant="primary" title="Upload photo & generate" disabled={busy} onPress={() => void generate()} />}
+          {needsPermission && <Action title="Enable photo uploads" onPress={() => router.push("/privacy")} />}
         </>
       )}
       {busy && <View accessibilityLiveRegion="polite"><ActivityIndicator /><Text style={s.muted}>{photo && request.current ? 'Generating preview…' : 'Preparing photo…'}</Text></View>}

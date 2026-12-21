@@ -17,6 +17,7 @@ const CATEGORY_ICONS: Record<NearbyCategory, typeof CirclePlus> = {
   atm: Wallet,
   bank: Landmark,
   fuel: Fuel,
+  pharmacy: CirclePlus, police: Landmark, transit: Navigation,
 };
 
 interface Props {

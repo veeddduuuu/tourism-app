@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { PanResponder, StyleSheet, View } from "react-native";
+import { PanResponder, ScrollView, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import { Action, guideStyles as s } from "../common/JourneyScreen";
 import PressableScale from "../common/PressableScale";
@@ -55,7 +55,7 @@ export default function SwipeableTimeline({ title = "Swipeable timeline", milest
       </View>
 
       {/* Milestone pills */}
-      <View style={s.row}>
+      <ScrollView horizontal contentContainerStyle={{ gap: 8 }} showsHorizontalScrollIndicator={false}>
         {milestones.map((item, idx) => {
           const active = idx === safeIndex;
           return (
@@ -73,7 +73,7 @@ export default function SwipeableTimeline({ title = "Swipeable timeline", milest
             </PressableScale>
           );
         })}
-      </View>
+      </ScrollView>
 
       {/* Swipeable stage */}
       <View {...panResponder.panHandlers} style={styles.card}>
@@ -91,18 +91,6 @@ export default function SwipeableTimeline({ title = "Swipeable timeline", milest
         )}
       </View>
 
-      <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
-        <Action
-          title="Previous milestone"
-          disabled={safeIndex === 0}
-          onPress={() => setIndex(Math.max(0, safeIndex - 1))}
-        />
-        <Action
-          title="Next milestone"
-          disabled={safeIndex === milestones.length - 1}
-          onPress={() => setIndex(Math.min(milestones.length - 1, safeIndex + 1))}
-        />
-      </View>
     </View>
   );
 }

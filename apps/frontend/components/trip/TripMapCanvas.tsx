@@ -17,6 +17,10 @@ try {
     map.addSource('trip-pins',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
     map.addLayer({id:'trip-pins',type:'circle',source:'trip-pins',paint:{'circle-radius':12,'circle-color':['get','color'],'circle-stroke-color':'#fff7e9','circle-stroke-width':3}});
     map.addLayer({id:'trip-pin-labels',type:'symbol',source:'trip-pins',layout:{'text-field':['get','label'],'text-size':12,'text-allow-overlap':true},paint:{'text-color':'#ffffff'}});
+    map.on('click','trip-pins',function(event){
+      const id = event.features && event.features[0] && event.features[0].id;
+      if(typeof id === 'string') send('pin:' + id);
+    });
     window.updateAarohMap = function(data,bounds,fit){
       map.getSource('trip-pins').setData(data);
       if(fit && bounds) map.fitBounds(bounds,{padding:42,maxZoom:15,duration:0});
@@ -27,7 +31,7 @@ try {
 } catch {send('failed')}
 </script></body></html>`;
 
-export default function TripMapCanvas({ markers, focus, zoom, onStatus }: TripMapProps) {
+export default function TripMapCanvas({ markers, focus, zoom, onStatus, onSelect }: TripMapProps) {
   const ref = useRef<WebView>(null);
   const [loaded, setLoaded] = useState(false);
   const lastFocus = useRef<string | null>(null);
@@ -45,6 +49,7 @@ export default function TripMapCanvas({ markers, focus, zoom, onStatus }: TripMa
       onShouldStartLoadWithRequest={(request) => request.url === 'about:blank'}
       onMessage={({ nativeEvent }) => {
         if (nativeEvent.data === 'ready') { setLoaded(true); onStatus('ready'); }
+        if (nativeEvent.data.startsWith('pin:')) onSelect?.(nativeEvent.data.slice(4));
         if (nativeEvent.data === 'failed') onStatus('unavailable');
       }}
       onError={() => onStatus('unavailable')}

@@ -3,12 +3,13 @@ import type { FeatureCollection, Point } from 'geojson';
 export { EDITORIAL as E } from '../../constants/colors';
 
 export const STREET_STYLE = 'https://tiles.openfreemap.org/styles/liberty';
-export type MapMarker = Coordinates & { id: string; label: string; color: string; kind: 'current' | 'stop' | 'service' };
+export type MapMarker = Coordinates & { id: string; label: string; color: string; kind: 'current' | 'stop' | 'service' | 'origin' };
 export type MapStatus = 'loading' | 'ready' | 'unavailable';
 export type TripMapProps = {
   markers: MapMarker[];
   focus: string;
   zoom: { step: number; delta: number };
+  onSelect?: (id: string) => void;
   onStatus: (status: MapStatus) => void;
 };
 

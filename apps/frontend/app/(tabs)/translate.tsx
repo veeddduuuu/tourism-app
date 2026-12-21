@@ -1,3 +1,5 @@
+import { DEVICE_ACCESS } from "../../lib/deviceAccess";
+import { getPref } from "../../lib/prefs";
 import { useTourVisit } from "../../components/tour/TourProvider";
 import Text from "@/components/common/ReadableText";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -514,7 +516,11 @@ function TranslateContent({
     setPicker(null);
   };
 
-  const onMicPress = () => {
+  const onMicPress = async () => {
+    if (voice.state.kind !== "recording" && await getPref(DEVICE_ACCESS.voiceUpload) !== "on") {
+      router.push("/privacy");
+      return;
+    }
     stopSpeech();
     voice.toggle();
   };

@@ -7,7 +7,7 @@ import PressableScale from '../common/PressableScale';
 import TripMapCanvas from './TripMapCanvas';
 import { E, fitViewport, type MapMarker, type MapStatus } from './tripMapModel';
 
-export function TripMap({ markers, focus }: { markers: MapMarker[]; focus: string }) {
+export function TripMap({ markers, focus, onSelect }: { markers: MapMarker[]; focus: string; onSelect?: (id: string) => void }) {
   const [status, setStatus] = useState<MapStatus>('loading');
   const [retry, setRetry] = useState(0);
   const [slow, setSlow] = useState(false);
@@ -22,14 +22,14 @@ export function TripMap({ markers, focus }: { markers: MapMarker[]; focus: strin
   const zoomBy = (delta: number) => setZoom((value) => ({ step: value.step + 1, delta }));
 
   return <View style={styles.frame}>
-    <View style={styles.frameHeader}>
+    {!onSelect && <View style={styles.frameHeader}>
       <Text accessibilityRole="header" style={styles.mapTitle}>Route map</Text>
       <Text style={styles.kicker}>{status === 'ready' ? 'Street map' : 'Stop overview'}</Text>
-    </View>
+    </View>}
     <View style={styles.stage}>
-      <Schematic markers={markers} />
+      <Schematic markers={markers} onSelect={onSelect} />
       {status !== 'unavailable' && <View style={[StyleSheet.absoluteFill, status === 'loading' && styles.invisible]}>
-        <TripMapCanvas key={retry} markers={markers} focus={`${focus}:${center}`} zoom={zoom} onStatus={setStatus} />
+        <TripMapCanvas key={retry} markers={markers} focus={`${focus}:${center}`} zoom={zoom} onStatus={setStatus} onSelect={onSelect} />
       </View>}
       {status === 'ready' && <View style={styles.controls}>
         <PressableScale accessibilityLabel="Recenter map" style={styles.mapControl} onPress={() => setCenter((value) => value + 1)}><LocateFixed size={20} color={E.ink} /></PressableScale>
@@ -37,11 +37,11 @@ export function TripMap({ markers, focus }: { markers: MapMarker[]; focus: strin
         <PressableScale accessibilityLabel="Zoom out" style={styles.mapControl} onPress={() => zoomBy(-1)}><Minus size={20} color={E.ink} /></PressableScale>
       </View>}
     </View>
-    <View style={styles.legend}>
+    {!onSelect && <View style={styles.legend}>
       {markers.some(m => m.kind === "current") && <Legend tint="#087061" title="You" />}
       <Legend tint="#26376C" title="Trip stop" />
       {markers.some(m => m.kind === "service") && <Legend tint="#A33B32" title="Nearby service" />}
-    </View>
+    </View>}
     {status === 'loading' && !slow && <Text accessibilityLiveRegion="polite" style={styles.note}>Loading streets…</Text>}
     {(status === 'unavailable' || (status === 'loading' && slow)) && <PressableScale style={styles.attribution} onPress={() => {
       setStatus('loading');
@@ -59,7 +59,7 @@ function Legend({ tint, title }: { tint: string; title: string }) {
   return <View style={styles.legendItem}><View style={[styles.dot, { backgroundColor: tint }]} /><Text style={styles.note}>{title}</Text></View>;
 }
 
-function Schematic({ markers }: { markers: MapMarker[] }) {
+function Schematic({ markers, onSelect }: { markers: MapMarker[]; onSelect?: (id: string) => void }) {
   const bounds = fitViewport(markers);
   return <Svg aria-hidden width="100%" height="100%" viewBox="0 0 360 230" preserveAspectRatio="xMidYMid meet">
     <Rect x="0" y="0" width="360" height="230" fill={E.paper} />
@@ -71,7 +71,7 @@ function Schematic({ markers }: { markers: MapMarker[] }) {
       const [[west, south], [east, north]] = bounds;
       const x = 30 + 300 * (lng - west) / (east - west);
       const y = 28 + 174 * (north - lat) / (north - south);
-      return <G key={id}><Circle cx={x} cy={y} r={12} fill={color} stroke={E.card} strokeWidth={2} />
+      return <G key={id} onPress={onSelect ? () => onSelect(id) : undefined}><Circle cx={x} cy={y} r={12} fill={color} stroke={E.card} strokeWidth={2} />
         <SvgText x={x} y={y + 4} fontSize={11} fontWeight="bold" textAnchor="middle" fill="#fff">{label}</SvgText></G>;
     })}
   </Svg>;

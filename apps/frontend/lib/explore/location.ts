@@ -1,8 +1,9 @@
+import { requestLocationAccess } from "../deviceAccess";
 import * as Location from "expo-location";
 import { coordinates } from "./feed";
 
 export async function readNearbyLocation() {
-  const permission = await Location.requestForegroundPermissionsAsync();
+  const permission = await requestLocationAccess();
   if (!permission.granted) return { kind: "denied" as const, canAskAgain: permission.canAskAgain };
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {

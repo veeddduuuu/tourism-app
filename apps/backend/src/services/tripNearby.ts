@@ -10,6 +10,7 @@ const TILE_LIFETIME = 30 * 60_000;
 const TILE_CACHE_LIMIT = 192;
 const LABELS: Record<NearbyCategory, string> = {
   hospital: 'Hospital', bank: 'Bank', atm: 'ATM', fuel: 'Petrol station',
+  pharmacy: 'Pharmacy', police: 'Police station', transit: 'Transit station',
 };
 interface Tile { x: number; y: number }
 interface Facility extends Coordinates { id: string; name: string; category: NearbyCategory }
@@ -79,7 +80,10 @@ function readTile(template: string, { x, y }: Tile) {
     for (let index = 0; layer && index < layer.length; index++) {
       const feature = layer.feature(index);
       const properties = feature.properties;
-      const category = NEARBY_CATEGORIES.find((kind) => kind === (properties.subclass ?? properties.class));
+      const tag = properties.subclass ?? properties.class;
+      const category = ['station', 'halt', 'bus_station', 'subway_entrance', 'railway_station'].includes(String(tag))
+        ? 'transit'
+        : NEARBY_CATEGORIES.find(kind => kind === tag);
       if (!category) continue;
       const geometry = feature.toGeoJSON(x, y, ZOOM).geometry;
       if (geometry.type !== 'Point') continue;

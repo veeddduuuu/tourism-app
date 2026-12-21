@@ -1,3 +1,4 @@
+import { photoUploadAllowed } from "../lib/deviceAccess";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Image, Linking, Platform, StyleSheet, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -124,6 +125,11 @@ export default function ScannerScreen() {
     setNotice(null);
     setBusy("scan");
     try {
+      if (!await photoUploadAllowed()) {
+        if (!signal.aborted) setNotice({ text: "Enable photo uploads in Privacy & permissions to scan." });
+        return;
+      }
+      if (signal.aborted) return;
       const response = await scanMonument(city, jpeg, signal);
       if (!signal.aborted) setResult(response);
     } catch (error) {
@@ -162,12 +168,8 @@ export default function ScannerScreen() {
         {jpeg && <>
           <Image accessibilityLabel="Selected monument photo" source={{ uri: "data:image/jpeg;base64," + jpeg }}
             resizeMode="contain" style={styles.preview} />
-          <Text style={s.secondary}>
-            Scan photo sends this JPEG and the selected city to Aaroh. Aaroh shares the image with OpenRouter for recognition.
-            Photo metadata is removed before sending. Use a photo without identifiable people.
-          </Text>
           <View style={s.row}>
-            <Action title="Scan photo" variant="primary" disabled={!!busy} onPress={() => void submit()} />
+            <Action title="Upload & scan" variant="primary" disabled={!!busy} onPress={() => void submit()} />
             <Action title="Remove photo" onPress={clear} />
           </View>
         </>}
@@ -176,6 +178,7 @@ export default function ScannerScreen() {
         {busy === "photo" ? "Preparing photo…" : "Looking for a catalog match…"}
       </Text>}
       {notice && <Text accessibilityRole="alert" style={s.body}>{notice.text}</Text>}
+      {notice?.text.startsWith("Enable photo uploads") && <Action title="Privacy preferences" onPress={() => router.push("/privacy")} />}
       {notice?.settings && <Action title="Open camera settings" onPress={() => {
         void Linking.openSettings().catch(() => setNotice({ text: "Open device settings to allow camera access." }));
       }} />}

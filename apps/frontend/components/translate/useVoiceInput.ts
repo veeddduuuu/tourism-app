@@ -352,50 +352,6 @@ export function useVoiceInput(
     }
   }, [finishNative]);
 
-  const toggle = useCallback(() => {
-    if (!VOICE_INPUT_SUPPORTED) return;
-    if (Platform.OS === "web") {
-      if (webRecorderRef.current) {
-        finishWeb();
-        return;
-      }
-      if (busyRef.current) return;
-      setState({ kind: "primer" });
-      return;
-    }
-
-    if (recordingRef.current) {
-      void finishNative();
-      return;
-    }
-    if (busyRef.current) return;
-    busyRef.current = true;
-
-    const session = sessionRef.current;
-    void (async () => {
-      try {
-        const permission = await Audio.getPermissionsAsync();
-        if (session !== sessionRef.current) return;
-        if (permission.granted) {
-          await beginNative();
-        } else if (!permission.canAskAgain) {
-          setState({ kind: "denied", canAskAgain: false });
-        } else {
-          setState({ kind: "primer" });
-        }
-      } catch {
-        if (session === sessionRef.current) {
-          setState({
-            kind: "error",
-            message: "Couldn't check microphone access. Please try again.",
-          });
-        }
-      } finally {
-        busyRef.current = false;
-      }
-    })();
-  }, [beginNative, finishNative, finishWeb]);
-
   const allow = useCallback(() => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -434,6 +390,53 @@ export function useVoiceInput(
       }
     })();
   }, [beginNative, beginWeb]);
+
+  const toggle = useCallback(() => {
+    if (!VOICE_INPUT_SUPPORTED) return;
+    if (Platform.OS === "web") {
+      if (webRecorderRef.current) {
+        finishWeb();
+        return;
+      }
+      if (busyRef.current) return;
+      allow();
+      return;
+    }
+
+    if (recordingRef.current) {
+      void finishNative();
+      return;
+    }
+    if (busyRef.current) return;
+    busyRef.current = true;
+
+    const session = sessionRef.current;
+    void (async () => {
+      let request = false;
+      try {
+        const permission = await Audio.getPermissionsAsync();
+        if (session !== sessionRef.current) return;
+        if (permission.granted) {
+          await beginNative();
+        } else if (!permission.canAskAgain) {
+          setState({ kind: "denied", canAskAgain: false });
+        } else {
+          request = true;
+        }
+      } catch {
+        if (session === sessionRef.current) {
+          setState({
+            kind: "error",
+            message: "Couldn't check microphone access. Please try again.",
+          });
+        }
+      } finally {
+        busyRef.current = false;
+        if (request && session === sessionRef.current) allow();
+      }
+    })();
+  }, [allow, beginNative, finishNative, finishWeb]);
+
 
   const dismiss = useCallback(() => {
     if (recordingRef.current || webRecorderRef.current) return;

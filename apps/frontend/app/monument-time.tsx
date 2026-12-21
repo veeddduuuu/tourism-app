@@ -28,6 +28,7 @@ export default function MonumentTimeScreen() {
   const [compareMode, setCompareMode] = useState<"slider" | "sideBySide">("slider");
   const [percent, setPercent] = useState(50);
   const [width, setWidth] = useState(320);
+  const [showHistory, setShowHistory] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const history = useApiQuery((signal) => getHistory({ placeId: today.id, limit: 20 }, signal));
@@ -45,22 +46,8 @@ export default function MonumentTimeScreen() {
       light
       parent="/history"
       title="Taj Mahal · Then & now"
-      intro="Compare archival and contemporary photographs, explore schematic historical maps, trace Mughal architectural lineage, and test your monument eye."
     >
       <View style={s.group}>
-        <View style={s.row}>
-          <Action
-            variant={compareMode === "slider" ? "primary" : "secondary"}
-            title="Slider overlay"
-            onPress={() => setCompareMode("slider")}
-          />
-          <Action
-            variant={compareMode === "sideBySide" ? "primary" : "secondary"}
-            title="Side-by-side view"
-            onPress={() => setCompareMode("sideBySide")}
-          />
-        </View>
-
         <View style={[s.row, { justifyContent: "space-between" }]}>
           <Text style={s.secondary}>Archival · c. 1890–1900</Text>
           <Text style={s.secondary}>Contemporary · 2016</Text>
@@ -183,55 +170,27 @@ export default function MonumentTimeScreen() {
                 </Text>
               </View>
             )}
-            <View style={s.row}>
-              <Action title="Show more of then" onPress={() => adjust(75)} />
-              <Action title="Half & half" onPress={() => adjust(50)} />
-              <Action title="Show more of now" onPress={() => adjust(25)} />
-            </View>
           </>
         )}
 
-        <Text style={s.body}>
-          The two photographers captured the Taj Mahal from slightly different angles; they are separate historical photographs, not aligned overlays.
-        </Text>
-        <Text style={s.secondary}>
-          Then · {HISTORIC_TAJ.author} · {HISTORIC_TAJ.license}
-        </Text>
-        <Text style={s.secondary}>
-          Now · {today.author} · {today.license}
-        </Text>
         <View style={s.row}>
-          <Action title="Photo sources and licenses" onPress={() => router.push("/credits")} />
           <Action
-            title="Explore Taj Mahal"
-            onPress={() => router.push(`/destination/${today.id}`)}
+            variant={compareMode === "slider" ? "primary" : "secondary"}
+            title="Then & now"
+            onPress={() => setCompareMode("slider")}
           />
           <Action
-            title="Ask Sthanik Gyaan about Taj Mahal"
-            onPress={() =>
-              router.push({
-                pathname: "/ask-bharat",
-                params: {
-                  city: "Agra",
-                  place: "Taj Mahal",
-                  mode: "ai",
-                  question: "What architectural details should I look for at the Taj Mahal?",
-                },
-              })
-            }
-          />
-          <Action
-            title="Related regional textiles · Banarasi & UP"
-            onPress={() =>
-              router.push({
-                pathname: "/feature/[id]",
-                params: { id: "wardrobe", garment: "banarasi-saree", state: "Uttar Pradesh" },
-              })
-            }
+            variant={compareMode === "sideBySide" ? "primary" : "secondary"}
+            title="Side by side"
+            onPress={() => setCompareMode("sideBySide")}
           />
         </View>
-      </View>
 
+        <Action title="Visit details" onPress={() => router.push(`/destination/${today.id}`)} />
+      </View>
+      <Action title={showHistory ? "Hide history" : "Explore the history"} onPress={() => setShowHistory(!showHistory)} />
+      {showHistory && <>
+      <Action title="Photo credits" onPress={() => router.push("/credits")} />
       {/* Catalog history entries for Taj Mahal */}
       <Text accessibilityRole="header" style={s.heading}>
         Stories behind the marble
@@ -240,9 +199,9 @@ export default function MonumentTimeScreen() {
         loading={history.loading}
         error={history.error}
         retry={history.refetch}
-        empty={!history.data?.items.length ? "No stories are available for this monument yet." : undefined}
+        empty={!history.data?.items?.length ? "No stories are available for this monument yet." : undefined}
       />
-      {!!history.data && <HistoryTimeline entries={history.data.items} />}
+      {!!history.data?.items?.length && <HistoryTimeline entries={history.data.items} />}
 
       {/* Expanded D05 comparison & discovery modules */}
       <HistoricalMapOverlay />
@@ -254,6 +213,7 @@ export default function MonumentTimeScreen() {
       <CaptionedShortStoriesSection />
       <AttributedQuotesSection />
       <RelatedFilmsAndLiterature placeId={today.id} />
+      </>}
     </JourneyScreen>
   );
 }

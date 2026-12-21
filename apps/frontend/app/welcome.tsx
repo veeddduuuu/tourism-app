@@ -50,8 +50,9 @@ export default function Welcome() {
     if (leaving.current) return;
     leaving.current = true;
     if (!replay) {
-      await setPref(PREF_KEYS.onboardingDone, "1");
-      await setPref(PREF_KEYS.introSlide, null);
+      if (tour) store.start("search", true);
+      router.replace({ pathname: "/privacy", params: { setup: "1" } });
+      return;
     }
     if (tour) store.start("search", true);
     if (tour && replay) router.dismissTo("/(tabs)");

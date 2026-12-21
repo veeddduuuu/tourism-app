@@ -1,4 +1,4 @@
-export const NEARBY_CATEGORIES = ['hospital', 'bank', 'atm', 'fuel'] as const;
+export const NEARBY_CATEGORIES = ['hospital', 'bank', 'atm', 'fuel', 'pharmacy', 'police', 'transit'] as const;
 export type NearbyCategory = typeof NEARBY_CATEGORIES[number];
 export const NEARBY_RADIUS_KM = 5;
 

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as StreetMap, MapSourceDataEvent } from 'maplibre-gl';
 import { mapViewport, markerData, STREET_STYLE, type TripMapProps } from './tripMapModel';
 
-export default function TripMapCanvas({ markers, focus, zoom, onStatus }: TripMapProps) {
+export default function TripMapCanvas({ markers, focus, zoom, onStatus, onSelect }: TripMapProps) {
+  const selection = useRef(onSelect);
+  selection.current = onSelect;
   const host = useRef<HTMLDivElement>(null);
   const streetMap = useRef<StreetMap | null>(null);
   const initialMarkers = useRef(markers);
@@ -34,6 +36,10 @@ export default function TripMapCanvas({ markers, focus, zoom, onStatus }: TripMa
           id: 'trip-pin-labels', type: 'symbol', source: 'trip-pins',
           layout: { 'text-field': ['get', 'label'], 'text-size': 12, 'text-allow-overlap': true },
           paint: { 'text-color': '#ffffff' },
+        });
+        map.on('click', 'trip-pins', event => {
+          const id = event.features?.[0]?.id;
+          if (typeof id === 'string') selection.current?.(id);
         });
         map.getCanvas().tabIndex = -1;
         if (!stopped) { setLoaded(true); onStatus('ready'); }

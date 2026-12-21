@@ -1,3 +1,4 @@
+import { requestLocationAccess } from "../lib/deviceAccess";
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -53,7 +54,7 @@ function LibraryScreen({ owner, user, switchScope }: {
     setFix(null);
     setLocationStatus('Finding your location…');
     try {
-      const permission = await Location.requestForegroundPermissionsAsync();
+      const permission = await requestLocationAccess();
       if (!permission.granted) {
         setLocationStatus('Location is off. Search by city or enable location and retry.');
         return;

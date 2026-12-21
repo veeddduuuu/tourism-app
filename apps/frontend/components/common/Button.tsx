@@ -39,13 +39,13 @@ export default function Button({
 
 const styles = StyleSheet.create({
   button: {
-    maxWidth: "100%", paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14,
+    maxWidth: "100%", paddingVertical: 7, paddingHorizontal: 12, borderRadius: 12,
     alignItems: "center", justifyContent: "center", borderWidth: 1,
   },
-  primary: { backgroundColor: G.action, borderColor: G.action, minHeight: 52 },
+  primary: { backgroundColor: G.action, borderColor: G.action, minHeight: 48 },
   secondary: { backgroundColor: G.surface, borderColor: G.edge },
   danger: { backgroundColor: G.surface, borderColor: G.danger },
   label: { flexDirection: "row", alignItems: "center", gap: 8, maxWidth: "100%" },
   hidden: { opacity: 0 },
-  text: { ...typeStyles.action, flexShrink: 1, textAlign: "center" },
+  text: { ...typeStyles.action, fontSize: 14, lineHeight: 20, flexShrink: 1, textAlign: "center" },
 });

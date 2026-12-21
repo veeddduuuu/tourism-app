@@ -443,8 +443,8 @@ function ActiveTripSection({
           <ActionTile
             icon={Navigation}
             title="Nearby essentials"
-            detail="Stays, food and local services"
-            href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, tools: "1" } }}
+            detail="Hospitals, pharmacies and local services"
+            href={{ pathname: "/nearby-essentials", params: { city: plan.destination } }}
           />
           <ActionTile
             icon={NotebookPen}

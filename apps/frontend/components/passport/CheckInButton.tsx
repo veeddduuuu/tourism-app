@@ -1,3 +1,4 @@
+import { requestLocationAccess } from "../../lib/deviceAccess";
 import React, { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -45,7 +46,6 @@ interface Outcome {
 
 type Phase =
   | { kind: "idle" }
-  | { kind: "explain" }
   | { kind: "locating" }
   | { kind: "submitting" }
   | { kind: "denied"; canAskAgain: boolean }
@@ -263,9 +263,9 @@ export default function CheckInButton({ placeId, placeName }: Props) {
   /** Ask for foreground permission now (only ever from a tap). */
   const requestAndCheckIn = async () => {
     update({ kind: "locating" });
-    let perm: Location.LocationPermissionResponse;
+    let perm: Awaited<ReturnType<typeof requestLocationAccess>>;
     try {
-      perm = await Location.requestForegroundPermissionsAsync();
+      perm = await requestLocationAccess();
     } catch {
       finish({
         tone: "error",
@@ -278,23 +278,11 @@ export default function CheckInButton({ placeId, placeName }: Props) {
       update({ kind: "denied", canAskAgain: perm.canAskAgain });
       return;
     }
-    coarseOnly.current = perm.android?.accuracy === "coarse";
+    coarseOnly.current = "android" in perm && perm.android?.accuracy === "coarse";
     await locateAndCheckIn();
   };
 
-  /** Tap on "Check in here": explain first unless permission is already on. */
-  const start = async () => {
-    let granted = false;
-    try {
-      const perm = await Location.getForegroundPermissionsAsync();
-      granted = perm.granted;
-      coarseOnly.current = perm.android?.accuracy === "coarse";
-    } catch {
-      granted = false;
-    }
-    if (granted) await locateAndCheckIn();
-    else update({ kind: "explain" });
-  };
+  const start = requestAndCheckIn;
 
   // ---- render ---------------------------------------------------------------
 
@@ -331,27 +319,7 @@ export default function CheckInButton({ placeId, placeName }: Props) {
     <View style={styles.panel}>
       <Header />
 
-      {phase.kind === "explain" ? (
-        <>
-          <Text style={styles.copy}>
-            To check in, Aaroh reads your location once, right now. The server
-            measures how far you are from {placeName}; only that distance and how
-            precise the fix was are kept with your visit — not your coordinates.
-          </Text>
-          <Text style={styles.small}>
-            This shows you&apos;re near the place by GPS. It doesn&apos;t identify what
-            you&apos;re looking at.
-          </Text>
-          <View style={styles.row}>
-            <PrimaryButton
-              label="Allow location and check in"
-              onPress={run(requestAndCheckIn)}
-              compact
-            />
-            <SecondaryButton label="Not now" onPress={() => update({ kind: "idle" })} />
-          </View>
-        </>
-      ) : phase.kind === "denied" ? (
+      {phase.kind === "denied" ? (
         <>
           <StatusLine tone="error" title="Location permission is off" />
           <Text style={styles.copy}>
@@ -362,9 +330,7 @@ export default function CheckInButton({ placeId, placeName }: Props) {
           </Text>
           <View style={styles.row}>
             <SecondaryButton label="Try again" onPress={run(requestAndCheckIn)} />
-            {Platform.OS !== "web" ? (
-              <SecondaryButton label="Open settings" onPress={openSettings} />
-            ) : null}
+            <SecondaryButton label="Privacy preferences" onPress={() => router.push("/privacy")} />
           </View>
         </>
       ) : phase.kind === "services_off" ? (
@@ -374,7 +340,7 @@ export default function CheckInButton({ placeId, placeName }: Props) {
             Turn on location services for this device, then try again.
           </Text>
           <View style={styles.row}>
-            <SecondaryButton label="Try again" onPress={run(locateAndCheckIn)} />
+            <SecondaryButton label="Try again" onPress={run(requestAndCheckIn)} />
             {Platform.OS !== "web" ? (
               <SecondaryButton label="Open settings" onPress={openSettings} />
             ) : null}
