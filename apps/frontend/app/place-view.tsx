@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Linking, Platform, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action, guideStyles as s } from "../components/common/JourneyScreen";
+import LocalClothing from "../components/place/LocalClothing";
 import { Directions } from "../components/common/PlaceAccess";
 import Text from "../components/common/ReadableText";
 import { GUIDE as G } from "../constants/colors";
@@ -124,6 +125,7 @@ function PlaceCompass({ place, date }: { place: Place; date?: string }) {
       </> : <Action variant="primary" title={status === "idle" ? "Use my location" : "Try again"} onPress={start} />}
       <Directions lat={lat} lng={lng} />
     </>}
+    <LocalClothing city={place.cityName} state={place.stateName} />
     <Action title="Scan a monument" onPress={() => router.push({
       pathname: "/scanner", params: { city: place.cityName ?? "", date },
     })} />

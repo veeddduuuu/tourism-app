@@ -12,6 +12,7 @@ import { GUIDE as G } from "../../constants/colors";
 import { CURATED_MEDIA } from "../../constants/curatedMedia";
 import { useApiQuery } from "../../hooks/useApiQuery";
 import { getHistory, getNearbyPlaces, getPlaceHub, getPlaces, type Place } from "../../services/endpoints";
+import LocalClothing from "./LocalClothing";
 import { PlaceConversation, TryOnTab, guideCard } from "./PlaceCulture";
 import { hasCoordinates, PlaceHero, PlacePassport, VisitDetails } from "./PlaceOverview";
 import {
@@ -133,6 +134,7 @@ function PlacePage({ result, context, tab, route }: {
       </Pressable>)}
     </View>
     {tab === "overview" && <>
+      <LocalClothing city={city} state={state} />
       {place && route === "destination" && <Action title="Explore around this place"
         onPress={() => router.push(hubLink(place, context.date, "nearby"))} />}
       {place ? <VisitDetails place={place} date={context.date} /> : <>
@@ -217,6 +219,7 @@ function PlacePage({ result, context, tab, route }: {
     <PlaceConversation active={tab === "chat"} title={title} query={query}
       confirmLocation={signal => confirmChatLocation(place, city, signal)} />
     {tab === "wear" && <>
+      <LocalClothing city={city} state={state} />
       {areaMatches && !!hub?.outfits.length ? <TryOnTab accent={G.action} outfits={hub.outfits} city={query.city} destination={state} /> : <>
         <QueryFeedback loading={guide.loading} error={guide.error} retry={guide.refetch}
           empty="No regional outfits are listed for this location." />

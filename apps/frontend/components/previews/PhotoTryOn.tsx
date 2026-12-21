@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Platform, View } from 'react-native';
+import { router } from 'expo-router';
 import { Action } from '../common/JourneyScreen';
 import Text from '../common/ReadableText';
 import { utilityStyles as s } from '../common/utilityStyles';
@@ -10,28 +11,26 @@ type Outfit = { garmentId: string; referenceUrl: string };
 
 export function usePhotoTryOnOutfits() {
   const [outfits, setOutfits] = useState<Outfit[]>([]);
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
     apiGet<{ outfits: Outfit[] }>(path + '/outfits', undefined, { signal: controller.signal })
-      .then(result => setOutfits(result.outfits))
-      .catch(() => {});
+      .then(result => { if (!controller.signal.aborted) setOutfits(result.outfits); })
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, []);
-  return outfits;
+  return { outfits, loading };
 }
 
-export default function PhotoTryOn({ garmentId }: { garmentId: string }) {
-  const outfit = usePhotoTryOnOutfits().find(item => item.garmentId === garmentId);
-  return outfit ? <PhotoForm key={garmentId} outfit={outfit} /> : null;
-}
-
-function PhotoForm({ outfit }: { outfit: Outfit }) {
+export function PhotoForm({ outfit }: { outfit: Outfit }) {
   const [open, setOpen] = useState(false);
   const [photo, setPhoto] = useState('');
   const [result, setResult] = useState('');
   const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [signIn, setSignIn] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const picking = useRef(false);
@@ -43,6 +42,7 @@ function PhotoForm({ outfit }: { outfit: Outfit }) {
     picking.current = true;
     setBusy(true);
     setError('');
+    setSignIn(false);
     try {
       let selected: string;
       if (file) {
@@ -74,6 +74,7 @@ function PhotoForm({ outfit }: { outfit: Outfit }) {
     setBusy(true);
     setConsent(false);
     setError('');
+    setSignIn(false);
     setResult('');
     try {
       const response = await apiPost<{ image: string }>(path, {
@@ -83,8 +84,9 @@ function PhotoForm({ outfit }: { outfit: Outfit }) {
     } catch (err) {
       if (controller.signal.aborted) return;
       const status = err instanceof ApiError ? err.status : 0;
+      setSignIn(status === 401);
       setError(status === 401 ? 'Sign in to generate a preview.'
-        : status === 429 ? 'Daily try-on limit reached. Try again tomorrow (UTC).'
+        : status === 429 ? 'Daily try-on limit reached. Try again tomorrow.'
         : status === 400 ? 'Choose a clear photo at least 256 pixels on each side.'
         : 'Could not generate the preview. Try again.');
     } finally {
@@ -103,6 +105,7 @@ function PhotoForm({ outfit }: { outfit: Outfit }) {
     setPhoto('');
     setResult('');
     setError('');
+    setSignIn(false);
   }
 
   async function save() {
@@ -128,13 +131,11 @@ function PhotoForm({ outfit }: { outfit: Outfit }) {
     }
   }
 
-  if (!open) return <Action title="Try on with my photo" onPress={() => setOpen(true)} />;
+  if (!open) return <Action variant="primary" title="Try it on" onPress={() => setOpen(true)} />;
 
   return (
     <View style={s.panel}>
-      <Text style={s.heading}>Try on with my photo</Text>
-      <Text style={s.muted}>Choose a clear, front-facing, full-body photo.</Text>
-      <Image source={{ uri: outfit.referenceUrl }} accessibilityLabel="Garment reference" style={{ width: '100%', height: 220 }} resizeMode="contain" />
+      {!result && <Text style={s.muted}>Choose a clear, front-facing, full-body photo.</Text>}
       {Platform.OS === 'web' && <input ref={input} type="file" accept="image/jpeg,image/png,image/webp"
         aria-label="Choose try-on photo" style={{ display: 'none' }}
         onChange={event => {
@@ -142,7 +143,7 @@ function PhotoForm({ outfit }: { outfit: Outfit }) {
           event.currentTarget.value = '';
           if (file) void choose(file);
         }} />}
-      <Action title={photo ? 'Change photo' : 'Choose photo'} disabled={busy}
+      <Action variant={photo ? "secondary" : "primary"} title={photo ? 'Change photo' : 'Choose photo'} disabled={busy}
         onPress={() => Platform.OS === 'web' ? input.current?.click() : void choose()} />
       {!!photo && (
         <>
@@ -158,16 +159,17 @@ function PhotoForm({ outfit }: { outfit: Outfit }) {
             </View>}
           </View>
           <Action title="Remove photos" disabled={picking.current} onPress={remove} />
-          {!!result && <Action title="Save image" onPress={() => void save()} />}
-          {!result && !consent && <Action title={error ? 'Try again' : 'Generate preview'} disabled={busy} onPress={() => setConsent(true)} />}
+          {!!result && <Action variant="primary" title="Save image" onPress={() => void save()} />}
+          {!result && !consent && !signIn && <Action title={error ? 'Try again' : 'Generate preview'} disabled={busy} onPress={() => setConsent(true)} />}
           {consent && <View style={{ gap: 8 }}>
             <Text style={s.muted}>Generating sends your photo to OpenRouter and its image provider for processing. Use a photo you have permission to share.</Text>
-            <Action title="Agree and generate" disabled={busy} onPress={() => void generate()} />
+            <Action variant="primary" title="Agree and generate" disabled={busy} onPress={() => void generate()} />
             <Action title="Cancel upload" onPress={() => setConsent(false)} />
           </View>}
         </>
       )}
       {busy && <View accessibilityLiveRegion="polite"><ActivityIndicator /><Text style={s.muted}>{photo && request.current ? 'Generating preview…' : 'Preparing photo…'}</Text></View>}
+      {signIn && <Action title="Sign in" onPress={() => router.push("/login")} />}
       {!!error && <View accessibilityLiveRegion="polite"><Text style={s.muted}>{error}</Text></View>}
     </View>
   );

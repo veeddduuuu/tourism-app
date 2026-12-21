@@ -6,6 +6,7 @@ import {
   evaluateTryOnCapabilities,
   filterGarments,
   GARMENT_STORIES,
+  regionalGarment,
   resolveFeatureDispatch,
   resolveInitialGarmentIndex,
   resolveVisualMode,
@@ -37,8 +38,8 @@ function createMemoryStorage(): MediaStorage & { dump: () => string | null } {
 
 const VALID_JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/";
 
-test("all 12 garments carry complete story, state, occasion, craft, drape and unverified 3D flag", () => {
-  assert.equal(GARMENT_STORIES.length, 12);
+test("all garments carry complete story, state, occasion, craft, drape and unverified 3D flag", () => {
+  assert.equal(GARMENT_STORIES.length, 13);
   const ids = new Set<string>();
   for (const item of GARMENT_STORIES) {
     assert.ok(!ids.has(item.id), `Duplicate id ${item.id}`);
@@ -222,4 +223,12 @@ test("personal media rejects corrupt data without overwriting and rejects invali
     () => savePersonalReferencePhoto(mem, "https://example.com/photo.jpg", "Remote", consented),
     /JPEG, PNG or WebP/,
   );
+});
+
+test("regional clothing resolves Pune and Maharashtra without overriding a known region", () => {
+  assert.equal(regionalGarment("Maharashtra", "Pune")?.id, "paithani-saree");
+  assert.equal(regionalGarment(undefined, " Pune ")?.id, "paithani-saree");
+  assert.equal(regionalGarment("Tamil Nadu", "Pune")?.id, "kanjeevaram-saree");
+  assert.equal(regionalGarment("Gujarat")?.id, "bandhani");
+  assert.equal(regionalGarment("Kerala"), undefined);
 });

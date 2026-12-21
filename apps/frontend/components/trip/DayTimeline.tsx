@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View, Linking, StyleSheet } from "react-native";
 import { router } from "expo-router";
 import { ChevronRight, Map as MapIcon, SlidersHorizontal, TriangleAlert } from "lucide-react-native";
+import LocalClothing from "../place/LocalClothing";
 import { Action } from "../common/JourneyScreen";
 import { Pressable } from "../common/EditorialControls";
 import Text from "../common/ReadableText";
@@ -82,6 +83,8 @@ export default function DayTimeline({ plan, index, catalog, onOpenHub, onEdit }:
               {!point && <Text style={desk.note}>Confirm the location before visiting.</Text>}
               <Action title="Directions" onPress={() => void Linking.openURL(mapsDirections(point ?? stop.name + ", " + city))
                 .catch(() => setError("Couldn’t open directions."))} />
+              {/\b(textiles?|sarees?|saris?|weav\w*|handlooms?|markets?|bazaars?|shopping)\b/i.test([stop.name, place?.category].join(" ")) &&
+                <LocalClothing city={place?.cityName || city} state={place?.stateName} />}
               {!!error && <Text accessibilityRole="alert" style={desk.note}>{error}</Text>}
             </View>}
           </View>

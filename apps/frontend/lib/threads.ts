@@ -35,6 +35,7 @@ export type StateFilter =
   | "All"
   | "Uttar Pradesh"
   | "Tamil Nadu"
+  | "Maharashtra"
   | "Rajasthan & Gujarat"
   | "Assam"
   | "Punjab"
@@ -68,6 +69,7 @@ export const STATE_FILTERS: readonly StateFilter[] = [
   "All",
   "Uttar Pradesh",
   "Tamil Nadu",
+  "Maharashtra",
   "Rajasthan & Gujarat",
   "Assam",
   "Punjab",
@@ -478,7 +480,41 @@ export const GARMENT_STORIES: readonly GarmentStory[] = [
     sourceNote: "Reviewed cultural textile reference · bagh styles cover the full cloth surface.",
     licensedModelVerified: false,
   },
+  {
+    id: "paithani-saree",
+    name: "Paithani Saree",
+    state: "Maharashtra",
+    region: "Maharashtra",
+    cityHub: "Paithan",
+    occasion: "Weddings and festive occasions",
+    occasionCategory: "Festive & Wedding",
+    craft: "Paithani handloom weaving",
+    fabric: "Silk and zari",
+    drapeNotes: "The woven border and decorated pallu carry the strongest motifs.",
+    detail: "A Maharashtra silk saree with a decorative zari border and a richly woven pallu.",
+    storyTitle: "Paithani weaving",
+    storySummary: "Paithani weaving takes its name from Paithan in Maharashtra.",
+    storyChapters: [
+      { heading: "Origins", copy: "The textile takes its name from Paithan in Maharashtra." },
+      { heading: "Materials", copy: "Traditional Paithani weaving uses silk yarn and zari." },
+      { heading: "Details", copy: "The border and pallu carry the saree’s decorative weaving." },
+    ],
+    sourceNote: "India Handloom Brand · Paithani Saree.",
+    licensedModelVerified: false,
+  },
 ];
+
+export function regionalGarment(state?: string | null, city?: string | null) {
+  const region = state?.trim().toLowerCase();
+  const locality = city?.trim().toLowerCase();
+  return GARMENT_STORIES.find(garment =>
+    garment.state !== "Across India" &&
+    (region
+      ? garment.state.toLowerCase().split(" & ").includes(region)
+      : garment.cityHub.toLowerCase() === locality ||
+        (locality === "pune" && garment.state === "Maharashtra")),
+  );
+}
 
 export function filterGarments(
   stateFilter: StateFilter,

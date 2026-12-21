@@ -39,12 +39,10 @@ export default function FeatureDetail() {
   if (target.kind === "wardrobe") {
     return (
       <Wardrobe
-        entryAlias={target.alias}
+        key={JSON.stringify([params.garment, params.state, params.occasion])}
         initialGarment={firstParam(params.garment)}
         initialState={firstParam(params.state)}
         initialOccasion={firstParam(params.occasion)}
-        initialCity={firstParam(params.city)}
-        initialMode={firstParam(params.mode)}
       />
     );
   }

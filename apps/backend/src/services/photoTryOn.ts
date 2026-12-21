@@ -4,14 +4,20 @@ import redis from '../db/redis';
 import { isOpenRouterConfigured } from './openrouter';
 
 const references = [
+  {
+    garmentId: 'paithani-saree',
+    env: 'D13_PAITHANI_REFERENCE_URL',
+    // CC0 garment photograph by NBMSSILKSAREE, via Wikimedia Commons.
+    defaultUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Half_allover_work_paithani_saree.webp',
+  },
   { garmentId: 'kurta', env: 'D13_KURTA_REFERENCE_URL' },
   { garmentId: 'kanjeevaram-saree', env: 'D13_SAREE_REFERENCE_URL' },
 ];
 
 export function photoTryOnOutfits() {
   if (process.env.D13_PHOTO_TRY_ON_ENABLED !== 'true' || !redis || !isOpenRouterConfigured()) return [];
-  return references.flatMap(({ garmentId, env }) => {
-    const parsed = z.string().url().startsWith('https://').safeParse(process.env[env]);
+  return references.flatMap(({ garmentId, env, defaultUrl }) => {
+    const parsed = z.string().url().startsWith('https://').safeParse(process.env[env]?.trim() || defaultUrl);
     return parsed.success ? [{ garmentId, referenceUrl: parsed.data }] : [];
   });
 }

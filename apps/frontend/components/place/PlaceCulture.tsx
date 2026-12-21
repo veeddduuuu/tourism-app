@@ -110,7 +110,7 @@ export function TryOnTab({
   city: string;
   destination?: string;
 }) {
-  const photoOutfits = usePhotoTryOnOutfits();
+  const { outfits: photoOutfits } = usePhotoTryOnOutfits();
   const [gender, setGender] = useState<"women" | "men" | "anyone">("anyone");
   const [selected, setSelected] = useState<string | null>(outfits[0]?.id ?? null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
