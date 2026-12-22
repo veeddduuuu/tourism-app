@@ -1,3 +1,5 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
+import LocalizedTravelText from "../../components/language/LocalizedTravelText";
 import { useMemo } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -21,6 +23,7 @@ function occurrenceStatusLabel(status: string): string {
 }
 
 export default function FestivalDetail() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{
     id: string;
     start?: string;
@@ -62,8 +65,7 @@ export default function FestivalDetail() {
             {!!guide.significance && (
               <View style={s.group}>
                 <Text style={s.heading} accessibilityRole="header">
-                  Significance
-                </Text>
+                  {t("screenSignificance")}</Text>
                 <Text style={s.body}>{guide.significance}</Text>
               </View>
             )}
@@ -72,8 +74,7 @@ export default function FestivalDetail() {
           {/* Date details & uncertainty */}
           <View style={cultureStyles.card}>
             <Text style={s.heading} accessibilityRole="header">
-              Date details & verification
-            </Text>
+              {t("screenDateDetailsVerification")}</Text>
             <Text style={s.body}>
               {[
                 month ? `Usually in ${month}` : "Month unknown",
@@ -115,9 +116,8 @@ export default function FestivalDetail() {
           {!!guide.traditions && (
             <View style={cultureStyles.card}>
               <Text style={s.heading} accessibilityRole="header">
-                Traditions
-              </Text>
-              <Text style={s.body}>{guide.traditions}</Text>
+                {t("screenTraditions")}</Text>
+              <LocalizedTravelText text={guide.traditions} automatic style={s.body} />
             </View>
           )}
 
@@ -125,8 +125,7 @@ export default function FestivalDetail() {
           {guide.regionalFoods.length > 0 && (
             <View style={cultureStyles.card}>
               <Text style={s.heading} accessibilityRole="header">
-                Regional festive food
-              </Text>
+                {t("screenRegionalFestiveFood")}</Text>
               <View style={s.row}>
                 {guide.regionalFoods.map((food) => (
                   <View key={food} style={styles.pill}>
@@ -141,8 +140,7 @@ export default function FestivalDetail() {
           {guide.etiquette.length > 0 && (
             <View style={cultureStyles.card}>
               <Text style={s.heading} accessibilityRole="header">
-                Visitor etiquette
-              </Text>
+                {t("screenVisitorEtiquette")}</Text>
               {guide.etiquette.map((tip, idx) => (
                 <Text key={`etq-${idx}`} style={s.body}>
                   • {tip}
@@ -155,8 +153,7 @@ export default function FestivalDetail() {
           {guide.venues.length > 0 && (
             <View style={cultureStyles.card}>
               <Text style={s.heading} accessibilityRole="header">
-                Key venues & localities
-              </Text>
+                {t("screenKeyVenuesLocalities")}</Text>
               {guide.venues.map((venue) => (
                 <View key={`${venue.name}-${venue.city}`} style={styles.venueRow}>
                   <Text style={s.body}>
@@ -171,8 +168,7 @@ export default function FestivalDetail() {
           {/* Confirmed access changes */}
           <View style={cultureStyles.card}>
             <Text style={s.heading} accessibilityRole="header">
-              Confirmed access changes
-            </Text>
+              {t("screenConfirmedAccessChanges")}</Text>
             <Text style={s.body}>{guide.accessEvidence.summary}</Text>
             {guide.accessEvidence.affectedAreas.length > 0 && (
               <Text style={s.secondary}>
@@ -206,8 +202,7 @@ export default function FestivalDetail() {
           {/* Sources and freshness */}
           <View style={cultureStyles.card}>
             <Text style={s.heading} accessibilityRole="header">
-              Sources & freshness
-            </Text>
+              {t("screenSourcesFreshness")}</Text>
             {guide.sources.map((src, idx) => (
               <Text key={`src-${idx}`} style={s.secondary}>
                 • {src}
@@ -216,12 +211,12 @@ export default function FestivalDetail() {
             <Text style={s.secondary}>
               {guide.freshness
                 ? `Last reviewed: ${guide.freshness}`
-                : "Review date not recorded on catalog entry."}
+                : t("screenReviewDateNotRecordedOnCatalogEntry")}
             </Text>
           </View>
         </>
       )}
-      <Action title="Browse festival calendar" onPress={() => router.navigate("/festivals")} />
+      <Action title={t("screenBrowseFestivalCalendar")} onPress={() => router.navigate("/festivals")} />
     </JourneyScreen>
   );
 }

@@ -1,3 +1,5 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
+import LocalizedTravelText from "../../components/language/LocalizedTravelText";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AccessibilityInfo, Linking, Platform, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -231,6 +233,7 @@ function InlineVideo({ url, onError }: { url: string; onError: () => void }) {
  * links) — or a file that fails to load — opens in the browser instead.
  */
 function RecipeVideo({ url }: { url: string }) {
+  const { t } = useAppLanguage();
   const [failed, setFailed] = useState(false);
   const onError = useCallback(() => setFailed(true), []);
   const playable = DIRECT_MEDIA_RE.test(url) && !failed;
@@ -239,25 +242,24 @@ function RecipeVideo({ url }: { url: string }) {
   return (
     <>
       <Text style={s.heading} accessibilityRole="header">
-        Video
-      </Text>
+        {t("screenVideo")}</Text>
       {playable ? (
         <InlineVideo url={url} onError={onError} />
       ) : (
         <>
           {failed ? (
-            <Text style={s.secondary}>This video can’t play in the app.</Text>
+            <Text style={s.secondary}>{t("screenThisVideoCanTPlayInThe")}</Text>
           ) : null}
           <PressableScale
             style={styles.watch}
             onPress={() => openExternally(url)}
             accessibilityRole="link"
-            accessibilityLabel={youtube ? "Watch video on YouTube" : "Watch video"}
-            accessibilityHint="Opens in your browser"
+            accessibilityLabel={youtube ? t("screenWatchVideoOnYoutube") : t("screenWatchVideo")}
+            accessibilityHint={t("screenOpensInYourBrowser")}
           >
             <CirclePlay color={G.inverse} size={20} />
             <Text style={styles.watchText}>
-              {youtube ? "Watch on YouTube" : "Watch video"}
+              {youtube ? t("screenWatchOnYoutube") : t("screenWatchVideo")}
             </Text>
           </PressableScale>
         </>
@@ -267,6 +269,7 @@ function RecipeVideo({ url }: { url: string }) {
 }
 
 export default function FoodDetails() {
+  const { t } = useAppLanguage();
   const { id } = useLocalSearchParams<{ id: string }>();
   const foodId = Array.isArray(id) ? id[0] : id;
 
@@ -318,9 +321,9 @@ export default function FoodDetails() {
     setCookbookError(null);
   }, [foodId]);
 
-  if (loading || error || !food) return <JourneyScreen light title="Dish details" parent="/food">
-    <QueryFeedback loading={loading} error={error} retry={refetch} empty="This dish is unavailable." />
-    <Action title="Browse dishes" onPress={() => router.replace("/food")} />
+  if (loading || error || !food) return <JourneyScreen light title={t("screenDishDetails")} parent="/food">
+    <QueryFeedback loading={loading} error={error} retry={refetch} empty={t("screenThisDishIsUnavailable")} />
+    <Action title={t("screenBrowseDishes")} onPress={() => router.replace("/food")} />
   </JourneyScreen>;
 
   const ingredients = toIngredients(food.recipe?.ingredients);
@@ -394,11 +397,11 @@ export default function FoodDetails() {
         </View>
       </View>
       {!!facts && <Text style={s.secondary}>{facts}</Text>}
-      {!!food.description && <Text style={s.body}>{food.description}</Text>}
+      {!!food.description && <LocalizedTravelText text={food.description} automatic style={s.body} />}
     </View>
 
     <View style={culture.card}>
-      <Text style={s.heading} accessibilityRole="header">Personal cookbook</Text>
+      <Text style={s.heading} accessibilityRole="header">{t("screenPersonalCookbook")}</Text>
       <View style={s.row}>
         <PressableScale
           style={[styles.cookbookBtn, isSaved && styles.cookbookBtnSaved]}
@@ -410,14 +413,14 @@ export default function FoodDetails() {
         >
           {isSaved ? <BookmarkCheck color={G.inverse} size={18} /> : <Bookmark color={G.action} size={18} />}
           <Text style={[styles.cookbookBtnText, isSaved && styles.cookbookBtnTextSaved]}>
-            {isSaved ? "Saved in cookbook · Remove" : "Save to cookbook"}
+            {isSaved ? t("screenSavedInCookbookRemove") : t("screenSaveToCookbook")}
           </Text>
         </PressableScale>
-        <Action title="Open cookbook" onPress={() => router.push({ pathname: "/food", params: { tab: "cookbook" } })} />
+        <Action title={t("screenOpenCookbook")} onPress={() => router.push({ pathname: "/food", params: { tab: "cookbook" } })} />
       </View>
       {canRestore ? (
         <View style={styles.restoreBar} accessibilityLiveRegion="polite">
-          <Text style={s.body}>Removed from your cookbook.</Text>
+          <Text style={s.body}>{t("screenRemovedFromYourCookbook")}</Text>
           <PressableScale
             style={styles.restoreBtn}
             disabled={cookbook.busy}
@@ -426,7 +429,7 @@ export default function FoodDetails() {
             onPress={() => void restoreCookbook()}
           >
             <RotateCcw color={G.inverse} size={16} />
-            <Text style={styles.restoreBtnText}>Restore</Text>
+            <Text style={styles.restoreBtnText}>{t("screenRestore")}</Text>
           </PressableScale>
         </View>
       ) : null}
@@ -435,13 +438,13 @@ export default function FoodDetails() {
           <Text accessibilityRole="alert" style={[s.body, { color: G.danger }]}>
             {cookbookError ?? cookbook.error}
           </Text>
-          {cookbook.error ? <Action title="Retry cookbook" onPress={() => void reloadCookbook()} /> : null}
+          {cookbook.error ? <Action title={t("screenRetryCookbook")} onPress={() => void reloadCookbook()} /> : null}
         </View>
       ) : null}
     </View>
 
     <View style={culture.card}>
-      <Text style={s.heading} accessibilityRole="header">Dish origin & timing</Text>
+      <Text style={s.heading} accessibilityRole="header">{t("screenDishOriginTiming")}</Text>
       <Text style={s.body}>Origin · {food.stateName ?? "India (state not specified)"}</Text>
       <Text style={s.body}>Diet category · {food.category ?? "Not specified"}</Text>
       <Text style={s.body}>Timing · {timing.prepLabel}</Text>
@@ -449,25 +452,25 @@ export default function FoodDetails() {
       <Text style={s.secondary}>
         {nutrition.length > 0
           ? `Nutrition · ${nutrition.map((row) => [row.label, row.value].filter(Boolean).join(" ")).join(" · ")}`
-          : "Nutrition · Not listed in catalog"}
+          : t("screenNutritionNotListedInCatalog")}
       </Text>
     </View>
 
     {record.kind === "dish" && <View style={culture.card}>
-      <Text style={s.heading} accessibilityRole="header">Dish-only record</Text>
+      <Text style={s.heading} accessibilityRole="header">{t("screenDishOnlyRecord")}</Text>
       <Text style={s.body}>{record.explanation}</Text>
-      <Action title="Browse dishes" onPress={() => router.canGoBack() ? router.back() : router.replace("/food")} />
+      <Action title={t("screenBrowseDishes")} onPress={() => router.canGoBack() ? router.back() : router.replace("/food")} />
     </View>}
 
     {!!ingredients.length && <View style={culture.card}>
-      <PressableScale style={styles.line} accessibilityLabel="Ingredients" accessibilityState={{ expanded }}
+      <PressableScale style={styles.line} accessibilityLabel={t("screenIngredients")} accessibilityState={{ expanded }}
         onPress={() => setExpanded(!expanded)}>
-        <Text style={s.heading}>Ingredients</Text>
-        <Text style={culture.label}>{expanded ? "Hide" : "Show"}</Text>
+        <Text style={s.heading}>{t("screenIngredients")}</Text>
+        <Text style={culture.label}>{expanded ? t("screenHide") : t("screenShow")}</Text>
       </PressableScale>
       {expanded && <>
         {canScale && <>
-          <Text style={s.secondary}>Adjust quantities</Text>
+          <Text style={s.secondary}>{t("screenAdjustQuantities")}</Text>
           <View style={s.row}>
             {RECIPE_MULTIPLIERS.map(m => <Choice key={m} label={MULTIPLIER_LABELS[m].a11y}
               selected={m === multiplier} onPress={() => setMultiplier(m)}>{MULTIPLIER_LABELS[m].label}</Choice>)}
@@ -481,17 +484,17 @@ export default function FoodDetails() {
     </View>}
 
     {!!steps.length && <View style={s.group}>
-      <Text style={s.heading} accessibilityRole="header">Cooking steps</Text>
+      <Text style={s.heading} accessibilityRole="header">{t("screenCookingSteps")}</Text>
       {steps.length > 1 && <View style={s.row}>
-        <Choice label="All steps" selected={!guided} onPress={() => setGuided(false)}>All steps</Choice>
-        <Choice label="Step by step" selected={guided} onPress={() => setGuided(true)}>Step by step</Choice>
+        <Choice label={t("screenAllSteps")} selected={!guided} onPress={() => setGuided(false)}>All steps</Choice>
+        <Choice label={t("screenStepByStep")} selected={guided} onPress={() => setGuided(true)}>Step by step</Choice>
       </View>}
       {guided ? <View style={culture.card}>
         <Text style={s.heading} accessibilityLiveRegion="polite">Step {current + 1} of {steps.length}</Text>
         <Text style={s.body} accessibilityLiveRegion="polite">{steps[current]}</Text>
         <View style={s.row}>
-          <Action title="Previous step" disabled={current === 0} onPress={() => goToStep(current - 1)} />
-          <Action title="Next step" disabled={current === steps.length - 1} onPress={() => goToStep(current + 1)} />
+          <Action title={t("screenPreviousStep")} disabled={current === 0} onPress={() => goToStep(current - 1)} />
+          <Action title={t("screenNextStep")} disabled={current === steps.length - 1} onPress={() => goToStep(current + 1)} />
         </View>
       </View> : steps.map((instruction, i) => <View style={styles.step} key={i}>
         <Text style={styles.qty}>{i + 1}.</Text>
@@ -500,18 +503,18 @@ export default function FoodDetails() {
     </View>}
 
     {!!nutrition.length && <View style={culture.card}>
-      <Text style={s.heading} accessibilityRole="header">Nutrition</Text>
+      <Text style={s.heading} accessibilityRole="header">{t("screenNutrition")}</Text>
       {nutrition.map((row, i) => <Text key={i} style={s.body}>{[row.label, row.value].filter(Boolean).join(" · ")}</Text>)}
     </View>}
 
     {!!videoUrl && <RecipeVideo key={videoUrl} url={videoUrl} />}
 
     <View style={culture.card}>
-      <Text style={s.heading} accessibilityRole="header">Where to try it</Text>
+      <Text style={s.heading} accessibilityRole="header">{t("screenWhereToTryIt")}</Text>
       <Text style={s.secondary}>
         {food.stateName
           ? `Search restaurants in ${food.stateName} cities. Confirm local menus and hours directly with the venue.`
-          : "Search nearby restaurants and confirm local menus with the venue."}
+          : t("screenSearchNearbyRestaurantsAndConfirmLocalMenus")}
       </Text>
       <View style={s.row}>
         {tryCities.map((city) => (
@@ -529,7 +532,7 @@ export default function FoodDetails() {
         ))}
         {!tryCities.length ? (
           <Action
-            title="Find nearby restaurants"
+            title={t("screenFindNearbyRestaurants")}
             variant="primary"
             onPress={() =>
               router.push({ pathname: "/listings", params: { kind: "restaurants", dish: food.name } })
@@ -556,9 +559,9 @@ export default function FoodDetails() {
 
     {primaryVariantKeyword ? (
       <View style={culture.card}>
-        <Text style={s.heading} accessibilityRole="header">Regional variants</Text>
+        <Text style={s.heading} accessibilityRole="header">{t("screenRegionalVariants")}</Text>
         {variantSearch.loading ? (
-          <Text style={s.secondary}>Checking catalog for related regional styles…</Text>
+          <Text style={s.secondary}>{t("screenCheckingCatalogForRelatedRegionalStyles")}</Text>
         ) : regionalVariants.length > 0 ? (
           regionalVariants.map((variant) => (
             <PressableScale
@@ -577,7 +580,7 @@ export default function FoodDetails() {
             </PressableScale>
           ))
         ) : (
-          <Text style={s.secondary}>No other regional variants of this dish are catalogued yet.</Text>
+          <Text style={s.secondary}>{t("screenNoOtherRegionalVariantsOfThisDish")}</Text>
         )}
       </View>
     ) : null}
@@ -616,7 +619,7 @@ export default function FoodDetails() {
           onPress={() => router.push({ pathname: "/food", params: { state: foodTrail.stateName } })}
         />
         <Action
-          title="Explore Aaroh food trails"
+          title={t("screenExploreAarohFoodTrails")}
           onPress={() =>
             router.push({
               pathname: "/trails",
@@ -628,8 +631,8 @@ export default function FoodDetails() {
     ) : null}
 
     {source?.startsWith("https://") && <PressableScale accessibilityRole="link" onPress={() => openExternally(source)}>
-      <Text style={culture.label}>Recipe inspiration and method reference ↗</Text>
-      <Text style={s.secondary}>Adapted for Aaroh. Read the original author’s full method.</Text>
+      <Text style={culture.label}>{t("screenRecipeInspirationAndMethodReference")}</Text>
+      <Text style={s.secondary}>{t("screenAdaptedForAarohReadTheOriginalAuthor")}</Text>
     </PressableScale>}
   </JourneyScreen>;
 }

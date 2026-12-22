@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { View } from "react-native";
 import { router } from "expo-router";
 import { Action } from "../common/JourneyScreen";
@@ -6,22 +7,23 @@ import { useAppAuth } from "../../providers/authContext";
 import AuthChrome from "./AuthChrome";
 
 export default function AccountUnavailable({ next }: { next?: string }) {
+  const { t } = useAppLanguage();
   const { retry, enabled, isLoaded } = useAppAuth();
   const loading = enabled && !isLoaded;
   return (
     <AuthChrome
-      title={loading ? "Checking your account" : "Sign in later"}
+      title={loading ? t("screenCheckingAccount") : t("screenSignInLater")}
       subtitle={
         loading
-          ? "You can continue as a guest while you wait."
-          : "Sign-in is unavailable right now. You can explore and plan a trip as a guest."
+          ? t("screenGuestWhileWaiting")
+          : t("screenNoAccountAccess")
       }
     >
       <View style={{ gap: 12 }}>
-        {retry && <Action title="Try again" onPress={retry} />}
-        <Action title="Continue as Guest" variant="primary" onPress={() => continueAfterAuth(next)} />
+        {retry && <Action title={t("tryAgain")} onPress={retry} />}
+        <Action title={t("continueGuest")} variant="primary" onPress={() => continueAfterAuth(next)} />
         <Action
-          title="Cancel sign in"
+          title={t("screenCancelSignIn")}
           onPress={() =>
             router.canGoBack()
               ? router.back()

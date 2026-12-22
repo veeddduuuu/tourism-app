@@ -1,3 +1,5 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
+import LocalizedTravelText from "../language/LocalizedTravelText";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -9,6 +11,7 @@ import Text from "./ReadableText";
 import TranslateAction from "./TranslateAction";
 
 export default function StoryCard({ story }: { story: Omit<Story, "state"> }) {
+  const { t } = useAppLanguage();
   const sound = useRef<Audio.Sound | null>(null);
   const generation = useRef(0);
   const audioStartTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -112,17 +115,17 @@ export default function StoryCard({ story }: { story: Omit<Story, "state"> }) {
   return <View style={s.group}>
     {!!story.monument && <Text style={s.heading}>{story.monument}</Text>}
     <Text style={s.secondary}>{story.grounded && story.sources?.length ?
-      "AI narration based on the sources below. Details may be inaccurate." :
-      "AI narration without verified supporting sources. Treat this as an imagined account."}</Text>
+      t("screenAiNarrationBasedOnTheSourcesBelow") :
+      t("screenAiNarrationWithoutVerifiedSupportingSourcesTreat")}</Text>
     <View style={s.row}>
       {audioState === "playing" ?
-        <Action title="Stop audio" onPress={stop} /> : <Action title="Read aloud" loading={audioState === "loading"} onPress={play} />}
+        <Action title={t("screenStopAudio")} onPress={stop} /> : <Action title={t("screenReadAloud")} loading={audioState === "loading"} onPress={play} />}
       <TranslateAction text={story.narration} />
     </View>
-    {audioState === "loading" && <Text style={s.body}>Preparing audio…</Text>}
-    {audioState === "error" && <Text accessibilityLiveRegion="polite" style={s.body}>Audio is unavailable on this device. You can still read the story.</Text>}
-    <Text selectable style={s.body}>{story.narration}</Text>
-    {!!story.sources?.length && <Text style={s.heading}>Sources</Text>}
+    {audioState === "loading" && <Text style={s.body}>{t("screenPreparingAudio")}</Text>}
+    {audioState === "error" && <Text accessibilityLiveRegion="polite" style={s.body}>{t("screenAudioIsUnavailableOnThisDeviceYou")}</Text>}
+    <LocalizedTravelText text={story.narration} automatic style={s.body} />
+    {!!story.sources?.length && <Text style={s.heading}>{t("screenSources")}</Text>}
     {story.sources?.map(source => <Action key={source.type + source.id} title={source.title} onPress={() =>
       router.push(source.type === "place" ? `/destination/${source.id}` : `/history/${source.id}`)} />)}
   </View>;

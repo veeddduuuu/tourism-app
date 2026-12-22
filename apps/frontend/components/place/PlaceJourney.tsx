@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../language/LocalizedTravelText";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useState } from "react";
 import { router } from "expo-router";
 import { StyleSheet, View } from "react-native";
@@ -20,10 +22,10 @@ import {
   type PlaceContext, type PlaceParams, type PlaceResolution, type PlaceTab,
 } from "./placeContext";
 
-const tabs: Record<PlaceTab, string> = {
-  overview: "Overview", stories: "Stories", nearby: "Nearby", tips: "Tips",
-  food: "Food", chat: "Sthanik Gyaan", wear: "Attire",
-};
+const tabs = {
+  overview: "screenOverview", stories: "screenStories", nearby: "screenNearby", tips: "screenTips",
+  food: "screenFood", chat: null, wear: "screenAttire",
+} as const satisfies Record<PlaceTab, string | null>;
 
 type Route = "destination" | "hub" | "viewer";
 
@@ -42,40 +44,41 @@ export function ResolvedPlace({ context, route, tab, children }: {
   tab?: PlaceTab;
   children: (result: IdentifiedPlace) => React.ReactNode;
 }) {
+  const { t } = useAppLanguage();
   const { data, loading, error, refetch } = useApiQuery(signal => resolvePlace(context, signal, route === "hub"));
   if (data?.kind === "offline") return <JourneyScreen light parent="/explore"
     title={data.entry.title} intro={data.pack.region.name}>
     <Text style={s.body}>From your downloaded region · {new Date(data.pack.downloadedAt).toLocaleDateString("en-IN")}</Text>
     {!!data.entry.description && <Text style={s.body}>{data.entry.description}</Text>}
     <Text style={s.secondary}>Catalog source · {data.entry.source || "Unavailable"}</Text>
-    <Text style={s.body}>Reconnect for visit details, maps and the local guide.</Text>
+    <Text style={s.body}>{t("screenReconnectForVisitDetailsMapsAndThe")}</Text>
     <SavePlaceButton light id={data.entry.id} />
-    <Action title="Retry live details" loading={loading} onPress={refetch} />
-    <Action title="Offline regions" onPress={() => router.push("/offline")} />
+    <Action title={t("screenRetryLiveDetails")} loading={loading} onPress={refetch} />
+    <Action title={t("offlineRegions")} onPress={() => router.push("/offline")} />
   </JourneyScreen>;
   if (loading || error || !data || data.kind === "missing") {
     if (!loading && !error && route === "hub" && (context.city || context.destination || context.place)) {
-      return <JourneyScreen light title={context.place || "Local guide"} parent="/explore">
-        <Text style={s.body}>We couldn’t find a matching catalog location.</Text>
-        <Action title="Search India" onPress={() => router.push("/search")} />
+      return <JourneyScreen light title={context.place || t("screenLocalGuide")} parent="/explore">
+        <Text style={s.body}>{t("screenWeCouldnTFindAMatchingCatalog")}</Text>
+        <Action title={t("screenSearchIndia")} onPress={() => router.push("/search")} />
         <AreaLink context={context} />
       </JourneyScreen>;
     }
     if (error && (error.status === 0 || error.status >= 500)) {
-      return <JourneyScreen light title={context.place || "Place details"} parent="/explore">
+      return <JourneyScreen light title={context.place || t("screenPlaceDetails")} parent="/explore">
         <QueryFeedback loading={loading} error={error} retry={refetch} />
-        <Action title="Offline regions" onPress={() => router.push("/offline")} />
-        <Action title="Search India" onPress={() => router.push("/search")} />
+        <Action title={t("offlineRegions")} onPress={() => router.push("/offline")} />
+        <Action title={t("screenSearchIndia")} onPress={() => router.push("/search")} />
       </JourneyScreen>;
     }
     return <PlaceUnavailable loading={loading} error={error} retry={refetch} />;
   }
-  if (data.kind === "chooseCity") return <JourneyScreen light title="Choose a city" parent="/explore">
+  if (data.kind === "chooseCity") return <JourneyScreen light title={t("screenChooseACity")} parent="/explore">
     {data.cities.map(city => <Action key={city.id} title={placeLocality({ cityName: city.name, stateName: city.stateName })}
       onPress={() => router.setParams({ city: city.name, destination: city.stateName ?? "" })} />)}
-    <Action title="Search India" onPress={() => router.push("/search")} />
+    <Action title={t("screenSearchIndia")} onPress={() => router.push("/search")} />
   </JourneyScreen>;
-  if (data.kind === "choose") return <JourneyScreen light title="Choose a place" parent="/explore">
+  if (data.kind === "choose") return <JourneyScreen light title={t("screenChooseAPlace")} parent="/explore">
     <Text style={s.body}>Check the location for “{context.place}”.</Text>
     {data.places.map(place => <Stop key={place.id} item={place} label={[placeLocality(place), place.category].filter(Boolean).join(" · ")}
       detail={place.historyBrief?.slice(0, 140)}
@@ -83,7 +86,7 @@ export function ResolvedPlace({ context, route, tab, children }: {
         if (route === "viewer") router.setParams(hubLink(place, context.date).params);
         else router.push(hubLink(place, context.date, tab));
       }} />)}
-    <Action title="Search India" onPress={() => router.push("/search")} />
+    <Action title={t("screenSearchIndia")} onPress={() => router.push("/search")} />
     <AreaLink context={context} />
   </JourneyScreen>;
   return children(data);
@@ -103,11 +106,12 @@ function PlacePage({ result, context, tab, route }: {
   tab: PlaceTab;
   route: "destination" | "hub";
 }) {
+  const { t, direction, language } = useAppLanguage();
   const place = result.kind === "place" ? result.place : null;
   const area = result.kind === "area" ? result : null;
   const city = place?.cityName || area?.city?.name;
   const state = place?.stateName || area?.state;
-  const title = place?.name || area?.title || "Local guide";
+  const title = place?.name || area?.title || t("screenLocalGuide");
   const query = { city: city || state || "India", place: place?.name, destination: state, date: context.date };
   const usesGuide = tab === "stories" || tab === "tips" || tab === "food";
   const [guideOpened, setGuideOpened] = useState(usesGuide);
@@ -120,8 +124,8 @@ function PlacePage({ result, context, tab, route }: {
   const guideMatches = areaMatches && (!place || hub?.resolved.placeId === place.id);
   const intro = place ? [placeLocality(place), place.category].filter(Boolean).join(" · ") : city ? state : undefined;
 
-  return <JourneyScreen light title={title} intro={intro || undefined} parent="/explore">
-    <Action title="Translate for this visit" onPress={() => router.push({
+  return <JourneyScreen light direction={direction} title={title} intro={intro || undefined} parent="/explore">
+    <Action title={t("screenTranslateForThisVisit")} onPress={() => router.push({
       pathname: "/(tabs)/translate",
       params: { context: [...new Set([title, city, state].filter(Boolean))].join(", ").slice(0, 200) },
     })} />
@@ -130,18 +134,18 @@ function PlacePage({ result, context, tab, route }: {
       {(Object.keys(tabs) as PlaceTab[]).map(key => <Pressable key={key}
         accessibilityRole="tab" accessibilityState={{ selected: tab === key }} aria-selected={tab === key}
         onPress={() => router.setParams({ tab: key })} style={[styles.tab, tab === key && styles.activeTab]}>
-        <Text style={[styles.tabText, tab === key && { color: G.inverse }]}>{tabs[key]}</Text>
+        <Text style={[styles.tabText, tab === key && { color: G.inverse }]}>{tabs[key] ? t(tabs[key]) : "Sthanik Gyaan"}</Text>
       </Pressable>)}
     </View>
     {tab === "overview" && <>
       <LocalClothing city={city} state={state} />
-      {place && route === "destination" && <Action title="Explore around this place"
+      {place && route === "destination" && <Action title={t("screenExploreAroundThisPlace")}
         onPress={() => router.push(hubLink(place, context.date, "nearby"))} />}
       {place ? <VisitDetails place={place} date={context.date} /> : <>
         <Text accessibilityRole="header" style={s.heading}>Explore {title}</Text>
-        <Text style={s.body}>Choose a place for opening hours, directions and visit details.</Text>
+        <Text style={s.body}>{t("screenChooseAPlaceForOpeningHoursDirections")}</Text>
         {(city || state) ? <NearbyPlaces place={null} city={city} state={state} date={context.date} /> :
-          <Action title="Search India" onPress={() => router.push("/search")} />}
+          <Action title={t("screenSearchIndia")} onPress={() => router.push("/search")} />}
       </>}
       <Action title={`Sthanik Gyaan · Ask about ${title}`} onPress={() => router.setParams({ tab: "chat" })} />
       {!!place && <PlacePassport place={place} />}
@@ -151,21 +155,21 @@ function PlacePage({ result, context, tab, route }: {
       {areaMatches && !place && hub?.history.map(entry => <View key={entry.id} style={guideCard}>
         <Text style={s.secondary}>{[entry.year, entry.era, entry.placeName].filter(Boolean).join(" · ")}</Text>
         <Text style={s.heading}>{entry.eventTitle}</Text>
-        {!!entry.description && <Text style={s.body}>{entry.description}</Text>}
-        <Action title="Read history" onPress={() => router.push(`/history/${entry.id}`)} />
+        {!!entry.description && <LocalizedTravelText text={entry.description} style={s.body} />}
+        <Action title={t("screenReadHistory")} onPress={() => router.push(`/history/${entry.id}`)} />
       </View>)}
       {guideMatches && hub?.story?.grounded && hub.story.narration ? <StoryCard story={hub.story} /> :
         <QueryFeedback loading={guide.loading} error={guide.error} retry={guide.refetch}
-          empty="A sourced audio story is unavailable for this location." />}
+          empty={t("screenASourcedAudioStoryIsUnavailableFor")} />}
       {!!place && <Action title={`Videos of ${place.name}`} onPress={() =>
         router.push({ pathname: "/videos", params: { placeId: place.id, placeName: place.name } })} />}
-      {place?.id === CURATED_MEDIA[0].id && <Action title="Compare archival & modern photos"
+      {place?.id === CURATED_MEDIA[0].id && <Action title={t("screenCompareArchivalModernPhotos")}
         onPress={() => router.push("/monument-time")} />}
       {!!state && <Action title={`Story of ${state}`}
         onPress={() => router.push({ pathname: "/story", params: { state } })} />}
     </>}
     {tab === "nearby" && <>
-      <Action title="Nearby essentials map" onPress={() => router.push({
+      <Action title={t("screenNearbyEssentialsMap")} onPress={() => router.push({
         pathname: "/nearby-essentials",
         params: { city: city ?? "", ...(place && hasCoordinates(place) ? { lat: String(place.lat), lng: String(place.lng) } : {}) },
       })} />
@@ -173,49 +177,49 @@ function PlacePage({ result, context, tab, route }: {
       {city && <View style={s.group}>
         <Text accessibilityRole="header" style={s.heading}>Food and stays in {city}</Text>
         <View style={s.row}>
-          <Action title="Find restaurants" onPress={() => router.push({ pathname: "/listings", params: { city, kind: "restaurants" } })} />
-          <Action title="Find overnight stays" onPress={() => router.push({ pathname: "/listings", params: { city, kind: "hotels" } })} />
+          <Action title={t("screenFindRestaurants")} onPress={() => router.push({ pathname: "/listings", params: { city, kind: "restaurants" } })} />
+          <Action title={t("screenFindOvernightStays")} onPress={() => router.push({ pathname: "/listings", params: { city, kind: "hotels" } })} />
         </View>
       </View>}
-      <Action title="Explore the map" onPress={() => router.push({ pathname: "/map", params: { selected: state ?? "" } })} />
+      <Action title={t("screenExploreTheMap")} onPress={() => router.push({ pathname: "/map", params: { selected: state ?? "" } })} />
       {!!city && <Action title={`Aaroh Trails in ${city}`} onPress={() => router.push({ pathname: "/trails", params: { city } })} />}
     </>}
     {tab === "tips" && <>
       <View style={s.group}>
-        <Text accessibilityRole="header" style={s.heading}>Local customs</Text>
-        <Action title="Ask about customs" onPress={() => router.setParams({ tab: "chat" })} />
-        <Action title="Explore regional clothing" onPress={() => router.setParams({ tab: "wear" })} />
+        <Text accessibilityRole="header" style={s.heading}>{t("screenLocalCustoms")}</Text>
+        <Action title={t("screenAskAboutCustoms")} onPress={() => router.setParams({ tab: "chat" })} />
+        <Action title={t("screenExploreRegionalClothing")} onPress={() => router.setParams({ tab: "wear" })} />
       </View>
       <View style={s.group}>
-        <Text accessibilityRole="header" style={s.heading}>Festivals and traditions</Text>
-        <Text style={s.secondary}>Typical festival months from the catalog. Check the event guide for dates and venues.</Text>
+        <Text accessibilityRole="header" style={s.heading}>{t("screenFestivalsAndTraditions")}</Text>
+        <Text style={s.secondary}>{t("screenTypicalFestivalMonthsFromTheCatalogCheck")}</Text>
         {!!context.date && <Text style={s.secondary}>Visit date · {context.date}</Text>}
         {areaMatches && hub?.festivals.map(item => <View key={item.id} style={guideCard}>
           <Text style={s.secondary}>{[item.isNational ? "India-wide" : item.stateName,
-            item.month && new Date(2000, item.month - 1, 15).toLocaleString("en-IN", { month: "long" })].filter(Boolean).join(" · ")}</Text>
+            item.month && new Date(2000, item.month - 1, 15).toLocaleString(language, { month: "long" })].filter(Boolean).join(" · ")}</Text>
           <Text style={s.heading}>{item.name}</Text>
-          {!!item.description && <Text style={s.body}>{item.description}</Text>}
-          {!!item.traditions && <Text style={s.body}>{item.traditions}</Text>}
-          <Action title="Festival guide" onPress={() => router.push(`/festival/${item.id}`)} />
+          {!!item.description && <LocalizedTravelText text={item.description} style={s.body} />}
+          {!!item.traditions && <LocalizedTravelText text={item.traditions} style={s.body} />}
+          <Action title={t("screenFestivalGuide")} onPress={() => router.push(`/festival/${item.id}`)} />
         </View>)}
         <QueryFeedback loading={guide.loading} error={guide.error} retry={guide.refetch}
-          empty={areaMatches && hub?.festivals.length ? undefined : "No relevant festival records are available."} />
+          empty={areaMatches && hub?.festivals.length ? undefined : t("screenNoRelevantFestivalRecordsAreAvailable")} />
       </View>
-      <Action title="Download a region for offline reading" onPress={() => router.push("/offline")} />
-      <Action title={city ? `Weather forecast · ${city}` : "Weather forecast"} onPress={() => router.push("/weather")} />
+      <Action title={t("screenDownloadARegionForOfflineReading")} onPress={() => router.push("/offline")} />
+      <Action title={city ? `Weather forecast · ${city}` : t("screenWeatherForecast")} onPress={() => router.push("/weather")} />
       {!!place && <PlacePassport place={place} />}
     </>}
     {tab === "food" && <>
-      <Text accessibilityRole="header" style={s.heading}>{state ? `Dishes from ${state}` : "Regional dishes"}</Text>
+      <Text accessibilityRole="header" style={s.heading}>{state ? `Dishes from ${state}` : t("screenRegionalDishes")}</Text>
       {areaMatches && hub?.foods.map(food => <View key={food.id} style={guideCard}>
         <Text style={s.heading}>{food.name}</Text>
         {!!food.category && <Text style={s.secondary}>{food.category}</Text>}
-        {!!food.description && <Text style={s.body}>{food.description}</Text>}
-        <Action title="View dish" onPress={() => router.push(`/food/${food.id}`)} />
+        {!!food.description && <LocalizedTravelText text={food.description} style={s.body} />}
+        <Action title={t("screenViewDish")} onPress={() => router.push(`/food/${food.id}`)} />
       </View>)}
       <QueryFeedback loading={guide.loading} error={guide.error} retry={guide.refetch}
-        empty={areaMatches && hub?.foods.length ? undefined : "No dishes are listed for this region."} />
-      {!!city && <Action title="Find restaurants" onPress={() =>
+        empty={areaMatches && hub?.foods.length ? undefined : t("screenNoDishesAreListedForThisRegion")} />
+      {!!city && <Action title={t("screenFindRestaurants")} onPress={() =>
         router.push({ pathname: "/listings", params: { city, kind: "restaurants" } })} />}
       {!!state && <Action title={`Browse ${state} food & recipes`} onPress={() =>
         router.push({ pathname: "/food", params: { state } })} />}
@@ -224,21 +228,22 @@ function PlacePage({ result, context, tab, route }: {
       confirmLocation={signal => confirmChatLocation(place, city, signal)} />
     {tab === "wear" && <>
       <LocalClothing city={city} state={state} />
-      <Action title="Browse all garments" onPress={() => router.push("/feature/wardrobe")} />
+      <Action title={t("screenBrowseAllGarments")} onPress={() => router.push("/feature/wardrobe")} />
     </>}
   </JourneyScreen>;
 }
 
 function PlaceHistory({ place }: { place: Place }) {
+  const { t } = useAppLanguage();
   const history = useApiQuery(signal => getHistory({ placeId: place.id, limit: 8 }, signal), [place.id]);
   return <View style={s.group}>
-    <Text accessibilityRole="header" style={s.heading}>History of {place.name}</Text>
-    {!!place.historyBrief && <Text style={s.body}>{place.historyBrief}</Text>}
+    <Text accessibilityRole="header" style={s.heading}>{t("screenHistoryOfPlace")} · {place.name}</Text>
+    {!!place.historyBrief && <LocalizedTravelText text={place.historyBrief} automatic style={s.body} />}
     {history.data?.items.map(entry => <View key={entry.id} style={guideCard}>
       <Text style={s.secondary}>{[entry.year, entry.era].filter(Boolean).join(" · ")}</Text>
       <Text style={s.heading}>{entry.eventTitle}</Text>
-      {!!entry.description && <Text style={s.body}>{entry.description}</Text>}
-      <Action title="Read history" onPress={() => router.push(`/history/${entry.id}`)} />
+      {!!entry.description && <LocalizedTravelText text={entry.description} style={s.body} />}
+      <Action title={t("screenReadHistory")} onPress={() => router.push(`/history/${entry.id}`)} />
     </View>)}
     <QueryFeedback loading={history.loading} error={history.error} retry={history.refetch} />
   </View>;
@@ -247,6 +252,7 @@ function PlaceHistory({ place }: { place: Place }) {
 type NearbyStop = Pick<Place, "id" | "name" | "cityName" | "category"> & { stateName?: string | null; distanceKm?: number };
 
 function NearbyPlaces({ place, city, state, date }: { place: Place | null; city?: string; state?: string; date?: string }) {
+  const { t } = useAppLanguage();
   const nearby = useApiQuery<NearbyStop[]>(async signal => {
     if (place && hasCoordinates(place)) {
       const stops = await getNearbyPlaces(place.id, { radiusKm: 10, limit: 6 }, signal);
@@ -257,15 +263,15 @@ function NearbyPlaces({ place, city, state, date }: { place: Place | null; city?
     return items.filter(item => item.id !== place?.id);
   }, [place?.id, city, state]);
   return <View style={s.group}>
-    <Text accessibilityRole="header" style={s.heading}>Places nearby</Text>
+    <Text accessibilityRole="header" style={s.heading}>{t("screenPlacesNearby")}</Text>
     {!!nearby.data?.length && <Text style={s.secondary}>{nearby.data[0].distanceKm !== undefined ?
-      "Straight-line distances from this place." : `From the catalog for ${city || state}.`}</Text>}
+      t("screenStraightLineDistancesFromThisPlace") : `From the catalog for ${city || state}.`}</Text>}
     {nearby.data?.map(item => <Stop key={item.id} item={item}
       label={[item.cityName, item.category, item.distanceKm !== undefined ? `${item.distanceKm} km` : null].filter(Boolean).join(" · ")}
       open={() => router.push(hubLink({ ...item, stateName: item.stateName ?? null }, date, "overview"))} />)}
     <QueryFeedback loading={nearby.loading} error={nearby.error} retry={nearby.refetch}
-      empty={nearby.data?.length ? undefined : "No nearby stops are listed here."} />
-    <Action title="Search for another place" onPress={() => router.push("/search")} />
+      empty={nearby.data?.length ? undefined : t("screenNoNearbyStopsAreListedHere")} />
+    <Action title={t("screenSearchForAnotherPlace")} onPress={() => router.push("/search")} />
   </View>;
 }
 

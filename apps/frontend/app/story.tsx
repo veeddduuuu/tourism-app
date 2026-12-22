@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -13,6 +14,7 @@ import { getHistory, getPlaces, getStory, getVideos } from "../services/endpoint
 import { useAppStore } from "../stores/appStore";
 
 export default function StoryScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ state?: string }>();
   const destinationState = useAppStore((store) => store.destinationState);
   const state =
@@ -68,8 +70,7 @@ export default function StoryScreen() {
     >
       {!destinationState && !params.state && (
         <Text style={s.secondary}>
-          Showing Maharashtra. Choose a state for another story.
-        </Text>
+          {t("screenShowingMaharashtraChooseAStateForAnother")}</Text>
       )}
       <View style={s.row}>
         <RegionPicker
@@ -92,7 +93,7 @@ export default function StoryScreen() {
         loading={loading}
         error={error}
         retry={refetch}
-        empty={!story?.narration ? "No story available here yet." : undefined}
+        empty={!story?.narration ? t("screenNoStoryAvailableHereYet") : undefined}
       />
 
       {!loading && !error && story?.narration && (
@@ -108,7 +109,7 @@ export default function StoryScreen() {
                     onPress={() => router.push({ pathname: "/videos", params: { state } })}
                   />
                   <Action
-                    title="A Journey Through Time"
+                    title={t("screenAJourneyThroughTime")}
                     onPress={() => router.push("/history")}
                   />
                 </View>
@@ -116,13 +117,12 @@ export default function StoryScreen() {
             />
           )}
           <Text accessibilityRole="header" style={s.heading}>
-            Full narration & sources
-          </Text>
+            {t("screenFullNarrationSources")}</Text>
           <StoryCard story={story} />
         </>
       )}
 
-      <Action title="Browse states" onPress={() => router.push("/states")} />
+      <Action title={t("screenBrowseStates")} onPress={() => router.push("/states")} />
     </JourneyScreen>
   );
 }

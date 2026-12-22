@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useMemo } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import JourneyScreen, { Action, QueryFeedback, guideStyles as s } from "../../components/common/JourneyScreen";
@@ -11,6 +12,7 @@ import { buildHistoryEntryDeck } from "../../lib/historyReader";
 import { getHistory, getHistoryEntry, getPlace } from "../../services/endpoints";
 
 export default function HistoryDetails() {
+  const { t } = useAppLanguage();
   const { id: rawId } = useLocalSearchParams<{ id: string }>();
   const id = Array.isArray(rawId) ? rawId[0] : rawId;
   const { data, loading, error, refetch } = useApiQuery(
@@ -46,12 +48,12 @@ export default function HistoryDetails() {
   }, [entry, placeQuery.data, relatedQuery.data]);
 
   return (
-    <JourneyScreen light parent="/history" title="Historical event">
+    <JourneyScreen light parent="/history" title={t("screenHistoricalEvent")}>
       <QueryFeedback
         loading={loading}
         error={error}
         retry={refetch}
-        empty={!entry ? "This event is unavailable." : undefined}
+        empty={!entry ? t("screenThisEventIsUnavailable") : undefined}
       />
       {entry && deck && (
         <>
@@ -68,7 +70,7 @@ export default function HistoryDetails() {
               <>
                 {entry.placeId === CURATED_MEDIA[0].id && (
                   <Action
-                    title="Compare archival & 2016 Taj photos"
+                    title={t("screenCompareArchival2016TajPhotos")}
                     onPress={() => router.push("/monument-time")}
                   />
                 )}

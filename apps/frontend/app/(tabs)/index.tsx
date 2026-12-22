@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useRef as useScrollRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -74,6 +75,7 @@ function PrimaryActionCard({
   href: Href;
   beforeOpen?: () => void;
 }) {
+  const { t } = useAppLanguage();
   return (
     <View style={s.trip}>
       <View style={s.tripIntro}>
@@ -88,7 +90,7 @@ function PrimaryActionCard({
           source={require("../../assets/images/aaroh-travel-poster.jpg")}
           style={s.art}
           contentFit="cover"
-          accessibilityLabel="Aaroh travel illustration"
+          accessibilityLabel={t("screenAarohTravelIllustration")}
         />
       </View>
       <Button
@@ -161,6 +163,7 @@ function ActionTile({
 }
 
 function CitySelectorCard() {
+  const { t } = useAppLanguage();
   const { city, setCity } = useHomeCity();
   const [picking, setPicking] = useState(false);
   const [filter, setFilter] = useState("");
@@ -175,19 +178,19 @@ function CitySelectorCard() {
         <View style={s.cityTitleRow}>
           <MapPin color={G.emphasis} size={20} />
           <View style={s.copy}>
-            <Text style={s.eyebrow}>Discovery city</Text>
-            <Text style={s.label}>{city ? `${city.name}${city.stateName ? `, ${city.stateName}` : ""}` : "All India"}</Text>
+            <Text style={s.eyebrow}>{t("screenDiscoveryCity")}</Text>
+            <Text style={s.label}>{city ? `${city.name}${city.stateName ? `, ${city.stateName}` : ""}` : t("screenAllIndia")}</Text>
           </View>
         </View>
         <PressableScale
-          accessibilityLabel={picking ? "Close city picker" : "Change discovery city"}
+          accessibilityLabel={picking ? t("screenCloseCityPicker") : t("screenChangeDiscoveryCity")}
           style={s.pillBtn}
           onPress={() => {
             setPicking((prev) => !prev);
             setFilter("");
           }}
         >
-          <Text style={s.action}>{picking ? "Done" : "Change"}</Text>
+          <Text style={s.action}>{picking ? t("screenDone") : t("screenChange")}</Text>
         </PressableScale>
       </View>
       {city && !picking && (
@@ -199,15 +202,15 @@ function CitySelectorCard() {
             <Text style={s.chipText}>Explore {city.name}</Text>
           </PressableScale>
           <PressableScale style={s.chip} onPress={() => setCity(null)}>
-            <Text style={s.chipText}>Reset to All India</Text>
+            <Text style={s.chipText}>{t("screenResetToAllIndia")}</Text>
           </PressableScale>
         </View>
       )}
       {picking && (
         <View style={s.top}>
           <TextInput
-            accessibilityLabel="Filter cities"
-            placeholder="Type a city like Pune or Jaipur"
+            accessibilityLabel={t("screenFilterCities")}
+            placeholder={t("screenTypeACityLikePuneOrJaipur")}
             value={filter}
             onChangeText={setFilter}
             style={s.input}
@@ -220,7 +223,7 @@ function CitySelectorCard() {
                 setPicking(false);
               }}
             >
-              <Text style={s.chipText}>All India</Text>
+              <Text style={s.chipText}>{t("screenAllIndia")}</Text>
             </PressableScale>
             {matches.map((item) => (
               <PressableScale
@@ -236,10 +239,10 @@ function CitySelectorCard() {
               </PressableScale>
             ))}
           </View>
-          {cities.loading && <Text style={s.detail}>Loading cities…</Text>}
+          {cities.loading && <Text style={s.detail}>{t("screenLoadingCities")}</Text>}
           {cities.error && (
             <PressableScale style={s.all} onPress={cities.refetch}>
-              <Text style={s.action}>Retry loading cities</Text>
+              <Text style={s.action}>{t("screenRetryLoadingCities")}</Text>
             </PressableScale>
           )}
         </View>
@@ -249,6 +252,7 @@ function CitySelectorCard() {
 }
 
 function DailyDiscoveryCard({ today }: { today: string }) {
+  const { t } = useAppLanguage();
   const { city } = useHomeCity();
   const cityPlaces = useApiQuery(
     (signal) => (city ? getPlaces({ city: city.name, limit: 3 }, signal) : Promise.resolve(null)),
@@ -260,7 +264,7 @@ function DailyDiscoveryCard({ today }: { today: string }) {
   const title = cityPick ? cityPick.name : fallback.place;
   const subtitle = cityPick
     ? `${cityPick.cityName ?? city?.name ?? "India"}${cityPick.stateName ? ` · ${cityPick.stateName}` : ""}`
-    : `${fallback.state} · Daily discovery`;
+    : `${fallback.state} · ${t("screenDailyDiscovery")}`;
   const href: Href = cityPick ? `/destination/${cityPick.id}` : `/destination/${fallback.id}`;
   const imageSource = cityPick?.images?.[0] ? { uri: cityPick.images[0] } : fallback.image;
 
@@ -268,10 +272,10 @@ function DailyDiscoveryCard({ today }: { today: string }) {
     <View style={s.top}>
       <View style={s.section}>
         <Text accessibilityRole="header" style={s.heading}>
-          {city ? `One discovery in ${city.name}` : "Today’s discovery"}
+          {city ? `One discovery in ${city.name}` : t("screenTodaySDiscovery")}
         </Text>
-        <PressableScale style={s.all} accessibilityLabel="Open Explore" onPress={() => router.navigate("/explore")}>
-          <Text style={s.action}>Explore</Text>
+        <PressableScale style={s.all} accessibilityLabel={t("screenOpenExplore")} onPress={() => router.navigate("/explore")}>
+          <Text style={s.action}>{t("explore")}</Text>
         </PressableScale>
       </View>
       <PressableScale
@@ -288,17 +292,17 @@ function DailyDiscoveryCard({ today }: { today: string }) {
         <View style={s.discoveryBody}>
           <Text style={s.eyebrow}>{subtitle}</Text>
           <Text style={s.heading}>{title}</Text>
-          <Text style={s.action}>Open place details →</Text>
+          <Text style={s.action}>{t("screenOpenPlaceDetails")}</Text>
         </View>
       </PressableScale>
       {!cityPick && (
         <PressableScale
-          accessibilityLabel={`Photo credit: ${fallback.author}, ${fallback.license}`}
+          accessibilityLabel={`${t("screenPhotoCredit")} · ${fallback.author}, ${fallback.license}`}
           style={s.all}
           onPress={() => router.push("/credits")}
         >
           <Text style={s.credit}>
-            Photo · {fallback.author} · {fallback.license}
+            {t("screenPhotoCredit")} · {fallback.author} · {fallback.license}
           </Text>
         </PressableScale>
       )}
@@ -307,13 +311,14 @@ function DailyDiscoveryCard({ today }: { today: string }) {
 }
 
 function RecentSearchesSection({ focused }: { focused: boolean }) {
+  const { t } = useAppLanguage();
   const { items, clear } = useRecentSearches(focused);
   if (!items.length) {
     return (
       <ActionRow
         icon={Search}
-        title="Recent searches"
-        detail="Search places, dishes, regions or festivals across India."
+        title={t("screenRecentSearches")}
+        detail={t("screenSearchPlacesDishesRegionsOrFestivalsAcross")}
         href="/search"
       />
     );
@@ -322,10 +327,9 @@ function RecentSearchesSection({ focused }: { focused: boolean }) {
     <View style={s.card}>
       <View style={s.section}>
         <Text accessibilityRole="header" style={s.label}>
-          Recent searches
-        </Text>
-        <PressableScale accessibilityLabel="Clear recent searches" style={s.all} onPress={clear}>
-          <Text style={s.action}>Clear</Text>
+          {t("screenRecentSearches")}</Text>
+        <PressableScale accessibilityLabel={t("screenClearRecentSearches")} style={s.all} onPress={clear}>
+          <Text style={s.action}>{t("clear")}</Text>
         </PressableScale>
       </View>
       <View style={s.chipRow}>
@@ -346,24 +350,24 @@ function RecentSearchesSection({ focused }: { focused: boolean }) {
 }
 
 function CollectionsSection() {
+  const { t } = useAppLanguage();
   const wishlist = useWishlist();
   const savedCount = wishlist.ids.length;
   return (
     <View style={s.top}>
       <Text accessibilityRole="header" style={s.heading}>
-        Collections
-      </Text>
+        {t("screenCollections")}</Text>
       <View style={s.tileGrid}>
         <ActionTile
           icon={Heart}
-          title="Saved places"
-          detail={savedCount ? `${savedCount} saved on this device` : "Save places to revisit"}
+          title={t("screenSavedPlaces")}
+          detail={savedCount ? `${savedCount} saved on this device` : t("screenSavePlacesToRevisit")}
           href="/wishlist"
         />
         <ActionTile
           icon={Stamp}
-          title="Cultural Passport"
-          detail="Visit stamps and album"
+          title={t("screenCulturalPassport")}
+          detail={t("screenVisitStampsAndAlbum")}
           href="/passport"
         />
       </View>
@@ -372,6 +376,7 @@ function CollectionsSection() {
 }
 
 function RotatingIntroSection({ today }: { today: string }) {
+  const { t } = useAppLanguage();
   const intro = rotatingFeatureIntro(SHOWCASE, today, Platform.OS === "web");
   if (!intro) return null;
   return (
@@ -379,14 +384,14 @@ function RotatingIntroSection({ today }: { today: string }) {
       <View style={s.section}>
         <View style={s.cityTitleRow}>
           <Sparkles color={G.emphasis} size={18} />
-          <Text style={s.eyebrow}>Feature spotlight</Text>
+          <Text style={s.eyebrow}>{t("screenFeatureSpotlight")}</Text>
         </View>
         <PressableScale
-          accessibilityLabel="Browse all features"
+          accessibilityLabel={t("screenBrowseAllFeatures")}
           style={s.all}
           onPress={() => router.push("/showcase")}
         >
-          <Text style={s.action}>All features</Text>
+          <Text style={s.action}>{t("screenAllFeatures")}</Text>
         </PressableScale>
       </View>
       <Text accessibilityRole="header" style={s.heading}>
@@ -413,6 +418,7 @@ function ActiveTripSection({
   today: string;
   savedId?: string;
 }) {
+  const { t } = useAppLanguage();
   const setActivePlan = useAppStore((state) => state.setActivePlan);
   const progress = useTripVisits(plan.trip_id);
   const next = progress.ready && nextTripStop(plan.itinerary.days, progress.visits, today);
@@ -421,43 +427,42 @@ function ActiveTripSection({
   return (
     <View style={s.stack}>
       <PrimaryActionCard
-        eyebrow={`Active trip · ${plan.destination}`}
+        eyebrow={`${t("screenActiveTrip")} · ${plan.destination}`}
         title={next ? next.name : plan.destination}
-        detail={next ? `Next stop · ${next.date === today ? "Today" : next.date}` : "Your route and daily stops"}
-        label={next ? "View next stop" : "Open Trip Companion"}
+        detail={next ? `Next stop · ${next.date === today ? "Today" : next.date}` : t("screenYourRouteAndDailyStops")}
+        label={next ? t("screenViewNextStop") : t("screenOpenTripCompanion")}
         beforeOpen={savedId ? () => setActivePlan({ ...plan, saved_trip_id: savedId }) : undefined}
         href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: next ? next.date : today } }}
       />
       <View style={s.top}>
         <Text accessibilityRole="header" style={s.heading}>
-          On the road today
-        </Text>
+          {t("screenOnTheRoadToday")}</Text>
         <View style={s.tileGrid}>
-          <ActionTile icon={CloudSun} title="Weather" detail={`Forecast for ${plan.destination}`} href="/weather" />
+          <ActionTile icon={CloudSun} title={t("weather")} detail={`${t("screenForecastForTrip")} · ${plan.destination}`} href="/weather" />
           <ActionTile
             icon={Wallet}
-            title="Spending"
-            detail={budgetText ? `Budget ${budgetText}` : "Record trip expenses"}
+            title={t("screenSpending")}
+            detail={budgetText ? `${t("screenTripBudget")} · ${budgetText}` : t("screenRecordTripExpenses")}
             href="/budget"
           />
           <ActionTile
             icon={Navigation}
-            title="Nearby essentials"
-            detail="Hospitals, pharmacies and local services"
+            title={t("nearbyEssentials")}
+            detail={t("screenHospitalsPharmaciesAndLocalServices")}
             href={{ pathname: "/nearby-essentials", params: { city: plan.destination } }}
           />
           <ActionTile
             icon={NotebookPen}
-            title="Quick journal"
-            detail="Add a note or photo in Safarnama"
+            title={t("screenQuickJournal")}
+            detail={t("screenAddANoteOrPhotoInSafarnama")}
             href="/feature/safarnama"
           />
         </View>
       </View>
       <ActionRow
         icon={Compass}
-        title="Trip Companion"
-        detail="Open full day schedule, map and stop check-ins"
+        title={t("screenTripCompanion")}
+        detail={t("screenOpenFullDayScheduleMapAndStop")}
         href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: today } }}
       />
     </View>
@@ -473,6 +478,7 @@ function UpcomingTripSection({
   daysUntil: number;
   savedId?: string;
 }) {
+  const { t } = useAppLanguage();
   const setActivePlan = useAppStore((state) => state.setActivePlan);
   const budgetText = formatInr(plan.budget?.total);
   const startMonth = Number(plan.start_date.slice(5, 7));
@@ -481,10 +487,10 @@ function UpcomingTripSection({
   return (
     <View style={s.stack}>
       <PrimaryActionCard
-        eyebrow="Upcoming trip"
+        eyebrow={t("screenUpcomingTrip")}
         title={plan.destination}
         detail={countdownLabel(daysUntil, plan.start_date)}
-        label="Open Trip Companion"
+        label={t("screenOpenTripCompanion")}
         beforeOpen={savedId ? () => setActivePlan({ ...plan, saved_trip_id: savedId }) : undefined}
         href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, day: plan.start_date } }}
       />
@@ -495,20 +501,20 @@ function UpcomingTripSection({
         <View style={s.tileGrid}>
           <ActionTile
             icon={Compass}
-            title="Preparation"
-            detail="Review itinerary and daily stops"
+            title={t("screenPreparation")}
+            detail={t("screenReviewItineraryAndDailyStops")}
             href="/itinerary"
           />
           <ActionTile
             icon={Luggage}
-            title="Packing · Potli AI"
-            detail={savedId ? "Check off your packing list" : "Open saved trips for packing"}
+            title={t("screenPackingPotliAi")}
+            detail={savedId ? t("screenCheckOffYourPackingList") : t("screenOpenSavedTripsForPacking")}
             href={packingHref}
           />
           <ActionTile
             icon={Calendar}
-            title="Local events"
-            detail="Festivals around your trip dates"
+            title={t("screenLocalEvents")}
+            detail={t("screenFestivalsAroundYourTripDates")}
             href={
               Number.isFinite(startMonth) && startMonth >= 1 && startMonth <= 12
                 ? { pathname: "/festivals", params: { month: String(startMonth) } }
@@ -517,8 +523,8 @@ function UpcomingTripSection({
           />
           <ActionTile
             icon={Wallet}
-            title="Budget"
-            detail={budgetText ? `Planned ${budgetText}` : "Review trip spending"}
+            title={t("screenBudget")}
+            detail={budgetText ? `Planned ${budgetText}` : t("screenReviewTripSpending")}
             href="/budget"
           />
         </View>
@@ -526,7 +532,7 @@ function UpcomingTripSection({
       <ActionRow
         icon={BookOpen}
         title={`Story of ${plan.destination}`}
-        detail="Explore local history, customs and nearby sights before you go."
+        detail={t("screenExploreLocalHistoryCustomsAndNearbySights")}
         href={{ pathname: "/place-hub", params: { city: plan.destination } }}
         accent
       />
@@ -535,50 +541,50 @@ function UpcomingTripSection({
 }
 
 function CompletedTripSection({ plan }: { plan: TripPlan }) {
+  const { t } = useAppLanguage();
   return (
     <View style={s.stack}>
       <PrimaryActionCard
-        eyebrow="Completed trip"
+        eyebrow={t("screenCompletedTrip")}
         title={plan.destination}
         detail={`${plan.start_date} to ${plan.end_date} · Turn your trip into a keepsake`}
-        label="Open Safarnama collage"
+        label={t("screenOpenSafarnamaCollage")}
         href="/feature/safarnama"
       />
       <View style={s.top}>
         <Text accessibilityRole="header" style={s.heading}>
-          Wrap up your journey
-        </Text>
+          {t("screenWrapUpYourJourney")}</Text>
         <View style={s.tileGrid}>
           <ActionTile
             icon={NotebookPen}
-            title="Collage & recap"
-            detail="Build a Safarnama memory page"
+            title={t("screenCollageRecap")}
+            detail={t("screenBuildASafarnamaMemoryPage")}
             href="/feature/safarnama"
           />
           <ActionTile
             icon={Wallet}
-            title="Ledger review"
-            detail="Check final trip expenses"
+            title={t("screenLedgerReview")}
+            detail={t("screenCheckFinalTripExpenses")}
             href="/budget"
           />
           <ActionTile
             icon={Stamp}
-            title="Passport stamps"
-            detail="View collected visit stamps"
+            title={t("screenPassportStamps")}
+            detail={t("screenViewCollectedVisitStamps")}
             href="/passport"
           />
           <ActionTile
             icon={BookOpen}
-            title="Complete journal"
-            detail="Add notes and favourite places"
+            title={t("screenCompleteJournal")}
+            detail={t("screenAddNotesAndFavouritePlaces")}
             href="/feature/safarnama"
           />
         </View>
       </View>
       <ActionRow
         icon={Compass}
-        title="Plan your next trip"
-        detail="Start a fresh itinerary whenever you are ready."
+        title={t("screenPlanYourNextTrip")}
+        detail={t("screenStartAFreshItineraryWheneverYouAre")}
         href="/state-selector"
       />
     </View>
@@ -591,6 +597,7 @@ function AdaptiveHomeBody() {
 }
 
 function AdaptiveHomeForUser() {
+  const { t } = useAppLanguage();
   const focused = useIsFocused();
   const { isSignedIn } = useAppAuth();
   const active = useAppStore((state) => state.activePlan);
@@ -655,10 +662,10 @@ function AdaptiveHomeForUser() {
       return (
         <>
           <PrimaryActionCard
-            eyebrow="Trip draft"
+            eyebrow={t("screenTripDraft")}
             title={action.draft.destination}
             detail={`Draft · ${action.draft.startDate} to ${action.draft.endDate}`}
-            label="Continue planning"
+            label={t("screenContinuePlanning")}
             href={{ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } }}
           />
           <CitySelectorCard />
@@ -673,9 +680,9 @@ function AdaptiveHomeForUser() {
       return (
         <>
           <PrimaryActionCard
-            title="Where to next?"
-            detail="Choose a destination, dates and budget."
-            label="Plan a trip"
+            title={t("screenWhereToNext")}
+            detail={t("screenChooseADestinationDatesAndBudget")}
+            label={t("screenPlanATrip")}
             href="/state-selector"
           />
           <CitySelectorCard />
@@ -684,8 +691,8 @@ function AdaptiveHomeForUser() {
           <GetStartedCard />
           <ActionRow
             icon={MessageCircle}
-            title="Ask Bharat"
-            detail="Ask about regional traditions, festivals and local customs."
+            title={t("screenAskBharat")}
+            detail={t("screenAskAboutRegionalTraditionsFestivalsAndLocal")}
             href="/ask-bharat"
             accent
           />
@@ -697,9 +704,10 @@ function AdaptiveHomeForUser() {
 }
 
 export default function HomeScreen() {
+  const { direction } = useAppLanguage();
   const tourScroll = useScrollRef<ScrollView>(null);
   return (
-    <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[s.screen, { direction }]} edges={["top", "left", "right"]}>
       <ScrollView ref={tourScroll} contentContainerStyle={s.page}>
         <View style={s.top}>
           <AppHeader />

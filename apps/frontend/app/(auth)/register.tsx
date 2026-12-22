@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import AccountUnavailable from "../../components/auth/AccountUnavailable";
 import { EDITORIAL } from "../../constants/colors";
 import React, { useState } from "react";
@@ -45,6 +46,7 @@ export default function RegisterScreen() {
 }
 
 function RegisterForm({ next }: { next?: string }) {
+  const { t } = useAppLanguage();
   const { signIn, setActive, isLoaded } = useSignIn();
   const { startSSOFlow } = useSSO();
   const { startHostedAuth } = useHostedAuth();
@@ -68,7 +70,7 @@ function RegisterForm({ next }: { next?: string }) {
         if (!(err instanceof ApiError && err.status === 200)) {
           if (err instanceof ApiError && err.isNetworkError) {
             setError(
-              "Check your connection and try creating your account again."
+              t("screenAccountNetworkError")
             );
             return;
           }
@@ -82,7 +84,7 @@ function RegisterForm({ next }: { next?: string }) {
       });
       const sessionId = signedIn.createdSessionId ?? signIn.createdSessionId;
       if (!sessionId) {
-        setError("Your account is ready. Open Sign in to continue.");
+        setError(t("screenAccountReady"));
         return;
       }
 
@@ -112,16 +114,16 @@ function RegisterForm({ next }: { next?: string }) {
 
   return (
     <AuthChrome
-      title="Create account"
-      subtitle="Save trips to your account and reopen them from Profile."
+      title={t("screenCreateAccount")}
+      subtitle={t("screenSaveTripsToYourAccountAndReopen")}
     >
       <TextInput
         style={styles.input}
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
-        accessibilityLabel="Email"
-        placeholder="Email"
+        accessibilityLabel={t("screenEmail")}
+        placeholder={t("screenEmail")}
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={email}
         onChangeText={setEmail}
@@ -131,7 +133,7 @@ function RegisterForm({ next }: { next?: string }) {
         autoCapitalize="none"
         autoComplete="password-new"
         secureTextEntry
-        placeholder="Password (15+ characters)"
+        placeholder={t("screenPassword15Characters")}
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={password}
         onChangeText={setPassword}
@@ -149,14 +151,14 @@ function RegisterForm({ next }: { next?: string }) {
           {busy ? (
             <ActivityIndicator color="#3A2708" />
           ) : (
-            <Text style={styles.primaryText}>Create account</Text>
+            <Text style={styles.primaryText}>{t("screenCreateAccount")}</Text>
           )}
         </LinearGradient>
       </PressableScale>
 
       <PressableScale onPress={onGoogle} disabled={busy} style={styles.ghostWrap}>
         <View style={styles.ghost}>
-          <Text style={styles.ghostText}>Continue with Google</Text>
+          <Text style={styles.ghostText}>{t("screenContinueWithGoogle")}</Text>
         </View>
       </PressableScale>
 
@@ -166,14 +168,14 @@ function RegisterForm({ next }: { next?: string }) {
         style={styles.ghostWrap}
       >
         <View style={styles.ghost}>
-          <Text style={styles.ghostText}>Continue as Guest</Text>
+          <Text style={styles.ghostText}>{t("screenContinueAsGuest")}</Text>
         </View>
       </PressableScale>
 
       <View nativeID="clerk-captcha" />
 
       <View style={styles.accountSwitch}>
-        <Text style={styles.footer}>Already have an account?</Text>
+        <Text style={styles.footer}>{t("screenAlreadyHaveAnAccount")}</Text>
         <Link
           asChild
           href={
@@ -182,7 +184,7 @@ function RegisterForm({ next }: { next?: string }) {
               : "/(auth)/login") as any
           }
         >
-          <PressableScale accessibilityRole="link" style={styles.accountLink}><Text style={styles.link}>Sign in</Text></PressableScale>
+          <PressableScale accessibilityRole="link" style={styles.accountLink}><Text style={styles.link}>{t("signIn")}</Text></PressableScale>
         </Link>
       </View>
     </AuthChrome>

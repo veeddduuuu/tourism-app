@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { Bell, UserRound } from "lucide-react-native";
 import { Image, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -8,16 +9,17 @@ import { typeStyles } from "../../constants/typography";
 import { useAppAuth } from "../../providers/authContext";
 
 export default function AppHeader() {
+  const { t } = useAppLanguage();
   const { user, isSignedIn } = useAppAuth();
   return (
     <View style={styles.header}>
       <Image source={require("../../assets/images/aaroh-mark-small.png")} style={styles.mark} />
       <Text accessibilityRole="header" style={styles.brand}>Aaroh</Text>
-      {isSignedIn && <PressableScale style={styles.icon} accessibilityLabel="Open festival reminders"
+      {isSignedIn && <PressableScale style={styles.icon} accessibilityLabel={t("screenOpenFestivalReminders")}
         onPress={() => router.push("/reminders")}>
         <Bell color={G.action} size={22} />
       </PressableScale>}
-      <PressableScale style={styles.icon} accessibilityLabel="Open profile"
+      <PressableScale style={styles.icon} accessibilityLabel={t("screenOpenProfile")}
         onPress={() => router.navigate("/(tabs)/profile")}>
         {user?.imageUrl ? <Image source={{ uri: user.imageUrl }} style={styles.avatar} /> :
           <UserRound color={G.action} size={22} />}

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { EDITORIAL } from "../../constants/colors";
 import React from "react";
 import {
@@ -28,8 +29,9 @@ export default function AuthChrome({
   subtitle: string;
   children: React.ReactNode;
 }) {
+  const { t, direction } = useAppLanguage();
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { direction }]}>
       <LinearGradient
         colors={[EDITORIAL.ink, EDITORIAL.deep, EDITORIAL.deep]}
         style={StyleSheet.absoluteFill}
@@ -44,8 +46,8 @@ export default function AuthChrome({
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.brand}>
-              <Pressable accessibilityLabel="Back" style={styles.back} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}>
-                <ArrowLeft size={21} color={EDITORIAL.ink} />
+              <Pressable accessibilityLabel={t("back")} style={styles.back} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)")}>
+                <ArrowLeft size={21} color={EDITORIAL.ink} style={direction === "rtl" ? { transform: [{ scaleX: -1 }] } : undefined} />
               </Pressable>
               <Image source={require("../../assets/images/aaroh-mark-small.png")} style={styles.mark} />
               <Text style={styles.brandText}>Aaroh</Text>

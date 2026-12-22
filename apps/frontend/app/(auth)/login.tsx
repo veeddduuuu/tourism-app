@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import AccountUnavailable from "../../components/auth/AccountUnavailable";
 import { EDITORIAL } from "../../constants/colors";
 import React, { useState } from "react";
@@ -26,11 +27,12 @@ WebBrowser.maybeCompleteAuthSession();
 const GOLD = EDITORIAL.marigold;
 
 function CancelWelcome({ next }: { next?: string }) {
+  const { t } = useAppLanguage();
   if (next !== "/welcome?finish=1") return null;
   return (
-    <PressableScale accessibilityLabel="Cancel sign in" style={{ justifyContent: "center" }}
+    <PressableScale accessibilityLabel={t("screenCancelSignIn")} style={{ justifyContent: "center" }}
       onPress={() => router.canGoBack() ? router.back() : router.replace("/welcome")}>
-      <Text style={styles.link}>Back to Welcome</Text>
+      <Text style={styles.link}>{t("screenBackToWelcome")}</Text>
     </PressableScale>
   );
 }
@@ -53,6 +55,7 @@ export default function LoginScreen() {
 }
 
 function LoginForm({ next }: { next?: string }) {
+  const { t } = useAppLanguage();
   const { signIn } = useSignIn();
   const { startSSOFlow } = useSSO();
   const { startHostedAuth } = useHostedAuth();
@@ -71,7 +74,7 @@ function LoginForm({ next }: { next?: string }) {
     try {
       const result = await signIn.mfa.verifyEmailCode({ code });
       if (result.error) { setError(clerkErrorMessage(result.error)); return; }
-      if (signIn.status !== 'complete') { setError('Further verification is required. Please use the available account sign-in options.'); return; }
+      if (signIn.status !== 'complete') { setError(t("screenVerificationRequired")); return; }
       const final = await signIn.finalize({ navigate: async () => goIn() });
       if (final.error) setError(clerkErrorMessage(final.error));
     } catch (err) { setError(clerkErrorMessage(err)); }
@@ -107,13 +110,13 @@ function LoginForm({ next }: { next?: string }) {
       }
 
       if (signIn.status === 'needs_client_trust' || signIn.status === 'needs_second_factor') {
-        if (!signIn.supportedSecondFactors?.some(factor => factor.strategy === 'email_code')) { setError('This account requires a verification method unavailable here. Use Google or your account portal.'); return; }
+        if (!signIn.supportedSecondFactors?.some(factor => factor.strategy === 'email_code')) { setError(t("screenVerificationUnavailable")); return; }
         const sent = await signIn.mfa.sendEmailCode();
         if (sent.error) setError(clerkErrorMessage(sent.error));
         else setNeedsCode(true);
         return;
       }
-      setError("Additional verification is required. Try Google instead.");
+      setError(t("screenTryGoogleVerification"));
     } catch (err) {
       setError(clerkErrorMessage(err));
     } finally {
@@ -138,8 +141,8 @@ function LoginForm({ next }: { next?: string }) {
 
   return (
     <AuthChrome
-      title="Welcome back"
-      subtitle="Sign in to save itineraries and pick up trips on this device."
+      title={t("screenWelcomeBack")}
+      subtitle={t("screenSignInToSaveItinerariesAndPick")}
     >
       <CancelWelcome next={next} />
       <TextInput
@@ -147,8 +150,8 @@ function LoginForm({ next }: { next?: string }) {
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
-        accessibilityLabel="Email"
-        placeholder="Email"
+        accessibilityLabel={t("screenEmail")}
+        placeholder={t("screenEmail")}
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={email}
         onChangeText={setEmail}
@@ -158,14 +161,14 @@ function LoginForm({ next }: { next?: string }) {
         autoCapitalize="none"
         autoComplete="password"
         secureTextEntry
-        accessibilityLabel="Password"
-        placeholder="Password"
+        accessibilityLabel={t("screenPassword")}
+        placeholder={t("screenPassword")}
         placeholderTextColor="rgba(246,241,231,0.4)"
         value={password}
         onChangeText={setPassword}
       />
 
-      {needsCode ? <View><Text style={styles.hint}>Verify this device with the code sent to your email.</Text><TextInput accessibilityLabel="Email verification code" autoComplete="one-time-code" keyboardType="number-pad" value={code} onChangeText={setCode} style={styles.input} /><PressableScale disabled={busy || !code.trim()} onPress={verifyCode}><Text style={styles.link}>Verify and sign in</Text></PressableScale></View> : null}
+      {needsCode ? <View><Text style={styles.hint}>{t("screenVerifyThisDeviceWithTheCodeSent")}</Text><TextInput accessibilityLabel={t("screenEmailVerificationCode")} autoComplete="one-time-code" keyboardType="number-pad" value={code} onChangeText={setCode} style={styles.input} /><PressableScale disabled={busy || !code.trim()} onPress={verifyCode}><Text style={styles.link}>{t("screenVerifyAndSignIn")}</Text></PressableScale></View> : null}
       {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
 
       <PressableScale onPress={onPasswordSignIn} disabled={busy}>
@@ -178,14 +181,14 @@ function LoginForm({ next }: { next?: string }) {
           {busy ? (
             <ActivityIndicator color="#3A2708" />
           ) : (
-            <Text style={styles.primaryText}>Sign in</Text>
+            <Text style={styles.primaryText}>{t("signIn")}</Text>
           )}
         </LinearGradient>
       </PressableScale>
 
       <PressableScale onPress={onGoogle} disabled={busy} style={styles.ghostWrap}>
         <View style={styles.ghost}>
-          <Text style={styles.ghostText}>Continue with Google</Text>
+          <Text style={styles.ghostText}>{t("screenContinueWithGoogle")}</Text>
         </View>
       </PressableScale>
 
@@ -195,12 +198,12 @@ function LoginForm({ next }: { next?: string }) {
         style={styles.ghostWrap}
       >
         <View style={styles.ghost}>
-          <Text style={styles.ghostText}>Continue as Guest</Text>
+          <Text style={styles.ghostText}>{t("screenContinueAsGuest")}</Text>
         </View>
       </PressableScale>
 
       <View style={styles.accountSwitch}>
-        <Text style={styles.footer}>New here?</Text>
+        <Text style={styles.footer}>{t("screenNewHere")}</Text>
         <Link
           asChild
           href={
@@ -209,7 +212,7 @@ function LoginForm({ next }: { next?: string }) {
               : "/(auth)/register") as any
           }
         >
-          <PressableScale accessibilityRole="link" style={styles.accountLink}><Text style={styles.link}>Create an account</Text></PressableScale>
+          <PressableScale accessibilityRole="link" style={styles.accountLink}><Text style={styles.link}>{t("screenCreateAnAccount")}</Text></PressableScale>
         </Link>
       </View>
     </AuthChrome>

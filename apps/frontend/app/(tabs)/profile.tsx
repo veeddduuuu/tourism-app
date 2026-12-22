@@ -28,7 +28,7 @@ function displayName(first: string | null, last: string | null, email: string | 
 }
 
 export default function ProfileScreen() {
-  const { t } = useAppLanguage();
+  const { t, direction } = useAppLanguage();
   const tourScroll = useRef<ScrollView>(null);
   const { isLoaded, isSignedIn, user, signOut } = useAppAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -49,18 +49,18 @@ export default function ProfileScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={[styles.container, { direction }]} edges={["top"]}>
       <ScrollView ref={tourScroll} contentContainerStyle={styles.scroll}>
-        <Text style={desk.title} accessibilityRole="header">You</Text>
+        <Text style={desk.title} accessibilityRole="header">{t("profile")}</Text>
         <View style={styles.identity}>
-          {user?.imageUrl ? <Image source={{uri:user.imageUrl}} style={styles.avatar} accessibilityLabel="Profile photo"/> :
+          {user?.imageUrl ? <Image source={{uri:user.imageUrl}} style={styles.avatar} accessibilityLabel={t("screenProfilePhoto")}/> :
             <View style={styles.avatar}><UserRound color={G.action} size={25}/></View>}
           <View style={{flex:1}}>
-            <Text style={desk.label}>{isSignedIn ? name : "Guest explorer"}</Text>
-            <Text style={desk.note}>{isSignedIn ? user?.email ?? "Signed in" : "Your collection stays on this device."}</Text>
+            <Text style={desk.label}>{isSignedIn ? name : t("screenGuestExplorer")}</Text>
+            <Text style={desk.note}>{isSignedIn ? user?.email ?? t("screenSignedIn") : t("screenYourCollectionStaysOnThisDevice")}</Text>
           </View>
         </View>
-        <Text style={styles.sectionTitle} accessibilityRole="header">Your library</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{t("screenYourLibrary")}</Text>
         <View style={styles.card}>
           {([
             ["Cultural Passport", "Visit stamps and badges", Stamp, "/passport"],
@@ -79,39 +79,38 @@ export default function ProfileScreen() {
             return passport?<TourAnchor key={href} id="passport" scroll={tourScroll}>{row}</TourAnchor>:row;
           })}
         </View>
-        <Text style={styles.sectionTitle} accessibilityRole="header">Account</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{t("screenAccount")}</Text>
         <View style={styles.card}>
-          {!isLoaded || signingOut ? <Text accessibilityLiveRegion="polite" style={styles.item}>{signingOut ? 'Finishing sign out…' : 'Restoring your account…'}</Text> : isSignedIn ? (
+          {!isLoaded || signingOut ? <Text accessibilityLiveRegion="polite" style={styles.item}>{signingOut ? t("screenFinishingSignOut") : t("screenRestoringYourAccount")}</Text> : isSignedIn ? (
             <>
               <PressableScale
                 onPress={() => router.navigate("/(tabs)/my-trips" as never)}
                 style={styles.itemPress}
                 accessibilityRole="button"
-                accessibilityLabel="My trips"
+                accessibilityLabel={t("screenMyTrips")}
               >
-                <Text style={styles.item}>My trips</Text>
+                <Text style={styles.item}>{t("screenMyTrips")}</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/reminders" as any)}
                 style={styles.itemPress}
                 accessibilityRole="button"
-                accessibilityLabel="Festival reminders"
+                accessibilityLabel={t("screenFestivalReminders")}
               >
-                <Text style={styles.item}>Festival reminders</Text>
+                <Text style={styles.item}>{t("screenFestivalReminders")}</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => router.push("/guide-selector" as any)}
                 style={styles.itemPress}
               >
-                <Text style={styles.item}>Meet Aarohi</Text>
+                <Text style={styles.item}>{t("screenMeetAarohi")}</Text>
               </PressableScale>
               <PressableScale
                 onPress={() => void finishSignOut()}
                 style={styles.itemPress}
               >
                 <Text style={[styles.item, styles.last, styles.signOut]}>
-                  Sign out
-                </Text>
+                  {t("screenSignOut")}</Text>
               </PressableScale>
             </>
           ) : (
@@ -120,14 +119,14 @@ export default function ProfileScreen() {
                 onPress={() => router.push("/guide-selector" as any)}
                 style={styles.itemPress}
               >
-                <Text style={styles.item}>Meet Aarohi</Text>
+                <Text style={styles.item}>{t("screenMeetAarohi")}</Text>
               </PressableScale>
               {isClerkConfigured && <>
                 <PressableScale onPress={() => router.push("/(auth)/login")} style={styles.itemPress}>
-                  <Text style={styles.item}>Sign in</Text>
+                  <Text style={styles.item}>{t("signIn")}</Text>
                 </PressableScale>
                 <PressableScale onPress={() => router.push("/(auth)/register")} style={styles.itemPress}>
-                  <Text style={[styles.item, styles.last]}>Create account</Text>
+                  <Text style={[styles.item, styles.last]}>{t("screenCreateAccount")}</Text>
                 </PressableScale>
               </>}
             </>
@@ -135,13 +134,13 @@ export default function ProfileScreen() {
         </View>
 
         {signOutError ? <Text accessibilityRole="alert" style={[styles.meta,{color:G.danger}]}>{signOutError}</Text> : null}
-        <Text style={styles.sectionTitle} accessibilityRole="header">Help & about</Text>
+        <Text style={styles.sectionTitle} accessibilityRole="header">{t("screenHelpAbout")}</Text>
         <View style={styles.card}>
           <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress}><Text style={styles.item}>{t("translate")}</Text></PressableScale>
           <PressableScale onPress={() => router.push("/app-language")} style={styles.itemPress}><Text style={styles.item}>{t("appLanguage")}</Text></PressableScale>
-          <PressableScale style={styles.itemPress} onPress={() => router.push("/welcome?replay=1")}><Text style={styles.item}>Replay introduction</Text></PressableScale>
-          <PressableScale onPress={() => router.push("/privacy")} style={styles.itemPress}><Text style={styles.item}>Privacy & permissions</Text></PressableScale>
-          <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>Photo credits</Text></PressableScale>
+          <PressableScale style={styles.itemPress} onPress={() => router.push("/welcome?replay=1")}><Text style={styles.item}>{t("screenReplayIntroduction")}</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/privacy")} style={styles.itemPress}><Text style={styles.item}>{t("privacyTitle")}</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>{t("screenPhotoCredits")}</Text></PressableScale>
         </View>
       </ScrollView>
     </SafeAreaView>

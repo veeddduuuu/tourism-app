@@ -1,3 +1,5 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
+import LocalizedTravelText from "../language/LocalizedTravelText";
 import { useCallback, useRef, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { Image } from "expo-image";
@@ -22,6 +24,7 @@ export const hasCoordinates = (place: Place) =>
   Number.isFinite(place.lat) && Number.isFinite(place.lng);
 
 export function PlaceHero({ place }: { place: Place }) {
+  const { t } = useAppLanguage();
   const curated = CURATED_BY_ID.get(place.id);
   const photos = [...(curated ? [curated.image] : []), ...place.images.map(uri => ({ uri }))];
   const [index, setIndex] = useState(0);
@@ -41,7 +44,7 @@ export function PlaceHero({ place }: { place: Place }) {
       }}
     /> : <View style={styles.photoFallback}>
       <MapPin size={28} color={G.action} />
-      <Text style={s.secondary}>Photo unavailable</Text>
+      <Text style={s.secondary}>{t("screenPhotoUnavailable")}</Text>
     </View>}
     {curated && index === 0 && !failed.has(0) && <Text style={s.secondary}>Photo by {curated.author} · {curated.license}</Text>}
     <View style={s.row}>
@@ -61,6 +64,7 @@ export function PlaceHero({ place }: { place: Place }) {
 }
 
 function AddToTrip({ place }: { place: Place }) {
+  const { t } = useAppLanguage();
   const { relaxedPace } = useSuvidha();
   const opening = useRef(false);
   const [message, setMessage] = useState("");
@@ -86,13 +90,14 @@ function AddToTrip({ place }: { place: Place }) {
   }
 
   return <View style={s.group}>
-    <Action title="Add to trip" variant="primary" onPress={add} />
+    <Action title={t("screenAddToTrip")} variant="primary" onPress={add} />
     {!!message && <Text style={s.secondary} accessibilityLiveRegion="polite">{message}</Text>}
-    {!!message && <Action title="Open Trips" onPress={() => router.push("/trips")} />}
+    {!!message && <Action title={t("screenOpenTrips")} onPress={() => router.push("/trips")} />}
   </View>;
 }
 
 export function VisitDetails({ place, date }: { place: Place; date?: string }) {
+  const { t } = useAppLanguage();
   const [showSources, setShowSources] = useState(false);
   const [failedSource, setFailedSource] = useState<string>();
   const curated = CURATED_BY_ID.get(place.id);
@@ -107,16 +112,16 @@ export function VisitDetails({ place, date }: { place: Place; date?: string }) {
 
   return <>
     <View style={styles.facts}>
-      <Text accessibilityRole="header" style={s.heading}>Plan your visit</Text>
+      <Text accessibilityRole="header" style={s.heading}>{t("screenPlanYourVisit")}</Text>
       <Text style={s.body}>Opening hours · {place.timings?.trim() || "Unavailable"}</Text>
-      <Text style={s.body}>Tickets · {place.entryFee == null ? "Entry fee unavailable" :
-        place.entryFee === 0 ? "Listed as free" : `Listed entry fee ₹${place.entryFee.toLocaleString("en-IN")}`}</Text>
+      <Text style={s.body}>Tickets · {place.entryFee == null ? t("screenEntryFeeUnavailable") :
+        place.entryFee === 0 ? t("screenListedAsFree") : `Listed entry fee ₹${place.entryFee.toLocaleString("en-IN")}`}</Text>
       <Text style={s.body}>Visit duration · {visit?.duration || "Unavailable"}</Text>
       <Text style={s.body}>Access notes · {visit?.access || "Check with the venue about step-free access and other needs."}</Text>
-      <Text style={s.secondary}>Catalog details can change. Confirm hours and tickets with the venue before leaving.</Text>
+      <Text style={s.secondary}>{t("screenCatalogDetailsCanChangeConfirmHoursAnd")}</Text>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: showSources }}
         onPress={() => setShowSources(value => !value)} style={styles.sourceToggle}>
-        <Text style={styles.link}>{showSources ? "Hide sources and photo credits" : "Sources and photo credits"}</Text>
+        <Text style={styles.link}>{showSources ? t("screenHideSourcesAndPhotoCredits") : t("screenSourcesAndPhotoCredits")}</Text>
       </Pressable>
       {showSources && <View style={s.group}>
         <Text style={s.body}>Aaroh place catalog{updated && Number.isFinite(updated.getTime()) ?
@@ -131,16 +136,16 @@ export function VisitDetails({ place, date }: { place: Place; date?: string }) {
       </View>}
     </View>
     {!!place.historyBrief && <View style={s.group}>
-      <Text accessibilityRole="header" style={s.heading}>About this place</Text>
-      <Text style={s.body}>{place.historyBrief}</Text>
+      <Text accessibilityRole="header" style={s.heading}>{t("screenAboutThisPlace")}</Text>
+      <LocalizedTravelText text={place.historyBrief} automatic style={s.body} />
     </View>}
     <View style={s.row}>
-      {hasCoordinates(place) && <Action title="See distance and direction" onPress={() =>
+      {hasCoordinates(place) && <Action title={t("screenSeeDistanceAndDirection")} onPress={() =>
         router.push({ pathname: "/place-view", params: hubLink(place, date).params })} />}
-      <Action title="Scan a monument" onPress={() => router.push({
+      <Action title={t("screenScanAMonument")} onPress={() => router.push({
         pathname: "/scanner", params: { city: place.cityName ?? "", date },
       })} />
-      <Action title="Conservation projects" onPress={() => router.push({
+      <Action title={t("screenConservationProjects")} onPress={() => router.push({
         pathname: "/feature/[id]", params: { id: "dharohar", placeId: place.id },
       })} />
     </View>
@@ -148,11 +153,12 @@ export function VisitDetails({ place, date }: { place: Place; date?: string }) {
 }
 
 export function PlacePassport({ place }: { place: Place }) {
+  const { t } = useAppLanguage();
   return <View style={s.group}>
-    <Text accessibilityRole="header" style={s.heading}>Cultural Passport</Text>
+    <Text accessibilityRole="header" style={s.heading}>{t("screenCulturalPassport")}</Text>
     {hasCoordinates(place) && <CheckInButton placeId={place.id} placeName={place.name} />}
     <ManualCheckIn place={place} />
-    <Action title="Open Cultural Passport" onPress={() => router.push("/passport")} />
+    <Action title={t("screenOpenCulturalPassport")} onPress={() => router.push("/passport")} />
   </View>;
 }
 

@@ -1,3 +1,4 @@
+import LocalizedTravelText from "../language/LocalizedTravelText";
 import { useTripTracking } from '../../providers/TripTrackingProvider';
 import { useState } from "react";
 import { View, Linking, StyleSheet } from "react-native";
@@ -51,7 +52,7 @@ export default function DayTimeline({ plan, index, catalog, onOpenHub, onEdit }:
           </Text>)}
         </> : <Text style={desk.note}>This day has no stops with a mapped location.</Text>}
       </View>}
-      {!!day.weather_note && <Text style={desk.note}>{day.weather_note}</Text>}
+      {!!day.weather_note && <LocalizedTravelText text={day.weather_note} style={desk.note} />}
       {rows.map(({ stop, point, place, start, conflict, duration, transfer, km, breakTime }, i) => (
         <View key={i} style={s.stop}>
           <View pointerEvents="none" style={s.spine} />
@@ -96,7 +97,7 @@ export default function DayTimeline({ plan, index, catalog, onOpenHub, onEdit }:
         <Action title="Rain plan" onPress={() => router.push({ pathname: "/rain-plan", params: { day: String(index) } })} />
       </View>
       {(notes || !rows.length) && <>
-        {[day.morning, day.afternoon, day.evening].filter(Boolean).map((note, i) => <Text key={i} style={desk.note}>{note}</Text>)}
+        <LocalizedTravelText text={[day.morning, day.afternoon, day.evening].filter(Boolean).join("\n\n")} style={desk.note} />
         {!!day.meals?.length && <Text style={desk.note}>Meals · {day.meals.join(" · ")}</Text>}
         <Action title={"Explore " + city} onPress={() => onOpenHub(city, undefined, day.date)} />
       </>}

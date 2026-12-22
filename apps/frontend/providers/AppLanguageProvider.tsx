@@ -6,17 +6,19 @@ import { GUIDE } from "../constants/colors";
 import { getPref, setPref } from "../lib/prefs";
 import catalogs from "../components/language/catalogs.json";
 import onboarding from "../components/language/onboarding.json";
-
+import screens from "../components/language/screens.json";
 import translation from "../components/language/translate.json";
 
-type Message = keyof typeof catalogs.en | keyof typeof onboarding.en | keyof typeof translation.en;
-const english: Record<Message, string> = { ...catalogs.en, ...onboarding.en, ...translation.en };
-const catalogByLanguage: Record<string, Partial<Record<Message, string>>> = Object.fromEntries(
-  Object.entries(catalogs).map(([code, strings]) => [code, {
-    ...strings,
-    ...onboarding[code as keyof typeof onboarding],
-    ...translation[code as keyof typeof translation],
-  }])
+type Message = keyof typeof catalogs.en | keyof typeof onboarding.en | keyof typeof translation.en | keyof typeof screens.en;
+const english: Record<Message, string> = { ...catalogs.en, ...onboarding.en, ...translation.en, ...screens.en };
+const catalogsByScreen: Record<string, Partial<Record<Message, string>>>[] = [
+  catalogs, onboarding, translation, screens,
+];
+const catalogByLanguage = Object.fromEntries(
+  Object.keys(catalogs).map(code => [code, Object.assign(
+    {} as Partial<Record<Message, string>>,
+    ...catalogsByScreen.map(catalog => catalog[code]),
+  )])
 );
 const preferenceKey = "app_language";
 

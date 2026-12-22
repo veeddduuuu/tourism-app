@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../components/language/LocalizedTravelText";
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import Text from "@/components/common/ReadableText";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from "react-native";
@@ -78,6 +80,7 @@ export default function ItineraryScreen() {
 }
 
 function ItineraryContent({ id, day, slide }: { id?: string; day?: string; slide?: string }) {
+  const { t } = useAppLanguage();
   const auth = useAppAuth();
   const savedPlan = useAppStore(state => state.savedPlan);
   const activePlan = useAppStore(state => state.activePlan);
@@ -94,22 +97,22 @@ function ItineraryContent({ id, day, slide }: { id?: string; day?: string; slide
   }, [base, setActivePlan]);
 
   if (id && auth.isLoaded && !auth.isSignedIn) {
-    return <PlanningDesk title="Your itinerary" heading="This trip is private" onBack={backToTrips}>
-      <Text style={desk.text}>{auth.enabled ? "Sign in with the account that saved this trip." : "Sign-in is unavailable right now."}</Text>
-      {auth.enabled && <DeskButton title="Sign in" onPress={() =>
+    return <PlanningDesk title={t("screenYourItinerary")} heading={t("screenPrivateTrip")} onBack={backToTrips}>
+      <Text style={desk.text}>{auth.enabled ? t("screenSignInWithTheAccountThatSaved") : t("screenSignInIsUnavailableRightNow")}</Text>
+      {auth.enabled && <DeskButton title={t("signIn")} onPress={() =>
         router.replace({ pathname: "/login", params: { next: `/itinerary?id=${encodeURIComponent(id)}` } })} />}
-      <DeskButton title="Saved trips" quiet onPress={() => router.replace("/trips")} />
+      <DeskButton title={t("screenSavedTrips")} quiet onPress={() => router.replace("/trips")} />
     </PlanningDesk>;
   }
   if (id && (saved.loading || !auth.isLoaded || saved.error)) {
-    return <PlanningDesk title="Your itinerary" heading={saved.error ? "Couldn’t open this trip" : "Opening your itinerary"}
+    return <PlanningDesk title={t("screenYourItinerary")} heading={saved.error ? t("screenCannotOpenTrip") : t("screenOpeningItinerary")}
       onBack={backToTrips}>
       <QueryFeedback loading={saved.loading || !auth.isLoaded} error={saved.error} retry={saved.refetch} />
-      <DeskButton title="Saved trips" quiet onPress={() => router.replace("/trips")} />
+      <DeskButton title={t("screenSavedTrips")} quiet onPress={() => router.replace("/trips")} />
     </PlanningDesk>;
   }
   if (!plan?.itinerary.days.length) {
-    return <TripEmpty title="Your itinerary" message="Open a saved trip or plan a new one to see your itinerary." />;
+    return <TripEmpty title={t("screenYourItinerary")} message={t("screenOpenASavedTripOrPlanA")} />;
   }
   return <ItineraryDeck key={plan.trip_id} plan={plan} initialDay={day} initialSlide={slide} />;
 }
@@ -124,6 +127,7 @@ function dateLabel(date: string, options: Intl.DateTimeFormatOptions) {
 }
 
 function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; initialDay?: string; initialSlide?: string }) {
+  const { t } = useAppLanguage();
   const [detail, setDetail] = useState<Slide["kind"]>(() =>
     initialSlide === "festivals" || initialSlide === "briefing" || initialSlide === "weather" || initialSlide === "budget"
       ? initialSlide
@@ -260,19 +264,19 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
   const saveLabel = plan.saved_trip_id ? "Saved" : saving ? "Saving…" : auth.isSignedIn ? "Save" : "Sign in to save";
 
   return <>
-    <PlanningDesk title="Your itinerary" onBack={backToTrips} obscured={panel !== null}
+    <PlanningDesk title={t("screenYourItinerary")} onBack={backToTrips} obscured={panel !== null}
       toolbarAction={<Pressable accessibilityLabel={saveLabel} accessibilityState={{ busy: saving }}
         onPress={() => void save()} disabled={saving || !!plan.saved_trip_id || !auth.isLoaded} style={styles.inline}>
         <Bookmark size={18} color={G.action} /><Text style={styles.link}>{saveLabel}</Text>
       </Pressable>}
       footer={<View style={styles.footer}>
         <View style={{ flexGrow: 1 }}>
-          <DeskButton title={tracking.journey?.id === plan.trip_id && !tracking.journey.ended ? "Return to Companion" : "Start trip"} onPress={() =>
+          <DeskButton title={tracking.journey?.id === plan.trip_id && !tracking.journey.ended ? t("screenReturnToCompanion") : t("screenStartTrip")} onPress={() =>
             router.push({ pathname: "/trip-companion", params: { trip: plan.trip_id, day: selectedDay.date, resume: "1" } })} />
         </View>
-        <Pressable style={[styles.selector, styles.inline]} accessibilityLabel="Trip tools"
+        <Pressable style={[styles.selector, styles.inline]} accessibilityLabel={t("screenTripTools")}
           accessibilityState={{ expanded: panel === "tools" }} aria-expanded={panel === "tools"} onPress={() => setPanel("tools")}>
-          <SlidersHorizontal size={18} color={G.action} /><Text style={styles.link}>Trip tools</Text>
+          <SlidersHorizontal size={18} color={G.action} /><Text style={styles.link}>{t("screenTripTools")}</Text>
         </Pressable>
       </View>}>
       {!!saveError && <Text accessibilityRole="alert" style={styles.warningText}>{saveError}</Text>}
@@ -280,7 +284,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
         <View style={{ flex: 1, gap: 4 }}>
           <Text style={styles.link}>{dateRange}</Text>
           <Text accessibilityRole="header" style={desk.title}>{plan.destination}</Text>
-          <Text style={desk.note}>{days.length} {days.length === 1 ? "day" : "days"}
+          <Text style={desk.note}>{days.length} {days.length === 1 ? t("screenDay") : t("screenDays")}
             {travelers ? ` · ${travelers} ${travelers === 1 ? "traveller" : "travellers"}` : ""}</Text>
         </View>
         {photo && <View style={{ width: 94, gap: 3 }}>
@@ -290,7 +294,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
         </View>}
       </View>
       <View style={[styles.footer, styles.estimate]}>
-        <View style={styles.figure}><Text style={desk.label}>{money(plan.budget.total, currency)}</Text><Text style={desk.note}>Estimated total</Text></View>
+        <View style={styles.figure}><Text style={desk.label}>{money(plan.budget.total, currency)}</Text><Text style={desk.note}>{t("screenEstimatedTotal")}</Text></View>
         <View style={styles.figure}><Text style={[desk.label, variance !== undefined && variance > 0 && { color: G.danger }]}>
           {varianceText}</Text></View>
       </View>
@@ -312,16 +316,16 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
       {routeUndo && (
         <DeskButton
           quiet
-          title={undoBusy ? "Undoing route edit…" : "Undo last route edit"}
+          title={undoBusy ? t("screenUndoingRouteEdit") : t("screenUndoLastRouteEdit")}
           disabled={undoBusy}
           onPress={() => void undoRouteEdit()}
         />
       )}
-      {catalog.error && catalogKey && <DeskButton title="Retry place details" quiet onPress={catalog.refetch} />}
+      {catalog.error && catalogKey && <DeskButton title={t("screenRetryPlaceDetails")} quiet onPress={catalog.refetch} />}
       <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.slideTitle}>Trip details</Text>
-        <Pressable accessibilityLabel="View budget" style={styles.inline} onPress={() => setPanel("budget")}>
-          <Text style={styles.link}>View budget</Text><ChevronRight size={18} color={G.action} />
+        <Text accessibilityRole="header" style={styles.slideTitle}>{t("screenTripDetails")}</Text>
+        <Pressable accessibilityLabel={t("screenViewBudget")} style={styles.inline} onPress={() => setPanel("budget")}>
+          <Text style={styles.link}>{t("screenViewBudget")}</Text><ChevronRight size={18} color={G.action} />
         </Pressable>
       </View>
       <View style={styles.footer}>
@@ -335,12 +339,10 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
             if (s.kind === "brief") {
               return (
                 <SlideShell key={s.kind}>
-                  <Text style={styles.slideKicker}>Overview</Text>
+                  <Text style={styles.slideKicker}>{t("screenOverview")}</Text>
                   <Text style={styles.slideTitle}>{plan.destination}</Text>
-                  {!plan.meta.grounding?.meets_target ? <View style={styles.warning}><Text style={styles.warningText}>Check directions, entry fees and hours for stops without place details.</Text></View> : null}
-                  <Text style={styles.summary} >
-                    {plan.itinerary.summary}
-                  </Text>
+                  {!plan.meta.grounding?.meets_target ? <View style={styles.warning}><Text style={styles.warningText}>{t("screenCheckDirectionsEntryFeesAndHoursFor")}</Text></View> : null}
+                  <LocalizedTravelText text={plan.itinerary.summary} style={styles.summary} actionLabel={t("screenTranslatedItinerary")} />
                   <View style={styles.metaRow}>
                     <Pressable
                       style={[styles.chip, { backgroundColor: G.subtle }]}
@@ -379,10 +381,10 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
             if (s.kind === "weather") {
               return (
                 <SlideShell key={s.kind}>
-                  <Text style={styles.slideKicker}>Weather</Text>
-                  <Text style={styles.slideTitle}>Pack for the sky</Text>
-                  <Text style={styles.body}>{plan.weather.source === 'open-meteo' ? 'Forecast from Open-Meteo' : 'Live forecast unavailable for these dates'}</Text>
-                  {plan.weather.source !== 'open-meteo' ? <Text style={styles.note}>Typical seasonal conditions</Text> : null}
+                  <Text style={styles.slideKicker}>{t("weather")}</Text>
+                  <Text style={styles.slideTitle}>{t("screenPackForTheSky")}</Text>
+                  <Text style={styles.body}>{plan.weather.source === 'open-meteo' ? t("screenForecastFromOpenMeteo") : t("screenLiveForecastUnavailableForTheseDates")}</Text>
+                  {plan.weather.source !== 'open-meteo' ? <Text style={styles.note}>{t("screenTypicalSeasonalConditions")}</Text> : null}
                   <Text style={styles.body}>{plan.weather.summary}</Text>
                   {plan.weather.packing_tips?.slice(0, 4).map((t, i) => (
                     <Text key={i} style={styles.activity}>
@@ -396,7 +398,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
             if (s.kind === "stay" && hotel) {
               return (
                 <SlideShell key={s.kind}>
-                  <Text style={styles.slideKicker}>Stay</Text>
+                  <Text style={styles.slideKicker}>{t("screenStay")}</Text>
                   <Text style={styles.slideTitle}>{hotel.name}</Text>
                   <Text style={styles.dayCity}>
                     📍 {hotel.area} · {hotel.type}
@@ -413,8 +415,8 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
             if (s.kind === "travel") {
               return (
                 <SlideShell key={s.kind}>
-                  <Text style={styles.slideKicker}>Getting there</Text>
-                  <Text style={styles.slideTitle}>On the move</Text>
+                  <Text style={styles.slideKicker}>{t("screenGettingThere")}</Text>
+                  <Text style={styles.slideTitle}>{t("screenOnTheMove")}</Text>
                   <Text style={styles.body}>{plan.travel.summary}</Text>
                   {plan.travel.to_destination?.slice(0, 3).map((leg, i) => {
                     const from = leg.from ?? leg.from_place ?? "?";
@@ -439,9 +441,9 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
                 <Text style={styles.slideKicker}>
                   Review · {plan.critique.overall_score}/10
                 </Text>
-                <Text style={styles.slideTitle}>Checks and unknowns</Text>
-                {checkItinerary(plan.itinerary.days,plan.budget.total,cap).map((check,i) => <Text key={`check-${i}`} style={styles.note}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
-                <Text style={styles.note}>Confirm local conditions before departure.</Text>
+                <Text style={styles.slideTitle}>{t("screenChecksAndUnknowns")}</Text>
+                {checkItinerary(plan.itinerary.days,plan.budget.total,cap).map((check,i) => <Text key={`check-${i}`} style={styles.note}>{check.status === 'conflict' ? t("screenConflict") : t("screenUnknown")}: {check.message}</Text>)}
+                <Text style={styles.note}>{t("screenConfirmLocalConditionsBeforeDeparture")}</Text>
                 {plan.critique.strengths?.slice(0, 3).map((item, i) => (
                   <Text key={`s${i}`} style={styles.note}>
                     ✓  {item}
@@ -462,9 +464,9 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
         ? <DayRouteEditor plan={plan} index={dayIndex} catalog={catalogById} close={close} onBusyChange={setSavingEdit}
             onApplied={(before) => setRouteUndo({ index: dayIndex, before })} />
         :
-      <PlanningDesk title="Your itinerary" heading={panel === "tools" ? "Trip tools" : panel === "days" ? "Choose a day" : "Trip budget"}
+      <PlanningDesk title={t("screenYourItinerary")} heading={panel === "tools" ? "Trip tools" : panel === "days" ? "Choose a day" : "Trip budget"}
         onBack={close} footer={panel === "budget" ?
-          <DeskButton title="Track spending" quiet onPress={() => {
+          <DeskButton title={t("screenTrackSpending")} quiet onPress={() => {
             close();
             router.push({ pathname: "/budget", params: { destination: plan.destination } });
           }} /> : undefined}>
@@ -473,52 +475,52 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
             quiet={index !== dayIndex} onPress={() => { setSelectedDate(day.date); close(); }} />)}
         {panel === "tools" && <>
           <Text style={desk.note}>{city} · Day {dayIndex + 1}</Text>
-          <DeskButton title="Before-you-go briefing" quiet onPress={() => { close(); setDetail("briefing"); }} />
-          <DeskButton title="Festivals & travel impact" quiet onPress={() => { close(); setDetail("festivals"); }} />
-          <DeskButton title="Edit this trip with chat" quiet onPress={() => { close(); router.push("/trip-chat"); }} />
-          <DeskButton title="Nearby stays" quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "hotels" } }); }} />
-          <DeskButton title="Nearby food" quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "restaurants" } }); }} />
-          <DeskButton title="Weather forecast" quiet onPress={() => { close(); router.push("/weather"); }} />
-          <DeskButton title="Rain alternatives" quiet onPress={() => {
+          <DeskButton title={t("screenBeforeYouGoBriefing")} quiet onPress={() => { close(); setDetail("briefing"); }} />
+          <DeskButton title={t("screenFestivalsTravelImpact")} quiet onPress={() => { close(); setDetail("festivals"); }} />
+          <DeskButton title={t("screenEditThisTripWithChat")} quiet onPress={() => { close(); router.push("/trip-chat"); }} />
+          <DeskButton title={t("screenNearbyStays")} quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "hotels" } }); }} />
+          <DeskButton title={t("screenNearbyFood")} quiet onPress={() => { close(); router.push({ pathname: "/listings", params: { city, kind: "restaurants" } }); }} />
+          <DeskButton title={t("screenWeatherForecast")} quiet onPress={() => { close(); router.push("/weather"); }} />
+          <DeskButton title={t("rainAlternatives")} quiet onPress={() => {
             close();
             router.push({ pathname: "/rain-plan", params: { day: String(dayIndex) } });
           }} />
-          <DeskButton title="Route order" quiet onPress={() => { close(); router.push({ pathname: "/route-order", params: { city } }); }} />
-          <DeskButton title="Track actual spending" quiet onPress={() => {
+          <DeskButton title={t("screenRouteOrder")} quiet onPress={() => { close(); router.push({ pathname: "/route-order", params: { city } }); }} />
+          <DeskButton title={t("screenTrackActualSpending")} quiet onPress={() => {
             close();
             router.push({ pathname: "/budget", params: { destination: plan.destination } });
           }} />
-          <DeskButton title="Ask Bharat" quiet onPress={() => { close(); router.push({ pathname: "/ask-bharat", params: { city } } as never); }} />
-          <DeskButton title="Aaroh Trails" quiet onPress={() => { close(); router.push({ pathname: "/trails", params: { city } }); }} />
-          <DeskButton title="Short outings" quiet onPress={() => { close(); router.push({ pathname: "/outings", params: { city } }); }} />
-          <DeskButton title="Translate" quiet onPress={() => { close(); router.push("/(tabs)/translate"); }} />
-          <DeskButton title="Offline downloads" quiet onPress={() => { close(); router.push("/offline"); }} />
-          <DeskButton title="Guide & tip preferences" quiet onPress={() => { close(); router.push("/guide-selector"); }} />
+          <DeskButton title={t("screenAskBharat")} quiet onPress={() => { close(); router.push({ pathname: "/ask-bharat", params: { city } } as never); }} />
+          <DeskButton title={t("screenAarohTrails")} quiet onPress={() => { close(); router.push({ pathname: "/trails", params: { city } }); }} />
+          <DeskButton title={t("screenShortOutings")} quiet onPress={() => { close(); router.push({ pathname: "/outings", params: { city } }); }} />
+          <DeskButton title={t("translate")} quiet onPress={() => { close(); router.push("/(tabs)/translate"); }} />
+          <DeskButton title={t("screenOfflineDownloads")} quiet onPress={() => { close(); router.push("/offline"); }} />
+          <DeskButton title={t("screenGuideTipPreferences")} quiet onPress={() => { close(); router.push("/guide-selector"); }} />
           {plan.saved_trip_id ? (
-            <DeskButton title="Open Potli packing list" quiet onPress={() => {
+            <DeskButton title={t("screenOpenPotliPackingList")} quiet onPress={() => {
               close();
               router.push(`/packing-list/${plan.saved_trip_id}`);
             }} />
           ) : (
-            <Text style={desk.note}>Save this trip to unlock your Potli packing checklist.</Text>
+            <Text style={desk.note}>{t("screenSaveThisTripToUnlockYourPotli")}</Text>
           )}
         </>}
         {panel === "budget" && <>
           <Text style={desk.note}>{plan.destination} · {days.length} days</Text>
           <View style={[desk.surface, { backgroundColor: G.subtle }]}>
-            <Text style={desk.label}>Estimated total</Text>
+            <Text style={desk.label}>{t("screenEstimatedTotal")}</Text>
             <Text style={desk.title}>{money(plan.budget.total, currency)}</Text>
             {cap !== undefined && <Text style={desk.note}>Group cap {money(cap, currency)}</Text>}
             <Text style={[desk.label, { color: variance !== undefined && variance > 0 ? G.danger : G.action }]}>{varianceText}</Text>
           </View>
           <View style={[styles.footer, styles.estimate]}>
             {!!travelers && <View style={styles.figure}><Text style={desk.label}>{money(plan.budget.total / travelers, currency)}</Text>
-              <Text style={desk.note}>Per person</Text></View>}
+              <Text style={desk.note}>{t("screenPerPerson")}</Text></View>}
             <View style={styles.figure}><Text style={desk.label}>{money(plan.budget.total / days.length, currency)}</Text>
-              <Text style={desk.note}>Group per day</Text></View>
+              <Text style={desk.note}>{t("screenGroupPerDay")}</Text></View>
           </View>
           <View style={desk.surface}>
-            <Text style={styles.slideTitle}>Estimated costs</Text>
+            <Text style={styles.slideTitle}>{t("screenEstimatedCosts")}</Text>
             {!!bars.length && <View style={styles.bar}>{bars.map(bar =>
               <View key={bar.label} style={{ flex: bar.amount, backgroundColor: bar.color }} />)}</View>}
             {bars.map(bar => <View key={bar.label} style={styles.costLine}>
@@ -527,7 +529,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
               <Text style={desk.note}>{money(bar.amount, currency)} · {bar.pct}%</Text>
             </View>)}
           </View>
-          <Text style={styles.warningText}>Record what you actually spend in Track spending.</Text>
+          <Text style={styles.warningText}>{t("screenRecordWhatYouActuallySpendInTrack")}</Text>
         </>}
       </PlanningDesk>}
     </Modal>

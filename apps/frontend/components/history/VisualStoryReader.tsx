@@ -1,3 +1,5 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
+import LocalizedTravelText from "../language/LocalizedTravelText";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Image, Linking, Platform, StyleSheet, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -33,6 +35,7 @@ interface Props {
 }
 
 export default function VisualStoryReader({ deck, route, extraActions }: Props) {
+  const { t } = useAppLanguage();
   const [sceneIndex, setSceneIndex] = useState(0);
   const [savedProgress, setSavedProgress] = useState<StoryProgress | null>(null);
   const [dismissedResume, setDismissedResume] = useState(false);
@@ -242,7 +245,7 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
         <Text style={s.secondary}>
           {deck.grounded
             ? deck.isShortTruthful
-              ? "Concise sourced story · Only verified catalog details shown"
+              ? t("screenConciseSourcedStoryOnlyVerifiedCatalogDetails")
               : `${scenes.length} sourced scenes`
             : deck.notice || "AI narration without verified supporting sources."}
         </Text>
@@ -261,7 +264,7 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
               onPress={() => goToScene(savedProgress.currentScene)}
             />
             <Action
-              title="Start from scene 1"
+              title={t("screenStartFromScene1")}
               onPress={() => {
                 setDismissedResume(true);
                 persistProgress(0);
@@ -280,7 +283,7 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
           {isCompleted && (
             <View style={styles.completedPill}>
               <CheckCircle2 color={G.success} size={16} />
-              <Text style={styles.completedText}>Story completed</Text>
+              <Text style={styles.completedText}>{t("screenStoryCompleted")}</Text>
             </View>
           )}
         </View>
@@ -325,8 +328,8 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
             <BookOpen color={G.action} size={22} />
             <Text style={s.secondary}>
               {current.media
-                ? "Image unavailable — story text and captions remain readable."
-                : "Text-led historical scene · No archival photograph linked."}
+                ? t("screenImageUnavailableStoryTextAndCaptionsRemain")
+                : t("screenTextLedHistoricalSceneNoArchivalPhotograph")}
             </Text>
           </View>
         )}
@@ -344,8 +347,7 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
             )}
             {current.media?.isReconstruction && (
               <Text style={styles.reconstructionNote}>
-                Schematic reconstruction — illustrative historical view
-              </Text>
+                {t("screenSchematicReconstructionIllustrativeHistoricalView")}</Text>
             )}
           </View>
         </View>
@@ -353,17 +355,15 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
         <Text accessibilityRole="header" style={s.heading}>
           {current.title}
         </Text>
-        <Text selectable style={s.body}>
-          {current.body}
-        </Text>
+        <LocalizedTravelText text={current.body} style={s.body} automatic />
 
         {/* Regional narration + translation */}
         <View style={s.row}>
           {audioState === "playing" ? (
-            <Action title="Stop audio" icon={<Volume2 color={G.action} size={18} />} onPress={stopAudio} />
+            <Action title={t("screenStopAudio")} icon={<Volume2 color={G.action} size={18} />} onPress={stopAudio} />
           ) : (
             <Action
-              title="Read scene aloud"
+              title={t("screenReadSceneAloud")}
               loading={audioState === "loading"}
               icon={<Volume2 color={G.action} size={18} />}
               onPress={playNarration}
@@ -374,40 +374,38 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
 
         {audioState === "error" && (
           <Text accessibilityLiveRegion="polite" style={s.secondary}>
-            Audio is unavailable on this device. Captions and full text remain readable.
-          </Text>
+            {t("screenAudioIsUnavailableOnThisDeviceCaptions")}</Text>
         )}
 
         {/* Touch & keyboard scene navigation */}
         <View style={[s.row, { justifyContent: "space-between", alignItems: "center" }]}>
           <Action
-            title="Previous scene"
+            title={t("screenPreviousScene")}
             disabled={safeIndex === 0}
             onPress={() => goToScene(safeIndex - 1)}
           />
           <Action
             variant="primary"
-            title={safeIndex === scenes.length - 1 ? "Completed" : "Next scene"}
+            title={safeIndex === scenes.length - 1 ? t("screenCompleted") : t("screenNextScene")}
             disabled={safeIndex === scenes.length - 1}
             onPress={() => goToScene(safeIndex + 1)}
           />
         </View>
         {Platform.OS === "web" && (
-          <Text style={s.secondary}>Tip: Use Left and Right arrow keys to move between scenes.</Text>
+          <Text style={s.secondary}>{t("screenTipUseLeftAndRightArrowKeys")}</Text>
         )}
       </View>
 
       {/* Accessible full text transcript */}
       <Action
-        title={showTranscript ? "Hide full transcript" : "Read full transcript"}
+        title={showTranscript ? t("screenHideFullTranscript") : t("screenReadFullTranscript")}
         icon={showTranscript ? <ChevronUp color={G.action} size={18} /> : <ChevronDown color={G.action} size={18} />}
         onPress={() => setShowTranscript(!showTranscript)}
       />
       {showTranscript && (
         <View style={styles.drawer}>
           <Text accessibilityRole="header" style={s.heading}>
-            Full accessible transcript
-          </Text>
+            {t("screenFullAccessibleTranscript")}</Text>
           <Text selectable style={s.body}>
             {deck.transcript}
           </Text>
@@ -416,25 +414,24 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
 
       {/* Source drawer */}
       <Action
-        title={showSources ? "Hide sources & provenance" : `Sources & provenance (${deck.sources.length})`}
+        title={showSources ? t("screenHideSourcesProvenance") : `Sources & provenance (${deck.sources.length})`}
         icon={showSources ? <ChevronUp color={G.action} size={18} /> : <ChevronDown color={G.action} size={18} />}
         onPress={() => setShowSources(!showSources)}
       />
       {showSources && (
         <View style={styles.drawer}>
           <Text accessibilityRole="header" style={s.heading}>
-            Sources & attribution
-          </Text>
+            {t("screenSourcesAttribution")}</Text>
           {deck.sources.map((src) => (
             <View key={src.id} style={styles.sourceRow}>
               <Text style={styles.sourceTitle}>{src.title}</Text>
               {!!src.detail && <Text style={s.secondary}>{src.detail}</Text>}
               {src.route && (
-                <Action title="Open in catalog" onPress={() => router.push(src.route as never)} />
+                <Action title={t("screenOpenInCatalog")} onPress={() => router.push(src.route as never)} />
               )}
               {src.url && (
                 <Action
-                  title="Open source ↗"
+                  title={t("screenOpenSource")}
                   onPress={() => {
                     setLinkFailed(null);
                     void Linking.openURL(src.url!).catch(() => setLinkFailed(src.id));
@@ -455,7 +452,7 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
       {!!deck.placeId && (
         <Action
           variant="primary"
-          title={deck.placeName ? `Explore ${deck.placeName}` : "Explore this place"}
+          title={deck.placeName ? `Explore ${deck.placeName}` : t("screenExploreThisPlace")}
           icon={<Compass color={G.inverse} size={18} />}
           onPress={() => router.push(`/destination/${deck.placeId}`)}
         />
@@ -464,8 +461,7 @@ export default function VisualStoryReader({ deck, route, extraActions }: Props) 
       {deck.questions.length > 0 && (
         <View style={styles.drawer}>
           <Text accessibilityRole="header" style={s.heading}>
-            Contextual questions
-          </Text>
+            {t("screenContextualQuestions")}</Text>
           <Text style={s.secondary}>
             Explore local customs, food, and verified context for {deck.placeName || deck.scopeLabel}.
           </Text>

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useTripVisits } from '../hooks/useTripVisits';
 import { nextTripStop, indiaDate } from '../lib/tripCompanion';
 import { TourAnchor } from "../components/tour/Guidance";
@@ -39,6 +40,7 @@ export function TripsScreenContent({ inTabs = false }: { inTabs?: boolean }) {
   return <TripsContent key={userId ?? 'guest'} inTabs={inTabs} />;
 }
 function TripsContent({ inTabs }: { inTabs: boolean }) {
+  const { t, direction } = useAppLanguage();
   const tourScroll = React.useRef<ScrollView>(null);
   const { isSignedIn, isLoaded, enabled } = useAppAuth();
   const isFocused = useIsFocused();
@@ -57,63 +59,62 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={[styles.container, { direction }]} edges={["top"]}>
       <ScrollView ref={tourScroll} contentContainerStyle={styles.page}>
       <View style={styles.header}>
-        {!inTabs && <PressableScale accessibilityLabel="Back" style={{ alignSelf: "flex-start", justifyContent: "center", alignItems: "center" }} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/my-trips" as never)}>
+        {!inTabs && <PressableScale accessibilityLabel={t("back")} style={{ alignSelf: "flex-start", justifyContent: "center", alignItems: "center" }} onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/my-trips" as never)}>
           <ArrowLeft size={20} color={G.action} />
         </PressableScale>}
-        <Text accessibilityRole="header" style={desk.title}>My Trips</Text>
+        <Text accessibilityRole="header" style={desk.title}>{t("screenMyTrips2")}</Text>
         {activePlan && journey?.id === activePlan.trip_id && !journey.ended && <PressableScale style={[styles.cta, styles.mapAction]}
           onPress={() => router.push({ pathname: "/trip-companion", params: { trip: activePlan.trip_id, day: journey.date } })}>
           <MapPin size={20} color={G.inverse} />
-          <Text style={styles.ctaText}>Open Trip Companion{next ? "\nNext · " + next.name : ""}</Text>
+          <Text style={styles.ctaText}>{t("screenOpenTripCompanion")}{next ? `\n${t("screenNextStop")} · ${next.name}` : ""}</Text>
         </PressableScale>}
         <TourAnchor id="plan" scroll={tourScroll}><PressableScale nativeID={inTabs ? tourTargets.plan : undefined} accessibilityRole="button" style={styles.cta} onPress={() => router.push("/state-selector")}>
-          <Text style={styles.ctaText}>Plan a new trip</Text>
+          <Text style={styles.ctaText}>{t("screenPlanANewTrip")}</Text>
         </PressableScale></TourAnchor>
         <PressableScale accessibilityRole="button" style={styles.quietBtn} onPress={() => router.push("/guide-selector")}>
-          <Text style={styles.quietBtnText}>Guide & tip preferences</Text>
+          <Text style={styles.quietBtnText}>{t("screenGuideTipPreferences")}</Text>
         </PressableScale>
-        {(localPlan || draft) && <Text accessibilityRole="header" style={styles.section}>In progress</Text>}
+        {(localPlan || draft) && <Text accessibilityRole="header" style={styles.section}>{t("screenInProgress")}</Text>}
         {localPlan && (
-          <TripCard destination={localPlan.destination} plan={localPlan} label="Open current itinerary" onPress={() => {
+          <TripCard destination={localPlan.destination} plan={localPlan} label={t("screenOpenCurrentItinerary")} onPress={() => {
             setSavedPlan(localPlan);
             router.push("/itinerary");
           }} />
         )}
         {draft && (
-          <TripCard destination={draft.destination || "Trip draft"} label="Continue planning" onPress={() => router.push({ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } })} />
+          <TripCard destination={draft.destination || t("screenTripDraft")} label={t("screenContinuePlanning")} onPress={() => router.push({ pathname: "/trip-preferences", params: { resume: "1", draft: "1" } })} />
         )}
       </View>
 
-      <Text accessibilityRole="header" style={[styles.section, styles.savedHeading]}>Saved trips</Text>
+      <Text accessibilityRole="header" style={[styles.section, styles.savedHeading]}>{t("screenSavedTrips")}</Text>
 
       {!isLoaded || loading ? (
         <ActivityIndicator color={G.action} style={{ marginTop: 40 }} />
       ) : !isSignedIn ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{enabled ? "Sign in to see saved trips" : "Account trips are unavailable right now."}</Text>
+          <Text style={styles.emptyTitle}>{enabled ? t("screenSignInToSeeSavedTrips") : t("screenAccountTripsAreUnavailableRightNow")}</Text>
           {enabled && <PressableScale
             style={styles.cta}
             onPress={() => router.push({ pathname: "/(auth)/login", params: { next: "/my-trips" } })}
           >
-            <Text style={styles.ctaText}>Sign in</Text>
+            <Text style={styles.ctaText}>{t("signIn")}</Text>
           </PressableScale>}
         </View>
       ) : error ? (
         <View style={styles.empty}>
           <Text style={styles.emptyTitle}>{userMessage(error).text}</Text>
           <PressableScale style={styles.cta} onPress={refetch}>
-            <Text style={styles.ctaText}>Retry</Text>
+            <Text style={styles.ctaText}>{t("retry")}</Text>
           </PressableScale>
         </View>
       ) : !data?.data.length ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>No saved trips yet</Text>
+          <Text style={styles.emptyTitle}>{t("screenNoSavedTripsYet")}</Text>
           <Text style={styles.emptySub}>
-            Plan a trip while signed in and it will show up here.
-          </Text>
+            {t("screenPlanATripWhileSignedInAnd")}</Text>
         </View>
       ) : (
         <View style={styles.list}>
@@ -126,14 +127,14 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
               "destination" in trip.preferences
                 ? String(
                     (trip.preferences as { destination?: string }).destination ??
-                      "Trip"
+                      t("screenTrip")
                   )
-                : "Trip");
+                : t("screenTrip"));
             return (
               <TripCard
                 key={trip.id}
                 destination={destination} plan={plan ?? undefined}
-                label={plan ? "Open saved itinerary" : "Itinerary unavailable"}
+                label={plan ? t("screenOpenSavedItinerary") : t("screenItineraryUnavailable")}
                 onPress={plan ? () => router.push({ pathname: "/itinerary", params: { id: trip.id } }) : undefined}
               />
             );

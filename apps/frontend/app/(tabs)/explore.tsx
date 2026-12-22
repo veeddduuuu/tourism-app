@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import DailyDiscovery from "../../components/discovery/DailyDiscovery";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -36,6 +37,17 @@ import { retryWishlist, toggleWishlist, useWishlist } from "../../stores/wishlis
 
 const PAGE_SIZE = 8;
 type Sheet = "Choose city" | "Date range" | "More" | "States and regions" | "Feed preferences";
+const viewLabels = {
+  "For you": "screenForYou", Nearby: "screenNearby", Weekend: "screenWeekend", India: null,
+} as const;
+const sheetLabels = {
+  "Choose city": "screenChooseCity", "Date range": "screenDateRange", More: "screenMore",
+  "States and regions": "screenStatesRegions", "Feed preferences": "screenFeedPreferences",
+} as const satisfies Record<Sheet, string>;
+const topicLabels = {
+  Food: "screenFood", History: "screenHistory", Events: "screenEvents",
+  Nature: "screenNature", Culture: "screenCulture", Shopping: "screenShopping",
+} as const;
 type Notice = { message: string; undo?: () => Promise<void> | void; alert?: boolean };
 
 export default function ExploreScreen() {
@@ -45,6 +57,7 @@ export default function ExploreScreen() {
 }
 
 function Explore({ owner }: { owner: string | null }) {
+  const { t, direction } = useAppLanguage();
   const { prefs, ready, error, update, syncClock, retry } = useExplorePreferences(owner);
   const { filters, city } = prefs;
   const wishlist = useWishlist();
@@ -286,16 +299,16 @@ function Explore({ owner }: { owner: string | null }) {
             : (stateName ? { pathname: "/history", params: { state: stateName } } : "/history"));
           else changeFilters({ category: filters.category === category ? undefined : category });
         }} />)}
-      <Chip title="More" onPress={() => setSheet("More")} />
+      <Chip title={t("screenMore")} onPress={() => setSheet("More")} />
   </>;
   const shortcuts = <View style={{ gap: 8 }}>
-    {wide ? <View style={styles.shortcuts}>{categories}</View> : <Strip label="Discovery categories">{categories}</Strip>}
+    {wide ? <View style={styles.shortcuts}>{categories}</View> : <Strip label={t("screenDiscoveryCategories")}>{categories}</Strip>}
     <View style={styles.shortcuts}>
-      <Chip title="Map" onPress={() => router.push({ pathname: "/map", params: { selected: stateName, city: cityName } })} />
-      <Chip title="States" onPress={() => router.push("/states")} />
-      {!!cityName && <Chip title="Place Hub" onPress={() => router.push({ pathname: "/place-hub", params: { city: cityName, destination: stateName } })} />}
-      <Chip title="Ask Bharat" onPress={() => router.push(cityName ? { pathname: "/ask-bharat", params: { city: cityName } } : "/ask-bharat")} />
-      <Chip title="Short outings" onPress={() => router.push({
+      <Chip title={t("screenMap")} onPress={() => router.push({ pathname: "/map", params: { selected: stateName, city: cityName } })} />
+      <Chip title={t("screenStates")} onPress={() => router.push("/states")} />
+      {!!cityName && <Chip title={t("screenPlaceHub")} onPress={() => router.push({ pathname: "/place-hub", params: { city: cityName, destination: stateName } })} />}
+      <Chip title={t("screenAskBharat")} onPress={() => router.push(cityName ? { pathname: "/ask-bharat", params: { city: cityName } } : "/ask-bharat")} />
+      <Chip title={t("screenShortOutings")} onPress={() => router.push({
         pathname: "/outings",
         params: {
           ...(cityName ? { city: cityName } : {}),
@@ -304,7 +317,7 @@ function Explore({ owner }: { owner: string | null }) {
           ...(current?.rain ? { rain: "1" } : {}),
         },
       })} />
-      <Chip title="Trails" onPress={() => router.push({
+      <Chip title={t("screenTrails")} onPress={() => router.push({
         pathname: "/trails",
         params: { ...(cityName ? { city: cityName } : {}), ...(stateName ? { state: stateName } : {}) },
       })} />
@@ -312,22 +325,22 @@ function Explore({ owner }: { owner: string | null }) {
   </View>;
   const regionButton = national && <View style={s.row}>
     <Chip title={filters.state ?? filters.region ?? "States and regions"} onPress={() => setSheet("States and regions")} />
-    {!!(filters.state || filters.region) && <Chip title="Clear region" onPress={() => changeFilters({ state: undefined, region: undefined })} />}
+    {!!(filters.state || filters.region) && <Chip title={t("screenClearRegion")} onPress={() => changeFilters({ state: undefined, region: undefined })} />}
   </View>;
   const controls = <>
     {(nearby || weekend) && <View style={{ gap: 8 }}>
       {setupLocation ? <>
-        <Text style={s.body}>{city ? "This city is missing a map location. Choose another city." : "Choose a city or use your location to see distances."}</Text>
+        <Text style={s.body}>{city ? t("screenThisCityIsMissingAMapLocation") : t("screenChooseACityOrUseYourLocation")}</Text>
         <View style={s.row}>
-          <Chip title="Choose city" onPress={() => setSheet("Choose city")} />
-          <Action title="Near me" onPress={() => void nearMe()} loading={locating} />
+          <Chip title={t("screenChooseCity")} onPress={() => setSheet("Choose city")} />
+          <Action title={t("screenNearMe")} onPress={() => void nearMe()} loading={locating} />
         </View>
       </> : <>
-        <Text style={s.secondary}>Distances from {city?.name ? city.name + " centre" : "your current location"}.</Text>
+        <Text style={s.secondary}>Distances from {city?.name ? city.name + " centre" : t("screenYourCurrentLocation")}.</Text>
         <RadiusPicker radius={filters.radiusKm} change={radiusKm => changeFilters({ radiusKm })} />
         {nearby && <View style={s.row}>
-          <Chip title="List" selected={!filters.map} onPress={() => changeFilters({ map: false })} />
-          <Chip title="Nearby map" selected={filters.map} onPress={() => changeFilters({ map: true })} />
+          <Chip title={t("screenList")} selected={!filters.map} onPress={() => changeFilters({ map: false })} />
+          <Chip title={t("screenNearbyMap")} selected={filters.map} onPress={() => changeFilters({ map: true })} />
         </View>}
       </>}
     </View>}
@@ -336,14 +349,14 @@ function Explore({ owner }: { owner: string | null }) {
   const alert = locationAlert && <View style={s.feedbackCopy}>
     <Text accessibilityRole="alert" style={s.body}>{locationAlert.message}</Text>
     <View style={s.row}>
-      <Chip title="Choose city" onPress={() => setSheet("Choose city")} />
+      <Chip title={t("screenChooseCity")} onPress={() => setSheet("Choose city")} />
       {locationAlert.settings && Platform.OS !== "web" &&
-        <Chip title="Open app settings" onPress={() => void Linking.openSettings().catch(() => setLocationAlert({ message: "Open your device’s settings to allow location." }))} />}
-      {city && <Chip title="Clear city" onPress={() => chooseCity()} />}
+        <Chip title={t("screenOpenAppSettings")} onPress={() => void Linking.openSettings().catch(() => setLocationAlert({ message: "Open your device’s settings to allow location." }))} />}
+      {city && <Chip title={t("screenClearCity")} onPress={() => chooseCity()} />}
     </View>
   </View>;
 
-  return <SafeAreaView edges={["top", "left", "right"]} style={s.screen}>
+  return <SafeAreaView edges={["top", "left", "right"]} style={[s.screen, { direction }]}>
     <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
       contentContainerStyle={[styles.screen, wide && styles.wide]}>
       <View style={styles.toolbar}>
@@ -353,23 +366,23 @@ function Explore({ owner }: { owner: string | null }) {
           <ChevronDown size={15} color={G.action} />
         </PressableScale>
         <View style={styles.headerIcons}>
-          <Chip label="Open saved places" icon={<Heart size={20} color={G.action} />} onPress={() => router.push("/wishlist")} />
-          <Chip label="Open profile" icon={<UserRound size={20} color={G.action} />} onPress={() => router.push("/profile")} />
+          <Chip label={t("screenOpenSavedPlaces")} icon={<Heart size={20} color={G.action} />} onPress={() => router.push("/wishlist")} />
+          <Chip label={t("screenOpenProfile")} icon={<UserRound size={20} color={G.action} />} onPress={() => router.push("/profile")} />
         </View>
       </View>
       <View accessibilityRole="search" style={styles.search}>
         <View style={styles.searchField}>
-          <SearchField value={query} change={setQuery} label="Search India" placeholder="Search India" submit={search} />
+          <SearchField value={query} change={setQuery} label={t("screenSearchIndia")} placeholder={t("screenSearchIndia")} submit={search} />
         </View>
-        <Chip label="Search" icon={<Search size={20} color={G.action} />} onPress={search} />
+        <Chip label={t("screenSearch")} icon={<Search size={20} color={G.action} />} onPress={search} />
       </View>
-      <Strip label="Explore views">{VIEWS.map(view => <Chip key={view} title={view} selected={filters.view === view} onPress={() => switchView(view)} />)}</Strip>
-      <Strip label="Explore filters">
-        <Chip title="Today" selected={filters.date === "Today"} onPress={() => changeFilters({ date: filters.date === "Today" ? "Any date" : "Today" })} />
-        <Chip title="Date range" selected={filters.date === "Date range"} onPress={() => setSheet("Date range")} />
-        <Chip title="Saved" selected={filters.savedOnly} onPress={() => changeFilters({ savedOnly: !filters.savedOnly })} />
+      <Strip label={t("screenExploreViews")}>{VIEWS.map(view => <Chip key={view} title={view === "India" ? view : t(viewLabels[view])} selected={filters.view === view} onPress={() => switchView(view)} />)}</Strip>
+      <Strip label={t("screenExploreFilters")}>
+        <Chip title={t("screenToday")} selected={filters.date === "Today"} onPress={() => changeFilters({ date: filters.date === "Today" ? "Any date" : "Today" })} />
+        <Chip title={t("screenDateRange")} selected={filters.date === "Date range"} onPress={() => setSheet("Date range")} />
+        <Chip title={t("saved")} selected={filters.savedOnly} onPress={() => changeFilters({ savedOnly: !filters.savedOnly })} />
         {!!filters.category && <Chip title={"Clear " + filters.category} onPress={() => changeFilters({ category: undefined })} />}
-        {filters.date === "Date range" && <Chip title="Clear dates" onPress={() => changeFilters({ date: "Any date" })} />}
+        {filters.date === "Date range" && <Chip title={t("screenClearDates")} onPress={() => changeFilters({ date: "Any date" })} />}
       </Strip>
       {dates && <DateSummary dates={dates} />}
       {alert}
@@ -384,40 +397,40 @@ function Explore({ owner }: { owner: string | null }) {
             <DailyDiscovery key={JSON.stringify([cityName, stateName])} city={cityName} state={stateName} day={day} />}
           {ready && !setupLocation && (!visible.length || current?.failed) && <QueryFeedback
             loading={feed.loading || !wishlist.loaded} error={feed.error ?? (current?.failed ? new Error("Explore catalog unavailable") : null)}
-            retry={feed.refetch} empty={!visible.length ? filters.savedOnly ? "No saved places match these filters." :
-              nearby ? "No nearby places in this radius. Try a larger radius." :
-              weekend ? "No outings match this radius and date range." : "No suggestions match these filters." : undefined} />}
+            retry={feed.refetch} empty={!visible.length ? filters.savedOnly ? t("screenNoSavedPlacesMatchTheseFilters") :
+              nearby ? t("screenNoNearbyPlacesInThisRadiusTry") :
+              weekend ? t("screenNoOutingsMatchThisRadiusAndDate") : t("screenNoSuggestionsMatchTheseFilters") : undefined} />}
           {wishlist.error && <View style={{ gap: 4 }}>
             <Text accessibilityRole="alert" style={s.secondary}>{wishlist.error}</Text>
-            <Action title="Retry saved places" onPress={() => void retryWishlist()} />
+            <Action title={t("screenRetrySavedPlaces")} onPress={() => void retryWishlist()} />
           </View>}
           {!ready && <QueryFeedback loading error={null} retry={retry} />}
           {visibleMap ? <View style={{ gap: 6 }}>
             {visible.map(({ card, km }, index) => <Action key={cardKey(card)} title={`${index + 1}. ${card.title}${km === undefined ? "" : " · " + km.toFixed(1) + " km"}`} onPress={() => open(card)} />)}
           </View> : visible.slice(hasHero ? 1 : 0).map(item => renderCard(item))}
-          {ranked.length > page && <Action title="Load more discoveries" onPress={() => setPage(value => value + PAGE_SIZE)} />}
+          {ranked.length > page && <Action title={t("screenLoadMoreDiscoveries")} onPress={() => setPage(value => value + PAGE_SIZE)} />}
           <View style={s.row}>
-            <Action title="Refresh suggestions" onPress={refresh} loading={feed.loading} />
-            <Action title="Feed preferences" onPress={() => setSheet("Feed preferences")} />
+            <Action title={t("screenRefreshSuggestions")} onPress={refresh} loading={feed.loading} />
+            <Action title={t("screenFeedPreferences")} onPress={() => setSheet("Feed preferences")} />
           </View>
           {error && <View style={{ gap: 4 }}><Text accessibilityRole="alert" style={s.secondary}>{error}</Text>
-            <Action title="Retry preferences" onPress={retry} /></View>}
+            <Action title={t("screenRetryPreferences")} onPress={retry} /></View>}
         </View>
         {wide && <View style={styles.rail}>
-          <Text accessibilityRole="header" style={s.heading}>{nearby ? "Nearby" : weekend ? "Weekend" : "Explore by interest"}</Text>
+          <Text accessibilityRole="header" style={s.heading}>{nearby ? t("screenNearby") : weekend ? t("screenWeekend") : t("screenExploreByInterest")}</Text>
           {shortcuts}
           {controls}
           {visibleMap && map}
-          {!nearby && !weekend && !national && <Action title="Explore nearby" onPress={() => switchView("Nearby")} />}
+          {!nearby && !weekend && !national && <Action title={t("screenExploreNearby")} onPress={() => switchView("Nearby")} />}
         </View>}
       </View>
     </ScrollView>
     {notice && <View style={styles.notice} accessibilityLiveRegion="polite">
       <Text accessibilityRole={notice.alert ? "alert" : undefined} style={s.body}>{notice.message}</Text>
-      {notice.undo && <Chip title="Undo" onPress={() => void run(async () => { await notice.undo?.(); setNotice(undefined); })} />}
-      <Chip title="Dismiss" onPress={() => setNotice(undefined)} />
+      {notice.undo && <Chip title={t("screenUndo")} onPress={() => void run(async () => { await notice.undo?.(); setNotice(undefined); })} />}
+      <Chip title={t("screenDismiss")} onPress={() => setNotice(undefined)} />
     </View>}
-    {sheet && <ExploreSheet title={sheet} close={() => setSheet(undefined)}>
+    {sheet && <ExploreSheet title={t(sheetLabels[sheet])} close={() => setSheet(undefined)}>
       {sheet === "Choose city" && <CityPicker cities={cities.data ?? []} recent={prefs.recent}
         choose={chooseCity} near={() => void nearMe()} loadingGPS={locating} loading={cities.loading} error={cities.error} retry={cities.refetch} />}
       {sheet === "Date range" && <DatePicker dates={filters.range ?? dates ?? { start: day, end: day }}
@@ -428,13 +441,13 @@ function Explore({ owner }: { owner: string | null }) {
         <RegionsPicker states={directory} filters={filters} change={patch => { changeFilters(patch); setSheet(undefined); }} />
       </>}
       {sheet === "Feed preferences" && <>
-        <Text style={s.body}>Interests</Text>
-        <View style={s.row}>{TOPICS.map(topic => <Chip key={topic} title={topic} selected={prefs.interests.includes(topic)}
+        <Text style={s.body}>{t("screenInterests")}</Text>
+        <View style={s.row}>{TOPICS.map(topic => <Chip key={topic} title={t(topicLabels[topic])} selected={prefs.interests.includes(topic)}
           onPress={() => update(value => ({ ...value, interests: value.interests.includes(topic) ?
             value.interests.filter(item => item !== topic) : [...value.interests, topic] }))} />)}</View>
-        <Chip title="Show a private memory on this device" selected={prefs.memories}
+        <Chip title={t("screenShowAPrivateMemoryOnThisDevice")} selected={prefs.memories}
           onPress={() => update(value => ({ ...value, memories: !value.memories }))} />
-        <Action title="Reset feed preferences" onPress={() => {
+        <Action title={t("screenResetFeedPreferences")} onPress={() => {
           update(value => ({ ...value, interests: [], feedback: EMPTY_FEEDBACK, memories: false,
             day: value.day && { ...value.day, interactions: {} },
             filters: { ...DEFAULT_FILTERS, view: value.filters.view } }));
