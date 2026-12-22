@@ -87,7 +87,8 @@
     "hideCityShortcuts": "Hide city shortcuts",
     "quickCity": "Quick check by city",
     "forecast": "Forecast",
-    "offline": "Offline"
+    "offline": "Offline",
+    "liveSpeechUpcoming": "Live speech translation is coming soon."
   },
   "hi": {
     "detectLanguage": "भाषा का पता लगाएँ",
@@ -177,7 +178,8 @@
     "hideCityShortcuts": "शहर के शॉर्टकट छुपाएँ",
     "quickCity": "शहर के अनुसार त्वरित जाँच करें",
     "forecast": "पूर्वानुमान",
-    "offline": "ऑफ़लाइन"
+    "offline": "ऑफ़लाइन",
+    "liveSpeechUpcoming": "लाइव भाषण अनुवाद जल्द ही आ रहा है।"
   },
   "as": {
     "detectLanguage": "ভাষা চিনাক্ত কৰক",
@@ -267,7 +269,8 @@
     "hideCityShortcuts": "চহৰৰ চৰ্টকাটসমূহ লুকুৱাই ৰাখক",
     "quickCity": "চহৰ অনুসৰি দ্ৰুত পৰীক্ষা কৰক",
     "forecast": "পূৰ্বানুমান",
-    "offline": "অফলাইন"
+    "offline": "অফলাইন",
+    "liveSpeechUpcoming": "জীৱন্ত ভাষণৰ অনুবাদ অতি সোনকালেই আহি আছে।"
   },
   "bn": {
     "detectLanguage": "ভাষা শনাক্ত করুন",
@@ -357,7 +360,8 @@
     "hideCityShortcuts": "শহরের শর্টকাটগুলি লুকিয়ে রাখুন",
     "quickCity": "শহর অনুযায়ী দ্রুত পরীক্ষা করুন",
     "forecast": "পূর্বাভাস",
-    "offline": "অফলাইন"
+    "offline": "অফলাইন",
+    "liveSpeechUpcoming": "বক্তৃতার সরাসরি অনুবাদ শীঘ্রই আসছে।"
   },
   "brx": {
     "detectLanguage": "रावखौ नागिर।",
@@ -447,7 +451,8 @@
     "hideCityShortcuts": "हाइड सिटी सर्टकटफोर।",
     "quickCity": "नोगोर बायदियै गोख्रै नायग्रोम।",
     "forecast": "बोथोर नायखांनाया",
-    "offline": "अफलाइन।"
+    "offline": "अफलाइन।",
+    "liveSpeechUpcoming": "थोंजों बिबुंथि राव दानस्लायनायआ थाबैनो फैगासिनो।"
   },
   "doi": {
     "detectLanguage": "भाशा दा पता लाओ",
@@ -537,7 +542,8 @@
     "hideCityShortcuts": "शैह्र दे शार्टकट छुपाओ",
     "quickCity": "शैह्र-दर-शैह्र फौरन जांच करो",
     "forecast": "पूर्वानुमान",
-    "offline": "ऑफ़लाइन"
+    "offline": "ऑफ़लाइन",
+    "liveSpeechUpcoming": "भाशन दा लाइव अनुवाद हून गै होआ दा ऐ।"
   },
   "gu": {
     "detectLanguage": "ભાષા શોધો",
@@ -627,7 +633,8 @@
     "hideCityShortcuts": "શહેરના શોર્ટકટ્સ છુપાવો",
     "quickCity": "શહેર પ્રમાણે ઝડપી તપાસ કરો",
     "forecast": "આગાહી",
-    "offline": "ઓફલાઇન"
+    "offline": "ઓફલાઇન",
+    "liveSpeechUpcoming": "જીવંત ભાષણ અનુવાદ ટૂંક સમયમાં આવી રહ્યો છે."
   },
   "kn": {
     "detectLanguage": "ಭಾಷೆಯನ್ನು ಪತ್ತೆಹಚ್ಚಿ",
@@ -717,7 +724,8 @@
     "hideCityShortcuts": "ನಗರದ ಶಾರ್ಟ್ಕಟ್ಗಳನ್ನು ಮರೆಮಾಡಿ",
     "quickCity": "ನಗರವಾರು ತ್ವರಿತ ತಪಾಸಣೆ",
     "forecast": "ಮುನ್ಸೂಚನೆ",
-    "offline": "ಆಫ್ಲೈನ್"
+    "offline": "ಆಫ್ಲೈನ್",
+    "liveSpeechUpcoming": "ಭಾಷಣದ ನೇರ ಅನುವಾದ ಶೀಘ್ರದಲ್ಲೇ ಬರಲಿದೆ."
   },
   "ks": {
     "detectLanguage": "زبان ژھانٛڑ۔",
@@ -807,7 +815,8 @@
     "hideCityShortcuts": "شہرٕک شارٹ کٹ چھپاو۔",
     "quickCity": "شہرٕ حسابہٕ کریو جلدی چیک۔",
     "forecast": "پیشین گوئی",
-    "offline": "آف لائن"
+    "offline": "آف لائن",
+    "liveSpeechUpcoming": "براہ راست تقریر ہنٛد ترجمہٕ چھ جلدی یوان۔"
   },
   "gom": {
     "detectLanguage": "भास सोदून काड",
@@ -897,7 +906,8 @@
     "hideCityShortcuts": "शाराचे शॉर्टकट लिपोवन दवर",
     "quickCity": "शारान बेगीन तपासात",
     "forecast": "अदमास",
-    "offline": "ऑफलायन"
+    "offline": "ऑफलायन",
+    "liveSpeechUpcoming": "थेट भाशणाचो अनुवाद रोखडोच येत आसा."
   },
   "mai": {
     "detectLanguage": "भाषा के पता लगाउ",
@@ -987,7 +997,8 @@
     "hideCityShortcuts": "शहरक शॉर्टकट लुकू।",
     "quickCity": "शहर द्वारा त्वरित जाँच",
     "forecast": "पूर्वानुमान",
-    "offline": "ऑफ़लाइन"
+    "offline": "ऑफ़लाइन",
+    "liveSpeechUpcoming": "लाइव स्पीच अनुवाद शीघ्रहि आबि रहल अछि।"
   },
   "ml": {
     "detectLanguage": "ഭാഷ കണ്ടെത്തുക",
@@ -1077,7 +1088,8 @@
     "hideCityShortcuts": "നഗരത്തിലെ കുറുക്കുവഴികൾ മറയ്ക്കുക",
     "quickCity": "നഗരം അനുസരിച്ച് വേഗത്തിൽ പരിശോധിക്കുക",
     "forecast": "പ്രവചനം",
-    "offline": "ഓഫ്ലൈൻ"
+    "offline": "ഓഫ്ലൈൻ",
+    "liveSpeechUpcoming": "ലൈവ് സ്പീച്ച് ട്രാൻസ്ലേഷൻ ഉടൻ വരുന്നു."
   },
   "mni": {
     "detectLanguage": "ꯂꯣꯟ ꯈꯪꯗꯣꯛꯎ",
@@ -1167,7 +1179,8 @@
     "hideCityShortcuts": "ꯁꯍꯔꯒꯤ ꯁꯣꯔꯠꯀꯠꯁꯤꯡ ꯍꯥꯏꯗ ꯇꯧ",
     "quickCity": "ꯁꯍꯔꯒꯤ ꯃꯇꯨꯡ ꯏꯟꯅ ꯊꯨꯅ ꯆꯦꯛ ꯇꯧ",
     "forecast": "ꯐꯣꯔꯀꯁ ꯭ ꯠ",
-    "offline": "ꯑꯣꯐꯂꯥꯏꯟ"
+    "offline": "ꯑꯣꯐꯂꯥꯏꯟ",
+    "liveSpeechUpcoming": "ꯂꯥꯏꯕ ꯁ ꯭ ꯄꯤꯆ ꯇ ꯭ ꯔꯥꯟꯁꯂꯦꯁꯟ ꯑꯁꯤ ꯊꯨꯅ ꯂꯥꯛꯀꯗꯧꯔꯤ ꯫"
   },
   "mr": {
     "detectLanguage": "भाषा शोधा",
@@ -1257,7 +1270,8 @@
     "hideCityShortcuts": "शहराचे शॉर्टकट लपवा",
     "quickCity": "शहरानुसार त्वरित तपासणी करा",
     "forecast": "अंदाज",
-    "offline": "ऑफलाईन"
+    "offline": "ऑफलाईन",
+    "liveSpeechUpcoming": "भाषणाचे थेट भाषांतर लवकरच येत आहे."
   },
   "ne": {
     "detectLanguage": "भाषा पत्ता लगाउनुहोस्",
@@ -1347,7 +1361,8 @@
     "hideCityShortcuts": "सहरका सर्टकटहरू लुकाउनुहोस्",
     "quickCity": "सहरअनुसार छिटो जाँच गर्नुहोस्",
     "forecast": "पूर्वानुमान",
-    "offline": "अफलाइन"
+    "offline": "अफलाइन",
+    "liveSpeechUpcoming": "प्रत्यक्ष भाषण अनुवाद चाँडै आउँदैछ।"
   },
   "or": {
     "detectLanguage": "ଭାଷା ଚିହ୍ନଟ କରନ୍ତୁ",
@@ -1437,7 +1452,8 @@
     "hideCityShortcuts": "ସହରର ସର୍ଟକଟ୍କୁ ଲୁଚାଇ ରଖନ୍ତୁ",
     "quickCity": "ସହର ଅନୁସାରେ ଶୀଘ୍ର ଯାଞ୍ଚ କରନ୍ତୁ",
     "forecast": "ପୂର୍ବାନୁମାନ",
-    "offline": "ଅଫଲାଇନ"
+    "offline": "ଅଫଲାଇନ",
+    "liveSpeechUpcoming": "ଭାଷଣର ସିଧାସଳଖ ଅନୁବାଦ ଖୁବ୍ ଶୀଘ୍ର ଆସୁଛି।"
   },
   "pa": {
     "detectLanguage": "ਭਾਸ਼ਾ ਦਾ ਪਤਾ ਲਗਾਓ",
@@ -1527,7 +1543,8 @@
     "hideCityShortcuts": "ਲੁਕਾਓ ਸ਼ਹਿਰ ਦੇ ਸ਼ਾਰਟਕੱਟ",
     "quickCity": "ਸ਼ਹਿਰ ਦੁਆਰਾ ਤੇਜ਼ ਜਾਂਚ",
     "forecast": "ਭਵਿੱਖਬਾਣੀ",
-    "offline": "ਆਫਲਾਈਨ"
+    "offline": "ਆਫਲਾਈਨ",
+    "liveSpeechUpcoming": "ਲਾਈਵ ਭਾਸ਼ਣ ਅਨੁਵਾਦ ਜਲਦੀ ਆ ਰਿਹਾ ਹੈ।"
   },
   "sa": {
     "detectLanguage": "भाषा अभिज्ञानम्",
@@ -1617,7 +1634,8 @@
     "hideCityShortcuts": "नगरस्य शार्ट्कट् गुप्तं कुरु",
     "quickCity": "नगरानुसारं शीघ्रं पश्यतु",
     "forecast": "पूर्वानुमानम्",
-    "offline": "आफ्लैन्"
+    "offline": "आफ्लैन्",
+    "liveSpeechUpcoming": "प्रत्यक्ष-भाषण-अनुवादः शीघ्रमेव आगमिष्यति।"
   },
   "sat": {
     "detectLanguage": "ᱯᱟᱹᱨᱥᱤ ᱛᱚᱞᱟᱥ ᱢᱮ ᱾",
@@ -1707,7 +1725,8 @@
     "hideCityShortcuts": "ᱥᱟᱦᱟᱨ ᱨᱮᱭᱟᱜ ᱥᱚᱨᱴᱠᱟᱴ ᱠᱚ ᱦᱤᱭᱤᱰ ᱢᱮ ᱾",
     "quickCity": "ᱥᱟᱦᱟᱨ ᱞᱮᱠᱟᱛᱮ ᱞᱚᱜᱚᱱ ᱪᱮᱠ ᱢᱮ ᱾",
     "forecast": "ᱚᱱᱩᱢᱟᱹᱱ ᱾",
-    "offline": "ᱚᱯᱷᱞᱟᱭᱤᱱ ᱾"
+    "offline": "ᱚᱯᱷᱞᱟᱭᱤᱱ ᱾",
+    "liveSpeechUpcoming": "ᱡᱩᱭᱟᱹᱱᱟᱱ ᱯᱟᱹᱨᱥᱤ ᱨᱮᱭᱟᱜ ᱛᱚᱨᱡᱚᱢᱟ ᱟᱹᱰᱤ ᱞᱚᱜᱚᱱ ᱮᱦᱚᱵᱚᱜ ᱠᱟᱱᱟ ᱾"
   },
   "sd": {
     "detectLanguage": "ٻولیء جو پتو لڳایو",
@@ -1797,7 +1816,8 @@
     "hideCityShortcuts": "شہر جا شارٽ ڪٽ لڪایو",
     "quickCity": "شہر موجب تڪڙا چیڪ ڪریو",
     "forecast": "پیشنگوئی",
-    "offline": "آف لائن"
+    "offline": "آف لائن",
+    "liveSpeechUpcoming": "لائیو تقریر ترجمو جلد اچی رھیو آھی"
   },
   "ta": {
     "detectLanguage": "மொழியைக் கண்டறிதல்",
@@ -1887,7 +1907,8 @@
     "hideCityShortcuts": "நகர குறுக்குவழிகளை மறைக்கவும்",
     "quickCity": "நகரம் வாரியாக விரைவாக சரிபார்க்கவும்",
     "forecast": "முன்னறிவிப்பு",
-    "offline": "ஆஃப்லைன்"
+    "offline": "ஆஃப்லைன்",
+    "liveSpeechUpcoming": "நேரடி பேச்சு மொழிபெயர்ப்பு விரைவில் வருகிறது."
   },
   "te": {
     "detectLanguage": "భాషను గుర్తించండి",
@@ -1977,7 +1998,8 @@
     "hideCityShortcuts": "నగర సత్వరమార్గాలను దాచండి",
     "quickCity": "నగరం వారీగా త్వరగా తనిఖీ చేయండి",
     "forecast": "అంచనా",
-    "offline": "ఆఫ్లైన్"
+    "offline": "ఆఫ్లైన్",
+    "liveSpeechUpcoming": "ప్రసంగ ప్రత్యక్ష అనువాదం త్వరలో రాబోతోంది."
   },
   "ur": {
     "detectLanguage": "زبان کا پتہ لگائیں",
@@ -2067,6 +2089,7 @@
     "hideCityShortcuts": "ہائیڈ سٹی شارٹ کٹ",
     "quickCity": "شہر کے لحاظ سے فوری چیک کریں",
     "forecast": "پیش گوئی",
-    "offline": "آف لائن"
+    "offline": "آف لائن",
+    "liveSpeechUpcoming": "براہ راست تقریر کا ترجمہ جلد آ رہا ہے۔"
   }
 }

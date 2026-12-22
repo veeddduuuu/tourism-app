@@ -58,6 +58,7 @@ export default function VoiceInputPanel({
               {t("voiceUnavailable")}
             </Text>
             <Text style={styles.body}>{t("useTextInstead")}</Text>
+            <Text style={styles.body}>{t("liveSpeechUpcoming")}</Text>
           </View>
         </View>
       </View>
@@ -201,6 +202,7 @@ export default function VoiceInputPanel({
           {reply && <Text style={styles.body}>{t("replyHint")}</Text>}
         </View>
       </View>
+      <Text style={styles.body}>{t("liveSpeechUpcoming")}</Text>
       {reply && <PressableScale style={styles.secondary} onPress={reply.onRecord} disabled={disabled}
         accessibilityRole="button" accessibilityState={{ disabled }}>
         <Text style={styles.secondaryText}>{t("reply")} · {reply.language}</Text>
