@@ -1,3 +1,4 @@
+import { GARMENT_REFERENCES, type GarmentReferenceId } from "@aaroh/shared";
 import { useState } from "react";
 import { Image, Linking, StyleSheet, View, type ImageSourcePropType } from "react-native";
 import JourneyScreen, { Action } from "../common/JourneyScreen";
@@ -9,22 +10,20 @@ import GarmentIllustration from "./GarmentIllustration";
 import { PhotoForm, usePhotoTryOnOutfits } from "./PhotoTryOn";
 import { filterGarments, GARMENT_STORIES, OCCASION_FILTERS, resolveInitialGarmentIndex, STATE_FILTERS } from "../../lib/threads";
 
-const catalogPhotos: Record<string, { image: ImageSourcePropType; credit: string; source: string }> = {
-  "paithani-saree": {
-    image: require("../../assets/images/paithani-saree.webp"),
-    credit: "NBMSSILKSAREE",
-    source: "https://commons.wikimedia.org/wiki/File:Half_allover_work_paithani_saree.webp",
-  },
-  "kanjeevaram-saree": {
-    image: require("../../assets/images/kanjeevaram-saree.webp"),
-    credit: "Hiart · Honolulu Museum of Art",
-    source: "https://commons.wikimedia.org/wiki/File:Sari_from_Kanchipuram,_India,_Honolulu_Museum_of_Art,_accession_8736.1.JPG",
-  },
-  "kurta": {
-    image: require("../../assets/images/sky-blue-kurta.webp"),
-    credit: "Equatorstores",
-    source: "https://commons.wikimedia.org/wiki/File:Sky_Blue_Kurta_(1).jpg",
-  },
+const bundledPhotos: Record<GarmentReferenceId, ImageSourcePropType> = {
+  "angarkha": require("../../../../packages/shared/assets/garments/angarkha.jpg"),
+  "banarasi-saree": require("../../../../packages/shared/assets/garments/banarasi-saree.jpg"),
+  "bandhani": require("../../../../packages/shared/assets/garments/bandhani.jpg"),
+  "dhoti": require("../../../../packages/shared/assets/garments/dhoti.jpg"),
+  "kanjeevaram-saree": require("../../../../packages/shared/assets/garments/kanjeevaram-saree.jpg"),
+  "kurta": require("../../../../packages/shared/assets/garments/kurta.jpg"),
+  "lehenga-choli": require("../../../../packages/shared/assets/garments/lehenga-choli.jpg"),
+  "lungi": require("../../../../packages/shared/assets/garments/lungi.jpg"),
+  "mekhela-chador": require("../../../../packages/shared/assets/garments/mekhela-chador.jpg"),
+  "paithani-saree": require("../../../../packages/shared/assets/garments/paithani-saree.jpg"),
+  "phulkari-dupatta": require("../../../../packages/shared/assets/garments/phulkari-dupatta.jpg"),
+  "sherwani": require("../../../../packages/shared/assets/garments/sherwani.jpg"),
+  "turban-pagri": require("../../../../packages/shared/assets/garments/turban-pagri.jpg"),
 };
 
 export default function Wardrobe({ initialGarment, initialState, initialOccasion }: {
@@ -43,10 +42,13 @@ export default function Wardrobe({ initialGarment, initialState, initialOccasion
   const garment = GARMENT_STORIES[index];
   const { outfits, loading } = usePhotoTryOnOutfits();
   const outfit = outfits.find(item => item.garmentId === garment.id);
-  const reference = outfit?.referenceUrl;
-  const referenceSource = reference && reference !== failedReference ? { uri: reference } : undefined;
-  const catalog = catalogPhotos[garment.id];
-  const garmentPhoto = referenceSource ?? catalog?.image;
+  const id = garment.id as GarmentReferenceId;
+  const catalog = GARMENT_REFERENCES[id];
+  const reference = outfit?.referenceUrl ?? catalog?.referenceUrl;
+  const bundled = bundledPhotos[id];
+  const usesRemotePhoto = !!reference && reference !== failedReference &&
+    (!bundled || reference !== catalog?.referenceUrl);
+  const garmentPhoto = usesRemotePhoto ? { uri: reference } : bundled;
 
   return (
     <JourneyScreen light parent="/explore" title="Traditional attire">
@@ -55,16 +57,16 @@ export default function Wardrobe({ initialGarment, initialState, initialOccasion
           <View style={styles.art}>
             {garmentPhoto
               ? <Image source={garmentPhoto} resizeMode="contain" style={styles.image}
-                  accessibilityLabel={garment.name} onError={referenceSource ? () => setFailedReference(referenceSource.uri) : undefined} />
+                  accessibilityLabel={garment.name} onError={usesRemotePhoto ? () => setFailedReference(reference) : undefined} />
               : <GarmentIllustration name={garment.name} colour={garment.id === "paithani-saree" ? "#6A3073" : "#A93E4C"} pattern="zari" scale={1.08} />}
           </View>
           <View style={styles.copy}>
             <Text style={styles.metadata}>{garment.region} · {garment.fabric}</Text>
             <Text accessibilityRole="header" style={styles.name}>{garment.name}</Text>
             <Text style={styles.description}>{garment.detail}</Text>
-            {!referenceSource && catalog && <Text accessibilityRole="link" style={styles.caption}
-              onPress={() => void Linking.openURL(catalog.source).catch(() => {})}>
-              Photo · {catalog.credit} · CC0
+            {garmentPhoto && catalog && reference === catalog.referenceUrl && <Text accessibilityRole="link" style={styles.caption}
+              onPress={() => void Linking.openURL(catalog.sourceUrl).catch(() => {})}>
+              Photo · {catalog.credit} · {catalog.license} · resized
             </Text>}
             {!garmentPhoto && <Text style={styles.caption}>Garment illustration</Text>}
             {outfit ? <PhotoForm key={garment.id} outfit={outfit} /> : (
@@ -82,7 +84,7 @@ export default function Wardrobe({ initialGarment, initialState, initialOccasion
                 setIndex(itemIndex);
                 setBrowsing(false);
               }}>
-              {!!catalogPhotos[item.id] && <Image source={catalogPhotos[item.id].image} style={styles.thumbnail} />}
+              {!!bundledPhotos[item.id as GarmentReferenceId] && <Image source={bundledPhotos[item.id as GarmentReferenceId]} style={styles.thumbnail} />}
               <View style={{ flex: 1 }}>
                 <Text style={styles.metadata}>{item.name}</Text>
                 <Text style={styles.caption}>{item.region}</Text>

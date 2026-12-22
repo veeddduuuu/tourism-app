@@ -211,7 +211,15 @@ test('D13 requires upload consent and strips metadata from valid photo input', a
 
 test('photo try-on sends two references with restricted provider routing and returns a JPEG', async (t) => {
   const { default: sharp } = await import('sharp');
-  const { generatePhotoTryOn } = await import('./photoTryOn');
+  const { configuredGarmentReferences, garmentReferenceInput, generatePhotoTryOn } = await import('./photoTryOn');
+  const outfits = configuredGarmentReferences({ D13_KURTA_REFERENCE_URL: 'invalid' });
+  assert.equal(outfits.length, 13);
+  assert.ok(outfits.every(item => item.referenceUrl.startsWith('https://')));
+  for (const outfit of outfits) {
+    const data = await garmentReferenceInput(outfit);
+    const metadata = await sharp(Buffer.from(data.split(',')[1], 'base64')).metadata();
+    assert.equal(metadata.format, 'jpeg', outfit.garmentId);
+  }
   const jpeg = await sharp({ create: { width: 256, height: 384, channels: 3, background: '#84597f' } })
     .jpeg().toBuffer();
   const original = 'data:image/jpeg;base64,' + jpeg.toString('base64');
@@ -225,8 +233,9 @@ test('photo try-on sends two references with restricted provider routing and ret
     assert.equal(body.output_format, undefined);
     assert.deepEqual(body.provider, { zdr: true, allow_fallbacks: false });
     assert.deepEqual(body.input_references.map((item: { image_url: { url: string } }) => item.image_url.url), [original, reference]);
+    assert.match(body.prompt, /Apply only the turban/);
     return new Response(JSON.stringify({ data: [{ b64_json: jpeg.toString('base64') }] }));
   });
-  const result = await generatePhotoTryOn(original, reference);
+  const result = await generatePhotoTryOn(original, reference, outfits.find(item => item.garmentId === 'turban-pagri')?.guidance);
   assert.equal((await sharp(result).metadata()).format, 'jpeg');
 });

@@ -1,3 +1,4 @@
+import { GARMENT_REFERENCES } from "@aaroh/shared";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SHOWCASE } from "../constants/showcase";
@@ -231,4 +232,13 @@ test("regional clothing resolves Pune and Maharashtra without overriding a known
   assert.equal(regionalGarment("Tamil Nadu", "Pune")?.id, "kanjeevaram-saree");
   assert.equal(regionalGarment("Gujarat")?.id, "bandhani");
   assert.equal(regionalGarment("Kerala"), undefined);
+});
+
+test("every garment has one attributed photo reference and editing instruction", () => {
+  assert.deepEqual(Object.keys(GARMENT_REFERENCES).sort(), GARMENT_STORIES.map(item => item.id).sort());
+  for (const reference of Object.values(GARMENT_REFERENCES)) {
+    assert.equal(new URL(reference.referenceUrl).hostname, "upload.wikimedia.org");
+    assert.equal(new URL(reference.sourceUrl).hostname, "commons.wikimedia.org");
+    assert.ok(reference.credit && reference.license && reference.guidance);
+  }
 });

@@ -50,3 +50,5 @@ export * from "./tripReview";
 export * from './askBharat';
 export * from './tripCompanion';
 export * from './dayRoute';
+
+export * from './garmentReferences';

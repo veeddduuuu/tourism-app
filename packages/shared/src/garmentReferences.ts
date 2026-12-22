@@ -1,0 +1,96 @@
+// Wikimedia Commons garment references used by the catalog and photo editor.
+export const GARMENT_REFERENCES = {
+  "paithani-saree": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/7/72/Half_allover_work_paithani_saree.webp",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Half_allover_work_paithani_saree.webp",
+    credit: "NBMSSILKSAREE",
+    license: "CC0",
+    guidance: "Drape the saree with its woven pallu over the shoulder and keep the distinctive woven border.",
+  },
+  "kanjeevaram-saree": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/b/b9/Sari_from_Kanchipuram%2C_India%2C_Honolulu_Museum_of_Art%2C_accession_8736.1.JPG",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Sari_from_Kanchipuram%2C_India%2C_Honolulu_Museum_of_Art%2C_accession_8736.1.JPG",
+    credit: "Hiart · Honolulu Museum of Art",
+    license: "CC0",
+    guidance: "Apply the saree with a pleated front and draped pallu, preserving its contrasting borders.",
+  },
+  "banarasi-saree": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/2/20/Sari_from_India%2C_Uttar_Pradesh%2C_Banaras%2C_Honolulu_Museum_of_Art_5375.1.JPG",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Sari_from_India%2C_Uttar_Pradesh%2C_Banaras%2C_Honolulu_Museum_of_Art_5375.1.JPG",
+    credit: "Hiart",
+    license: "CC0",
+    guidance: "Apply the saree with its draped pallu and preserve the brocade and metallic motifs.",
+  },
+  "bandhani": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/c/c6/Bandhani_print_open.JPG",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Bandhani_print_open.JPG",
+    credit: "Mandayamr",
+    license: "Public domain",
+    guidance: "Use the reference as a draped Bandhani cloth and keep the tie-dye dot pattern.",
+  },
+  "mekhela-chador": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/5/51/Mekhela_chador.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Mekhela_chador.jpg",
+    credit: "Esmina khatun",
+    license: "CC BY 4.0",
+    guidance: "Preserve the two-piece arrangement: the mekhela around the waist and chador draped over the shoulder.",
+  },
+  "kurta": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/9/91/Sky_Blue_Kurta_(1).jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Sky_Blue_Kurta_%281%29.jpg",
+    credit: "Equatorstores",
+    license: "CC0",
+    guidance: "Replace the upper garment with the reference kurta, keeping the original trousers and shoes.",
+  },
+  "sherwani": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/a/a1/Rajput_Sherwani_2014-04-23_04-27.JPG",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Rajput_Sherwani_2014-04-23_04-27.JPG",
+    credit: "Pk041",
+    license: "CC BY-SA 3.0",
+    guidance: "Apply the long embroidered coat, keeping the original face and leaving footwear unchanged.",
+  },
+  "dhoti": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/0/06/Man_in_Dhoti_Kurta.JPG",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Man_in_Dhoti_Kurta.JPG",
+    credit: "Dsvyas",
+    license: "CC BY-SA 3.0",
+    guidance: "Replace only the lower garment with the dhoti, preserving the pleats and the original upper clothing.",
+  },
+  "lehenga-choli": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/6/6e/Indian_woman_wearing_choli_and_lehenga%2C_Oct._2019.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Indian_woman_wearing_choli_and_lehenga%2C_Oct._2019.jpg",
+    credit: "Mohit0593",
+    license: "CC BY-SA 4.0",
+    guidance: "Apply the skirt, fitted blouse and drape shown in the reference.",
+  },
+  "angarkha": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/6/6a/Angarkha_MET_1976.149.4_F.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Angarkha_MET_1976.149.4_F.jpg",
+    credit: "The Metropolitan Museum of Art",
+    license: "CC0",
+    guidance: "Replace only the upper garment with the crossover wrap and side closure shown.",
+  },
+  "lungi": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/5/51/Lungi.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Lungi.jpg",
+    credit: "Subornolota",
+    license: "CC BY-SA 3.0",
+    guidance: "Replace only the lower garment with the wrapped lungi and keep its woven pattern.",
+  },
+  "turban-pagri": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/8/8a/Pagri.jpg",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Pagri.jpg",
+    credit: "Sushil Kumar",
+    license: "CC BY 3.0",
+    guidance: "Apply only the turban, preserving the face and all clothing below the head.",
+  },
+  "phulkari-dupatta": {
+    referenceUrl: "https://upload.wikimedia.org/wikipedia/commons/d/da/Phulkari_%28shawl%29_from_India%2C_Honolulu_Museum_of_Art_3585.JPG",
+    sourceUrl: "https://commons.wikimedia.org/wiki/File:Phulkari_%28shawl%29_from_India%2C_Honolulu_Museum_of_Art_3585.JPG",
+    credit: "Hiart",
+    license: "CC0",
+    guidance: "Drape only the embroidered dupatta over the original outfit.",
+  },
+} as const;
+
+export type GarmentReferenceId = keyof typeof GARMENT_REFERENCES;

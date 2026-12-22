@@ -1,4 +1,7 @@
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import sharp from 'sharp';
+import { GARMENT_REFERENCES } from '@aaroh/shared';
 import { z } from 'zod';
 import redis from '../db/redis';
 import { isOpenRouterConfigured } from './openrouter';
@@ -7,27 +10,37 @@ const IMAGE_MODEL = 'google/gemini-3.1-flash-lite-image';
 const DAILY_USER_LIMIT = 3;
 const DAILY_SERVICE_LIMIT = 10;
 
-const references = [
-  {
-    garmentId: 'paithani-saree',
-    env: 'D13_PAITHANI_REFERENCE_URL',
-    // CC0 garment photograph by NBMSSILKSAREE, via Wikimedia Commons.
-    defaultUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/72/Half_allover_work_paithani_saree.webp',
-  },
-  { garmentId: 'kurta', env: 'D13_KURTA_REFERENCE_URL' },
-  {
-    garmentId: 'kanjeevaram-saree',
-    env: 'D13_SAREE_REFERENCE_URL',
-    defaultUrl: 'https://upload.wikimedia.org/wikipedia/commons/b/b9/Sari_from_Kanchipuram%2C_India%2C_Honolulu_Museum_of_Art%2C_accession_8736.1.JPG',
-  },
-];
+const referenceOverrides: Record<string, string> = {
+  'paithani-saree': 'D13_PAITHANI_REFERENCE_URL',
+  'kanjeevaram-saree': 'D13_SAREE_REFERENCE_URL',
+  kurta: 'D13_KURTA_REFERENCE_URL',
+};
+
+export function configuredGarmentReferences(env = process.env) {
+  return Object.entries(GARMENT_REFERENCES).map(([garmentId, reference]) => {
+    const overrideKey = referenceOverrides[garmentId];
+    const override = overrideKey ? env[overrideKey]?.trim() : undefined;
+    const parsed = z.string().url().startsWith('https://').safeParse(override);
+    return {
+      garmentId,
+      referenceUrl: parsed.success ? parsed.data : reference.referenceUrl,
+      guidance: reference.guidance,
+      bundled: !parsed.success || parsed.data === reference.referenceUrl,
+    };
+  });
+}
 
 export function photoTryOnOutfits() {
   if (process.env.D13_PHOTO_TRY_ON_ENABLED !== 'true' || !redis || !isOpenRouterConfigured()) return [];
-  return references.flatMap(({ garmentId, env, defaultUrl }) => {
-    const parsed = z.string().url().startsWith('https://').safeParse(process.env[env]?.trim() || defaultUrl);
-    return parsed.success ? [{ garmentId, referenceUrl: parsed.data }] : [];
-  });
+  return configuredGarmentReferences();
+}
+
+const garmentAssetDir = join(dirname(require.resolve('@aaroh/shared/package.json')), 'assets', 'garments');
+
+export async function garmentReferenceInput(outfit: ReturnType<typeof configuredGarmentReferences>[number]) {
+  if (!outfit.bundled) return outfit.referenceUrl;
+  const jpeg = await readFile(join(garmentAssetDir, outfit.garmentId + '.jpg'));
+  return 'data:image/jpeg;base64,' + jpeg.toString('base64');
 }
 
 export const photoTryOnBody = z.object({
@@ -62,7 +75,7 @@ export async function reservePhotoTryOn(userId: string) {
   `, 2, `d13:{${day}}:user:${userId}`, `d13:{${day}}:total`, DAILY_USER_LIMIT, DAILY_SERVICE_LIMIT)) === 1;
 }
 
-export async function generatePhotoTryOn(photo: string, referenceUrl: string) {
+export async function generatePhotoTryOn(photo: string, referenceUrl: string, guidance = "") {
   const response = await fetch('https://openrouter.ai/api/v1/images', {
     method: 'POST',
     signal: AbortSignal.timeout(45_000),
@@ -76,7 +89,12 @@ export async function generatePhotoTryOn(photo: string, referenceUrl: string) {
       aspect_ratio: '2:3',
       n: 1,
       provider: { zdr: true, allow_fallbacks: false },
-      prompt: 'Edit only the clothing of the person in the first photo. Dress them in the outfit from the second image, preserving its color, border, fabric pattern, and drape. Preserve the person’s face, body shape, pose, framing, lighting, and background.',
+      prompt: [
+        'Edit the clothing of the person in the first photo using only the garment in the second image.',
+        'Use the second image for clothing only. Do not copy its wearer, background, or other clothing.',
+        guidance,
+        'Preserve the first person’s face, body shape, pose, framing, lighting, and background.',
+      ].filter(Boolean).join(' '),
       input_references: [photo, referenceUrl].map(url => ({ type: 'image_url', image_url: { url } })),
     }),
   });

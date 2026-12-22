@@ -1,4 +1,4 @@
-import { generatePhotoTryOn, normalizeTryOnPhoto, photoTryOnBody, photoTryOnOutfits, reservePhotoTryOn } from '../services/photoTryOn';
+import { garmentReferenceInput, generatePhotoTryOn, normalizeTryOnPhoto, photoTryOnBody, photoTryOnOutfits, reservePhotoTryOn } from '../services/photoTryOn';
 import { isOpenRouterConfigured, OpenRouterError } from '../services/openrouter';
 import { tripAttemptId } from "../services/tripAttempt";
 import { photoRequest, recognize } from '../services/monument';
@@ -664,7 +664,8 @@ router.post(
 );
 
 router.get('/try-on/photo/outfits', (_req, res) => {
-  res.set('Cache-Control', 'no-store').json({ outfits: photoTryOnOutfits() });
+  const outfits = photoTryOnOutfits().map(({ garmentId, referenceUrl }) => ({ garmentId, referenceUrl }));
+  res.set('Cache-Control', 'no-store').json({ outfits });
 });
 
 router.post('/try-on/photo', (_req, res, next) => {
@@ -693,7 +694,8 @@ router.post('/try-on/photo', (_req, res, next) => {
     return res.status(503).json({ error: 'Photo try-on is temporarily unavailable.' });
   }
   try {
-    const jpeg = await generatePhotoTryOn(photo, outfit.referenceUrl);
+    const reference = await garmentReferenceInput(outfit);
+    const jpeg = await generatePhotoTryOn(photo, reference, outfit.guidance);
     return res.json({ image: 'data:image/jpeg;base64,' + jpeg.toString('base64') });
   } catch (error) {
     const timeout = error instanceof Error && error.name === 'TimeoutError';
