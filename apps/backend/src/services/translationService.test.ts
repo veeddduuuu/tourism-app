@@ -352,7 +352,7 @@ test('BHASHINI serves explicit language pairs with its own cache and capability'
   const capability = await getTranslationCapability('en', 'brx', { config });
   assert.equal(capability.provider, 'BHASHINI');
   assert.equal(capability.supported, true);
-  assert.equal(capability.asrSupported, false);
+  assert.equal(capability.asrSupported, true);
   const request = { text: 'Where is the station?', source: 'en', target: 'brx' };
   let calls = 0;
   const deps = {
@@ -409,4 +409,23 @@ test('BHASHINI auto-detect resolves the source and preserves pronunciation outpu
   );
   assert.equal(result.source, 'en');
   assert.equal(result.transliteration, 'Station kahan hai?');
+});
+
+test('BHASHINI transcribes Android M4A and translates the completed turn', async () => {
+  resetTranslationCachesForTests();
+  const result = await transcribeAndTranslate(
+    { audioBase64: SAMPLE_AUDIO_B64, audioFormat: 'm4a', source: 'en', target: 'hi' },
+    {
+      config: testConfig({ apiKey: null, bhashiniKey: 'test-key' }),
+      bhashiniTranscribe: async ({ source, audioFormat }) => {
+        assert.equal(source, 'en');
+        assert.equal(audioFormat, 'm4a');
+        return 'Where is the station?';
+      },
+      bhashiniTranslate: async () => 'स्टेशन कहाँ है?',
+      bhashiniRomanize: async () => null,
+    }
+  );
+  assert.equal(result.transcript.model, 'bhashini/bodhan/asr-transcribe-flex');
+  assert.equal(result.translation.model, 'ai4bharat/indictrans-v2-all-gpu--t4');
 });

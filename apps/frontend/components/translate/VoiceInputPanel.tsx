@@ -14,6 +14,8 @@ interface Props {
   state: VoiceState;
   /** Name of the language the user will speak, e.g. "English" or "Auto-detect". */
   sourceName: string;
+  recordingLanguage?: string;
+  reply?: { language: string; onRecord: () => void };
   /** A translation is in flight or the pair is invalid — mic can't start. */
   disabled: boolean;
   onToggle: () => void;
@@ -36,6 +38,8 @@ export default function VoiceInputPanel({
   asrAvailable,
   state,
   sourceName,
+  recordingLanguage,
+  reply,
   disabled,
   onToggle,
   onAllow,
@@ -132,7 +136,7 @@ export default function VoiceInputPanel({
               {formatClock(MAX_RECORDING_MS)}
             </Text>
             <Text style={styles.body}>
-              Speak now ({sourceName}), then tap stop.
+              Speak now ({recordingLanguage ?? sourceName}), then tap stop.
             </Text>
           </View>
           <PressableScale
@@ -193,10 +197,16 @@ export default function VoiceInputPanel({
           <Mic color={COLORS.background} size={26} />
         </PressableScale>
         <View style={styles.flex}>
-          <Text style={styles.title}>Speak instead</Text>
-          <Text style={styles.body}>Tap the mic to record ({sourceName}). You can edit the transcript afterward.</Text>
+          <Text style={styles.title}>{reply ? "Conversation" : "Speak instead"}</Text>
+          <Text style={styles.body}>{reply
+            ? `Record in ${sourceName}, or pass the phone and tap Reply. Stop recording to translate.`
+            : `Tap the mic to record (${sourceName}). You can edit the transcript afterward.`}</Text>
         </View>
       </View>
+      {reply && <PressableScale style={styles.secondary} onPress={reply.onRecord} disabled={disabled}
+        accessibilityRole="button" accessibilityState={{ disabled }}>
+        <Text style={styles.secondaryText}>Reply in {reply.language}</Text>
+      </PressableScale>}
     </View>
   );
 }

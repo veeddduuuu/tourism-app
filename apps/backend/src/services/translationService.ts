@@ -4,7 +4,7 @@
 
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { bhashiniDetectLanguage, bhashiniRomanize, bhashiniTranslate, getBhashiniTranslationModel } from './bhashini';
+import { bhashiniDetectLanguage, bhashiniRomanize, bhashiniTranscribe, bhashiniTranslate, getBhashiniAsrModel, getBhashiniTranslationModel } from './bhashini';
 import { cacheGet, cacheSet } from '../db/redis';
 import {
   AUTO_DETECT_CODE,
@@ -39,6 +39,7 @@ import {
 
 export const PROMPT_VERSION = 'd04-v1';
 const CACHE_TTL_SEC = 24 * 60 * 60; // 24 hours
+const BHASHINI_AUDIO_FORMATS = new Set(['wav', 'm4a', 'mp3', 'flac', 'webm']);
 const ALLOWED_AUDIO_FORMATS = new Set(['wav', 'mp3', 'm4a', 'ogg', 'webm', 'flac', 'aac']);
 
 export type TranslationQuality = 'standard' | 'advanced';
@@ -134,6 +135,7 @@ export interface TranslationCapabilityResponse {
 
 export interface TranslationDeps {
   bhashiniTranslate?: typeof bhashiniTranslate;
+  bhashiniTranscribe?: typeof bhashiniTranscribe;
   bhashiniDetectLanguage?: typeof bhashiniDetectLanguage;
   bhashiniRomanize?: typeof bhashiniRomanize;
   chatCompletion?: (params: ChatCompletionParams) => Promise<ChatCompletionResult>;
@@ -727,8 +729,23 @@ export async function transcribeAudio(
     cfg
   );
 
+  if (cfg.bhashiniKey && source !== AUTO_DETECT_CODE && BHASHINI_AUDIO_FORMATS.has(normalizedFormat)) {
+    try {
+      const text = await (deps.bhashiniTranscribe ?? bhashiniTranscribe)({
+        key: cfg.bhashiniKey,
+        source,
+        audioContent: cleanBase64,
+        audioFormat: normalizedFormat,
+        timeoutMs: Math.min(cfg.audioTimeoutMs, 15_000),
+      });
+      return { text, language: source, model: getBhashiniAsrModel(source), warnings: [] };
+    } catch {
+      if (!cfg.apiKey) throw new TranslationServiceError('BHASHINI transcription failed', 'upstream_error');
+    }
+  }
+
   if (!cfg.apiKey) {
-    throw new TranslationServiceError('OpenRouter API key is not configured', 'not_configured');
+    throw new TranslationServiceError('Speech transcription provider is not configured', 'not_configured');
   }
 
   const candidates = Array.from(
@@ -881,7 +898,7 @@ export async function getTranslationCapability(
   );
   const hasAsrModel =
     cfg.mode === 'free_only' ? asrModels.some(isFreeModelId) : asrModels.length > 0 && budget.available;
-  const asrSupported = Boolean(cfg.apiKey) && hasAsrModel;
+  const asrSupported = (bhashiniConfigured && source !== AUTO_DETECT_CODE) || (Boolean(cfg.apiKey) && hasAsrModel);
 
   const advancedAvailable = Boolean(
     cfg.apiKey && cfg.mode !== 'free_only' && cfg.advancedModel && budget.available

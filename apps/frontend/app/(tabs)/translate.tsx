@@ -63,7 +63,7 @@ const FALLBACK_NAMES: Record<string, string> = {
 
 type PendingRequest =
   | { kind: "text"; text: string; source: string; target: string }
-  | { kind: "voice"; audio: RecordedAudio; source: string; target: string };
+  | { kind: "voice"; audio: RecordedAudio; source: string; target: string; reply?: boolean };
 
 function announce(message: string) {
   if (Platform.OS !== "web") AccessibilityInfo.announceForAccessibility(message);
@@ -273,7 +273,7 @@ function TranslateContent({
           return;
         }
         // Put the transcript in the input box so the user can edit and retranslate.
-        setInput(heard.slice(0, MAX_INPUT_LENGTH));
+        if (!request.reply) setInput(heard.slice(0, MAX_INPUT_LENGTH));
         showResult({
           sourceLang: res.translation.source,
           targetLang: res.translation.target,
@@ -340,8 +340,10 @@ function TranslateContent({
     }
   }, [improving, result, showResult, travelContext]);
 
+  const voicePair = useRef<{ source: string; target: string; reply: boolean } | null>(null);
   const voice = useVoiceInput((audio) => {
-    void run({ kind: "voice", audio, source, target });
+    const pair = voicePair.current;
+    if (pair) void run({ kind: "voice", audio, ...pair });
   });
   const cancelVoice = voice.cancel;
 
@@ -520,12 +522,15 @@ function TranslateContent({
     setPicker(null);
   };
 
-  const onMicPress = async () => {
+  const onMicPress = async (reply = false) => {
     if (voice.state.kind !== "recording" && await getPref(DEVICE_ACCESS.voiceUpload) !== "on") {
       router.push("/privacy");
       return;
     }
     stopSpeech();
+    if (voice.state.kind !== "recording") {
+      voicePair.current = { source: reply ? target : source, target: reply ? source : target, reply };
+    }
     voice.toggle();
   };
 
@@ -700,8 +705,10 @@ function TranslateContent({
             asrAvailable={capability.data?.asrSupported === true}
             state={voice.state}
             sourceName={sourceName}
+            recordingLanguage={voicePair.current ? languageName(voicePair.current.source) : undefined}
+            reply={source === "auto" ? undefined : { language: targetName, onRecord: () => void onMicPress(true) }}
             disabled={samePair || translating || !!capability.error || !capability.data?.supported}
-            onToggle={onMicPress}
+            onToggle={() => void onMicPress()}
             onAllow={voice.allow}
             onDismiss={voice.dismiss}
             onCancel={voice.cancel}

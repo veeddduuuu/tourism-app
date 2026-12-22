@@ -19,6 +19,10 @@ const pipelineSchema = z.object({
   })),
 });
 
+export function getBhashiniAsrModel(source: string) {
+  return source === 'sa' ? 'bhashini/ai4bharat/conformer-multilingual-asr' : 'bhashini/bodhan/asr-transcribe-flex';
+}
+
 async function runPipeline(
   key: string,
   timeoutMs: number,
@@ -80,4 +84,18 @@ export async function bhashiniRomanize(key: string, source: string, text: string
   const romanized = (Array.isArray(target) ? target[0] : target)?.trim();
   return romanized && romanized !== text && /[a-z]/i.test(romanized) && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(romanized)
     ? romanized : null;
+}
+
+export async function bhashiniTranscribe(params: {
+  key: string; source: string; audioContent: string; audioFormat: string; timeoutMs: number;
+}): Promise<string> {
+  const { key, source, audioContent, audioFormat, timeoutMs } = params;
+  const output = await runPipeline(key, timeoutMs, 'asr', {
+    language: { sourceLanguage: source },
+    serviceId: getBhashiniAsrModel(source),
+    audioFormat,
+  }, { audio: [{ audioContent }] });
+  const transcript = output.map(({ source }) => source?.trim()).filter(Boolean).join(' ');
+  if (!transcript) throw new Error('BHASHINI returned no transcript');
+  return transcript;
 }
