@@ -7,7 +7,9 @@ import { translationLimiter } from '../middleware/rateLimit';
 import { getAuthUserId, optionalAuth, requireAuth } from '../middleware/auth';
 import { parseQuery } from '../utils/parseQuery';
 import { logUpstreamError } from '../middleware/errorHandler';
-import { AUTO_DETECT_CODE, LANGUAGE_REGISTRY } from '../services/languages';
+import { bhashiniReadPhoto } from '../services/bhashini';
+import { getTranslationConfig } from '../services/translationConfig';
+import { AUTO_DETECT_CODE, LANGUAGE_REGISTRY, isSupportedLanguage } from '../services/languages';
 import {
   getTranslationCapability,
   transcribeAndTranslate,
@@ -142,6 +144,25 @@ function handleTextTranslation(legacy = false) {
 
 router.post('/translate', translationLimiter, optionalAuth, handleTextTranslation());
 legacyTranslateRouter.post('/', translationLimiter, optionalAuth, handleTextTranslation(true));
+
+const ocrSchema = z.object({
+  source: z.string().trim().toLowerCase().refine(isSupportedLanguage),
+  imageContent: z.string().min(4).max(2_800_000).regex(/^\/9j\/[A-Za-z0-9+/]*={0,2}$/),
+});
+
+router.post('/ocr', translationLimiter, async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { source, imageContent } = ocrSchema.parse(req.body);
+    const { bhashiniKey, requestTimeoutMs } = getTranslationConfig();
+    if (!bhashiniKey) throw new TranslationServiceError('Photo text recognition is not configured', 'not_configured');
+    const text = await bhashiniReadPhoto(bhashiniKey, source, imageContent, requestTimeoutMs).catch(() => {
+      throw new TranslationServiceError('Photo text recognition failed', 'upstream_error');
+    });
+    res.json({ data: { text } });
+  } catch (err) {
+    handleServiceError(err, req, res, next);
+  }
+});
 
 // POST /translation/transcribe — bounded audio upload -> OpenRouter transcription
 router.post(

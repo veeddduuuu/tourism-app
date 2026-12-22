@@ -13,6 +13,7 @@ import * as Speech from "expo-speech";
 import { ArrowLeft, Languages, X } from "lucide-react-native";
 
 import PressableScale from "../../components/common/PressableScale";
+import CameraInput from "../../components/translate/CameraInput";
 import LanguageBar from "../../components/translate/LanguageBar";
 import LanguagePickerModal from "../../components/translate/LanguagePickerModal";
 import QuickPhrasesSection from "../../components/translate/QuickPhrasesSection";
@@ -141,6 +142,7 @@ function TranslateContent({
 
   const [picker, setPicker] = useState<"source" | "target" | null>(null);
   const [input, setInput] = useState(initial);
+  const [showCamera, setShowCamera] = useState(false);
   const [result, setResult] = useState<ResultState>({ kind: "idle" });
   const [improving, setImproving] = useState(false);
   const [improveError, setImproveError] = useState<string | null>(null);
@@ -625,6 +627,17 @@ function TranslateContent({
               AI translation (experimental) · Verify critical prices, names and directions
             </Text>
           ))}
+
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showCamera }}
+          onPress={() => setShowCamera((visible) => !visible)}
+          style={{ justifyContent: "center", minHeight: 48 }}
+        >
+          <Text style={styles.clearText}>{showCamera ? "Close camera translation" : "Camera translation"}</Text>
+        </PressableScale>
+        {showCamera && <CameraInput key={source} source={source} limit={MAX_INPUT_LENGTH}
+          onText={(text) => { setInput(text); setShowCamera(false); }} />}
 
         <View style={styles.card}>
           <TextInput

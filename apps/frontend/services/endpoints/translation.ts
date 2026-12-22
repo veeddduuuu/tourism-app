@@ -102,3 +102,14 @@ export async function savePhrase(phrase: NewSavedPhrase): Promise<SavedPhrase> {
 export async function deleteSavedPhrase(id: string): Promise<void> {
   await apiDelete(`/translation/phrases/${encodeURIComponent(id)}`);
 }
+
+export async function readTranslationPhoto(
+  imageContent: string,
+  source: string,
+  signal: AbortSignal
+): Promise<string> {
+  const result = await apiPost<{ data: { text: string } }>(
+    "/translation/ocr", { imageContent, source }, { signal, timeoutMs: 25_000 }
+  );
+  return result.data.text;
+}
