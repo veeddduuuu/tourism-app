@@ -1,10 +1,10 @@
 /**
- * BHASHINI text translation with OpenRouter fallback, auto-detection, advanced translation and ASR.
+ * BHASHINI text translation with OpenRouter fallback, advanced translation and ASR.
  */
 
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { bhashiniTranslate, getBhashiniTranslationModel } from './bhashini';
+import { bhashiniDetectLanguage, bhashiniRomanize, bhashiniTranslate, getBhashiniTranslationModel } from './bhashini';
 import { cacheGet, cacheSet } from '../db/redis';
 import {
   AUTO_DETECT_CODE,
@@ -134,6 +134,8 @@ export interface TranslationCapabilityResponse {
 
 export interface TranslationDeps {
   bhashiniTranslate?: typeof bhashiniTranslate;
+  bhashiniDetectLanguage?: typeof bhashiniDetectLanguage;
+  bhashiniRomanize?: typeof bhashiniRomanize;
   chatCompletion?: (params: ChatCompletionParams) => Promise<ChatCompletionResult>;
   transcribeAudio?: (params: AudioTranscriptionParams) => Promise<AudioTranscriptionResult>;
   config?: TranslationConfig;
@@ -512,13 +514,12 @@ export async function translateText(
     };
   }
 
-  const bhashiniKey = quality === 'standard' && source !== AUTO_DETECT_CODE ? cfg.bhashiniKey : null;
+  const bhashiniKey = quality === 'standard' ? cfg.bhashiniKey : null;
   if (!cfg.apiKey && !bhashiniKey) {
     throw new TranslationServiceError('Translation provider is not configured', 'not_configured');
   }
 
-  const bhashiniModel = bhashiniKey ? getBhashiniTranslationModel(source, target) : null;
-  const openRouterSelection = bhashiniModel ? null : selectTextModels(cfg, source, target, quality);
+  const openRouterSelection = bhashiniKey ? null : selectTextModels(cfg, source, target, quality);
   const userScope = req.userScope?.trim() || 'guest';
   const cacheKey = buildCacheKey({
     userScope,
@@ -526,7 +527,7 @@ export async function translateText(
     target,
     quality,
     context: req.context,
-    modelKey: bhashiniModel ?? openRouterSelection?.models[0] ?? cfg.primaryModel,
+    modelKey: bhashiniKey ? 'bhashini:nmt-v2' : openRouterSelection?.models[0] ?? cfg.primaryModel,
     text,
   });
 
@@ -543,29 +544,43 @@ export async function translateText(
   }
 
   const promise = (async (): Promise<TranslationResult> => {
-    if (bhashiniKey && bhashiniModel) {
+    if (bhashiniKey) {
       try {
-        const translatedText = await (deps.bhashiniTranslate ?? bhashiniTranslate)({
-          key: bhashiniKey, source, target, text, timeoutMs: cfg.requestTimeoutMs,
+        const resolvedSource = source === AUTO_DETECT_CODE
+          ? await (deps.bhashiniDetectLanguage ?? bhashiniDetectLanguage)(bhashiniKey, text, Math.min(cfg.requestTimeoutMs, 4_000))
+          : source;
+        if (!resolvedSource || !isSupportedLanguage(resolvedSource)) {
+          throw new TranslationServiceError('Could not detect a supported source language. Choose a source language.', 'unsupported_language');
+        }
+        const identity = resolvedSource === target;
+        const model = identity ? 'identity' : getBhashiniTranslationModel(resolvedSource, target);
+        const translatedText = identity ? text : await (deps.bhashiniTranslate ?? bhashiniTranslate)({
+          key: bhashiniKey, source: resolvedSource, target, text, timeoutMs: Math.min(cfg.requestTimeoutMs, 14_000),
         });
+        const transliteration = !identity && expectsRomanTransliteration(target)
+          ? await (deps.bhashiniRomanize ?? bhashiniRomanize)(
+              bhashiniKey, target, translatedText, Math.min(cfg.requestTimeoutMs, 3_000)
+            ).catch(() => null)
+          : null;
         const result: TranslationResult = {
           originalText: text,
           sourceText: text,
-          source,
+          source: resolvedSource,
           target,
           translatedText,
-          transliteration: null,
+          transliteration,
           warnings: [],
-          model: bhashiniModel,
+          model,
           cached: false,
           quality,
-          provenance: 'ai_generated',
+          provenance: identity ? 'identity' : 'ai_generated',
         };
         localCacheSet(cacheKey, result);
         await cacheSet(cacheKey, result, CACHE_TTL_SEC);
         return result;
-      } catch {
+      } catch (error) {
         if (!cfg.apiKey) {
+          if (error instanceof TranslationServiceError) throw error;
           throw new TranslationServiceError('BHASHINI translation failed', 'upstream_error');
         }
       }
@@ -602,7 +617,7 @@ export async function translateText(
           provenance: 'ai_generated',
         };
 
-        if (!bhashiniModel) {
+        if (!bhashiniKey) {
           localCacheSet(cacheKey, result);
           await cacheSet(cacheKey, result, CACHE_TTL_SEC);
         }
@@ -847,7 +862,7 @@ export async function getTranslationCapability(
   const cfg = deps.config ?? getTranslationConfig();
   const source = sourceRaw.trim().toLowerCase();
   const target = targetRaw.trim().toLowerCase();
-  const bhashiniConfigured = Boolean(cfg.bhashiniKey && source !== AUTO_DETECT_CODE);
+  const bhashiniConfigured = Boolean(cfg.bhashiniKey);
   const configured = bhashiniConfigured || Boolean(cfg.apiKey);
   const provider = bhashiniConfigured ? 'BHASHINI' : 'OpenRouter';
 

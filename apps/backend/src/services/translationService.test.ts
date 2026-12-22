@@ -357,6 +357,7 @@ test('BHASHINI serves explicit language pairs with its own cache and capability'
   let calls = 0;
   const deps = {
     config,
+    bhashiniRomanize: async () => null,
     bhashiniTranslate: async ({ source, target }: { source: string; target: string }) => {
       calls++;
       assert.equal(source, 'en');
@@ -377,6 +378,7 @@ test('failed BHASHINI calls use OpenRouter and retry BHASHINI on the next reques
   let calls = 0;
   const deps = {
     config: testConfig({ bhashiniKey: 'test-key' }),
+    bhashiniRomanize: async () => null,
     bhashiniTranslate: async () => {
       if (++calls === 1) throw new Error('temporary outage');
       return 'स्टेशन कहाँ है?';
@@ -389,4 +391,22 @@ test('failed BHASHINI calls use OpenRouter and retry BHASHINI on the next reques
   };
   assert.equal((await translateText(request, deps)).model, 'openrouter-test');
   assert.equal((await translateText(request, deps)).model, 'ai4bharat/indictrans-v2-all-gpu--t4');
+});
+
+test('BHASHINI auto-detect resolves the source and preserves pronunciation output', async () => {
+  resetTranslationCachesForTests();
+  const result = await translateText(
+    { text: 'Where is the station?', source: 'auto', target: 'hi' },
+    {
+      config: testConfig({ apiKey: null, bhashiniKey: 'test-key' }),
+      bhashiniDetectLanguage: async () => 'en',
+      bhashiniTranslate: async ({ source }) => {
+        assert.equal(source, 'en');
+        return 'स्टेशन कहाँ है?';
+      },
+      bhashiniRomanize: async () => 'Station kahan hai?',
+    }
+  );
+  assert.equal(result.source, 'en');
+  assert.equal(result.transliteration, 'Station kahan hai?');
 });

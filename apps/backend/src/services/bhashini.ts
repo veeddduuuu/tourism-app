@@ -13,7 +13,8 @@ const pipelineSchema = z.object({
     taskType: z.string(),
     output: z.array(z.object({
       source: z.string().nullish(),
-      target: z.string().nullish(),
+      target: z.union([z.string(), z.array(z.string())]).nullish(),
+      langPrediction: z.array(z.object({ langCode: z.string() })).nullish(),
     })).nullish(),
   })),
 });
@@ -45,7 +46,8 @@ export async function bhashiniTranslate(
     language: { sourceLanguage: source, targetLanguage: target },
     serviceId: getBhashiniTranslationModel(source, target),
   }, { input: [{ source: text }] });
-  const translation = output[0]?.target?.trim();
+  const targetText = output[0]?.target;
+  const translation = typeof targetText === 'string' ? targetText.trim() : undefined;
   if (!translation) throw new Error('BHASHINI returned no translation');
   return translation;
 }
@@ -58,4 +60,24 @@ export async function bhashiniReadPhoto(
     serviceId: 'bhashini/bodhan/indic-doc/ocr',
   }, { image: [{ imageContent }] });
   return output.map(({ source }) => source?.trim()).filter(Boolean).join('\n');
+}
+
+export async function bhashiniDetectLanguage(key: string, text: string, timeoutMs: number) {
+  const output = await runPipeline(key, timeoutMs, 'txt-lang-detection', {
+    serviceId: 'bhashini/indic-lang-detection-all',
+  }, { input: [{ source: text }] });
+  return output[0]?.langPrediction?.[0]?.langCode.trim().toLowerCase();
+}
+
+export async function bhashiniRomanize(key: string, source: string, text: string, timeoutMs: number) {
+  const output = await runPipeline(key, timeoutMs, 'transliteration', {
+    language: { sourceLanguage: source, targetLanguage: 'en' },
+    serviceId: 'ai4bharat/indicxlit--cpu-fsv2',
+    isSentence: true,
+    numSuggestions: 1,
+  }, { input: [{ source: text }] });
+  const target = output[0]?.target;
+  const romanized = (Array.isArray(target) ? target[0] : target)?.trim();
+  return romanized && romanized !== text && /[a-z]/i.test(romanized) && !/[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u.test(romanized)
+    ? romanized : null;
 }
