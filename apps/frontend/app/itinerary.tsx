@@ -197,7 +197,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
       setSavedPlan(updated);
       setActivePlan(updated);
     } catch (error) {
-      setSaveError(userMessage(error).text);
+      setSaveError(t(`error_${userMessage(error).kind}`));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -250,7 +250,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
       setActivePlan(restored);
       setRouteUndo(null);
     } catch (err) {
-      setSaveError(userMessage(err).text);
+      setSaveError(t(`error_${userMessage(err).kind}`));
     } finally {
       setUndoBusy(false);
     }
@@ -385,7 +385,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
                   <Text style={styles.slideTitle}>{t("screenPackForTheSky")}</Text>
                   <Text style={styles.body}>{plan.weather.source === 'open-meteo' ? t("screenForecastFromOpenMeteo") : t("screenLiveForecastUnavailableForTheseDates")}</Text>
                   {plan.weather.source !== 'open-meteo' ? <Text style={styles.note}>{t("screenTypicalSeasonalConditions")}</Text> : null}
-                  <Text style={styles.body}>{plan.weather.summary}</Text>
+                  <LocalizedTravelText text={plan.weather.summary} style={styles.body} />
                   {plan.weather.packing_tips?.slice(0, 4).map((t, i) => (
                     <Text key={i} style={styles.activity}>
                       •  {t}
@@ -417,7 +417,7 @@ function ItineraryDeck({ plan, initialDay, initialSlide }: { plan: TripPlan; ini
                 <SlideShell key={s.kind}>
                   <Text style={styles.slideKicker}>{t("screenGettingThere")}</Text>
                   <Text style={styles.slideTitle}>{t("screenOnTheMove")}</Text>
-                  <Text style={styles.body}>{plan.travel.summary}</Text>
+                  <LocalizedTravelText text={plan.travel.summary} style={styles.body} />
                   {plan.travel.to_destination?.slice(0, 3).map((leg, i) => {
                     const from = leg.from ?? leg.from_place ?? "?";
                     const to = leg.to ?? leg.to_place ?? "?";

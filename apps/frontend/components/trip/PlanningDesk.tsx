@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { type ReactNode, type RefObject } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, useWindowDimensions, View, type TextStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,21 +32,23 @@ export function PlanningDesk({
   steps?: readonly string[]; currentStep?: number; onBack?: () => void;
   scrollRef?: RefObject<ScrollView | null>; scrollKey?: number;
 }) {
+  const { t, direction } = useAppLanguage();
+  const BackIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
   const { width, fontScale } = useWindowDimensions();
   const { largeText } = useSuvidha();
   const wrapSteps = width / fontScale < 350 || (largeText && width < 400);
   const focused = useIsFocused();
   const wrapText = Platform.OS === "web" ? ({ overflowWrap: "anywhere" } as TextStyle) : undefined;
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: G.canvas }} aria-hidden={obscured}
+    <SafeAreaView style={{ flex: 1, backgroundColor: G.canvas, direction }} aria-hidden={obscured}
       importantForAccessibility={obscured ? "no-hide-descendants" : "auto"} accessibilityElementsHidden={obscured}>
       {focused && !obscured && <StatusBar style="dark" />}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={desk.toolbar}>
           <View style={[desk.frame, desk.row]}>
-            <Pressable accessibilityLabel="Back" style={desk.icon} onPress={onBack ??
+            <Pressable accessibilityLabel={t("back")} style={desk.icon} onPress={onBack ??
               (() => router.canGoBack() ? router.back() : router.replace("/state-selector"))}>
-              <ArrowLeft color={G.text} size={20} />
+              <BackIcon color={G.text} size={20} />
             </Pressable>
             <Text style={[desk.label, { flex: 1, minWidth: 0 }]}>{title}</Text>
             {toolbarAction}

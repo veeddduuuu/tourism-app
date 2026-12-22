@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useTourVisit } from "../components/tour/TourProvider";
 import Text from "../components/common/ReadableText";
 import React, { useState } from "react";
@@ -62,6 +63,7 @@ export default function PassportScreen() {
 }
 
 function PassportCollection() {
+  const { t } = useAppLanguage();
   useTourVisit("passport");
   const params = useLocalSearchParams<{ section?: string }>();
   const [section, setSection] = useState<Section>(params.section === "memories" || params.section === "badges" ? params.section : "visits");
@@ -86,18 +88,17 @@ function PassportCollection() {
     content = (
       <View style={styles.card}>
         <Stamp color={COLORS.gold} size={28} />
-        <Text style={styles.cardTitle}>Account visits and badges</Text>
+        <Text style={styles.cardTitle}>{t("screenAccountVisitsAndBadges")}</Text>
         <Text style={styles.copy}>
-          Verified check-ins earn account badges. Your manual stamps and Safarnama stories stay on this device.
-        </Text>
+          {t("screenVerifiedCheckInsEarnAccountBadgesYour")}</Text>
         {enabled ? <PressableScale
           style={styles.primaryBtn}
           onPress={() => router.push({ pathname: "/(auth)/login", params: { next: "/passport?section=badges" } })}
           accessibilityRole="button"
-          accessibilityLabel="Sign in for account badges"
+          accessibilityLabel={t("screenSignInForAccountBadges")}
         >
-          <Text style={styles.primaryText}>Sign in</Text>
-        </PressableScale> : <Text style={styles.copy}>Sign-in is unavailable right now.</Text>}
+          <Text style={styles.primaryText}>{t("signIn")}</Text>
+        </PressableScale> : <Text style={styles.copy}>{t("screenSignInIsUnavailableRightNow")}</Text>}
       </View>
     );
   } else if (error || !data) {
@@ -133,11 +134,11 @@ function PassportCollection() {
           style={styles.back}
           onPress={goBack}
           accessibilityRole="button"
-          accessibilityLabel="Go back"
+          accessibilityLabel={t("screenGoBack")}
           hitSlop={8}
         >
           <ChevronLeft color={COLORS.text} size={22} />
-          <Text style={styles.backText}>Back</Text>
+          <Text style={styles.backText}>{t("back")}</Text>
         </PressableScale>
 
         <PassportCover />
@@ -170,6 +171,7 @@ function PassportBody({
   totalVisits: number;
   section: "visits" | "badges";
 }) {
+  const { t } = useAppLanguage();
   // Earned first, then closest to done. `earned` is the server's word only.
   const badges = [...passport.badges].sort(
     (a, b) =>
@@ -181,16 +183,15 @@ function PassportBody({
   if (section === "badges") return (
     <>
       <View style={styles.stats}>
-        <Stat value={passport.placesVisited} label="Places visited" />
-        <Stat value={passport.verifiedVisits} label="Verified check-ins" />
+        <Stat value={passport.placesVisited} label={t("screenPlacesVisited")} />
+        <Stat value={passport.verifiedVisits} label={t("screenVerifiedCheckIns")} />
       </View>
 
       <ChallengeCard challenge={passport.challenge} />
 
       <View style={styles.sectionRow}>
         <Text style={styles.section} accessibilityRole="header">
-          Badges
-        </Text>
+          {t("screenBadges")}</Text>
         <Text style={styles.count}>
           {earnedCount} of {passport.badges.length} earned
         </Text>
@@ -198,15 +199,14 @@ function PassportBody({
       {badges.length ? (
         <View style={styles.badgeGrid}>{badges.map((badge) => <BadgeStamp key={badge.id} badge={badge} />)}</View>
       ) : (
-        <Text style={styles.muted}>No badges are available yet.</Text>
+        <Text style={styles.muted}>{t("screenNoBadgesAreAvailableYet")}</Text>
       )}
 
       <View style={[styles.card, styles.policy]}>
         <View style={styles.inline}>
           <ShieldCheck color={COLORS.gold} size={18} />
           <Text style={styles.policyTitle} accessibilityRole="header">
-            How check-ins work
-          </Text>
+            {t("screenHowCheckInsWork")}</Text>
         </View>
         <Text style={styles.policyText}>{policyText(passport.policy)}</Text>
       </View>
@@ -217,8 +217,7 @@ function PassportBody({
     <>
       <View style={styles.sectionRow}>
         <Text style={styles.section} accessibilityRole="header">
-          Verified visits
-        </Text>
+          {t("screenVerifiedVisits")}</Text>
         {totalVisits > 0 ? (
           <Text style={styles.count}>
             {totalVisits > visits.length
@@ -230,7 +229,7 @@ function PassportBody({
       {visits.length ? (
         visits.map((v) => <VisitRow key={v.id} visit={v} />)
       ) : (
-        <Text style={styles.copy}>Verified check-ins will appear here.</Text>
+        <Text style={styles.copy}>{t("screenVerifiedCheckInsWillAppearHere")}</Text>
       )}
     </>
   );
@@ -246,6 +245,7 @@ function Stat({ value, label }: { value: number; label: string }) {
 }
 
 function ChallengeCard({ challenge }: { challenge: PassportChallenge }) {
+  const { t } = useAppLanguage();
   const ends = formatDateTime(challenge.endsAt);
   const progress = `${challenge.current} of ${challenge.target}`;
 
@@ -271,7 +271,7 @@ function ChallengeCard({ challenge }: { challenge: PassportChallenge }) {
     >
       <View style={styles.inline}>
         <Trophy color={COLORS.gold} size={18} />
-        <Text style={styles.kicker}>This week’s challenge</Text>
+        <Text style={styles.kicker}>{t("screenThisWeekSChallenge")}</Text>
       </View>
       <Text style={styles.cardTitle}>{challenge.title}</Text>
       <View style={styles.progressRow}>
@@ -285,7 +285,7 @@ function ChallengeCard({ challenge }: { challenge: PassportChallenge }) {
         <Text style={styles.progressText}>{progress}</Text>
       </View>
       <Text style={styles.muted}>
-        {challenge.completed ? "Completed — nice work! " : ""}
+        {challenge.completed ? t("screenCompletedNiceWork") : ""}
         {ends ? `Resets ${ends}.` : ""}
       </Text>
     </View>

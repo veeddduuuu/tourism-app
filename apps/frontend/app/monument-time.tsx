@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useMemo, useState } from "react";
 import { Image, Platform, StyleSheet, View, type GestureResponderEvent } from "react-native";
 import { router } from "expo-router";
@@ -25,6 +26,7 @@ import { getHistory } from "../services/endpoints/history";
 const today = CURATED_MEDIA[0];
 
 export default function MonumentTimeScreen() {
+  const { t } = useAppLanguage();
   const [compareMode, setCompareMode] = useState<"slider" | "sideBySide">("slider");
   const [percent, setPercent] = useState(50);
   const [width, setWidth] = useState(320);
@@ -45,20 +47,19 @@ export default function MonumentTimeScreen() {
     <JourneyScreen
       light
       parent="/history"
-      title="Taj Mahal · Then & now"
+      title={t("screenTajMahalThenNow")}
     >
       <View style={s.group}>
         <View style={[s.row, { justifyContent: "space-between" }]}>
-          <Text style={s.secondary}>Archival · c. 1890–1900</Text>
-          <Text style={s.secondary}>Contemporary · 2016</Text>
+          <Text style={s.secondary}>{t("screenArchivalC18901900")}</Text>
+          <Text style={s.secondary}>{t("screenContemporary2016")}</Text>
         </View>
 
         {failed ? (
           <>
             <Text accessibilityRole="alert" style={s.body}>
-              The comparison photos couldn’t load.
-            </Text>
-            <Action title="Try again" onPress={() => setFailed(false)} />
+              {t("screenTheComparisonPhotosCouldnTLoad")}</Text>
+            <Action title={t("tryAgain")} onPress={() => setFailed(false)} />
           </>
         ) : compareMode === "sideBySide" ? (
           <View style={styles.sideBySideRow}>
@@ -69,10 +70,10 @@ export default function MonumentTimeScreen() {
                   onError={() => setFailed(true)}
                   resizeMode="cover"
                   style={{ width: "100%", height: "100%" }}
-                  accessibilityLabel="Taj Mahal photochrom around 1890–1900"
+                  accessibilityLabel={t("screenTajMahalPhotochromAround18901900")}
                 />
               </View>
-              <Text style={styles.sideLabel}>Archival photochrom · c. 1890–1900</Text>
+              <Text style={styles.sideLabel}>{t("screenArchivalPhotochromC18901900")}</Text>
               <Text style={s.secondary}>
                 {HISTORIC_TAJ.author} · {HISTORIC_TAJ.license}
               </Text>
@@ -84,10 +85,10 @@ export default function MonumentTimeScreen() {
                   onError={() => setFailed(true)}
                   resizeMode="cover"
                   style={{ width: "100%", height: "100%" }}
-                  accessibilityLabel="Taj Mahal in 2016"
+                  accessibilityLabel={t("screenTajMahalIn2016")}
                 />
               </View>
-              <Text style={styles.sideLabel}>Contemporary photograph · 2016</Text>
+              <Text style={styles.sideLabel}>{t("screenContemporaryPhotograph2016")}</Text>
               <Text style={s.secondary}>
                 {today.author} · {today.license}
               </Text>
@@ -113,7 +114,7 @@ export default function MonumentTimeScreen() {
                   source={today.image}
                   onError={() => setFailed(true)}
                   style={{ width: "100%", height: "100%" }}
-                  accessibilityLabel="Taj Mahal in 2016"
+                  accessibilityLabel={t("screenTajMahalIn2016")}
                 />
               </View>
               <View
@@ -129,7 +130,7 @@ export default function MonumentTimeScreen() {
                   source={HISTORIC_TAJ.image}
                   onError={() => setFailed(true)}
                   style={{ width, height: "100%" }}
-                  accessibilityLabel="Taj Mahal photochrom around 1890–1900"
+                  accessibilityLabel={t("screenTajMahalPhotochromAround18901900")}
                 />
               </View>
               <View
@@ -176,39 +177,38 @@ export default function MonumentTimeScreen() {
         <View style={s.row}>
           <Action
             variant={compareMode === "slider" ? "primary" : "secondary"}
-            title="Then & now"
+            title={t("screenThenNow")}
             onPress={() => setCompareMode("slider")}
           />
           <Action
             variant={compareMode === "sideBySide" ? "primary" : "secondary"}
-            title="Side by side"
+            title={t("screenSideBySide")}
             onPress={() => setCompareMode("sideBySide")}
           />
         </View>
 
-        <Action title="Visit details" onPress={() => router.push(`/destination/${today.id}`)} />
+        <Action title={t("screenVisitDetails")} onPress={() => router.push(`/destination/${today.id}`)} />
       </View>
-      <Action title={showHistory ? "Hide history" : "Explore the history"} onPress={() => setShowHistory(!showHistory)} />
+      <Action title={showHistory ? t("screenHideHistory") : t("screenExploreTheHistory")} onPress={() => setShowHistory(!showHistory)} />
       {showHistory && <>
-      <Action title="Photo credits" onPress={() => router.push("/credits")} />
+      <Action title={t("screenPhotoCredits")} onPress={() => router.push("/credits")} />
       {/* Catalog history entries for Taj Mahal */}
       <Text accessibilityRole="header" style={s.heading}>
-        Stories behind the marble
-      </Text>
+        {t("screenStoriesBehindTheMarble")}</Text>
       <QueryFeedback
         loading={history.loading}
         error={history.error}
         retry={history.refetch}
-        empty={!history.data?.items?.length ? "No stories are available for this monument yet." : undefined}
+        empty={!history.data?.items?.length ? t("screenNoStoriesAreAvailableForThisMonument") : undefined}
       />
       {!!history.data?.items?.length && <HistoryTimeline entries={history.data.items} />}
 
       {/* Expanded D05 comparison & discovery modules */}
       <HistoricalMapOverlay />
-      <SwipeableTimeline title="Taj Mahal · Swipeable timeline" milestones={TAJ_MILESTONES} />
+      <SwipeableTimeline title={t("screenTajMahalSwipeableTimeline")} milestones={TAJ_MILESTONES} />
       <MughalFamilyTree />
       <ArchitecturalSpotting />
-      <ExplainedTriviaSection items={tajTrivia} title="Taj Mahal · Explained trivia" />
+      <ExplainedTriviaSection items={tajTrivia} title={t("screenTajMahalExplainedTrivia")} />
       <MonumentQuiz />
       <CaptionedShortStoriesSection />
       <AttributedQuotesSection />

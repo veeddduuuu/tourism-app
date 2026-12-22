@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GeoJSONSource, Map as StreetMap, MapSourceDataEvent } from 'maplibre-gl';
-import { mapViewport, markerData, STREET_STYLE, type TripMapProps } from './tripMapModel';
+import { localizedLabelFields, mapViewport, markerData, STREET_STYLE, type TripMapProps } from './tripMapModel';
 
-export default function TripMapCanvas({ markers, focus, zoom, onStatus, onSelect }: TripMapProps) {
+export default function TripMapCanvas({ markers, focus, zoom, onStatus, onSelect, language }: TripMapProps) {
   const selection = useRef(onSelect);
   selection.current = onSelect;
   const host = useRef<HTMLDivElement>(null);
@@ -27,6 +27,16 @@ export default function TripMapCanvas({ markers, focus, zoom, onStatus, onSelect
         // A slow tile or glyph elsewhere in the viewport can hold up the map's load event.
         if (stopped || source?.type !== 'vector' || tile?.state !== 'loaded') return;
         map.off('sourcedata', showStreetMap);
+        const fields = localizedLabelFields(language);
+        if (fields.length) {
+          for (const layer of map.getStyle().layers) {
+            if (layer.type !== 'symbol') continue;
+            const label = map.getLayoutProperty(layer.id, 'text-field');
+            if (Array.isArray(label) && JSON.stringify(label).includes('"name"')) {
+              map.setLayoutProperty(layer.id, 'text-field', ['coalesce', ...fields.map(field => ['get', field] as const), label]);
+            }
+          }
+        }
         map.addSource('trip-pins', { type: 'geojson', data: markerData([]) });
         map.addLayer({
           id: 'trip-pins', type: 'circle', source: 'trip-pins',
@@ -52,7 +62,7 @@ export default function TripMapCanvas({ markers, focus, zoom, onStatus, onSelect
       streetMap.current?.remove();
       streetMap.current = null;
     };
-  }, [onStatus]);
+  }, [language, onStatus]);
   useEffect(() => {
     const map = streetMap.current;
     if (!loaded || !map) return;

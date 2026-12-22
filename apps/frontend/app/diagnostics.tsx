@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useEffect, useState } from "react";
 import { Switch, View } from "react-native";
 import JourneyScreen, { Action } from "../components/common/JourneyScreen";
@@ -6,6 +7,7 @@ import { utilityStyles as s } from "../components/common/utilityStyles";
 import { deviceConsent, saveConsent } from "../lib/deviceConsent";
 
 export default function DiagnosticsScreen() {
+  const { t } = useAppLanguage();
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(true);
   const [notice, setNotice] = useState("");
@@ -37,27 +39,25 @@ export default function DiagnosticsScreen() {
     <JourneyScreen
       light
       parent="/profile"
-      title="Privacy"
-      intro="Choose whether to share anonymous usage information to help improve Aaroh."
+      title={t("screenPrivacy")}
+      intro={t("screenChooseWhetherToShareAnonymousUsageInformation")}
     >
       <View style={s.panel}>
         <View style={[s.row, { alignItems: "center" }]}>
-          <Text style={[s.heading, { flex: 1 }]}>Share usage data</Text>
+          <Text style={[s.heading, { flex: 1 }]}>{t("screenShareUsageData")}</Text>
           <Switch
             disabled={busy}
-            accessibilityLabel="Share usage data"
+            accessibilityLabel={t("screenShareUsageData")}
             value={enabled}
             onValueChange={toggle}
           />
         </View>
         <Text style={s.muted}>
-          Off by default. Only actions and screen names can be shared. Your email, search terms and location
-          stay out of these reports.
-        </Text>
+          {t("screenOffByDefaultOnlyActionsAndScreen")}</Text>
         <Text style={s.tag} accessibilityLiveRegion="polite">
-          {busy ? "Checking…" : enabled ? "Sharing on" : "Sharing off"} {notice}
+          {busy ? t("screenChecking") : enabled ? t("screenSharingOn") : t("screenSharingOff")} {notice}
         </Text>
-        {retry !== undefined && <Action title="Try again" disabled={busy} onPress={() => toggle(retry)} />}
+        {retry !== undefined && <Action title={t("tryAgain")} disabled={busy} onPress={() => toggle(retry)} />}
       </View>
     </JourneyScreen>
   );

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useCallback, useRef, useState } from "react";
 import { View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -35,6 +36,7 @@ export default function RemindersScreen() {
   return <RemindersContent key={userId ?? 'guest'} />;
 }
 function RemindersContent() {
+  const { t } = useAppLanguage();
   const { enabled, isLoaded, isSignedIn } = useAppAuth();
   const [confirm, setConfirm] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -54,7 +56,7 @@ function RemindersContent() {
       await action();
       refetch();
     } catch (failure) {
-      setActionError(userMessage(failure).text);
+      setActionError(t(`error_${userMessage(failure).kind}`));
     } finally {
       setBusyId(null);
     }
@@ -68,17 +70,17 @@ function RemindersContent() {
     firstFocus.current = false;
   }, [refetch]));
 
-  return <JourneyScreen light title="Festival reminders" parent="/profile">
+  return <JourneyScreen light title={t("screenFestivalReminders")} parent="/profile">
     {!isLoaded || (isSignedIn && (loading || error)) ?
       <QueryFeedback loading={!isLoaded || loading} error={error} retry={refetch} /> :
       !isSignedIn ? <View style={styles.card}>
-        <Text style={s.body}>{enabled ? "Sign in to save and view festival reminders." : "Sign-in is unavailable right now."}</Text>
-        {enabled && <Action variant="primary" title="Sign in" onPress={() =>
+        <Text style={s.body}>{enabled ? t("screenSignInToSaveAndViewFestival") : t("screenSignInIsUnavailableRightNow")}</Text>
+        {enabled && <Action variant="primary" title={t("signIn")} onPress={() =>
           router.replace({ pathname: "/login", params: { next: "/reminders" } })} />}
       </View> : <>
-        {data?.delivery === "not_configured" && <Text style={s.body}>Reminders are saved to your account. Notifications aren’t switched on yet.</Text>}
+        {data?.delivery === "not_configured" && <Text style={s.body}>{t("screenRemindersAreSavedToYourAccountNotifications")}</Text>}
         {!!actionError && <Text accessibilityRole="alert" style={s.body}>{actionError}</Text>}
-        {!data?.items.length && <Text style={s.body}>No reminders yet.</Text>}
+        {!data?.items.length && <Text style={s.body}>{t("screenNoRemindersYet")}</Text>}
         {data?.items.map(r => {
           const cancelled = r.deliveryState === "cancelled";
           const name = r.festivalName ?? "Festival";
@@ -91,20 +93,20 @@ function RemindersContent() {
               {!!r.festivalMonth && <Text style={s.secondary}>Usually in {MONTHS[r.festivalMonth - 1]}</Text>}
             </PressableScale>
             {confirm === r.id ? <>
-              <Text style={s.body}>Delete this reminder from your account?</Text>
-              <Action title="Confirm removal" variant="danger" onPress={() => run(r.id, () => deleteReminder(r.id))} />
-              <Action title="Keep reminder" onPress={() => setConfirm(null)} />
+              <Text style={s.body}>{t("screenDeleteThisReminderFromYourAccount")}</Text>
+              <Action title={t("screenConfirmRemoval")} variant="danger" onPress={() => run(r.id, () => deleteReminder(r.id))} />
+              <Action title={t("screenKeepReminder")} onPress={() => setConfirm(null)} />
             </> : <>
               {r.deliveryState === "scheduled" && <Action title={`Cancel reminder for ${name}`} disabled={!!busyId}
                 onPress={() => run(r.id, () => updateReminder(r.id, { cancelled: true }))} />}
               {cancelled && <Action title={`Restore reminder for ${name}`} disabled={!!busyId}
                 onPress={() => run(r.id, () => updateReminder(r.id, { cancelled: false }))} />}
               <Action title={`Delete reminder for ${name}`} disabled={!!busyId} onPress={() => setConfirm(r.id)} />
-              {busyId === r.id && <Text accessibilityLiveRegion="polite" style={s.secondary}>Updating reminder…</Text>}
+              {busyId === r.id && <Text accessibilityLiveRegion="polite" style={s.secondary}>{t("screenUpdatingReminder")}</Text>}
             </>}
           </View>;
         })}
       </>}
-    <Action title="Browse festivals" onPress={() => router.push("/festivals")} />
+    <Action title={t("screenBrowseFestivals")} onPress={() => router.push("/festivals")} />
   </JourneyScreen>;
 }

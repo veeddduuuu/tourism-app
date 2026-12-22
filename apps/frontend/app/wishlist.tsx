@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { requestLocationAccess } from "../lib/deviceAccess";
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -31,6 +32,7 @@ function WishlistSession({ user }: { user: string | null }) {
 function LibraryScreen({ owner, user, switchScope }: {
   owner: string | null; user: string | null; switchScope: () => void;
 }) {
+  const { t } = useAppLanguage();
   const device = useWishlist();
   const list = useCollection(owner);
   const catalog = useCatalog(list.entries, owner);
@@ -74,23 +76,23 @@ function LibraryScreen({ owner, user, switchScope }: {
     ? [{ id: place.id, name: place.name, lat: place.lat, lng: place.lng }] : []));
   const ready = !!list.library && (!!owner || (device.loaded && !device.error));
   const locked = list.busy || !!list.conflict;
-  return <JourneyScreen light parent="/profile" title="Saved places"
-    intro={owner ? 'Private account copy · Sync to send edits and check for changes.'
-      : 'Saved on this device · Anyone using this device can see these places and notes.'}>
-    {user && <Action title={owner ? 'Show device saves' : 'Open account collection'} disabled={list.busy} onPress={switchScope} />}
+  return <JourneyScreen light parent="/profile" title={t("screenSavedPlaces")}
+    intro={owner ? t("screenPrivateAccountCopySyncToSendEdits")
+      : t("screenSavedOnThisDeviceAnyoneUsingThis")}>
+    {user && <Action title={owner ? t("screenShowDeviceSaves") : t("screenOpenAccountCollection")} disabled={list.busy} onPress={switchScope} />}
     {!owner && device.error && <>
       <Text accessibilityRole="alert" style={s.body}>{device.error}</Text>
-      <Action title="Retry device storage" onPress={retryWishlist} />
+      <Action title={t("screenRetryDeviceStorage")} onPress={retryWishlist} />
     </>}
     {!!list.error && <>
       <Text accessibilityRole="alert" style={s.body}>{list.error}</Text>
-      {!list.library && <Action title="Retry" onPress={list.retry} />}
+      {!list.library && <Action title={t("retry")} onPress={list.retry} />}
     </>}
-    {!ready && !list.error && !device.error && <Text style={s.body}>Loading saved places…</Text>}
+    {!ready && !list.error && !device.error && <Text style={s.body}>{t("screenLoadingSavedPlaces")}</Text>}
     {owner && list.library && <View style={s.group}>
       {list.conflict ? <>
-        <Text style={s.heading}>Another device changed this collection</Text>
-        <Text style={s.body}>Choose which full collection to keep. The other copy and its notes will be replaced.</Text>
+        <Text style={s.heading}>{t("screenAnotherDeviceChangedThisCollection")}</Text>
+        <Text style={s.body}>{t("screenChooseWhichFullCollectionToKeepThe")}</Text>
         {list.conflict.entries.map(remote => {
           const local = catalog.items.find(i => i.entry.id === remote.id);
           const name = local?.place?.name ?? CURATED_BY_ID.get(remote.id)?.place ?? remote.id;
@@ -103,47 +105,47 @@ function LibraryScreen({ owner, user, switchScope }: {
         <Action title={`Keep account copy (${list.conflict.entries.length})`} disabled={list.busy} onPress={list.keepRemote} />
         <Action title={`Replace account with my edits (${list.entries.length})`} disabled={list.busy} onPress={list.keepLocal} />
       </> : <>
-        <Text style={s.secondary}>{list.library.pending ? 'Changes waiting to sync' : 'Import only after checking your account.'}</Text>
-        <Action title="Sync account" variant="primary" disabled={locked} onPress={async () => {
+        <Text style={s.secondary}>{list.library.pending ? t("screenChangesWaitingToSync") : t("screenImportOnlyAfterCheckingYourAccount")}</Text>
+        <Action title={t("screenSyncAccount")} variant="primary" disabled={locked} onPress={async () => {
           if (await list.refresh()) setConfirmed(true);
         }} />
         {confirmed && !list.library.pending && !device.error && !!device.ids.length && <>
-          <Text style={s.body}>Import includes device notes, visit dates and collections. Existing account entries win. Device originals stay here.</Text>
+          <Text style={s.body}>{t("screenImportIncludesDeviceNotesVisitDatesAnd")}</Text>
           <Action title={`Import device saves (${device.ids.length})`} disabled={locked} onPress={list.importDevice} />
         </>}
       </>}
     </View>}
-    {list.undo && <Action title="Undo removal" disabled={locked} onPress={list.restore} />}
+    {list.undo && <Action title={t("screenUndoRemoval")} disabled={locked} onPress={list.restore} />}
     {ready && !list.entries.length && <Text style={s.body}>{owner
-      ? 'Sync to load saved places or import from this device.'
-      : 'Save a place from its details page to find it here.'}</Text>}
+      ? t("screenSyncToLoadSavedPlacesOrImport")
+      : t("screenSaveAPlaceFromItsDetailsPage")}</Text>}
     {ready && !!list.entries.length && <>
-      <Field label="Search places, notes and collections" value={query} change={setQuery} />
+      <Field label={t("screenSearchPlacesNotesAndCollections")} value={query} change={setQuery} />
       <View style={s.row}>
         {(['City', 'Trip', 'Theme'] as const).map(name => <Action key={name} title={name}
           variant={group === name ? 'primary' : 'secondary'} onPress={() => setGroup(name)} />)}
       </View>
       <View style={s.row}>
-        <Action title={alphabetical ? 'Newest first' : 'Sort A–Z'} onPress={() => setAlphabetical(!alphabetical)} />
-        <Action title={map ? 'Hide map' : 'Show map'} onPress={() => setMap(!map)} />
-        <Action title="Near me" disabled={locationStatus === 'Finding your location…'} onPress={locate} />
-        {(!!reasons.size || ideasOnly) && <Action title={ideasOnly ? 'Show all saves' : `Rediscover (${reasons.size})`}
+        <Action title={alphabetical ? t("screenNewestFirst") : t("screenSortAZ")} onPress={() => setAlphabetical(!alphabetical)} />
+        <Action title={map ? t("screenHideMap") : t("screenShowMap")} onPress={() => setMap(!map)} />
+        <Action title={t("screenNearMe")} disabled={locationStatus === 'Finding your location…'} onPress={locate} />
+        {(!!reasons.size || ideasOnly) && <Action title={ideasOnly ? t("screenShowAllSaves") : `Rediscover (${reasons.size})`}
           onPress={() => setIdeasOnly(!ideasOnly)} />}
       </View>
       {!!locationStatus && <Text accessibilityLiveRegion="polite" style={s.body}>{locationStatus}</Text>}
-      {fix && <Text style={s.secondary}>{currentFix(fix, now) ? 'Nearby suggestions use a 10 km radius.' : 'Tap Near me to refresh your location.'}</Text>}
+      {fix && <Text style={s.secondary}>{currentFix(fix, now) ? t("screenNearbySuggestionsUseA10KmRadius") : t("screenTapNearMeToRefreshYourLocation")}</Text>}
       {catalog.error && <View style={s.group}>
-        <Text style={s.body}>Catalog unavailable. {catalog.fetched ? 'Last checked ' + new Date(catalog.fetched).toLocaleString() : 'Showing device details only.'}</Text>
-        <Action title="Retry catalog" onPress={catalog.refetch} />
+        <Text style={s.body}>Catalog unavailable. {catalog.fetched ? 'Last checked ' + new Date(catalog.fetched).toLocaleString() : t("screenShowingDeviceDetailsOnly")}</Text>
+        <Action title={t("screenRetryCatalog")} onPress={catalog.refetch} />
       </View>}
-      {catalog.failed && <Text style={s.body}>Catalog details may be unavailable offline.</Text>}
+      {catalog.failed && <Text style={s.body}>{t("screenCatalogDetailsMayBeUnavailableOffline")}</Text>}
       {map && <View style={s.group}>
         <Text style={s.secondary}>{markers.length} mapped · Places without coordinates remain in the list.</Text>
         {!!markers.length && <IndiaMap selected={region} onSelect={setRegion} zoomToSelected={!!region}
           markers={markers} onMarkerPress={({ id }) => router.push({ pathname: '/destination/[id]', params: { id } })} />}
-        {region && <Action title="All India" onPress={() => setRegion(null)} />}
+        {region && <Action title={t("screenAllIndia")} onPress={() => setRegion(null)} />}
       </View>}
-      {!groups.length && <Action title="No matches · Show all" onPress={() => { setQuery(''); setIdeasOnly(false); }} />}
+      {!groups.length && <Action title={t("screenNoMatchesShowAll")} onPress={() => { setQuery(''); setIdeasOnly(false); }} />}
       {groups.map(([name, rows]) => <View key={name} style={s.group}>
         <Text style={s.heading} accessibilityRole="header">{name} · {rows.length}</Text>
         <View style={s.row}>
@@ -152,6 +154,6 @@ function LibraryScreen({ owner, user, switchScope }: {
         </View>
       </View>)}
     </>}
-    <Action title="Discover more places" onPress={() => router.push('/states')} />
+    <Action title={t("screenDiscoverMorePlaces")} onPress={() => router.push('/states')} />
   </JourneyScreen>;
 }

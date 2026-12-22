@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import React, { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -21,6 +22,7 @@ import { loadTrailsProgress } from '../../lib/trailsStorage';
 import { useSuvidha } from '../../stores/suvidhaStore';
 
 export default function TrailsDirectoryScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ theme?: string; city?: string; state?: string; trail?: string }>();
   const { relaxedPace } = useSuvidha();
 
@@ -104,13 +106,13 @@ export default function TrailsDirectoryScreen() {
     <JourneyScreen
       light
       parent="/explore"
-      title="Aaroh Trails"
-      intro="Self-guided heritage, food, market, cinema, architecture, and textile walks built from sourced routes."
+      title={t("screenAarohTrails")}
+      intro={t("screenSelfGuidedHeritageFoodMarketCinemaArchitecture")}
     >
       {storageError && (
         <View style={styles.alertBox} accessibilityRole="alert">
           <Text style={styles.alertText}>{storageError}</Text>
-          <Action title="Retry reading trail progress" onPress={() => void loadProgress()} />
+          <Action title={t("screenRetryReadingTrailProgress")} onPress={() => void loadProgress()} />
         </View>
       )}
 
@@ -144,19 +146,19 @@ export default function TrailsDirectoryScreen() {
         <View style={styles.searchWrap}>
           <Search size={18} color={G.secondary} />
           <TextInput
-            accessibilityLabel="Search trails by city, theme, or stop"
+            accessibilityLabel={t("screenSearchTrailsByCityThemeOrStop")}
             value={query}
             onChangeText={setQuery}
-            placeholder="Search Pune, misal, Old Delhi, textiles…"
+            placeholder={t("screenSearchPuneMisalOldDelhiTextiles")}
             style={styles.searchInput}
           />
         </View>
 
         <View style={styles.chipSection}>
-          <Text style={styles.chipLabel}>Themes</Text>
+          <Text style={styles.chipLabel}>{t("screenThemes")}</Text>
           <View style={styles.chipRow}>
             <FilterChip
-              label="All themes"
+              label={t("screenAllThemes")}
               selected={selectedTheme === 'all'}
               onPress={() => setSelectedTheme('all')}
             />
@@ -172,10 +174,10 @@ export default function TrailsDirectoryScreen() {
         </View>
 
         <View style={styles.chipSection}>
-          <Text style={styles.chipLabel}>Cities</Text>
+          <Text style={styles.chipLabel}>{t("screenCities")}</Text>
           <View style={styles.chipRow}>
             <FilterChip
-              label="All cities"
+              label={t("screenAllCities")}
               selected={selectedCity === 'all'}
               onPress={() => {
                 setSelectedCity('all');
@@ -207,12 +209,12 @@ export default function TrailsDirectoryScreen() {
       {filteredTrails.length === 0 ? (
         <View style={styles.emptyBox}>
           <Compass size={26} color={G.action} />
-          <Text style={s.heading}>No matching sourced trails</Text>
+          <Text style={s.heading}>{t("screenNoMatchingSourcedTrails")}</Text>
           <Text style={s.secondary}>
             Only published routes with verified sources appear here. Clear filters to browse all {PUBLISHED_TRAILS.length} curated trails.
           </Text>
           <Action
-            title="Show all trails"
+            title={t("screenShowAllTrails")}
             onPress={() => {
               setSelectedTheme('all');
               setSelectedCity('all');
@@ -253,11 +255,10 @@ export default function TrailsDirectoryScreen() {
           </Text>
         </View>
         <Text style={s.secondary}>
-          Self-guided trail completion stays on this device and never counts as a GPS-verified Cultural Passport visit.
-        </Text>
+          {t("screenSelfGuidedTrailCompletionStaysOnThis")}</Text>
         <View style={s.row}>
-          <Action title="Open Cultural Passport" onPress={() => router.push('/passport')} />
-          <Action title="Explore India" onPress={() => router.push('/explore')} />
+          <Action title={t("screenOpenCulturalPassport")} onPress={() => router.push('/passport')} />
+          <Action title={t("screenExploreIndia")} onPress={() => router.push('/explore')} />
         </View>
       </View>
     </JourneyScreen>

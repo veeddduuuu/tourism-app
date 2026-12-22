@@ -105,7 +105,7 @@ function TripsContent({ inTabs }: { inTabs: boolean }) {
         </View>
       ) : error ? (
         <View style={styles.empty}>
-          <Text style={styles.emptyTitle}>{userMessage(error).text}</Text>
+          <Text style={styles.emptyTitle}>{t(`error_${userMessage(error).kind}`)}</Text>
           <PressableScale style={styles.cta} onPress={refetch}>
             <Text style={styles.ctaText}>{t("retry")}</Text>
           </PressableScale>

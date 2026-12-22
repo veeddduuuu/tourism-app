@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { GetStartedCard } from "../components/tour/Guidance";
 import { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
@@ -13,19 +14,20 @@ import { visibleShowcase } from "../constants/showcase";
 const directory = visibleShowcase(Platform.OS === "web");
 
 export default function ShowcaseScreen() {
+  const { t } = useAppLanguage();
   const [query, setQuery] = useState("");
   const [help, setHelp] = useState<string | null>(null);
   const results = directory.filter((item) =>
     `${item.title} ${item.id} ${item.keywords}`.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
-    <JourneyScreen light title="Feature guide">
+    <JourneyScreen light title={t("screenFeatureGuide")}>
       <GetStartedCard guide />
       <View style={s.group}>
-        <Text style={s.body}>Find a feature</Text>
+        <Text style={s.body}>{t("screenFindAFeature")}</Text>
         <TextInput
-          accessibilityLabel="Find a feature"
-          placeholder="Try packing or Potli AI"
+          accessibilityLabel={t("screenFindAFeature")}
+          placeholder={t("screenTryPackingOrPotliAi")}
           value={query}
           onChangeText={(value) => {
             setHelp(null);
@@ -35,7 +37,7 @@ export default function ShowcaseScreen() {
         />
         {!!query && (
           <Action
-            title="Clear search"
+            title={t("screenClearSearch")}
             onPress={() => {
               setHelp(null);
               setQuery("");
@@ -44,8 +46,7 @@ export default function ShowcaseScreen() {
         )}
         {!results.length && (
           <Text accessibilityLiveRegion="polite" style={s.body}>
-            No features found. Try another word.
-          </Text>
+            {t("screenNoFeaturesFoundTryAnotherWord")}</Text>
         )}
       </View>
       <View>
@@ -53,8 +54,7 @@ export default function ShowcaseScreen() {
           <View key={item.title}>
             {item.preview && (
               <Text accessibilityRole="header" style={s.body}>
-                Illustrated preview
-              </Text>
+                {t("screenIllustratedPreview")}</Text>
             )}
             <View style={styles.row}>
               <PressableScale
@@ -74,7 +74,7 @@ export default function ShowcaseScreen() {
                   accessibilityState={{ expanded: help === item.title }}
                   onPress={() => setHelp(help === item.title ? null : item.title)}
                 >
-                  <Text style={{ color: G.action }}>{help === item.title ? "Close" : "Help"}</Text>
+                  <Text style={{ color: G.action }}>{help === item.title ? t("screenClose") : t("screenHelp")}</Text>
                 </PressableScale>
               )}
             </View>
@@ -88,9 +88,8 @@ export default function ShowcaseScreen() {
       </View>
       <View style={s.group}>
         <Text style={s.secondary}>
-          Photo credits appear alongside media and in About. Privacy and diagnostics stay under You.
-        </Text>
-        <Action title="Open You & About" onPress={() => router.navigate("/(tabs)/profile")} />
+          {t("screenPhotoCreditsAppearAlongsideMediaAndIn")}</Text>
+        <Action title={t("screenOpenYouAbout")} onPress={() => router.navigate("/(tabs)/profile")} />
       </View>
     </JourneyScreen>
   );

@@ -159,7 +159,7 @@ export default function FestivalDetail() {
                   <Text style={s.body}>
                     {venue.name} · {venue.city}, {venue.state}
                   </Text>
-                  {!!venue.note && <Text style={s.secondary}>{venue.note}</Text>}
+                  {!!venue.note && <LocalizedTravelText text={venue.note} style={s.secondary} />}
                 </View>
               ))}
             </View>
@@ -169,7 +169,7 @@ export default function FestivalDetail() {
           <View style={cultureStyles.card}>
             <Text style={s.heading} accessibilityRole="header">
               {t("screenConfirmedAccessChanges")}</Text>
-            <Text style={s.body}>{guide.accessEvidence.summary}</Text>
+            <LocalizedTravelText text={guide.accessEvidence.summary} style={s.body} />
             {guide.accessEvidence.affectedAreas.length > 0 && (
               <Text style={s.secondary}>
                 Affected areas: {guide.accessEvidence.affectedAreas.join(", ")}

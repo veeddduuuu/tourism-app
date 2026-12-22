@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { utilityStyles as s } from "../components/common/utilityStyles";
 import Text from "../components/common/ReadableText";
 import React from "react";
@@ -6,6 +7,7 @@ import JourneyScreen, { Action } from "../components/common/JourneyScreen";
 import { CURATED_MEDIA, HISTORIC_TAJ } from "../constants/curatedMedia";
 
 export default function CreditsScreen() {
+  const { t } = useAppLanguage();
   const [failed, setFailed] = React.useState("");
   function open(url: string) {
     setFailed("");
@@ -15,8 +17,8 @@ export default function CreditsScreen() {
     <JourneyScreen
       light
       parent="/profile"
-      title="Photo credits"
-      intro="Meet the photographers and check how each image can be reused."
+      title={t("screenPhotoCredits")}
+      intro={t("screenMeetThePhotographersAndCheckHowEach")}
     >
       <View style={s.row}>
         {[...CURATED_MEDIA, HISTORIC_TAJ].map((media) => (
@@ -37,13 +39,13 @@ export default function CreditsScreen() {
             </Text>
             <View style={s.row}>
               <Action
-                title="View source ↗"
+                title={t("screenViewSource")}
                 onPress={() => {
                   open(media.sourceUrl);
                 }}
               />
               <Action
-                title="Read license ↗"
+                title={t("screenReadLicense")}
                 onPress={() => {
                   open(media.licenseUrl);
                 }}
@@ -51,17 +53,13 @@ export default function CreditsScreen() {
             </View>
             {[media.sourceUrl, media.licenseUrl].includes(failed) && (
               <Text accessibilityRole="alert" style={s.muted}>
-                Couldn’t open the link. Check your connection and try again.
-              </Text>
+                {t("screenCouldnTOpenTheLinkCheckYour")}</Text>
             )}
           </View>
         ))}
       </View>
       <Text style={s.muted}>
-        Images are used at thumbnail resolution. UI cropping and dark overlays are display treatments. A
-        historic image and a modern image of the Taj Mahal were taken from different viewpoints; they are not
-        aligned reconstructions.
-      </Text>
+        {t("screenImagesAreUsedAtThumbnailResolutionUi")}</Text>
     </JourneyScreen>
   );
 }

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import { Animated, Image, Linking, View } from "react-native";
 import { router } from "expo-router";
@@ -13,6 +14,7 @@ import { getEditorialCinema } from "../services/endpoints/editorial";
 import { useSuvidha } from "../stores/suvidhaStore";
 
 export default function CinemaScreen() {
+  const { t } = useAppLanguage();
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -59,8 +61,8 @@ export default function CinemaScreen() {
     <JourneyScreen
       light
       parent="/history"
-      title="Landmark photographs"
-      intro="Licensed still photographs with optional gentle zoom. For curated motion-picture films, open Landmark films below."
+      title={t("screenLandmarkPhotographs")}
+      intro={t("screenLicensedStillPhotographsWithOptionalGentleZoom")}
     >
       <View style={s.group}>
         <Text style={s.secondary}>
@@ -69,9 +71,8 @@ export default function CinemaScreen() {
         {failed ? (
           <>
             <Text accessibilityRole="alert" style={s.body}>
-              This photograph couldn’t load.
-            </Text>
-            <Action title="Try again" onPress={() => show(index)} />
+              {t("screenThisPhotographCouldnTLoad")}</Text>
+            <Action title={t("tryAgain")} onPress={() => show(index)} />
           </>
         ) : (
           <View
@@ -96,7 +97,7 @@ export default function CinemaScreen() {
         {!!editorial?.altText && <Text style={s.body}>{editorial.altText}</Text>}
         <View style={s.row}>
           <Action
-            title="Image source ↗"
+            title={t("screenImageSource")}
             onPress={() => {
               setLinkFailed(null);
               void Linking.openURL(sourceUrl).catch(() => setLinkFailed(sourceUrl));
@@ -104,7 +105,7 @@ export default function CinemaScreen() {
           />
           {licenseUrl && (
             <Action
-              title="Licence terms ↗"
+              title={t("screenLicenceTerms")}
               onPress={() => {
                 setLinkFailed(null);
                 void Linking.openURL(licenseUrl).catch(() => setLinkFailed(licenseUrl));
@@ -118,27 +119,27 @@ export default function CinemaScreen() {
           </Text>
         )}
         {reduced ? (
-          <Text style={s.body}>Reduced motion is on. Choose another photo below.</Text>
+          <Text style={s.body}>{t("screenReducedMotionIsOnChooseAnotherPhoto")}</Text>
         ) : (
           !failed && (
             <Action
               variant="primary"
-              title={playing ? "Pause motion" : "Play motion"}
+              title={playing ? t("screenPauseMotion") : t("screenPlayMotion")}
               onPress={() => setPlaying(!playing)}
             />
           )
         )}
         <View style={s.row}>
-          <Action title="Previous" onPress={() => show(index - 1)} />
-          <Action title="Next" onPress={() => show(index + 1)} />
+          <Action title={t("screenPrevious")} onPress={() => show(index - 1)} />
+          <Action title={t("next")} onPress={() => show(index + 1)} />
         </View>
         <Action
-          title="Open this place"
+          title={t("screenOpenThisPlace")}
           onPress={() => router.push(`/destination/${frame.id}`)}
         />
         {editorial?.routes.includes("/monument-time") && (
           <Action
-            title="Compare archival & modern Taj photos"
+            title={t("screenCompareArchivalModernTajPhotos")}
             onPress={() => router.push("/monument-time")}
           />
         )}
@@ -166,9 +167,9 @@ export default function CinemaScreen() {
           </PressableScale>
         ))}
       </View>
-      <Action title="Photo credits and licenses" onPress={() => router.push("/credits")} />
-      <Action title="Browse landmark films" onPress={() => router.push("/videos")} />
-      <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
+      <Action title={t("screenPhotoCreditsAndLicenses")} onPress={() => router.push("/credits")} />
+      <Action title={t("screenBrowseLandmarkFilms")} onPress={() => router.push("/videos")} />
+      <Action title={t("screenAJourneyThroughTime")} onPress={() => router.push("/history")} />
     </JourneyScreen>
   );
 }

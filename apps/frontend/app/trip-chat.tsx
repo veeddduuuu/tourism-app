@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { GUIDE as G } from "../constants/colors";
 import React, { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
@@ -64,6 +65,7 @@ function savePayload(plan: TripPlan, prefs: TripPrefs | null) {
 
 /** Conversational trip editor (Spec 04): chat edits patch the saved itinerary. */
 export default function TripChatScreen() {
+  const { t } = useAppLanguage();
   const plan = useAppStore((s) => s.activePlan);
   const setActivePlan = useAppStore((s) => s.setActivePlan);
   const prefs = useAppStore((s) => s.tripPrefs);
@@ -191,37 +193,35 @@ export default function TripChatScreen() {
     finally { setSending(false); }
   };
 
-  if (!plan) return <TripEmpty title="Edit with chat" message="Open an itinerary to ask Aarohi for a trip change." />;
+  if (!plan) return <TripEmpty title={t("screenEditWithChat")} message={t("screenOpenAnItineraryToAskAarohiFor")} />;
 
   const currency = plan.budget.currency || "INR";
   return (
-    <PlanningDesk title="Your itinerary" heading="Edit with chat" scrollRef={scrollRef}
+    <PlanningDesk title={t("screenYourItinerary")} heading={t("screenEditWithChat")} scrollRef={scrollRef}
       onBack={() => router.canGoBack() ? router.back() : router.replace("/itinerary")}
       footer={<View style={styles.inputRow}>
         <TextInput style={[desk.input, { flex: 1 }]} value={input} onChangeText={setInput}
-          accessibilityLabel="Trip edit request" placeholder="What would you like to change?" editable={!sending}
+          accessibilityLabel={t("screenTripEditRequest")} placeholder={t("screenWhatWouldYouLikeToChange")} editable={!sending}
           onSubmitEditing={() => void send(input)} returnKeyType="send" />
-        <DeskButton title="Send" onPress={() => void send(input)} disabled={sending || !input.trim()} />
+        <DeskButton title={t("screenSend")} onPress={() => void send(input)} disabled={sending || !input.trim()} />
       </View>}>
       <Text style={desk.note}>{plan.destination} · {plan.itinerary.days.length} days · {money(plan.budget.total, currency)} estimated</Text>
       <Pressable accessibilityState={{ expanded: showLocks }} aria-expanded={showLocks}
         onPress={() => setShowLocks(!showLocks)} style={styles.suggestion}>
-        <Text style={styles.back}>Manage stop locks</Text>
+        <Text style={styles.back}>{t("screenManageStopLocks")}</Text>
       </Pressable>
       {showLocks && <>
-            <Text style={styles.muted}>Keep stops fixed during edits and weather changes:</Text>
+            <Text style={styles.muted}>{t("screenKeepStopsFixedDuringEditsAndWeather")}</Text>
             {plan.itinerary.days.map((day,index) => <View key={index} style={styles.suggestions}>
               {(day.stops ?? []).map(stop => <Pressable key={stop.name} disabled={sending} onPress={() => toggleLock(index,stop.name,!stop.locked)} style={styles.suggestion}>
-                <Text style={styles.suggestionText}>{stop.locked ? 'Unlock' : 'Lock'} day {index+1} · {stop.name}</Text>
+                <Text style={styles.suggestionText}>{stop.locked ? t("screenUnlock") : t("screenLock")} day {index+1} · {stop.name}</Text>
               </Pressable>)}
             </View>)}
       </>}
       {!messages.length ? (
         <>
           <Text style={styles.muted}>
-            Tell Aarohi what to change. Review a proposal before applying it. Dates
-            and your budget cap stay the same.
-          </Text>
+            {t("screenTellAarohiWhatToChangeReviewA")}</Text>
           <View style={styles.suggestions}>
             {SUGGESTIONS.map((s) => (
               <Pressable key={s} style={styles.suggestion} onPress={() => send(s)}>
@@ -241,7 +241,7 @@ export default function TripChatScreen() {
           {m.role === "assistant" && m.changed_days?.length ? (
             <Text style={styles.bubbleMeta}>
               Updated day {m.changed_days.map((d) => d + 1).join(", ")}
-              {m.mode === "itinerary_regen" ? " · full rework" : ""}
+              {m.mode === "itinerary_regen" ? t("screenFullRework") : ""}
             </Text>
           ) : null}
         </View>
@@ -250,10 +250,10 @@ export default function TripChatScreen() {
       {sending ? <ActivityIndicator color={G.action} style={{ marginTop: 12 }} /> : null}
 
       {notice ? <Text accessibilityLiveRegion="polite" style={styles.muted}>{notice}</Text> : null}
-      {undo || plan.edit_undo ? <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('undo')}><Text style={styles.back}>Undo last applied edit</Text></Pressable> : null}
+      {undo || plan.edit_undo ? <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('undo')}><Text style={styles.back}>{t("screenUndoLastAppliedEdit")}</Text></Pressable> : null}
       {lastEdit && lastEdit.after.length ? (
         <View style={styles.diff}>
-          <Text style={styles.diffTitle}>Proposed changes</Text>
+          <Text style={styles.diffTitle}>{t("screenProposedChanges")}</Text>
           <Text style={styles.muted}>{lastEdit.reply}</Text>
           <Text style={styles.muted}>Trip estimate: {money(plan.budget.total, currency)} → {money(lastEdit.plan.budget.total, currency)}</Text>
           {lastEdit.after.map((a) => {
@@ -268,9 +268,9 @@ export default function TripChatScreen() {
               />
             );
           })}
-          {checkItinerary(lastEdit.plan.itinerary.days, lastEdit.plan.budget.total, (plan.request?.budget.amount ?? prefs?.budget)).map((check,i) => <Text key={i} style={styles.muted}>{check.status === 'conflict' ? 'Conflict' : 'Unknown'}: {check.message}</Text>)}
-          <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('apply')}><Text style={styles.back}>Apply proposal</Text></Pressable>
-          <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('reject')}><Text style={styles.back}>Reject proposal</Text></Pressable>
+          {checkItinerary(lastEdit.plan.itinerary.days, lastEdit.plan.budget.total, (plan.request?.budget.amount ?? prefs?.budget)).map((check,i) => <Text key={i} style={styles.muted}>{check.status === 'conflict' ? t("screenConflict") : t("screenUnknown")}: {check.message}</Text>)}
+          <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('apply')}><Text style={styles.back}>{t("screenApplyProposal")}</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={sending} onPress={() => decide('reject')}><Text style={styles.back}>{t("screenRejectProposal")}</Text></Pressable>
         </View>
       ) : null}
     </PlanningDesk>
@@ -288,6 +288,7 @@ function DayDiff({
   after: ItineraryDay;
   currency: string;
 }) {
+  const { t } = useAppLanguage();
   const places = (d?: ItineraryDay) => (d?.places ?? []).join(", ") || "—";
   return (
     <View style={styles.diffCard}>
@@ -296,14 +297,14 @@ function DayDiff({
       </Text>
       {before ? (
         <View style={styles.diffRow}>
-          <Text style={styles.diffLabel}>Before</Text>
+          <Text style={styles.diffLabel}>{t("screenBefore")}</Text>
           <Text style={styles.diffBefore}>
             {before.theme} — {places(before)} · {money(before.estimated_cost, currency)}
           </Text>
         </View>
       ) : null}
       <View style={styles.diffRow}>
-        <Text style={styles.diffLabel}>After</Text>
+        <Text style={styles.diffLabel}>{t("screenAfter")}</Text>
         <Text style={styles.diffAfter}>
           {after.theme} — {places(after)} · {money(after.estimated_cost, currency)}
         </Text>

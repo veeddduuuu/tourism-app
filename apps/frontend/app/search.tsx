@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useRef, useState } from "react";
 import { Keyboard, StyleSheet, View, type TextInput as Input } from "react-native";
 import { Search, X } from "lucide-react-native";
@@ -20,6 +21,7 @@ import { getCities } from "../services/endpoints/places";
 import { useSuvidha } from "../stores/suvidhaStore";
 
 export default function SearchScreen() {
+  const { t } = useAppLanguage();
   useTourVisit("search");
   const { q } = useLocalSearchParams<{ q?: string }>();
   const initial = typeof q === "string" ? q : "";
@@ -58,21 +60,21 @@ export default function SearchScreen() {
     void addRecentSearch(next);
   }
 
-  return <JourneyScreen light title="Search India">
+  return <JourneyScreen light title={t("screenSearchIndia")}>
     <View style={s.group}>
-      <DiscoveryLabel label="Places, cities, dishes, festivals and stories" activity={draft}
-        hint="Try a place, a regional capital or a few words from a story." />
+      <DiscoveryLabel label={t("screenPlacesCitiesDishesFestivalsAndStories")} activity={draft}
+        hint={t("screenTryAPlaceARegionalCapitalOr")} />
       <View style={styles.field}>
         <TextInput ref={input} style={[styles.input, largeText && styles.large, invalid && styles.invalid]}
-          value={draft} onChangeText={edit} placeholder="Try Pune" accessibilityLabel="Search all content"
+          value={draft} onChangeText={edit} placeholder={t("screenTryPune")} accessibilityLabel={t("screenSearchAllContent")}
           returnKeyType="search" onSubmitEditing={() => submit(draft)} />
-        {!!draft && <PressableScale accessibilityLabel="Clear search" style={styles.clear}
+        {!!draft && <PressableScale accessibilityLabel={t("screenClearSearch")} style={styles.clear}
           onPress={() => { edit(""); input.current?.focus(); }}><X size={20} color={G.action} /></PressableScale>}
       </View>
       {invalid && <Text accessibilityRole="alert" style={[s.secondary, styles.error]}>
-        {typed.length > 200 ? "Use 200 characters or fewer." : "Enter at least two characters."}
+        {typed.length > 200 ? t("screenUse200CharactersOrFewer") : t("screenEnterAtLeastTwoCharacters")}
       </Text>}
-      <Action variant="primary" title="Search" icon={<Search size={20} color={G.inverse} />}
+      <Action variant="primary" title={t("screenSearch")} icon={<Search size={20} color={G.inverse} />}
         onPress={() => submit(draft)} />
       <SearchFilters value={filter} change={setFilter} states={directory} />
     </View>
@@ -80,26 +82,25 @@ export default function SearchScreen() {
       <View style={s.row}>
         <Action title={`Discovery city · ${city?.name ?? "All India"}`} onPress={() => setChooseCity(open => !open)} />
         {city && <Action title={`Map of ${city.name}`} onPress={() => openCityMap(city)} />}
-        <Action title={city ? `Short outings · ${city.name}` : "Short outings"} onPress={() => router.push({
+        <Action title={city ? `Short outings · ${city.name}` : t("screenShortOutings")} onPress={() => router.push({
           pathname: "/outings",
           params: { ...(city ? { city: city.name } : {}), ...(filter.state ? { state: filter.state } : {}) },
         })} />
-        <Action title={city ? `Aaroh Trails · ${city.name}` : "Aaroh Trails"} onPress={() => router.push({
+        <Action title={city ? `Aaroh Trails · ${city.name}` : t("screenAarohTrails")} onPress={() => router.push({
           pathname: "/trails",
           params: { ...(city ? { city: city.name } : {}), ...(filter.state ? { state: filter.state } : {}) },
         })} />
-        <Action title="Browse states" onPress={() => router.push("/states")} />
+        <Action title={t("screenBrowseStates")} onPress={() => router.push("/states")} />
       </View>
       {chooseCity && <DiscoveryCityPicker directory={cities} city={prefs.city} />}
       {prefs.storageError && <Text accessibilityRole="alert" style={s.secondary}>
-        Your device storage is unavailable. Changes may last only during this session.
-      </Text>}
+        {t("screenYourDeviceStorageIsUnavailableChangesMay")}</Text>}
     </View>
     {!typed && !!prefs.recent.length && <View style={s.group}>
-      <Text accessibilityRole="header" style={s.heading}>Recent searches</Text>
+      <Text accessibilityRole="header" style={s.heading}>{t("screenRecentSearches")}</Text>
       <View style={s.row}>
         {prefs.recent.map(recent => <Action key={recent} title={recent} onPress={() => submit(recent)} />)}
-        <Action title="Clear recent searches" onPress={() => { void clearRecentSearches(); }} />
+        <Action title={t("screenClearRecentSearches")} onPress={() => { void clearRecentSearches(); }} />
       </View>
     </View>}
     <CitySuggestions key={typed + (filter.state ?? "")} cities={suggestions} />

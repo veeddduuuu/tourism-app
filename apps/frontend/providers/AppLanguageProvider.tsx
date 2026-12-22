@@ -6,13 +6,16 @@ import { GUIDE } from "../constants/colors";
 import { getPref, setPref } from "../lib/prefs";
 import catalogs from "../components/language/catalogs.json";
 import onboarding from "../components/language/onboarding.json";
+import errors from "../components/language/errors.json";
+import map from "../components/language/map.json";
+import secondary from "../components/language/secondary.json";
 import screens from "../components/language/screens.json";
 import translation from "../components/language/translate.json";
 
-type Message = keyof typeof catalogs.en | keyof typeof onboarding.en | keyof typeof translation.en | keyof typeof screens.en;
-const english: Record<Message, string> = { ...catalogs.en, ...onboarding.en, ...translation.en, ...screens.en };
+type Message = keyof typeof catalogs.en | keyof typeof onboarding.en | keyof typeof translation.en | keyof typeof screens.en | keyof typeof secondary.en | keyof typeof map.en | keyof typeof errors.en;
+const english: Record<Message, string> = { ...catalogs.en, ...onboarding.en, ...translation.en, ...screens.en, ...secondary.en, ...map.en, ...errors.en };
 const catalogsByScreen: Record<string, Partial<Record<Message, string>>>[] = [
-  catalogs, onboarding, translation, screens,
+  catalogs, onboarding, translation, screens, secondary, map, errors,
 ];
 const catalogByLanguage = Object.fromEntries(
   Object.keys(catalogs).map(code => [code, Object.assign(

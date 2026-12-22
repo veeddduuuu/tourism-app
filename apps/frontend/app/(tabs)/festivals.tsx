@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../../components/language/LocalizedTravelText";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -65,6 +67,7 @@ function toCard(entry: CalendarFestivalItem) {
 }
 
 export default function FestivalsScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ state?: string; city?: string; view?: string }>();
   const initialState = typeof params.state === "string" ? params.state : null;
   const initialCity = typeof params.city === "string" ? params.city : null;
@@ -198,10 +201,10 @@ export default function FestivalsScreen() {
   };
 
   return (
-    <JourneyScreen light aboveTabBar title="Festival calendar" parent="/explore">
+    <JourneyScreen light aboveTabBar title={t("screenFestivalCalendar")} parent="/explore">
       {/* View switcher: Month, Agenda, City, State, Trip dates */}
       <View style={s.group}>
-        <Text style={s.secondary}>Browse by</Text>
+        <Text style={s.secondary}>{t("screenBrowseBy")}</Text>
         <View style={s.row}>
           {VIEW_MODES.map((m) => (
             <Choice
@@ -230,17 +233,17 @@ export default function FestivalsScreen() {
 
       {viewMode === "city" && (
         <View style={cultureStyles.card}>
-          <Text style={s.body}>Filter by city</Text>
+          <Text style={s.body}>{t("screenFilterByCity")}</Text>
           <TextInput
             value={cityQuery}
             onChangeText={setCityQuery}
-            placeholder="Search a city (e.g. Pune, Jaipur, Kochi)"
+            placeholder={t("screenSearchACityEGPuneJaipur")}
             placeholderTextColor={G.secondary}
-            accessibilityLabel="Search city for festivals"
+            accessibilityLabel={t("screenSearchCityForFestivals")}
             style={styles.input}
           />
           <View style={s.row}>
-            <Choice label="All cities" selected={!city} onPress={() => setCity(null)}>
+            <Choice label={t("screenAllCities")} selected={!city} onPress={() => setCity(null)}>
               All cities
             </Choice>
             {matchingCities.map((c) => (
@@ -255,26 +258,24 @@ export default function FestivalsScreen() {
             ))}
           </View>
           <Text style={s.secondary}>
-            Statewide and Pan-India celebrations are labelled separately so they never masquerade as
-            city-only events.
-          </Text>
+            {t("screenStatewideAndPanIndiaCelebrationsAreLabelled")}</Text>
         </View>
       )}
 
       {viewMode === "trip" && (
         <View style={cultureStyles.card}>
-          <Text style={s.body}>Check overlap with trip or visit dates</Text>
+          <Text style={s.body}>{t("screenCheckOverlapWithTripOrVisitDates")}</Text>
           {activePlan && (
             <View style={s.row}>
               <Choice
-                label="Use active trip dates"
+                label={t("screenUseActiveTripDates")}
                 selected={useActiveTrip}
                 onPress={() => setUseActiveTrip(true)}
               >
                 Active trip ({activePlan.destination})
               </Choice>
               <Choice
-                label="Enter custom visit window"
+                label={t("screenEnterCustomVisitWindow")}
                 selected={!useActiveTrip}
                 onPress={() => setUseActiveTrip(false)}
               >
@@ -290,25 +291,25 @@ export default function FestivalsScreen() {
             <View style={styles.form}>
               <View style={styles.fieldRow}>
                 <View style={styles.field}>
-                  <Text style={s.secondary}>Start (YYYY-MM-DD)</Text>
+                  <Text style={s.secondary}>{t("screenStartYyyyMmDd")}</Text>
                   <TextInput
                     value={tripStart}
                     onChangeText={setTripStart}
                     placeholder="2027-01-14"
                     placeholderTextColor={G.secondary}
-                    accessibilityLabel="Trip start date"
+                    accessibilityLabel={t("screenTripStartDate")}
                     autoCapitalize="none"
                     style={styles.input}
                   />
                 </View>
                 <View style={styles.field}>
-                  <Text style={s.secondary}>End (YYYY-MM-DD)</Text>
+                  <Text style={s.secondary}>{t("screenEndYyyyMmDd")}</Text>
                   <TextInput
                     value={tripEnd}
                     onChangeText={setTripEnd}
                     placeholder="2027-01-17"
                     placeholderTextColor={G.secondary}
-                    accessibilityLabel="Trip end date"
+                    accessibilityLabel={t("screenTripEndDate")}
                     autoCapitalize="none"
                     style={styles.input}
                   />
@@ -316,24 +317,24 @@ export default function FestivalsScreen() {
               </View>
               <View style={styles.fieldRow}>
                 <View style={styles.field}>
-                  <Text style={s.secondary}>City (optional)</Text>
+                  <Text style={s.secondary}>{t("screenCityOptional")}</Text>
                   <TextInput
                     value={tripCity}
                     onChangeText={setTripCity}
-                    placeholder="e.g. Pune, Jaipur"
+                    placeholder={t("screenEGPuneJaipur")}
                     placeholderTextColor={G.secondary}
-                    accessibilityLabel="Trip city"
+                    accessibilityLabel={t("screenTripCity")}
                     style={styles.input}
                   />
                 </View>
                 <View style={styles.field}>
-                  <Text style={s.secondary}>State (optional)</Text>
+                  <Text style={s.secondary}>{t("screenStateOptional")}</Text>
                   <TextInput
                     value={tripState}
                     onChangeText={setTripState}
-                    placeholder="e.g. Maharashtra"
+                    placeholder={t("screenEGMaharashtra")}
                     placeholderTextColor={G.secondary}
-                    accessibilityLabel="Trip state"
+                    accessibilityLabel={t("screenTripState")}
                     style={styles.input}
                   />
                 </View>
@@ -348,15 +349,13 @@ export default function FestivalsScreen() {
         </View>
       )}
 
-      <Action title="My festival reminders" onPress={() => router.push("/reminders")} />
+      <Action title={t("screenMyFestivalReminders")} onPress={() => router.push("/reminders")} />
 
       <Text style={s.heading} accessibilityRole="header">
         {headingText}
       </Text>
       <Text style={s.secondary}>
-        Months are seasonal guides. Unconfirmed lunar dates and statewide celebrations are marked
-        explicitly.
-      </Text>
+        {t("screenMonthsAreSeasonalGuidesUnconfirmedLunarDates")}</Text>
 
       <QueryFeedback
         loading={loading}
@@ -368,8 +367,8 @@ export default function FestivalsScreen() {
         empty={
           !calendarItems.length
             ? viewMode === "trip"
-              ? "No overlapping festivals found for these dates and location."
-              : "No festivals found for this selection."
+              ? t("screenNoOverlappingFestivalsFoundForTheseDates")
+              : t("screenNoFestivalsFoundForThisSelection")
             : undefined
         }
       />
@@ -378,7 +377,7 @@ export default function FestivalsScreen() {
         <>
           {!calendarItems.length && (
             <Action
-              title="Show all months"
+              title={t("screenShowAllMonths")}
               onPress={() => {
                 setViewMode("month");
                 setState(null);
@@ -414,11 +413,11 @@ export default function FestivalsScreen() {
                       <Text style={s.secondary}>{entry.uncertaintyLabel}</Text>
                     )}
                     {!!entry.festival.description && (
-                      <Text style={s.body}>{entry.festival.description}</Text>
+                      <LocalizedTravelText text={entry.festival.description} style={s.body} />
                     )}
                   </PressableScale>
                   <Action
-                    title="Plan around this date"
+                    title={t("screenPlanAroundThisDate")}
                     onPress={() => openPlan(entry)}
                   />
                 </View>
@@ -428,7 +427,7 @@ export default function FestivalsScreen() {
               ))}
 
           {data && data.total > data.items.length && (
-            <Text style={s.body}>Choose a month, city, or state to narrow the results.</Text>
+            <Text style={s.body}>{t("screenChooseAMonthCityOrStateTo")}</Text>
           )}
         </>
       )}

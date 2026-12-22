@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../components/language/LocalizedTravelText";
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { GUIDE as G } from "../constants/colors";
 import React, { useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, View } from "react-native";
@@ -18,6 +20,7 @@ import type { WeatherAlternative, WeatherSignal } from "../services/contracts";
 
 /** Weather reroute (Spec 03): indoor/covered catalog swaps for one itinerary day. */
 export default function RainPlanScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ day?: string }>();
   const plan = useAppStore((s) => s.activePlan);
 
@@ -79,37 +82,37 @@ export default function RainPlanScreen() {
     });
   };
 
-  if (!day) return <TripEmpty title="Rain plan" message="Open an itinerary and choose a day to see weather alternatives." />;
+  if (!day) return <TripEmpty title={t("screenRainPlan")} message={t("screenOpenAnItineraryAndChooseADay")} />;
 
   return (
-    <PlanningDesk title="Your itinerary" heading="Rain plan"
+    <PlanningDesk title={t("screenYourItinerary")} heading={t("screenRainPlan")}
       onBack={() => router.canGoBack() ? router.back() : router.replace("/itinerary")}>
       <Text style={desk.note}>Day {idx + 1} · {city} · {day.date}</Text>
-      <Text style={desk.text}>Review an alternative before changing the itinerary. Locked stops stay in place.</Text>
+      <Text style={desk.text}>{t("screenReviewAnAlternativeBeforeChangingTheItinerary")}</Text>
       {notice ? <Text style={styles.muted}>{notice}</Text> : null}
       {proposal ? <View style={styles.card}>
-        <Text style={styles.cardTitle}>Proposed weather change</Text>
+        <Text style={styles.cardTitle}>{t("screenProposedWeatherChange")}</Text>
         <Text style={styles.reason}>Before: {(proposal.before.itinerary.days[idx].places ?? []).join(', ')} · {proposal.before.itinerary.days[idx].estimated_cost} {plan?.budget.currency}</Text>
         <Text style={styles.reason}>After: {(proposal.after.itinerary.days[idx].places ?? []).join(', ')} · {proposal.after.itinerary.days[idx].estimated_cost} {plan?.budget.currency}</Text>
-        <Text style={styles.reason}>{proposal.reply}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Accept weather change" onPress={accept}><Text style={styles.back}>Accept weather change</Text></Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Reject weather change" onPress={() => {setProposal(null);setNotice('Rejected. Itinerary unchanged.');}}><Text style={styles.back}>Reject weather change</Text></Pressable>
+        <LocalizedTravelText text={proposal.reply} style={styles.reason} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t("screenAcceptWeatherChange")} onPress={accept}><Text style={styles.back}>{t("screenAcceptWeatherChange")}</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t("screenRejectWeatherChange")} onPress={() => {setProposal(null);setNotice('Rejected. Itinerary unchanged.');}}><Text style={styles.back}>{t("screenRejectWeatherChange")}</Text></Pressable>
       </View> : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Undo last applied weather change" onPress={undoWeather}><Text style={styles.back}>Undo last applied change</Text></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t("screenUndoLastAppliedWeatherChange")} onPress={undoWeather}><Text style={styles.back}>{t("screenUndoLastAppliedChange")}</Text></Pressable>
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={G.action} />
-          <Text style={styles.muted}>Checking the forecast and nearby indoor places…</Text>
+          <Text style={styles.muted}>{t("screenCheckingTheForecastAndNearbyIndoorPlaces")}</Text>
         </View>
       ) : error || !data ? (
         <View style={styles.center}>
           <Text style={styles.errorText}>
             {error?.status === 429
-              ? "Too many requests — try again in a few minutes."
-              : userMessage(error).text}
+              ? t("screenTooManyRequestsTryAgainInA")
+              : t(`error_${userMessage(error).kind}`)}
           </Text>
           <PressableScale style={styles.btn} onPress={refetch}>
-            <Text style={styles.btnText}>Try again</Text>
+            <Text style={styles.btnText}>{t("tryAgain")}</Text>
           </PressableScale>
         </View>
       ) : (
@@ -118,7 +121,7 @@ export default function RainPlanScreen() {
 
           {data.alternatives.length ? (
             <>
-              <Text style={styles.section}>Swap in instead</Text>
+              <Text style={styles.section}>{t("screenSwapInInstead")}</Text>
               {data.alternatives.map((alt) => (
                 <View key={alt.rank + "-" + alt.name} style={styles.card}>
                   <View style={styles.cardTop}>
@@ -142,19 +145,19 @@ export default function RainPlanScreen() {
                       ]}
                     >
                       {alt.kind === "place"
-                        ? "Aaroh place"
+                        ? t("screenAarohPlace")
                         : alt.kind === "food"
-                          ? "Food idea"
-                          : "Generic idea"}
+                          ? t("screenFoodIdea")
+                          : t("screenGenericIdea")}
                     </Text>
                   </View>
-                  <Text style={styles.reason}>{alt.reason}</Text>
-                  {alt.kind === 'place' && alt.from_catalog && alt.category === 'museum' ? <Pressable accessibilityRole="button" accessibilityLabel={`Review swap to ${alt.name}`} onPress={(event) => {event.stopPropagation();propose(alt);}}><Text style={styles.back}>Review this swap</Text></Pressable> : null}
+                  <LocalizedTravelText text={alt.reason} style={styles.reason} />
+                  {alt.kind === 'place' && alt.from_catalog && alt.category === 'museum' ? <Pressable accessibilityRole="button" accessibilityLabel={`Review swap to ${alt.name}`} onPress={(event) => {event.stopPropagation();propose(alt);}}><Text style={styles.back}>{t("screenReviewThisSwap")}</Text></Pressable> : null}
                   {alt.replaces ? (
                     <Text style={styles.replaces}>Replaces → {alt.replaces}</Text>
                   ) : null}
                   {alt.kind === "place" && <Pressable accessibilityLabel={"Explore alternative " + alt.name}
-                    onPress={() => openPlace(alt)}><Text style={styles.back}>Open place</Text></Pressable>}
+                    onPress={() => openPlace(alt)}><Text style={styles.back}>{t("screenOpenPlace2")}</Text></Pressable>}
                 </View>
               ))}
             </>
@@ -166,7 +169,7 @@ export default function RainPlanScreen() {
                   style={styles.btn}
                   onPress={() => setAssumeBad(true)}
                 >
-                  <Text style={styles.btnText}>Show rainy-day options anyway</Text>
+                  <Text style={styles.btnText}>{t("screenShowRainyDayOptionsAnyway")}</Text>
                 </PressableScale>
               ) : null}
             </>
@@ -174,7 +177,7 @@ export default function RainPlanScreen() {
 
           <Text style={styles.footnote}>
             Search radius {data.radius_km} km ·{" "}
-            {data.ranking === "llm" ? "ranked by Aarohi" : "ranked by catalog score"}
+            {data.ranking === "llm" ? t("screenRankedByAarohi") : t("screenRankedByCatalogScore")}
           </Text>
         </>
       )}

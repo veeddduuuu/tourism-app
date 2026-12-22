@@ -290,7 +290,7 @@ function TranslateContent({
         });
       } catch (err) {
         if (controller.signal.aborted) return;
-        const error = describeApiError(err);
+        const error = describeApiError(err, t);
         if (!error) return;
         setResult({ kind: "error", error });
         announce(error.message);
@@ -298,7 +298,7 @@ function TranslateContent({
         if (requestRef.current === controller) requestRef.current = null;
       }
     },
-    [showResult, stopSpeech, travelContext]
+    [showResult, stopSpeech, t, travelContext]
   );
 
   // Optional "Improve translation": retains prior output on failure.
@@ -332,7 +332,7 @@ function TranslateContent({
       });
     } catch (err) {
       if (controller.signal.aborted || shownResultRef.current !== current) return;
-      const friendly = describeApiError(err);
+      const friendly = describeApiError(err, t);
       setImproveError(
         friendly?.message ?? "Couldn't improve the translation right now. Your previous result is kept."
       );
@@ -340,7 +340,7 @@ function TranslateContent({
       if (improveRef.current === controller) improveRef.current = null;
       if (mountedRef.current) setImproving(false);
     }
-  }, [improving, result, showResult, travelContext]);
+  }, [improving, result, showResult, t, travelContext]);
 
   const voicePair = useRef<{ source: string; target: string; reply: boolean } | null>(null);
   const voice = useVoiceInput((audio) => {
@@ -476,13 +476,13 @@ function TranslateContent({
       setSavedRefreshKey((k) => k + 1);
       if (shownResultRef.current !== shown) return;
       setSaveStatus({ kind: "saved" });
-      announce("Phrase saved");
+      announce(t("phraseSaved"));
     } catch (err) {
       if (!mountedRef.current || shownResultRef.current !== shown) return;
-      const error = describeApiError(err);
+      const error = describeApiError(err, t);
       setSaveStatus(error ? { kind: "error", error } : { kind: "idle" });
     }
-  }, [result, saveStatus.kind]);
+  }, [result, saveStatus.kind, t]);
 
   function resetPair() {
     requestRef.current?.abort();

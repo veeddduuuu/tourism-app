@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -32,6 +33,7 @@ const today = () => {
 };
 
 export default function BudgetScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ destination?: string }>();
   const plan = useAppStore((state) => state.activePlan);
   const cap = plan?.request
@@ -246,24 +248,23 @@ export default function BudgetScreen() {
     <JourneyScreen
       light
       parent="/tools"
-      title="Trip spending"
-      intro="Compare your planned INR budget with what you actually spend. Entries stay on this browser, separate from account trips and AI estimates."
+      title={t("tripSpending")}
+      intro={t("screenCompareYourPlannedInrBudgetWithWhat")}
     >
       <View style={s.panel}>
         <Text style={s.tag}>TRAVEL BUDGET · BROWSER LOCAL</Text>
         <Text style={s.muted}>
-          No bank connection or payments. Other people using this browser can see these ledgers. Export a CSV before clearing browser data. Up to 20 trips and 500 expenses per trip; account sync and native saving are pending.
-        </Text>
+          {t("screenNoBankConnectionOrPaymentsOtherPeople")}</Text>
       </View>
 
       {error ? (
         <View accessibilityRole="alert" style={[s.panel, styles.alertPanel]}>
           <Text style={styles.alertText}>{error}</Text>
           <View style={s.row}>
-            <Action title="Reload saved expenses" onPress={load} />
+            <Action title={t("screenReloadSavedExpenses")} onPress={load} />
             {!blocked && retryKind ? (
               <Action
-                title="Retry save"
+                title={t("screenRetrySave")}
                 onPress={retryKind === 'expense' ? saveExpense : saveTrip}
               />
             ) : null}
@@ -282,18 +283,18 @@ export default function BudgetScreen() {
           <Text style={s.muted}>
             Removed {lastDeleted.expense.description} ({formatINR(lastDeleted.expense.paise)}).
           </Text>
-          <Action title="Undo delete" onPress={undoDeleteExpense} disabled={blocked} />
+          <Action title={t("screenUndoDelete")} onPress={undoDeleteExpense} disabled={blocked} />
         </View>
       ) : null}
 
       {!ready ? (
-        <Text style={s.muted}>Reading saved expenses…</Text>
+        <Text style={s.muted}>{t("screenReadingSavedExpenses")}</Text>
       ) : (
         <>
           <View style={s.panel}>
             <Text style={s.heading}>Your trip ledgers ({book.ledgers.length}/20)</Text>
             <View style={s.row}>
-              <Action title="New trip ledger" onPress={() => choose('')} />
+              <Action title={t("screenNewTripLedger")} onPress={() => choose('')} />
               {book.ledgers.map((l) => (
                 <Action
                   key={l.id}
@@ -312,7 +313,7 @@ export default function BudgetScreen() {
                       <Text style={styles.historyName}>{info.name}</Text>
                       <Text style={s.muted}>
                         {formatINR(info.spentPaise)} of {formatINR(info.budgetPaise)} · {info.expenseCount}{' '}
-                        {info.expenseCount === 1 ? 'entry' : 'entries'}
+                        {info.expenseCount === 1 ? t("screenEntry") : t("screenEntries")}
                       </Text>
                     </View>
                   );
@@ -322,7 +323,7 @@ export default function BudgetScreen() {
           </View>
 
           <View style={s.panel}>
-            <Text style={s.heading}>{ledger ? 'Trip budget settings' : 'Start a trip ledger'}</Text>
+            <Text style={s.heading}>{ledger ? t("screenTripBudgetSettings") : t("screenStartATripLedger")}</Text>
             {!ledger && plan && cap && cap > 0 && Number.isFinite(cap) ? (
               <Action
                 title={'Use group cap ₹' + cap.toLocaleString('en-IN')}
@@ -338,7 +339,7 @@ export default function BudgetScreen() {
             {field('Travellers', travellers, setTravellers, 2, true)}
             <Action
               variant="primary"
-              title={ledger ? 'Save trip settings' : 'Create trip ledger'}
+              title={ledger ? t("screenSaveTripSettings") : t("screenCreateTripLedger")}
               onPress={saveTrip}
               disabled={blocked}
             />
@@ -357,7 +358,7 @@ export default function BudgetScreen() {
                   </View>
                   <View style={[styles.tile, totals.remaining < 0 ? styles.overTile : styles.remainingTile]}>
                     <Text style={totals.remaining < 0 ? styles.overTileText : styles.remainingTileText}>
-                      {totals.remaining < 0 ? 'Over budget' : 'Remaining'} {formatINR(Math.abs(totals.remaining))}
+                      {totals.remaining < 0 ? t("screenOverBudget") : t("screenRemaining")} {formatINR(Math.abs(totals.remaining))}
                     </Text>
                   </View>
                 </View>
@@ -383,7 +384,7 @@ export default function BudgetScreen() {
                 </View>
                 <Text style={s.muted}>
                   {progress.unbudgeted
-                    ? 'No planned budget set yet.'
+                    ? t("screenNoPlannedBudgetSetYet")
                     : progress.overBudget
                       ? `${progress.pct}% of planned budget (${formatINR(Math.abs(totals.remaining))} over)`
                       : `${progress.pct}% of planned budget used`}
@@ -395,12 +396,12 @@ export default function BudgetScreen() {
                   calculation, not a payment request.
                 </Text>
                 <View style={s.row}>
-                  <Action title="Export expenses CSV" onPress={download} />
+                  <Action title={t("screenExportExpensesCsv")} onPress={download} />
                 </View>
               </View>
 
               <View style={s.panel}>
-                <Text style={s.heading}>{editing ? 'Edit expense' : 'Add an actual expense'}</Text>
+                <Text style={s.heading}>{editing ? t("screenEditExpense") : t("screenAddAnActualExpense")}</Text>
                 {field('Expense date YYYY-MM-DD', date, setDate, 10)}
                 {field('Expense description', description, setDescription, 160)}
                 {field('Expense amount INR', amount, setAmount, 10, true)}
@@ -417,13 +418,13 @@ export default function BudgetScreen() {
                 <View style={s.row}>
                   <Action
                     variant="primary"
-                    title={editing ? 'Save expense changes' : 'Add expense'}
+                    title={editing ? t("screenSaveExpenseChanges") : t("screenAddExpense")}
                     onPress={saveExpense}
                     disabled={blocked}
                   />
                   {editing ? (
                     <Action
-                      title="Cancel expense edit"
+                      title={t("screenCancelExpenseEdit")}
                       onPress={() => {
                         setEditing(null);
                         setDescription('');
@@ -435,7 +436,7 @@ export default function BudgetScreen() {
               </View>
 
               <View style={s.panel}>
-                <Text style={s.heading}>By category</Text>
+                <Text style={s.heading}>{t("screenByCategory")}</Text>
                 {breakdown.length ? (
                   <View style={styles.breakdownList}>
                     {breakdown.map((item) => (
@@ -455,10 +456,10 @@ export default function BudgetScreen() {
                     ))}
                   </View>
                 ) : (
-                  <Text style={s.muted}>Category totals appear once you record an expense.</Text>
+                  <Text style={s.muted}>{t("screenCategoryTotalsAppearOnceYouRecordAn")}</Text>
                 )}
 
-                <Text style={s.heading}>By day</Text>
+                <Text style={s.heading}>{t("screenByDay")}</Text>
                 {Object.keys(totals.days).length ? (
                   Object.entries(totals.days)
                     .sort(([a], [b]) => a.localeCompare(b))
@@ -468,14 +469,13 @@ export default function BudgetScreen() {
                       </Text>
                     ))
                 ) : (
-                  <Text style={s.muted}>Daily totals appear once you record an expense.</Text>
+                  <Text style={s.muted}>{t("screenDailyTotalsAppearOnceYouRecordAn")}</Text>
                 )}
               </View>
 
               {!ledger.expenses.length ? (
                 <Text style={s.muted}>
-                  No expenses yet. Your planned budget has not been counted as spending.
-                </Text>
+                  {t("screenNoExpensesYetYourPlannedBudgetHas")}</Text>
               ) : (
                 <View style={styles.expenseSection}>
                   {breakdown.length > 1 ? (
@@ -524,9 +524,9 @@ export default function BudgetScreen() {
                       </View>
                       {deleting === e.id ? (
                         <View style={s.row}>
-                          <Action title="Keep expense" onPress={() => setDeleting(null)} />
+                          <Action title={t("screenKeepExpense")} onPress={() => setDeleting(null)} />
                           <Action
-                            title="Confirm delete expense"
+                            title={t("screenConfirmDeleteExpense")}
                             disabled={blocked}
                             onPress={() => confirmDeleteExpense(e)}
                           />
@@ -539,19 +539,18 @@ export default function BudgetScreen() {
 
               <View style={s.panel}>
                 <Action
-                  title="Remove this trip ledger"
+                  title={t("screenRemoveThisTripLedger")}
                   onPress={() => setDeleting('trip')}
                   disabled={blocked}
                 />
                 {deleting === 'trip' ? (
                   <>
                     <Text style={s.muted}>
-                      Remove this ledger and all its expenses? Export a backup first.
-                    </Text>
+                      {t("screenRemoveThisLedgerAndAllItsExpenses")}</Text>
                     <View style={s.row}>
-                      <Action title="Keep trip ledger" onPress={() => setDeleting(null)} />
+                      <Action title={t("screenKeepTripLedger")} onPress={() => setDeleting(null)} />
                       <Action
-                        title="Confirm remove trip ledger"
+                        title={t("screenConfirmRemoveTripLedger")}
                         disabled={blocked}
                         onPress={() => {
                           if (mutate(ledger, true)) choose('');

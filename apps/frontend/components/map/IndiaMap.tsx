@@ -26,6 +26,7 @@ interface Props {
   onMarkerPress?: (marker: MapMarker) => void;
   /** Zoom the viewBox to the selected state's outline. */
   zoomToSelected?: boolean;
+  regionLabel?: (name: string) => string;
 }
 
 /**
@@ -42,6 +43,7 @@ export default function IndiaMap({
   activeMarker,
   onMarkerPress,
   zoomToSelected = false,
+  regionLabel,
 }: Props) {
   const { width } = useWindowDimensions();
   const mapWidth = Math.max(1, Math.min(width - 48, 440));
@@ -86,7 +88,7 @@ export default function IndiaMap({
               stroke={isSel ? EDITORIAL.paper : EDITORIAL.teal}
               strokeWidth={(isSel ? 2.5 : 0.8) * scale}
               strokeLinejoin="round"
-              accessibilityLabel={`Select ${s.name}`}
+              accessibilityLabel={regionLabel?.(s.name) ?? `Select ${s.name}`}
               onPress={() => onSelect(s.name)}
             />
           );

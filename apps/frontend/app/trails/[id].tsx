@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../../components/language/LocalizedTravelText";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -45,6 +47,7 @@ import {
 import { loadTrailsProgress, persistTrailsProgress } from '../../lib/trailsStorage';
 
 export default function TrailDetailScreen() {
+  const { t } = useAppLanguage();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const trailId = Array.isArray(id) ? id[0] : id ?? '';
   const trail = getTrailById(trailId);
@@ -94,13 +97,12 @@ export default function TrailDetailScreen() {
 
   if (!trail || !enriched) {
     return (
-      <JourneyScreen light parent="/trails" title="Trail unavailable">
+      <JourneyScreen light parent="/trails" title={t("screenTrailUnavailable")}>
         <View style={styles.card}>
-          <Text style={s.heading}>We couldn’t find that trail</Text>
+          <Text style={s.heading}>{t("screenWeCouldnTFindThatTrail")}</Text>
           <Text style={s.body}>
-            Only published, sourced trails are shown in Aaroh Trails. Browse the directory to pick a route.
-          </Text>
-          <Action variant="primary" title="Browse all trails" onPress={() => router.replace('/trails')} />
+            {t("screenOnlyPublishedSourcedTrailsAreShownIn")}</Text>
+          <Action variant="primary" title={t("screenBrowseAllTrails")} onPress={() => router.replace('/trails')} />
         </View>
       </JourneyScreen>
     );
@@ -153,7 +155,7 @@ export default function TrailDetailScreen() {
           <View style={[styles.badge, { backgroundColor: G.subtle }]}>
             <ShieldCheck size={14} color={G.action} />
             <Text style={[styles.badgeText, { color: G.action }]}>
-              {trail.sources.length} {trail.sources.length === 1 ? 'source' : 'sources'}
+              {trail.sources.length} {trail.sources.length === 1 ? t("screenSource") : t("screenSources2")}
             </Text>
           </View>
         </View>
@@ -170,8 +172,8 @@ export default function TrailDetailScreen() {
               {formatDurationMinutes(
                 relaxedPace ? durations.relaxedTotalMin : durations.totalKnownMin
               )}
-              {relaxedPace ? ' (relaxed)' : ''}
-              {durations.hasUnknownVisit || durations.hasUnknownTravel ? ' · partial' : ''}
+              {relaxedPace ? t("screenRelaxed") : ''}
+              {durations.hasUnknownVisit || durations.hasUnknownTravel ? t("screenPartial") : ''}
             </Text>
           </View>
           <View style={styles.metaPill}>
@@ -179,7 +181,7 @@ export default function TrailDetailScreen() {
             <Text style={styles.metaText}>
               {trail.distanceKm !== null
                 ? `${trail.distanceKm.toFixed(1)} km route`
-                : 'Distance unavailable'}
+                : t("screenDistanceUnavailable")}
             </Text>
           </View>
         </View>
@@ -188,17 +190,17 @@ export default function TrailDetailScreen() {
 
         <Text style={styles.catalogStatus}>
           {catalogQuery.loading
-            ? 'Checking live Places catalog…'
+            ? t("screenCheckingLivePlacesCatalog")
             : enriched.catalogResolved
               ? `Catalog match: ${enriched.matchedCount} of ${enriched.stops.length} stops linked to live Places`
-              : 'Live Places catalog unavailable — showing sourced editorial route'}
+              : t("screenLivePlacesCatalogUnavailableShowingSourcedEditorial")}
         </Text>
       </View>
 
       {storageError && (
         <View style={styles.alertBox} accessibilityRole="alert">
           <Text style={styles.alertText}>{storageError}</Text>
-          <Action title="Retry reading trail progress" onPress={() => void reloadStorage()} />
+          <Action title={t("screenRetryReadingTrailProgress")} onPress={() => void reloadStorage()} />
         </View>
       )}
 
@@ -223,8 +225,8 @@ export default function TrailDetailScreen() {
                   ? `Resume Stop ${
                       enriched.stops.findIndex((x) => x.id === summary.nextPendingStop?.id) + 1
                     }: ${summary.nextPendingStop.name}`
-                  : 'Review trail stops'
-                : 'Start walking this trail'
+                  : t("screenReviewTrailStops")
+                : t("screenStartWalkingThisTrail")
             }
             onPress={() =>
               void mutateProgress((curr) => startOrResumeTrail(curr, trail).map)
@@ -232,7 +234,7 @@ export default function TrailDetailScreen() {
           />
           {record && !confirmReset && (
             <Action
-              title="Reset progress"
+              title={t("screenResetProgress")}
               icon={<RotateCcw size={15} color={G.action} />}
               onPress={() => setConfirmReset(true)}
             />
@@ -241,13 +243,13 @@ export default function TrailDetailScreen() {
             <View style={s.row}>
               <Action
                 variant="danger"
-                title="Confirm reset trail progress"
+                title={t("screenConfirmResetTrailProgress")}
                 onPress={() => {
                   setConfirmReset(false);
                   void mutateProgress((curr) => resetTrailProgress(curr, trail.id));
                 }}
               />
-              <Action title="Keep progress" onPress={() => setConfirmReset(false)} />
+              <Action title={t("screenKeepProgress")} onPress={() => setConfirmReset(false)} />
             </View>
           )}
         </View>
@@ -291,16 +293,15 @@ export default function TrailDetailScreen() {
         <View style={styles.cardHeader}>
           <Accessibility size={18} color={G.action} />
           <Text accessibilityRole="header" style={s.heading}>
-            Accessibility & terrain notes
-          </Text>
+            {t("screenAccessibilityTerrainNotes")}</Text>
         </View>
-        <Text style={s.body}>{trail.accessibility.summary}</Text>
+        <LocalizedTravelText text={trail.accessibility.summary} style={s.body} />
         <Text style={s.secondary}>Terrain: {trail.accessibility.terrain}</Text>
         <Text style={s.secondary}>Rest & pacing: {trail.accessibility.restNotes}</Text>
         <Text style={styles.unverifiedTag}>
           {trail.accessibility.verified
-            ? 'Field-verified accessibility notes'
-            : 'Editorial notes — step-free conditions are not yet field-verified'}
+            ? t("screenFieldVerifiedAccessibilityNotes")
+            : t("screenEditorialNotesStepFreeConditionsAreNot")}
         </Text>
       </View>
 
@@ -309,15 +310,14 @@ export default function TrailDetailScreen() {
           <View style={styles.cardHeader}>
             <BookOpen size={18} color={G.action} />
             <Text accessibilityRole="header" style={s.heading}>
-              Linked stories & context
-            </Text>
+              {t("screenLinkedStoriesContext")}</Text>
           </View>
           {trail.linkedStories.map((story) => (
             <View key={story.title} style={styles.storyItem}>
               <Text style={styles.storyTitle}>{story.title}</Text>
-              <Text style={s.secondary}>{story.summary}</Text>
+              <LocalizedTravelText text={story.summary} style={s.secondary} />
               <Text style={styles.storySource}>Source: {story.sourceTitle}</Text>
-              <Action title="Open story" onPress={() => router.push(story.route as never)} />
+              <Action title={t("screenOpenStory")} onPress={() => router.push(story.route as never)} />
             </View>
           ))}
         </View>
@@ -336,8 +336,7 @@ export default function TrailDetailScreen() {
         <View style={styles.cardHeader}>
           <Briefcase size={18} color={G.action} />
           <Text accessibilityRole="header" style={s.heading}>
-            Add trail to a trip
-          </Text>
+            {t("screenAddTrailToATrip")}</Text>
         </View>
         <Text style={s.secondary}>
           Pre-fill the Aaroh Trip Planner with {trail.city} and these {trail.stops.length} stops in Must visit without changing your existing saved itinerary.

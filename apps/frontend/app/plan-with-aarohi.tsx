@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -10,6 +11,7 @@ import { useAppStore, type TripPrefs } from "../stores/appStore";
 type Brief = Partial<TripPrefs> & { perPerson?: boolean };
 
 export default function PlanWithAarohi() {
+  const { t } = useAppLanguage();
   const { month } = useLocalSearchParams<{ month?: string }>();
   const [brief, setBrief] = useState<Brief>({});
   const [question, setQuestion] = useState<string | null>("Where would you like to go, and what do you have in mind?");
@@ -65,19 +67,19 @@ export default function PlanWithAarohi() {
   }
 
   const reviewReady = hasBrief && question === null && !message.trim();
-  return <PlanningDesk title="Plan a trip" heading="Plan with Aarohi"
+  return <PlanningDesk title={t("screenPlanATrip")} heading="Plan with Aarohi"
     footer={<>
-      <DeskButton title={reviewReady ? "Review trip" : busy ? "Reading your brief…" : "Send"}
+      <DeskButton title={reviewReady ? t("screenReviewTrip") : busy ? t("screenReadingYourBrief") : t("screenSend")}
         disabled={busy || (!reviewReady && !message.trim())}
         onPress={() => reviewReady ? editBrief(true) : void send()} />
-      <DeskButton title={hasBrief ? "Edit trip details" : "Enter details myself"} quiet disabled={busy}
+      <DeskButton title={hasBrief ? t("screenEditTripDetails") : t("screenEnterDetailsMyself")} quiet disabled={busy}
         onPress={() => editBrief(false)} />
     </>}>
     <Text style={desk.text} accessibilityLiveRegion="polite">
       {question ?? "Review your trip or tell Aarohi what you’d like to change."}
     </Text>
     <TextInput multiline maxLength={1200} editable={!busy} style={[desk.input, { minHeight: 112, textAlignVertical: "top" }]}
-      accessibilityLabel="Message Aarohi" placeholder="Describe your destination, dates, travellers and budget"
+      accessibilityLabel={t("screenMessageAarohi")} placeholder={t("screenDescribeYourDestinationDatesTravellersAndBudget")}
       value={message} onChangeText={setMessage} />
     {!!error && <Text accessibilityRole="alert" style={desk.note}>{error}</Text>}
     {hasBrief && <View style={desk.surface}>

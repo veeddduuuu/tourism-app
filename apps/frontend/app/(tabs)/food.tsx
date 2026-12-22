@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -35,6 +36,7 @@ const DIETS: { key: Diet; label: string; a11y: string }[] = [
 const PAGE_SIZE = 20;
 
 export default function FoodScreen() {
+  const { t } = useAppLanguage();
   const { state, tab } = useLocalSearchParams<{ state?: string; tab?: string }>();
   const selectedState = useAppStore((s) => s.destinationState);
   const destinationState = state || selectedState;
@@ -181,10 +183,10 @@ export default function FoodScreen() {
   // Feature one photographed dish without reshuffling the list on pagination.
   const cover = visible.slice(0, PAGE_SIZE).find(dishPhoto);
 
-  return <JourneyScreen light aboveTabBar title="Food & recipes" parent="/explore">
+  return <JourneyScreen light aboveTabBar title={t("screenFoodRecipes")} parent="/explore">
     <View style={s.row} accessibilityRole="tablist">
       <Choice
-        label="Browse dishes and recipes"
+        label={t("screenBrowseDishesAndRecipes")}
         selected={view === "catalog"}
         onPress={() => setView("catalog")}
       >
@@ -209,8 +211,8 @@ export default function FoodScreen() {
       <View style={culture.card} accessibilityLiveRegion="polite">
         <Text style={s.body}>Removed {lastRemoved.name} from your cookbook.</Text>
         <View style={s.row}>
-          <Action title="Restore" variant="primary" onPress={() => void restoreRemoved(lastRemoved.id)} />
-          <Action title="Dismiss" onPress={() => setLastRemoved(null)} />
+          <Action title={t("screenRestore")} variant="primary" onPress={() => void restoreRemoved(lastRemoved.id)} />
+          <Action title={t("screenDismiss")} onPress={() => setLastRemoved(null)} />
         </View>
       </View>
     ) : null}
@@ -239,18 +241,18 @@ export default function FoodScreen() {
     ) : (
       <>
         <View style={s.group}>
-          <RegionFilter label="Search dishes" value={query} change={setQuery}
+          <RegionFilter label={t("screenSearchDishes")} value={query} change={setQuery}
             submit={() => { setPage(1); setSearch(query.trim()); }}
-            hint="Search by dish name, or choose a diet to narrow the list." />
+            hint={t("screenSearchByDishNameOrChooseA")} />
           <RegionPicker names={stateOptions} value={stateName} change={pickState}
             retry={directory.error && !error ? directory.refetch : undefined} />
           <View style={s.row}>
             {DIETS.map(item => <Choice key={item.key} label={item.a11y} selected={diet === item.key}
               onPress={() => pickDiet(item.key)}>{item.label}</Choice>)}
           </View>
-          {filtered && <Action title="Clear filters" onPress={clearFilters} />}
+          {filtered && <Action title={t("screenClearFilters")} onPress={clearFilters} />}
           <Action
-            title={primaryCity ? `Nearby restaurants in ${primaryCity}` : "Nearby restaurants"}
+            title={primaryCity ? `Nearby restaurants in ${primaryCity}` : t("screenNearbyRestaurants")}
             onPress={() =>
               router.push({
                 pathname: "/listings",
@@ -260,7 +262,7 @@ export default function FoodScreen() {
           />
         </View>
         {!!visible.length && <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={s.heading}>
-          {total} {total === 1 ? "dish" : "dishes"}
+          {total} {total === 1 ? t("screenDish") : t("screenDishes")}
         </Text>}
         {cover && (
           <FoodCard
@@ -283,7 +285,7 @@ export default function FoodScreen() {
         <QueryFeedback loading={pending || loading} error={error} retry={() => {
           refetch();
           if (directory.error) directory.refetch();
-        }} empty={!visible.length ? "No dishes match these filters" : undefined} />
+        }} empty={!visible.length ? t("screenNoDishesMatchTheseFilters") : undefined} />
         {!loading && !pending && !error && hasMore &&
           <Action title={`Load more dishes, ${shown.length} of ${total} shown`} onPress={() => setPage(p => p + 1)} />}
       </>

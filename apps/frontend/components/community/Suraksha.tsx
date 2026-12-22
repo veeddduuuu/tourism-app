@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useCallback, useRef, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -62,6 +63,7 @@ function useLocationRequest<T>() {
 }
 
 function NearbyReports() {
+  const { t } = useAppLanguage();
   const { state, run } = useLocationRequest<Awaited<ReturnType<typeof getNearbyReports>>>();
   return <View style={communityStyles.panel}>
     <Text accessibilityRole="header" style={s.heading}>Reviewed reports near you</Text>
@@ -72,7 +74,7 @@ function NearbyReports() {
       Checking for reviewed reports…
     </Text>}
     {state.kind === "location" && <Text accessibilityRole="alert" style={s.body}>{state.text}</Text>}
-    {state.kind === "error" && <Text accessibilityRole="alert" style={s.body}>{userMessage(state.error).text}</Text>}
+    {state.kind === "error" && <Text accessibilityRole="alert" style={s.body}>{t(`error_${userMessage(state.error).kind}`)}</Text>}
     {state.kind === "success" && <View style={s.group} accessibilityLiveRegion="polite">
       <Text style={s.body}>Within {state.data.radiusM} m · last {state.data.windowHours} hours</Text>
       {state.data.items.length
@@ -88,6 +90,7 @@ function signIn() {
 }
 
 function ReportForm() {
+  const { t } = useAppLanguage();
   const [kind, setKind] = useState<SafetyReportKind | null>(null);
   const [consent, setConsent] = useState(false);
   const { state, reset, run } = useLocationRequest<Awaited<ReturnType<typeof submitSafetyReport>>>();
@@ -127,7 +130,7 @@ function ReportForm() {
       <Text accessibilityRole="alert" style={s.body}>
         {failure.kind === "offline" || failure.kind === "timeout" || failure.kind === "unexpected"
           ? "We couldn’t confirm whether your report was received. Check your connection."
-          : failure.text}
+          : t(`error_${failure.kind}`)}
       </Text>
       {failure.kind === "signIn" && <Action title="Sign in again" onPress={signIn} />}
     </>}

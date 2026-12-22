@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { requestLocationAccess } from "../lib/deviceAccess";
 import React, { useEffect, useMemo, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
@@ -100,6 +101,7 @@ function Chip({
 }
 
 export default function OutingsScreen() {
+  const { t } = useAppLanguage();
   const { width } = useWindowDimensions();
   const wide = width >= 960;
   const suvidha = useSuvidha();
@@ -340,7 +342,7 @@ export default function OutingsScreen() {
   const controlsPanel = (
     <View style={[styles.panel, wide && styles.controlsWide]}>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Origin & starting point</Text>
+        <Text style={styles.sectionTitle}>{t("screenOriginStartingPoint")}</Text>
         <Text style={styles.helperText}>
           Active start: {origin.label}
           {origin.stateName ? ` · ${origin.stateName}` : ""}
@@ -358,14 +360,14 @@ export default function OutingsScreen() {
               setCustomOrigin(null);
             }
           }}
-          placeholder="Search a catalog city (e.g. Pune, Jaipur)"
-          accessibilityLabel="Origin city"
+          placeholder={t("screenSearchACatalogCityEGPune")}
+          accessibilityLabel={t("screenOriginCity")}
           style={styles.textInput}
         />
       </View>
 
       {cities.length > 0 && (
-        <View style={styles.moodWrap} accessibilityLabel="City suggestions">
+        <View style={styles.moodWrap} accessibilityLabel={t("screenCitySuggestions")}>
           {cityMatches.map((city) => (
             <Chip
               key={city.id}
@@ -379,7 +381,7 @@ export default function OutingsScreen() {
 
       {/* Shift start location within city or via GPS */}
       <View style={styles.subGroup}>
-        <Text style={styles.subLabel}>Change start location</Text>
+        <Text style={styles.subLabel}>{t("screenChangeStartLocation")}</Text>
         <View style={styles.moodWrap}>
           <Chip
             label={`${origin.cityName} centre`}
@@ -409,7 +411,7 @@ export default function OutingsScreen() {
         </View>
         <View style={styles.inlineActionRow}>
           <Button
-            title={gpsBusy ? "Locating…" : "Use my location"}
+            title={gpsBusy ? t("screenLocating") : t("screenUseMyLocation")}
             variant="secondary"
             disabled={gpsBusy}
             icon={<LocateFixed size={16} color={G.action} />}
@@ -438,11 +440,11 @@ export default function OutingsScreen() {
         </View>
         {prefs.durationPreset === "custom" && (
           <View style={styles.customFieldRow}>
-            <Text style={styles.helperText}>Custom minutes (30–2880):</Text>
+            <Text style={styles.helperText}>{t("screenCustomMinutes302880")}</Text>
             <TextInput
               value={customMinDraft}
               keyboardType="numeric"
-              accessibilityLabel="Custom duration in minutes"
+              accessibilityLabel={t("screenCustomDurationInMinutes")}
               onChangeText={(text) => {
                 setCustomMinDraft(text);
                 const parsed = Number(text);
@@ -458,7 +460,7 @@ export default function OutingsScreen() {
 
       {/* Start time slot (for testing open vs closed hours) */}
       <View style={styles.subGroup}>
-        <Text style={styles.subLabel}>Departure time</Text>
+        <Text style={styles.subLabel}>{t("screenDepartureTime")}</Text>
         <View style={styles.moodWrap}>
           {START_TIME_SLOTS.map((slot) => (
             <Chip
@@ -473,7 +475,7 @@ export default function OutingsScreen() {
 
       {/* Transport */}
       <View style={styles.subGroup}>
-        <Text style={styles.subLabel}>Transport</Text>
+        <Text style={styles.subLabel}>{t("screenTransport")}</Text>
         <View style={styles.moodWrap}>
           {TRANSPORT_OPTIONS.map((opt) => (
             <Chip
@@ -504,7 +506,7 @@ export default function OutingsScreen() {
       {/* Budget */}
       <View style={styles.subGroup}>
         <Text style={styles.subLabel}>
-          Budget {prefs.budgetInr === null ? "(No limit)" : `(₹${prefs.budgetInr.toLocaleString("en-IN")})`}
+          Budget {prefs.budgetInr === null ? t("screenNoLimit") : `(₹${prefs.budgetInr.toLocaleString("en-IN")})`}
         </Text>
         <View style={styles.moodWrap}>
           {BUDGET_PRESETS.map((opt) => (
@@ -520,12 +522,12 @@ export default function OutingsScreen() {
           ))}
         </View>
         <View style={styles.customFieldRow}>
-          <Text style={styles.helperText}>Custom ₹ budget:</Text>
+          <Text style={styles.helperText}>{t("screenCustomBudget")}</Text>
           <TextInput
             value={budgetDraft}
             keyboardType="numeric"
-            placeholder="Any"
-            accessibilityLabel="Custom budget in rupees"
+            placeholder={t("screenAny")}
+            accessibilityLabel={t("screenCustomBudgetInRupees")}
             onChangeText={(text) => {
               setBudgetDraft(text);
               if (text.trim() === "") {
@@ -544,7 +546,7 @@ export default function OutingsScreen() {
 
       {/* Mood */}
       <View style={styles.subGroup}>
-        <Text style={styles.subLabel}>Mood</Text>
+        <Text style={styles.subLabel}>{t("screenMood")}</Text>
         <View style={styles.moodWrap}>
           {MOOD_OPTIONS.map((opt) => (
             <Chip
@@ -567,14 +569,14 @@ export default function OutingsScreen() {
                   weatherSummary.rainChance !== null ? ` · ${weatherSummary.rainChance}% rain` : ""
                 }`
               : weatherQuery.loading
-                ? "Checking local forecast…"
-                : "Live weather unavailable — you can still toggle rainy-day mode."}
+                ? t("screenCheckingLocalForecast")
+                : t("screenLiveWeatherUnavailableYouCanStillToggle")}
           </Text>
         </View>
         {!!plan.rainReason && <Text style={styles.helperText}>{plan.rainReason}</Text>}
         <View style={styles.inlineActionRow}>
           <Chip
-            label={prefs.rainMode ? "Rainy-weather filter: ON (indoor)" : "Rainy-weather filter: OFF"}
+            label={prefs.rainMode ? t("screenRainyWeatherFilterOnIndoor") : t("screenRainyWeatherFilterOff")}
             selected={prefs.rainMode}
             onPress={() => setPrefs((prev) => ({ ...prev, rainMode: !prev.rainMode }))}
           />
@@ -590,7 +592,7 @@ export default function OutingsScreen() {
         <View style={styles.summaryTop}>
           <Text style={styles.summaryTitle}>
             {origin.cityName} · {formatMinutes(plan.durationMinutes)} ·{" "}
-            {prefs.budgetInr === null ? "Any budget" : `₹${prefs.budgetInr.toLocaleString("en-IN")}`}
+            {prefs.budgetInr === null ? t("screenAnyBudget") : `₹${prefs.budgetInr.toLocaleString("en-IN")}`}
           </Text>
           <Text style={styles.helperText}>
             {plan.feasible.length} verified feasible · {plan.partialEvidence.length} with unverified hours/fee ·{" "}
@@ -601,7 +603,7 @@ export default function OutingsScreen() {
         {/* Carry preferences into discovery & trip handoff */}
         <View style={styles.handoffRow}>
           <Button
-            title="Plan full trip"
+            title={t("screenPlanFullTrip")}
             variant="primary"
             icon={<Route size={16} color={G.inverse} />}
             onPress={() => handlePlanTrip()}
@@ -611,7 +613,7 @@ export default function OutingsScreen() {
             onPress={() => router.push({ pathname: "/place-hub", params: { city: origin.cityName } })}
           />
           <Action
-            title="Search with mood"
+            title={t("screenSearchWithMood")}
             onPress={() =>
               router.push({
                 pathname: "/search",
@@ -621,7 +623,7 @@ export default function OutingsScreen() {
           />
           {!!origin.stateName && (
             <Action
-              title="Local food"
+              title={t("screenLocalFood")}
               onPress={() => router.push({ pathname: "/food", params: { state: origin.stateName! } })}
             />
           )}
@@ -641,7 +643,7 @@ export default function OutingsScreen() {
       {!placesQuery.loading && !placesQuery.error && plan.feasible.length === 0 && plan.partialEvidence.length === 0 && (
         <View style={styles.emptyCard} accessibilityLiveRegion="polite">
           <Sparkles size={22} color={G.emphasis} />
-          <Text style={styles.sectionTitle}>No verified match for these constraints</Text>
+          <Text style={styles.sectionTitle}>{t("screenNoVerifiedMatchForTheseConstraints")}</Text>
           {plan.recoveryHints.map((hint, i) => (
             <Text key={i} style={styles.bodyText}>
               {hint}
@@ -650,25 +652,25 @@ export default function OutingsScreen() {
           <View style={styles.handoffRow}>
             {prefs.mood !== "surprise" && (
               <Action
-                title="Try Surprise me"
+                title={t("screenTrySurpriseMe")}
                 onPress={() => setPrefs((prev) => ({ ...prev, mood: "surprise" }))}
               />
             )}
             {prefs.rainMode && (
               <Action
-                title="Turn off rain filter"
+                title={t("screenTurnOffRainFilter")}
                 onPress={() => setPrefs((prev) => ({ ...prev, rainMode: false }))}
               />
             )}
             {prefs.radius !== "day_away" && (
               <Action
-                title="Widen to Day away"
+                title={t("screenWidenToDayAway")}
                 onPress={() => setPrefs((prev) => ({ ...prev, radius: "day_away" }))}
               />
             )}
             {prefs.budgetInr !== null && (
               <Action
-                title="Remove budget limit"
+                title={t("screenRemoveBudgetLimit")}
                 onPress={() => {
                   setPrefs((prev) => ({ ...prev, budgetInr: null }));
                   setBudgetDraft("");
@@ -682,10 +684,9 @@ export default function OutingsScreen() {
       {/* Feasible outings */}
       {plan.feasible.length > 0 && (
         <View style={styles.resultGroup}>
-          <Text style={styles.sectionTitle}>Practical outings right now</Text>
+          <Text style={styles.sectionTitle}>{t("screenPracticalOutingsRightNow")}</Text>
           <Text style={styles.helperText}>
-            Verified open for your slot, includes outbound travel, visit dwell time and return leg.
-          </Text>
+            {t("screenVerifiedOpenForYourSlotIncludesOutbound")}</Text>
           {plan.feasible.map((item) => (
             <OutingCard key={item.place.id} item={item} onPlanTrip={handlePlanTrip} />
           ))}
@@ -695,10 +696,9 @@ export default function OutingsScreen() {
       {/* Partial evidence outings (missing hours or missing price — honest disclosure!) */}
       {plan.partialEvidence.length > 0 && (
         <View style={styles.resultGroup}>
-          <Text style={styles.sectionTitle}>Possible outings · confirm unverified details</Text>
+          <Text style={styles.sectionTitle}>{t("screenPossibleOutingsConfirmUnverifiedDetails")}</Text>
           <Text style={styles.helperText}>
-            Fits your distance and mood, but opening hours or entry fee is missing from the catalog.
-          </Text>
+            {t("screenFitsYourDistanceAndMoodButOpening")}</Text>
           {plan.partialEvidence.map((item) => (
             <OutingCard key={item.place.id} item={item} onPlanTrip={handlePlanTrip} />
           ))}
@@ -727,9 +727,9 @@ export default function OutingsScreen() {
         plan.overBudgetOrFar.length > 0) && (
         <View style={styles.resultGroup}>
           <View style={styles.altHeaderRow}>
-            <Text style={styles.sectionTitle}>Alternatives & excluded stops</Text>
+            <Text style={styles.sectionTitle}>{t("screenAlternativesExcludedStops")}</Text>
             <Action
-              title={showAlternatives ? "Hide" : "Show"}
+              title={showAlternatives ? t("screenHide") : t("screenShow")}
               onPress={() => setShowAlternatives((v) => !v)}
             />
           </View>
@@ -779,8 +779,8 @@ export default function OutingsScreen() {
     <JourneyScreen
       light
       parent="/(tabs)/explore"
-      title="Short outings"
-      intro="Pick your time, mood, transport and budget to find overlooked local stops with honest travel, return-leg and cost checks."
+      title={t("screenShortOutings")}
+      intro={t("screenPickYourTimeMoodTransportAndBudget")}
     >
       <View style={[styles.layout, wide && styles.layoutWide, suvidha.largeText && styles.largeGap]}>
         {controlsPanel}
@@ -789,7 +789,7 @@ export default function OutingsScreen() {
 
       <View style={styles.footerRow}>
         <Action
-          title="Reset outing filters"
+          title={t("screenResetOutingFilters")}
           icon={<RefreshCw size={15} color={G.action} />}
           onPress={() => {
             const fresh = defaultOutingPreferences();
@@ -802,12 +802,12 @@ export default function OutingsScreen() {
           }}
         />
         <Action
-          title="Open map"
+          title={t("screenOpenMap")}
           icon={<Compass size={15} color={G.action} />}
           onPress={() => router.push("/map")}
         />
         <Action
-          title="Check weather"
+          title={t("screenCheckWeather")}
           icon={<MapPin size={15} color={G.action} />}
           onPress={() => router.push("/weather")}
         />

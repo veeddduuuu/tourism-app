@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useMemo, useRef, useState } from "react";
 import { StyleSheet, type ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -44,6 +45,7 @@ interface Selection {
  * back from /videos; nothing here is generated on demand.
  */
 export default function VideosScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{
     placeId?: Param;
     placeName?: Param;
@@ -126,14 +128,14 @@ export default function VideosScreen() {
       scrollRef={scrollRef}
       parent="/explore"
       title={title}
-      intro="Curated, moderator-approved landmark films. Tap a film to play; nothing plays automatically on load."
+      intro={t("screenCuratedModeratorApprovedLandmarkFilmsTapA")}
     >
       {!loading && !current && unavailable ? (
         <View style={s.group}>
-          <Text style={s.body}>Landmark films are unavailable right now.</Text>
+          <Text style={s.body}>{t("screenLandmarkFilmsAreUnavailableRightNow")}</Text>
           <View style={s.row}>
-            <Action title="Try again" onPress={list.refetch} />
-            <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
+            <Action title={t("tryAgain")} onPress={list.refetch} />
+            <Action title={t("screenAJourneyThroughTime")} onPress={() => router.push("/history")} />
           </View>
         </View>
       ) : loading || !current ? (
@@ -149,8 +151,8 @@ export default function VideosScreen() {
           />
           {!loading && (
             <View style={s.row}>
-              <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
-              <Action title="Still photo gallery" onPress={() => router.push("/cinema")} />
+              <Action title={t("screenAJourneyThroughTime")} onPress={() => router.push("/history")} />
+              <Action title={t("screenStillPhotoGallery")} onPress={() => router.push("/cinema")} />
             </View>
           )}
         </>
@@ -158,8 +160,7 @@ export default function VideosScreen() {
         <>
           {linkUnavailable ? (
             <Text style={s.body}>
-              The video you opened isn&apos;t available right now.
-            </Text>
+              {t("screenTheVideoYouOpenedIsnAposT")}</Text>
           ) : null}
           <VideoStage
             video={current}
@@ -174,14 +175,13 @@ export default function VideosScreen() {
 
           {/* Accessible text summary, captions note, and contextual discovery links */}
           <Action
-            title={showTranscript ? "Hide video details & transcript" : "Video details & transcript"}
+            title={showTranscript ? t("screenHideVideoDetailsTranscript") : t("screenVideoDetailsTranscript")}
             onPress={() => setShowTranscript(!showTranscript)}
           />
           {showTranscript && (
             <View style={styles.transcriptCard}>
               <Text accessibilityRole="header" style={s.heading}>
-                Accessible text summary
-              </Text>
+                {t("screenAccessibleTextSummary")}</Text>
               <Text selectable style={s.body}>
                 {current.description || "No written description provided for this curated film."}
               </Text>
@@ -191,8 +191,8 @@ export default function VideosScreen() {
               <Text style={s.secondary}>
                 Captions:{" "}
                 {current.captionsUrl
-                  ? "Caption track available in player controls."
-                  : "Written summary shown above when caption track is absent."}
+                  ? t("screenCaptionTrackAvailableInPlayerControls")
+                  : t("screenWrittenSummaryShownAboveWhenCaptionTrack")}
               </Text>
               {!!current.credit && (
                 <Text style={s.secondary}>
@@ -218,12 +218,11 @@ export default function VideosScreen() {
                 }
               />
             )}
-            <Action title="A Journey Through Time" onPress={() => router.push("/history")} />
+            <Action title={t("screenAJourneyThroughTime")} onPress={() => router.push("/history")} />
           </View>
 
           <Text style={s.heading} accessibilityRole="header">
-            Playlist
-          </Text>
+            {t("screenPlaylist")}</Text>
           <View style={s.group}>
             {playlist.map((video, i) => (
               <PlaylistItem

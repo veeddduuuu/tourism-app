@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import React, { useEffect, useMemo, useState } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { LocateFixed, Minus, Plus } from "lucide-react-native";
@@ -35,6 +36,7 @@ export default function ListingsMap({
   comparedIds,
   onToggleCompare,
 }: Props) {
+  const { t, language } = useAppLanguage();
   const mapped = useMemo(
     () =>
       listings.filter(
@@ -92,7 +94,7 @@ export default function ListingsMap({
       <View style={styles.frame}>
         <View style={styles.header}>
           <Text accessibilityRole="header" style={styles.title}>
-            {kind === "hotels" ? "Stays map" : "Food map"}
+            {kind === "hotels" ? `${t("screenNearbyStays")} · ${t("mapMode")}` : `${t("screenNearbyFood")} · ${t("mapMode")}`}
           </Text>
           <Text style={styles.caption}>
             {mapped.length} of {listings.length} listings have map coordinates
@@ -104,7 +106,8 @@ export default function ListingsMap({
           {status !== "unavailable" && mapped.length > 0 ? (
             <View style={[StyleSheet.absoluteFill, status === "loading" && styles.hidden]}>
               <TripMapCanvas
-                key={retry}
+                key={`${language}:${retry}`}
+                language={language}
                 markers={markers}
                 focus={focusKey}
                 zoom={zoom}
@@ -115,21 +118,21 @@ export default function ListingsMap({
           {status === "ready" && mapped.length > 0 ? (
             <View style={styles.controls}>
               <PressableScale
-                accessibilityLabel="Recenter map"
+                accessibilityLabel={t("mapRecenter")}
                 style={styles.mapBtn}
                 onPress={() => setRecenter((v) => v + 1)}
               >
                 <LocateFixed size={18} color={COLORS.text} />
               </PressableScale>
               <PressableScale
-                accessibilityLabel="Zoom in"
+                accessibilityLabel={t("mapZoomIn")}
                 style={styles.mapBtn}
                 onPress={() => setZoom((z) => ({ step: z.step + 1, delta: 1 }))}
               >
                 <Plus size={18} color={COLORS.text} />
               </PressableScale>
               <PressableScale
-                accessibilityLabel="Zoom out"
+                accessibilityLabel={t("mapZoomOut")}
                 style={styles.mapBtn}
                 onPress={() => setZoom((z) => ({ step: z.step + 1, delta: -1 }))}
               >
@@ -155,7 +158,7 @@ export default function ListingsMap({
             }}
           >
             <Text style={styles.note}>
-              {status === "unavailable" ? "Street map unavailable · Retry" : "Street map slow · Retry"}
+              {t(status === "unavailable" ? "mapStreetUnavailable" : "mapStreetSlow")} · {t("retry")}
             </Text>
           </PressableScale>
         ) : null}

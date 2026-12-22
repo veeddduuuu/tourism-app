@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -33,6 +34,7 @@ interface Forecast {
 const format = (n: number | null, unit: string) => (!Number.isFinite(n) ? "Unavailable" : `${n}${unit}`);
 
 export default function WeatherScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ city?: string }>();
   const initialCityParam = typeof params.city === "string" ? params.city.trim() : "";
   const appliedParamRef = useRef(false);
@@ -105,11 +107,11 @@ export default function WeatherScreen() {
     <JourneyScreen
       light
       parent="/tools"
-      title="Weather"
-      intro="Seven-day outlook with India timestamps and rain alternatives. Check local advisories before travelling."
+      title={t("weather")}
+      intro={t("screenSevenDayOutlookWithIndiaTimestampsAnd")}
     >
       <View style={s.panel}>
-        <Text style={s.heading}>Forecast city</Text>
+        <Text style={s.heading}>{t("screenForecastCity")}</Text>
         <TextInput
           value={query}
           onFocus={() => setSearching(true)}
@@ -118,15 +120,15 @@ export default function WeatherScreen() {
             setSearching(true);
             setChosen(null);
           }}
-          accessibilityLabel="Find a forecast city"
-          placeholder="Find a city or state"
+          accessibilityLabel={t("screenFindAForecastCity")}
+          placeholder={t("screenFindACityOrState")}
           placeholderTextColor={G.secondary}
           style={s.input}
         />
         {!!query && (
           <View style={s.row}>
             <Action
-              title="Clear city"
+              title={t("screenClearCity")}
               onPress={() => {
                 setQuery("");
                 setChosen(null);
@@ -139,10 +141,10 @@ export default function WeatherScreen() {
           loading={cities.loading}
           error={cities.error}
           retry={cities.refetch}
-          empty={!available.length ? "No cities are available for forecasts right now." : undefined}
+          empty={!available.length ? t("screenNoCitiesAreAvailableForForecastsRight") : undefined}
         />
         {searching && query.trim() !== "" && !matches.length && !!available.length && (
-          <Text style={s.muted}>No matching city. Try another spelling.</Text>
+          <Text style={s.muted}>{t("screenNoMatchingCityTryAnotherSpelling")}</Text>
         )}
         {searching && !!available.length && (
           <>
@@ -166,7 +168,7 @@ export default function WeatherScreen() {
             <Text style={s.heading}>
               {city.name} · {city.stateName}
             </Text>
-            <Action title="Change city" onPress={() => setSearching(true)} />
+            <Action title={t("screenChangeCity")} onPress={() => setSearching(true)} />
           </View>
 
           <QueryFeedback loading={weather.loading} error={weather.error} retry={weather.refetch} />
@@ -186,7 +188,7 @@ export default function WeatherScreen() {
               <Text style={s.muted}>
                 No daily forecast entries were returned for {city.name}. Try refreshing shortly.
               </Text>
-              <Action title="Refresh forecast" onPress={weather.refetch} />
+              <Action title={t("screenRefreshForecast")} onPress={weather.refetch} />
             </View>
           ) : null}
 
@@ -195,12 +197,12 @@ export default function WeatherScreen() {
               <View style={s.panel}>
                 <Text style={s.tag}>SEVEN-DAY OUTLOOK</Text>
                 <Text style={s.muted}>
-                  Open-Meteo · {loadedForecast.cached ? "Cached forecast" : "Fetched forecast"} ·{" "}
+                  Open-Meteo · {loadedForecast.cached ? t("screenCachedForecast") : t("screenFetchedForecast")} ·{" "}
                   {new Date(loadedForecast.fetchedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} ·
                   India time
                 </Text>
                 <View style={s.row}>
-                  <Action title="Refresh forecast" onPress={weather.refetch} />
+                  <Action title={t("screenRefreshForecast")} onPress={weather.refetch} />
                 </View>
               </View>
 
@@ -208,14 +210,14 @@ export default function WeatherScreen() {
                 <View style={[s.panel, styles.rainAlert]}>
                   <Text style={styles.rainTag}>RAIN ALTERNATIVES ADVISED</Text>
                   <Text style={s.muted}>
-                    {rainSummary.wetDayCount} {rainSummary.wetDayCount === 1 ? "day shows" : "days show"} elevated rain or weather caution
+                    {rainSummary.wetDayCount} {rainSummary.wetDayCount === 1 ? t("screenDayShows") : t("screenDaysShow")} elevated rain or weather caution
                     {rainSummary.peakRainChance !== null ? ` (up to ${rainSummary.peakRainChance}% rain chance)` : ""}. Consider covered museums, heritage halls or local food stops.
                   </Text>
                   <View style={s.row}>
                     {idx >= 0 ? (
                       <Action
                         variant="primary"
-                        title="Review rain alternatives"
+                        title={t("screenReviewRainAlternatives")}
                         onPress={() => router.push({ pathname: "/rain-plan", params: { day: String(idx) } })}
                       />
                     ) : (
@@ -271,7 +273,7 @@ export default function WeatherScreen() {
               {idx >= 0 && !rainSummary?.hasRainRisk ? (
                 <Action
                   variant="primary"
-                  title="Review rain alternatives"
+                  title={t("screenReviewRainAlternatives")}
                   onPress={() => router.push({ pathname: "/rain-plan", params: { day: String(idx) } })}
                 />
               ) : null}
@@ -292,13 +294,13 @@ export default function WeatherScreen() {
 
       <View style={s.row}>
         <Action
-          title="Weather data by Open-Meteo ↗"
+          title={t("screenWeatherDataByOpenMeteo")}
           onPress={() => {
             void Linking.openURL("https://open-meteo.com/").catch(() => setLinkFailed(true));
           }}
         />
       </View>
-      {linkFailed && <Text selectable style={s.muted}>Weather source · https://open-meteo.com/</Text>}
+      {linkFailed && <Text selectable style={s.muted}>{t("screenWeatherSourceHttpsOpenMeteoCom")}</Text>}
     </JourneyScreen>
   );
 }

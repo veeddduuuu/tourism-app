@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { useIsFocused } from "@react-navigation/native";
@@ -18,23 +19,25 @@ export function openRegion(name: string) {
 }
 
 export function PlanHere({ name }: { name: string }) {
+  const { t } = useAppLanguage();
   const setDestination = useAppStore(state => state.setDestinationState);
-  return <Action title="Plan here" onPress={() => {
+  return <Action title={t("mapPlanHere")} onPress={() => {
     setDestination(name);
     router.push("/trip-preferences");
   }} />;
 }
 
 export function DiscoveryLabel({ label, hint, activity }: { label: string; hint: string; activity: string }) {
+  const { t } = useAppLanguage();
   const [open, setOpen] = useState(false);
   const focused = useIsFocused();
   useEffect(() => { setOpen(false); }, [activity, focused]);
   return <>
     <View style={styles.line}>
       <Text style={s.body}>{label}</Text>
-      <PressableScale accessibilityLabel={`Help with ${label}`} accessibilityState={{ expanded: open }}
+      <PressableScale accessibilityLabel={`${t("mapHelp")} · ${label}`} accessibilityState={{ expanded: open }}
         style={{ justifyContent: "center" }} onPress={() => setOpen(!open)}>
-        <Text style={styles.link}>{open ? "Close" : "Help"}</Text>
+        <Text style={styles.link}>{open ? t("mapClose") : t("mapHelp")}</Text>
       </PressableScale>
     </View>
     {open && <Text accessibilityLiveRegion="polite" style={s.secondary}>{hint}</Text>}
@@ -44,12 +47,13 @@ export function DiscoveryLabel({ label, hint, activity }: { label: string; hint:
 export function RegionFilter({ value, change, label, submit, hint, selection }: {
   value: string; change: (value: string) => void; label: string; submit?: () => void; hint: string; selection?: string | null;
 }) {
+  const { t } = useAppLanguage();
   return <View style={{ gap: 4 }}>
     <DiscoveryLabel label={label} activity={value + (selection ?? "")} hint={hint} />
     <View style={{ justifyContent: "center" }}>
       <TextInput accessibilityLabel={label} value={value} onChangeText={change} onSubmitEditing={submit} returnKeyType={submit ? "search" : "done"}
         style={{ fontSize: 16, minHeight: 52, paddingVertical: 12, paddingRight: 52 }} />
-      {!!value && <PressableScale accessibilityLabel="Clear filter" style={styles.clear} onPress={() => change("")}>
+      {!!value && <PressableScale accessibilityLabel={t("mapClearFilter")} style={styles.clear} onPress={() => change("")}>
         <X color={G.action} size={20} />
       </PressableScale>}
     </View>

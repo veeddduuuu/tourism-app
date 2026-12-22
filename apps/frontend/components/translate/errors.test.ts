@@ -38,3 +38,13 @@ test("describeApiError maps D04 OpenRouter error codes to sanitized user copy", 
   assert.ok(timeout);
   assert.equal(timeout.retryable, true);
 });
+
+test("localized errors retain retry and support metadata", () => {
+  const result = describeApiError(new ApiError("provider internals", 429, {
+    code: "rate_limited",
+    requestId: "test-id",
+  }), key => `translated ${key}`);
+  assert.equal(result?.message, "translated translationErrorRateLimited");
+  assert.equal(result?.retryable, true);
+  assert.equal(result?.requestId, "test-id");
+});

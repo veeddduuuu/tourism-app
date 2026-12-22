@@ -15,7 +15,7 @@ import { router, type Href } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import COLORS, { EDITORIAL, GUIDE as G } from '../../constants/colors';
 import PressableScale from './PressableScale';
-import { ArrowLeft, Compass, CircleAlert, Search } from 'lucide-react-native';
+import { ArrowLeft, ArrowRight, Compass, CircleAlert, Search } from 'lucide-react-native';
 
 export function Action(props: React.ComponentProps<typeof Button>) {
   return <Button variant="secondary" {...props} />;
@@ -24,22 +24,23 @@ export function Action(props: React.ComponentProps<typeof Button>) {
 export function QueryFeedback({ loading, error, retry, empty }: {
   loading: boolean; error: unknown; retry: () => void; empty?: string;
 }) {
+  const { t } = useAppLanguage();
   const { enabled } = useAppAuth();
   if (loading) return (
     <View style={guideStyles.feedback} accessibilityLiveRegion="polite" accessibilityState={{ busy: true }}>
       <ActivityIndicator color={G.action} />
-      <Text style={guideStyles.body}>Loading…</Text>
+      <Text style={guideStyles.body}>{t("errorLoading")}</Text>
     </View>
   );
   if (error) {
-    const { kind, text } = userMessage(error);
+    const { kind } = userMessage(error);
     const signIn = kind === "signIn";
     return (
       <View style={[guideStyles.feedback, { backgroundColor: G.surface }]}>
         <CircleAlert color={G.danger} size={24} />
         <View style={guideStyles.feedbackCopy}>
-          <Text accessibilityRole="alert" style={[guideStyles.body, { color: G.danger }]}>{signIn && !enabled ? "Sign-in is unavailable right now." : text}</Text>
-          {kind !== "denied" && (!signIn || enabled) && <Action title={signIn ? "Sign in" : "Try again"}
+          <Text accessibilityRole="alert" style={[guideStyles.body, { color: G.danger }]}>{signIn && !enabled ? t("errorSignInUnavailable") : t(`error_${kind}`)}</Text>
+          {kind !== "denied" && (!signIn || enabled) && <Action title={t(signIn ? "signIn" : "tryAgain")}
             onPress={signIn ? () => router.push("/login") : retry} />}
         </View>
       </View>
@@ -53,10 +54,12 @@ export function QueryFeedback({ loading, error, retry, empty }: {
   ) : null;
 }
 
-export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, children, direction, light = false, parent = "/(tabs)" }: {
+export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, children, direction: requestedDirection, light = false, parent = "/(tabs)" }: {
   aboveTabBar?: boolean; scrollRef?: React.RefObject<ScrollView | null>; title: string; intro?: string; children: React.ReactNode; direction?: "ltr" | "rtl"; light?: boolean; parent?: Href;
 }) {
-  const { t } = useAppLanguage();
+  const { t, direction: appDirection } = useAppLanguage();
+  const direction = requestedDirection ?? appDirection;
+  const BackIcon = direction === "rtl" ? ArrowRight : ArrowLeft;
   const focused = useIsFocused();
   const back = () => router.canGoBack() ? router.back() : router.replace(parent);
   if (light) return (
@@ -66,7 +69,7 @@ export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, ch
         contentContainerStyle={guideStyles.content}>
         <View style={guideStyles.toolbar}>
           <PressableScale accessibilityLabel={t("back")} onPress={back} style={guideStyles.back}>
-            <ArrowLeft color={G.action} size={24} style={direction === "rtl" ? { transform: [{ scaleX: -1 }] } : undefined} />
+            <BackIcon color={G.action} size={24} />
           </PressableScale>
           <Text accessibilityRole="header" style={guideStyles.title}>{title}</Text>
         </View>
@@ -75,9 +78,9 @@ export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, ch
       </ScrollView>
     </SafeAreaView>
   );
-  return <SafeAreaView style={journeyStyles.screen}><ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={journeyStyles.content}>
+  return <SafeAreaView style={[journeyStyles.screen, { direction }]}><ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={journeyStyles.content}>
     <View style={journeyStyles.nav}>
-      <PressableScale style={journeyStyles.navButton} onPress={back}><ArrowLeft color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>{t("back")}</Text></PressableScale>
+      <PressableScale style={journeyStyles.navButton} onPress={back}><BackIcon color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>{t("back")}</Text></PressableScale>
       <PressableScale style={journeyStyles.navButton} onPress={() => router.navigate('/(tabs)/explore')}><Compass color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>{t("explore")}</Text></PressableScale>
     </View>
     <View style={journeyStyles.masthead}>

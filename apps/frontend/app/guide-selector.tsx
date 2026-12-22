@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -22,6 +23,7 @@ import {
 import { useAppStore } from "../stores/appStore";
 
 export default function GuideSelectorScreen() {
+  const { t } = useAppLanguage();
   const setGuide = useAppStore((s) => s.setGuide);
   const activePlan = useAppStore((s) => s.activePlan);
   const [prefs, setPrefs] = useState<GuidePreferences>(() => readGuidePreferences());
@@ -80,7 +82,7 @@ export default function GuideSelectorScreen() {
 
   return (
     <PlanningDesk
-      title="Guide preferences"
+      title={t("screenGuidePreferences")}
       heading={`Meet ${current.name}`}
       onBack={() => (router.canGoBack() ? router.back() : router.replace("/trips"))}
       footer={
@@ -97,9 +99,7 @@ export default function GuideSelectorScreen() {
         </Text>
         <Text style={[desk.text, styles.centerText]}>{current.greeting}</Text>
         <Text style={[desk.note, styles.centerText]}>
-          One guide sits quietly in the bottom-right corner. Cultural questions route to Ask Bharat
-          and itinerary changes route to Trip Planner.
-        </Text>
+          {t("screenOneGuideSitsQuietlyInTheBottom")}</Text>
       </View>
 
       {!!notice && (
@@ -110,8 +110,7 @@ export default function GuideSelectorScreen() {
 
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>
-          Choose your guide
-        </Text>
+          {t("screenChooseYourGuide")}</Text>
         {GUIDES.map((character) => {
           const selected = character.id === current.id;
           return (
@@ -144,26 +143,23 @@ export default function GuideSelectorScreen() {
 
       <View style={[desk.surface, styles.section]}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>
-          Proactive tips & notifications
-        </Text>
+          {t("screenProactiveTipsNotifications")}</Text>
         <Text style={desk.note}>
-          Unsolicited tips appear at most once per session with a 24-hour cooldown and stay hidden
-          during forms and active navigation.
-        </Text>
+          {t("screenUnsolicitedTipsAppearAtMostOncePer")}</Text>
         <Pressable
           accessibilityRole="switch"
-          accessibilityLabel="Mute proactive guide tips"
+          accessibilityLabel={t("screenMuteProactiveGuideTips")}
           accessibilityState={{ checked: prefs.muted }}
           onPress={toggleMute}
           style={[styles.toggleRow, prefs.muted && styles.toggleRowActive]}
         >
           {prefs.muted ? <VolumeX size={20} color={G.action} /> : <Volume2 size={20} color={G.action} />}
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={desk.label}>{prefs.muted ? "Proactive tips are muted" : "Proactive tips are on"}</Text>
+            <Text style={desk.label}>{prefs.muted ? t("screenProactiveTipsAreMuted") : t("screenProactiveTipsAreOn")}</Text>
             <Text style={desk.note}>
               {prefs.muted
-                ? "Your guide will only open when you tap it."
-                : "Feature previews retire automatically once you try them."}
+                ? t("screenYourGuideWillOnlyOpenWhenYou")
+                : t("screenFeaturePreviewsRetireAutomaticallyOnceYouTry")}
             </Text>
           </View>
         </Pressable>
@@ -171,17 +167,16 @@ export default function GuideSelectorScreen() {
           Dismissed tips: {prefs.dismissedIds.length} · Retired introductions: {prefs.usedFeatureIds.length}
         </Text>
         {hiddenCount > 0 || prefs.muted ? (
-          <DeskButton quiet title="Reset dismissed tips" onPress={resetTips} />
+          <DeskButton quiet title={t("screenResetDismissedTips")} onPress={resetTips} />
         ) : null}
       </View>
 
       <View style={[desk.surface, styles.section]}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>
-          Direct handoffs
-        </Text>
+          {t("screenDirectHandoffs")}</Text>
         <DeskButton
           quiet
-          title="Ask a cultural question (Ask Bharat)"
+          title={t("screenAskACulturalQuestionAskBharat")}
           onPress={() =>
             router.push({
               pathname: "/ask-bharat",
@@ -191,7 +186,7 @@ export default function GuideSelectorScreen() {
         />
         <DeskButton
           quiet
-          title={activePlan ? "Edit current trip in Planner" : "Plan a new trip"}
+          title={activePlan ? t("screenEditCurrentTripInPlanner") : t("screenPlanANewTrip")}
           onPress={() => router.push((activePlan ? "/trip-chat" : "/plan-with-aarohi") as never)}
         />
       </View>

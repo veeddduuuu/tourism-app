@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Platform, View } from "react-native";
 import { router, useFocusEffect } from "expo-router";
@@ -44,14 +45,14 @@ interface Notice {
 const NOT_CONFIGURED_TEXT =
   "Reminder saved. Notifications aren't switched on yet — you'll find it under your reminders.";
 
-function saveErrorText(err: unknown): string {
+function saveErrorText(err: unknown, t: ReturnType<typeof useAppLanguage>["t"]): string {
   if (err instanceof ApiError) {
     if (err.status === 422 && err.code === "reminder_in_past") {
       return "That time has already passed. Please pick the other option.";
     }
     if (err.status === 404) return "This festival is no longer in our calendar.";
   }
-  return userMessage(err).text;
+  return t(`error_${userMessage(err).kind}`);
 }
 
 /**
@@ -65,6 +66,7 @@ export default function FestivalReminder(props: Props) {
   return <ReminderContent key={(userId ?? 'guest') + props.festivalId} {...props} />;
 }
 function ReminderContent({ festivalId, festivalName, month }: Props) {
+  const { t } = useAppLanguage();
   const { enabled, isLoaded, isSignedIn } = useAppAuth();
 
   const remindersQ = useApiQuery(
@@ -148,7 +150,7 @@ function ReminderContent({ festivalId, festivalName, month }: Props) {
             : `Reminder set for ${formatReminderDate(preset.date)}.`,
       });
     } catch (err) {
-      if (mounted.current) announce({ tone: "error", text: saveErrorText(err) });
+      if (mounted.current) announce({ tone: "error", text: saveErrorText(err, t) });
     } finally {
       if (mounted.current) setBusy(null);
     }
@@ -165,7 +167,7 @@ function ReminderContent({ festivalId, festivalName, month }: Props) {
       announce({ tone: "success", text: "Reminder cancelled. You can set a new one any time." });
     } catch (err) {
       if (mounted.current) {
-        announce({ tone: "error", text: userMessage(err).text });
+        announce({ tone: "error", text: t(`error_${userMessage(err).kind}`) });
       }
     } finally {
       if (mounted.current) setBusy(null);
@@ -184,7 +186,7 @@ function ReminderContent({ festivalId, festivalName, month }: Props) {
       announce({ tone: "success", text: "Reminder removed." });
     } catch (err) {
       if (mounted.current) {
-        announce({ tone: "error", text: userMessage(err).text });
+        announce({ tone: "error", text: t(`error_${userMessage(err).kind}`) });
       }
     } finally {
       if (mounted.current) setBusy(null);

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
@@ -37,6 +38,7 @@ const CHOICES: readonly FestivalChoice[] = [
 ];
 
 export default function FestivalProposalCard({ plan }: { plan: TripPlan }) {
+  const { t } = useAppLanguage();
   const setActivePlan = useAppStore((s) => s.setActivePlan);
   const setSavedPlan = useAppStore((s) => s.setSavedPlan);
 
@@ -109,7 +111,7 @@ export default function FestivalProposalCard({ plan }: { plan: TripPlan }) {
       }
       setStatus(`Applied "${choiceLabel(activeProposal.choice)}" for ${activeProposal.eventName}.`);
     } catch (err) {
-      setError(userMessage(err).text || (err instanceof Error ? err.message : "Could not apply festival choice."));
+      setError(t(`error_${userMessage(err).kind}`));
     } finally {
       setBusy(false);
     }
@@ -133,7 +135,7 @@ export default function FestivalProposalCard({ plan }: { plan: TripPlan }) {
       setActivePlan(restored);
       setStatus("Undid the last festival change and restored the previous stops.");
     } catch (err) {
-      setError(userMessage(err).text || (err instanceof Error ? err.message : "Could not undo festival change."));
+      setError(t(`error_${userMessage(err).kind}`));
     } finally {
       setBusy(false);
     }

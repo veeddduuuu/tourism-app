@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../../components/language/LocalizedTravelText";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useState } from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -10,6 +12,7 @@ import { GUIDE as G } from '../../constants/colors';
 import ProgressBar from '../../components/passport/ProgressBar';
 
 export default function PackingListScreen() {
+  const { t } = useAppLanguage();
   const { tripId } = useLocalSearchParams<{ tripId: string }>();
   const { list, loading, error, fetchList, mutate, saving, isSignedIn } = usePackingList(tripId ?? null);
   const [name, setName] = useState('');
@@ -31,15 +34,15 @@ export default function PackingListScreen() {
     <>
       <Stack.Screen options={{ title: 'Potli packing list' }} />
       <PlanningDesk
-        title="Preparation & packing"
+        title={t("screenPreparationPacking")}
         heading={list?.title ?? 'Potli packing list'}
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/trips'))}
       >
         {!isSignedIn && !loading ? (
           <View style={desk.surface}>
-            <Text style={desk.text}>Sign in to load your private Potli packing checklist.</Text>
+            <Text style={desk.text}>{t("screenSignInToLoadYourPrivatePotli")}</Text>
             <DeskButton
-              title="Sign in"
+              title={t("signIn")}
               onPress={() => router.push({ pathname: '/login', params: { next: `/packing-list/${tripId}` } })}
             />
           </View>
@@ -48,25 +51,23 @@ export default function PackingListScreen() {
         {loading ? (
           <View style={desk.surface} accessibilityLiveRegion="polite">
             <ActivityIndicator color={G.action} />
-            <Text style={desk.text}>Loading your packing list…</Text>
+            <Text style={desk.text}>{t("screenLoadingYourPackingList")}</Text>
           </View>
         ) : null}
 
         {error ? (
           <View style={desk.surface} accessibilityRole="alert">
             <Text style={styles.error}>{error}</Text>
-            <DeskButton quiet title="Reload checklist" onPress={fetchList} />
+            <DeskButton quiet title={t("screenReloadChecklist")} onPress={fetchList} />
           </View>
         ) : null}
 
         {list ? (
           <>
             <View style={desk.surface}>
-              {!!list.summary && <Text style={desk.text}>{list.summary}</Text>}
+              {!!list.summary && <LocalizedTravelText text={list.summary} style={desk.text} />}
               <Text style={desk.note}>
-                Built from your trip itinerary, cultural context and saved forecast. Potli does not fetch a
-                fresh forecast.
-              </Text>
+                {t("screenBuiltFromYourTripItineraryCulturalContext")}</Text>
               {list.warnings.map((warning, index) => (
                 <Text key={index} style={styles.warning}>
                   {warning}
@@ -78,14 +79,14 @@ export default function PackingListScreen() {
                 accessibilityValue={{ min: 0, max: list.items.length || 1, now: packed }}
               >
                 <Text accessibilityLiveRegion="polite" style={desk.label}>
-                  {packed} of {list.items.length} packed{saving ? ' · Saving…' : ''}
+                  {packed} of {list.items.length} packed{saving ? t("screenSaving") : ''}
                 </Text>
                 <ProgressBar current={packed} target={list.items.length} color={G.action} />
               </View>
               {tripId ? (
                 <DeskButton
                   quiet
-                  title="Open itinerary & briefing"
+                  title={t("screenOpenItineraryBriefing")}
                   onPress={() => router.push({ pathname: '/itinerary', params: { id: tripId } })}
                 />
               ) : null}
@@ -93,8 +94,7 @@ export default function PackingListScreen() {
 
             <View style={desk.surface}>
               <Text accessibilityRole="header" style={styles.subtitle}>
-                Checklist items
-              </Text>
+                {t("screenChecklistItems")}</Text>
               {list.items.map((item) => (
                 <View key={item.id} style={styles.item}>
                   <View style={styles.itemRow}>
@@ -146,32 +146,31 @@ export default function PackingListScreen() {
                       </Pressable>
                     ) : null}
                   </View>
-                  {item.reason ? <Text style={desk.note}>{item.reason}</Text> : null}
+                  {item.reason ? <LocalizedTravelText text={item.reason} style={desk.note} /> : null}
                 </View>
               ))}
             </View>
 
             <View style={desk.surface}>
               <Text accessibilityRole="header" style={styles.subtitle}>
-                Add your own item
-              </Text>
+                {t("screenAddYourOwnItem")}</Text>
               <TextInput
-                accessibilityLabel="Custom packing item"
-                placeholder="Item name"
+                accessibilityLabel={t("screenCustomPackingItem")}
+                placeholder={t("screenItemName")}
                 maxLength={120}
                 value={name}
                 onChangeText={setName}
                 style={desk.input}
               />
               <TextInput
-                accessibilityLabel="Packing quantity"
+                accessibilityLabel={t("screenPackingQuantity")}
                 maxLength={40}
                 value={quantity}
                 onChangeText={setQuantity}
                 style={desk.input}
               />
               <DeskButton
-                title={saving ? 'Saving…' : 'Add item'}
+                title={saving ? t("saving") : t("screenAddItem")}
                 disabled={saving || loading || !name.trim() || !quantity.trim()}
                 onPress={() => void addItem()}
               />
@@ -180,8 +179,7 @@ export default function PackingListScreen() {
             {list.tips.length > 0 ? (
               <View style={desk.surface}>
                 <Text accessibilityRole="header" style={styles.subtitle}>
-                  Preparation notes
-                </Text>
+                  {t("screenPreparationNotes")}</Text>
                 {list.tips.map((tip, index) => (
                   <Text key={index} style={desk.text}>
                     • {tip}

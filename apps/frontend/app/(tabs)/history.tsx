@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../../components/language/LocalizedTravelText";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
@@ -46,6 +48,7 @@ const deviceAdapter: StorageAdapter = {
 };
 
 export default function HistoryScreen() {
+  const { t } = useAppLanguage();
   const { state: rawState } = useLocalSearchParams<{ state?: string }>();
   const paramState = typeof rawState === "string" ? rawState.trim() : "";
   const storeState = useAppStore((store) => store.destinationState);
@@ -130,13 +133,13 @@ export default function HistoryScreen() {
       light
       aboveTabBar
       parent="/explore"
-      title="A Journey Through Time"
-      intro="Explore India's periods, sourced monument stories, archival comparisons, films, trivia, and primary quotes."
+      title={t("screenAJourneyThroughTime")}
+      intro={t("screenExploreIndiaSPeriodsSourcedMonumentStories")}
     >
       {/* Featured Taj comparison entry */}
       <Action
         variant="primary"
-        title="Taj Mahal · Then & now"
+        title={t("screenTajMahalThenNow")}
         onPress={() => router.push("/monument-time")}
       />
 
@@ -146,7 +149,7 @@ export default function HistoryScreen() {
           <View style={[s.row, { alignItems: "center", gap: 8 }]}>
             <BookOpen color={G.action} size={18} />
             <Text style={styles.tag}>
-              {resume.completed ? "Recently completed" : "Continue reading"}
+              {resume.completed ? t("screenRecentlyCompleted") : t("screenContinueReading")}
             </Text>
           </View>
           <Text style={s.heading}>{resume.title}</Text>
@@ -154,7 +157,7 @@ export default function HistoryScreen() {
             Scene {resume.currentScene + 1} of {resume.totalScenes}
           </Text>
           <Action
-            title={resume.completed ? "Reopen visual story" : "Resume story"}
+            title={resume.completed ? t("screenReopenVisualStory") : t("screenResumeStory")}
             onPress={() => router.push(resume.route as never)}
           />
         </View>
@@ -172,10 +175,10 @@ export default function HistoryScreen() {
             {dailySpotlight.entry.eventTitle}
           </Text>
           {!!dailySpotlight.entry.description && (
-            <Text style={s.body}>{dailySpotlight.entry.description}</Text>
+            <LocalizedTravelText text={dailySpotlight.entry.description} style={s.body} />
           )}
           <Action
-            title="Open visual reader"
+            title={t("screenOpenVisualReader")}
             onPress={() => router.push(`/history/${dailySpotlight.entry.id}`)}
           />
         </View>
@@ -184,13 +187,12 @@ export default function HistoryScreen() {
       {/* Era filters & timeline */}
       <View style={s.group}>
         <Text accessibilityRole="header" style={s.heading}>
-          Choose an era
-        </Text>
+          {t("screenChooseAnEra")}</Text>
         <View style={s.row}>
           {PERIODS.map(({ key, label }) => (
             <Choice
               key={key}
-              label={key === "all" ? "All periods" : label + " period"}
+              label={key === "all" ? t("screenAllPeriods") : label + " period"}
               selected={period === key}
               onPress={() => {
                 if (period !== key) {
@@ -217,10 +219,10 @@ export default function HistoryScreen() {
         loading={loading}
         error={error}
         retry={refetch}
-        empty={!shown.length ? "No events here yet. Try another era." : undefined}
+        empty={!shown.length ? t("screenNoEventsHereYetTryAnotherEra") : undefined}
       />
       {!loading && !error && shown.length < total && (
-        <Action title="Load more" onPress={() => setPage(page + 1)} />
+        <Action title={t("screenLoadMore")} onPress={() => setPage(page + 1)} />
       )}
 
       {/* State stories & regional narration */}
@@ -228,12 +230,10 @@ export default function HistoryScreen() {
         <View style={[s.row, { alignItems: "center", gap: 8 }]}>
           <Sparkles color={G.action} size={18} />
           <Text accessibilityRole="header" style={s.heading}>
-            State stories & narration
-          </Text>
+            {t("screenStateStoriesNarration")}</Text>
         </View>
         <Text style={s.body}>
-          Read multi-scene regional stories with transcripts, sources, and audio narration when supported on your device.
-        </Text>
+          {t("screenReadMultiSceneRegionalStoriesWithTranscripts")}</Text>
         <View style={s.row}>
           {storyStates.map((st) => (
             <Action
@@ -250,15 +250,13 @@ export default function HistoryScreen() {
         <View style={[s.row, { alignItems: "center", gap: 8 }]}>
           <Film color={G.action} size={18} />
           <Text accessibilityRole="header" style={s.heading}>
-            Landmark films
-          </Text>
+            {t("screenLandmarkFilms")}</Text>
         </View>
         {videos.loading ? (
-          <Text style={s.secondary}>Checking curated place films…</Text>
+          <Text style={s.secondary}>{t("screenCheckingCuratedPlaceFilms")}</Text>
         ) : videos.error ? (
           <Text style={s.secondary}>
-            Curated landmark films are unavailable right now. Still photographs and written stories remain accessible below.
-          </Text>
+            {t("screenCuratedLandmarkFilmsAreUnavailableRightNow")}</Text>
         ) : videos.data?.items.length ? (
           <View style={s.group}>
             {videos.data.items.slice(0, 3).map((v) => (
@@ -270,11 +268,11 @@ export default function HistoryScreen() {
             ))}
           </View>
         ) : (
-          <Text style={s.secondary}>No curated place films are published yet.</Text>
+          <Text style={s.secondary}>{t("screenNoCuratedPlaceFilmsArePublishedYet")}</Text>
         )}
         <View style={s.row}>
-          <Action title="Browse landmark films" onPress={() => router.push("/videos")} />
-          <Action title="Still photo gallery" onPress={() => router.push("/cinema")} />
+          <Action title={t("screenBrowseLandmarkFilms")} onPress={() => router.push("/videos")} />
+          <Action title={t("screenStillPhotoGallery")} onPress={() => router.push("/cinema")} />
         </View>
       </View>
 
@@ -284,7 +282,7 @@ export default function HistoryScreen() {
       <MonumentQuiz />
       <ExplainedTriviaSection />
 
-      <Action title="Photo credits and licenses" onPress={() => router.push("/credits")} />
+      <Action title={t("screenPhotoCreditsAndLicenses")} onPress={() => router.push("/credits")} />
     </JourneyScreen>
   );
 }

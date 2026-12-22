@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useTourVisit } from "../components/tour/TourProvider";
 import React, { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -56,6 +57,7 @@ const GREETINGS: Record<string, string> = {
 };
 
 export default function StateSelector() {
+  const { t } = useAppLanguage();
   useTourVisit("plan");
   // Forwarded to the planner (e.g. a festival's month) to pre-fill dates.
   const { month } = useLocalSearchParams<{ month?: string }>();
@@ -141,27 +143,27 @@ export default function StateSelector() {
   }
 
   return (
-    <PlanningDesk title="Plan a trip" heading="Choose where to go"
+    <PlanningDesk title={t("screenPlanATrip")} heading="Choose where to go"
       onBack={() => router.canGoBack() ? router.back() : router.replace("/my-trips")}
       footer={<>
         <Text accessibilityLiveRegion="polite" style={desk.note}>{selected ?? "Choose a destination"}</Text>
-        <DeskButton title="Set trip details" disabled={!selected} onPress={continueToDetails} />
+        <DeskButton title={t("screenSetTripDetails")} disabled={!selected} onPress={continueToDetails} />
       </>}>
-      <DeskButton title="Plan with Aarohi" quiet onPress={() =>
+      <DeskButton title={t("screenPlanWithAarohi")} quiet onPress={() =>
         router.push({ pathname: "/plan-with-aarohi", params: month ? { month } : {} })} />
       <View style={styles.search}>
-        <TextInput accessibilityLabel="Search for a state or territory" placeholder="Search states and territories"
+        <TextInput accessibilityLabel={t("screenSearchForAStateOrTerritory")} placeholder={t("screenSearchStatesAndTerritories")}
           style={[desk.input, { paddingRight: 40 }]} value={query} onChangeText={setQuery} autoCorrect={false} />
         <Search size={20} color={G.action} style={styles.icon} pointerEvents="none" />
       </View>
-      <Pressable accessibilityLabel="Pick from the map" accessibilityState={{ expanded: mapOpen }} aria-expanded={mapOpen}
+      <Pressable accessibilityLabel={t("screenPickFromTheMap")} accessibilityState={{ expanded: mapOpen }} aria-expanded={mapOpen}
         onPress={() => setMapOpen(!mapOpen)} style={styles.row}>
-        <Text style={desk.label}>Pick from the map</Text><ChevronDown size={20} color={G.action} />
+        <Text style={desk.label}>{t("screenPickFromTheMap")}</Text><ChevronDown size={20} color={G.action} />
       </Pressable>
       {mapOpen && <IndiaMap selected={selected} onSelect={handleSelect} />}
-      {selected && hasTrack && <Pressable accessibilityLabel={isPlaying ? "Pause folk music" : "Play folk music"}
+      {selected && hasTrack && <Pressable accessibilityLabel={isPlaying ? t("screenPauseFolkMusic") : t("screenPlayFolkMusic")}
         style={styles.row} onPress={() => void togglePlay()}>
-        <Text style={desk.label}>{isPlaying ? "Pause folk music" : "Play folk music"}</Text>
+        <Text style={desk.label}>{isPlaying ? t("screenPauseFolkMusic") : t("screenPlayFolkMusic")}</Text>
         {isPlaying ? <Pause size={20} color={G.action} /> : <Play size={20} color={G.action} />}
       </Pressable>}
       <View style={{ gap: 4 }}>
@@ -171,7 +173,7 @@ export default function StateSelector() {
           onPress={() => handleSelect(name)}>
           <Text style={desk.label}>{name}</Text>
         </Pressable>)}
-        {!states.length && <Text style={desk.note}>No matching destinations. Try another name.</Text>}
+        {!states.length && <Text style={desk.note}>{t("screenNoMatchingDestinationsTryAnotherName")}</Text>}
       </View>
     </PlanningDesk>
   );

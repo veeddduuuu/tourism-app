@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
@@ -21,6 +22,7 @@ import { requestLocationAccess } from "../lib/deviceAccess";
 type Center = { lat: number; lng: number; label: string; own?: boolean };
 
 export default function NearbyEssentials() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ city?: string; lat?: string; lng?: string }>();
   const city = typeof params.city === "string" ? params.city : "";
   const [area, setArea] = useState(city);
@@ -76,14 +78,14 @@ export default function NearbyEssentials() {
     void Linking.openURL(url).catch(() => setFailedUrl(url));
   }
 
-  return <JourneyScreen light title="Nearby essentials" parent="/tools">
+  return <JourneyScreen light title={t("nearbyEssentials")} parent="/tools">
     <View style={styles.row}>
-      <Action title={center?.label || "Choose city"} icon={<MapPin size={16} color={G.action} />} onPress={() => setChanging(!changing)} />
+      <Action title={center?.label || t("screenChooseCity")} icon={<MapPin size={16} color={G.action} />} onPress={() => setChanging(!changing)} />
       <Action title={category.label} icon={<ChevronDown size={16} color={G.action} />} onPress={() => setSelecting(!selecting)} />
     </View>
     {changing && <View style={s.group}>
-      <TextInput accessibilityLabel="Find a city" value={area} onChangeText={setArea} placeholder="Find a city" />
-      <Action title="Use my location" loading={locating} onPress={() => void locate()} />
+      <TextInput accessibilityLabel={t("screenFindACity")} value={area} onChangeText={setArea} placeholder={t("screenFindACity")} />
+      <Action title={t("screenUseMyLocation")} loading={locating} onPress={() => void locate()} />
       <QueryFeedback loading={cities.loading} error={cities.error} retry={cities.refetch} />
       {matches.map(item => <PressableScale key={item.id} style={styles.item} onPress={() => {
         setManual({ lat: Number(item.lat), lng: Number(item.lng), label: item.name });
@@ -100,27 +102,27 @@ export default function NearbyEssentials() {
     {center && <>
       {!list && <TripMap markers={[...origin, ...pins]} focus={`${lat}:${lng}:${category.id}:${items.length}`} onSelect={id => { if (id !== "origin") setPicked(id); }} />}
       <View style={styles.row}>
-        <Action title={list ? "Show map" : "Show list"} onPress={() => setList(!list)} />
-        <Action title="Search in Google Maps" icon={<ExternalLink color={G.action} size={15} />}
+        <Action title={list ? t("screenShowMap") : t("screenShowList")} onPress={() => setList(!list)} />
+        <Action title={t("screenSearchInGoogleMaps")} icon={<ExternalLink color={G.action} size={15} />}
           onPress={() => open(buildEssentialSearchUrl(category, center.own ? "" : center.label))} />
       </View>
       <QueryFeedback loading={query.loading} error={query.error} retry={query.refetch}
-        empty={query.data && !items.length ? "No results in this area." : undefined} />
+        empty={query.data && !items.length ? t("screenNoResultsInThisArea") : undefined} />
       {selected && <View style={s.group} accessibilityLiveRegion="polite">
         <Text accessibilityRole="header" style={s.heading}>{selected.name}</Text>
-        <Text style={s.secondary}>{selected.distanceKm.toFixed(1)} km from {center.own ? "you" : center.label}</Text>
-        <Action variant="primary" title="Directions in Google Maps" onPress={() => open(mapsDirections(selected))} />
+        <Text style={s.secondary}>{selected.distanceKm.toFixed(1)} km from {center.own ? t("screenYou") : center.label}</Text>
+        <Action variant="primary" title={t("screenDirectionsInGoogleMaps")} onPress={() => open(mapsDirections(selected))} />
       </View>}
       {list && items.map((item, index) => (
         <PressableScale key={item.id} style={styles.item} onPress={() => setPicked(item.id)}>
           <Text style={s.body}>{index + 1}. {item.name}</Text>
-          <Text style={s.secondary}>{item.distanceKm.toFixed(1)} km from {center.own ? "you" : center.label}</Text>
+          <Text style={s.secondary}>{item.distanceKm.toFixed(1)} km from {center.own ? t("screenYou") : center.label}</Text>
         </PressableScale>
       ))}
     </>}
-    {!center && <Action title="Search in Google Maps" onPress={() => open(buildEssentialSearchUrl(category, area))} />}
+    {!center && <Action title={t("screenSearchInGoogleMaps")} onPress={() => open(buildEssentialSearchUrl(category, area))} />}
     {!!failedUrl && <Text selectable style={s.body}>{failedUrl}</Text>}
-    <Action title={emergency ? "Hide emergency numbers" : "Emergency numbers"} onPress={() => setEmergency(!emergency)} />
+    <Action title={emergency ? t("screenHideEmergencyNumbers") : t("screenEmergencyNumbers")} onPress={() => setEmergency(!emergency)} />
     {emergency && <View style={s.group}>{INDIA_EMERGENCY_NUMBERS.map(item => (
       <PressableScale key={item.number} style={styles.item} onPress={() => open(`tel:${item.number}`)}>
         <Text style={s.body}>{item.label} · {item.number}</Text>

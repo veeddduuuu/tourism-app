@@ -1,3 +1,5 @@
+import LocalizedTravelText from "../components/language/LocalizedTravelText";
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import React, { useCallback, useEffect, useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
@@ -24,6 +26,7 @@ import { apiGet } from "../services/http";
 type Group = "places" | "foods" | "festivals" | "history";
 
 export default function OfflineScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ region?: string }>();
   const catalog = useApiQuery(getCatalogStates);
   const [packs, setPacks] = useState<OfflinePack[]>([]);
@@ -95,18 +98,18 @@ export default function OfflineScreen() {
     <JourneyScreen
       light
       parent="/tools"
-      title="Offline regions"
-      intro="Download regional text guides to read while travelling on weak connections."
+      title={t("offlineRegions")}
+      intro={t("screenDownloadRegionalTextGuidesToReadWhile")}
     >
       <View style={s.panel}>
         <Text style={s.tag}>EXACT OFFLINE COVERAGE</Text>
-        <Text style={styles.coverageLabel}>Included in saved region snapshots</Text>
+        <Text style={styles.coverageLabel}>{t("screenIncludedInSavedRegionSnapshots")}</Text>
         {OFFLINE_COVERAGE.included.map((line) => (
           <Text key={line} style={s.muted}>
             • {line}
           </Text>
         ))}
-        <Text style={styles.coverageLabel}>Not included (needs connection)</Text>
+        <Text style={styles.coverageLabel}>{t("screenNotIncludedNeedsConnection")}</Text>
         {OFFLINE_COVERAGE.excluded.map((line) => (
           <Text key={line} style={s.muted}>
             • {line}
@@ -118,27 +121,26 @@ export default function OfflineScreen() {
       {!web ? (
         <View style={s.panel}>
           <Text style={s.muted}>
-            Region downloads are currently available in a web browser. For offline Hindi phrases on any device, open Translate.
-          </Text>
-          <Action title="Open offline Hindi phrases" onPress={() => router.push("/(tabs)/translate")} />
+            {t("screenRegionDownloadsAreCurrentlyAvailableInA")}</Text>
+          <Action title={t("screenOpenOfflineHindiPhrases")} onPress={() => router.push("/(tabs)/translate")} />
         </View>
       ) : (
         <>
           <Text style={s.muted}>
             {packs.length} of {OFFLINE_PACK_LIMIT} regions saved on this browser.
           </Text>
-          {!ready ? <Text style={s.muted}>Reading device snapshots…</Text> : null}
+          {!ready ? <Text style={s.muted}>{t("screenReadingDeviceSnapshots")}</Text> : null}
           {error ? (
             <View accessibilityRole="alert" style={[s.panel, styles.alertPanel]}>
               <Text style={styles.alertText} accessibilityLiveRegion="polite">
                 {error}
               </Text>
-              {storageError ? <Action title="Retry device storage" onPress={readStorage} /> : null}
+              {storageError ? <Action title={t("screenRetryDeviceStorage")} onPress={readStorage} /> : null}
             </View>
           ) : null}
 
           <View style={s.panel}>
-            <Text style={s.heading}>Saved on this browser</Text>
+            <Text style={s.heading}>{t("screenSavedOnThisBrowser")}</Text>
             <View style={s.row}>
               {packs.map((pack) => (
                 <Action
@@ -154,7 +156,7 @@ export default function OfflineScreen() {
               ))}
             </View>
             {!packs.length && ready ? (
-              <Text style={s.muted}>No snapshots yet. Choose a region to download while connected.</Text>
+              <Text style={s.muted}>{t("screenNoSnapshotsYetChooseARegionTo")}</Text>
             ) : null}
           </View>
 
@@ -165,13 +167,11 @@ export default function OfflineScreen() {
               </Text>
               <Text style={s.heading}>{current.region.name}</Text>
               <Text style={s.muted}>Updated · {new Date(current.downloadedAt).toLocaleString()}</Text>
-              {current.region.description ? <Text style={s.muted}>{current.region.description}</Text> : null}
+              {current.region.description ? <LocalizedTravelText text={current.region.description} style={s.muted} /> : null}
               <Text style={s.muted}>{current.note}</Text>
               {current.truncated ? (
                 <Text style={s.muted}>
-                  This snapshot includes up to 200 entries per category; some catalog records are not
-                  included.
-                </Text>
+                  {t("screenThisSnapshotIncludesUpTo200Entries")}</Text>
               ) : null}
 
               <View style={s.row}>
@@ -188,10 +188,10 @@ export default function OfflineScreen() {
               <View style={s.row}>
                 {confirm === current.region.id ? (
                   <>
-                    <Action title="Keep region" onPress={() => setConfirm("")} />
+                    <Action title={t("screenKeepRegion")} onPress={() => setConfirm("")} />
                     <Action
                       disabled={busy !== null}
-                      title="Confirm removal"
+                      title={t("screenConfirmRemoval")}
                       onPress={() => {
                         try {
                           const remaining = packs.filter((pack) => pack.region.id !== current.region.id);
@@ -216,9 +216,9 @@ export default function OfflineScreen() {
                 style={s.input}
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Search this saved category"
+                placeholder={t("screenSearchThisSavedCategory")}
                 placeholderTextColor={GUIDE.secondary}
-                accessibilityLabel="Search offline snapshot"
+                accessibilityLabel={t("screenSearchOfflineSnapshot")}
               />
 
               <View style={styles.entriesList}>
@@ -234,7 +234,7 @@ export default function OfflineScreen() {
                         Usually during month {entry.month}; exact annual dates are not provided.
                       </Text>
                     ) : null}
-                    {entry.traditions ? <Text style={s.muted}>{entry.traditions}</Text> : null}
+                    {entry.traditions ? <LocalizedTravelText text={entry.traditions} style={s.muted} /> : null}
                     {recipeLines(entry.ingredients, "ingredients").length ? (
                       <>
                         <Text style={s.tag}>INGREDIENTS</Text>
@@ -254,21 +254,20 @@ export default function OfflineScreen() {
                   </View>
                 ))}
               </View>
-              {!entries.length ? <Text style={s.muted}>No entries in this snapshot category.</Text> : null}
+              {!entries.length ? <Text style={s.muted}>{t("screenNoEntriesInThisSnapshotCategory")}</Text> : null}
             </View>
           ) : null}
 
           <View style={s.panel}>
-            <Text style={s.heading}>Download or refresh a region</Text>
+            <Text style={s.heading}>{t("screenDownloadOrRefreshARegion")}</Text>
             <QueryFeedback loading={catalog.loading} error={catalog.error} retry={catalog.refetch} />
             {catalog.error ? (
               <Text style={s.muted}>
-                Your saved snapshots above remain readable. Downloads need a connection.
-              </Text>
+                {t("screenYourSavedSnapshotsAboveRemainReadableDownloads")}</Text>
             ) : null}
             <TextInput
-              accessibilityLabel="Find region"
-              placeholder="Search regions"
+              accessibilityLabel={t("screenFindRegion")}
+              placeholder={t("screenSearchRegions")}
               placeholderTextColor={GUIDE.secondary}
               style={s.input}
               value={region}
@@ -285,7 +284,7 @@ export default function OfflineScreen() {
                       key={state.id}
                       title={
                         busy === state.name
-                          ? "Downloading…"
+                          ? t("screenDownloading")
                           : `${packs.some((p) => p.region.id === state.id) ? "Refresh" : "Download"} ${state.name}`
                       }
                       onPress={() => {
@@ -297,10 +296,10 @@ export default function OfflineScreen() {
           </View>
 
           <View style={s.panel}>
-            <Text style={s.heading}>More preparation tools</Text>
+            <Text style={s.heading}>{t("screenMorePreparationTools")}</Text>
             <View style={s.row}>
-              <Action title="Offline Hindi phrases" onPress={() => router.push("/(tabs)/translate")} />
-              <Action title="Seven-day weather" onPress={() => router.push("/weather")} />
+              <Action title={t("offlineHindi")} onPress={() => router.push("/(tabs)/translate")} />
+              <Action title={t("screenSevenDayWeather")} onPress={() => router.push("/weather")} />
             </View>
           </View>
         </>

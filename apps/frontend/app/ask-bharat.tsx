@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useEffect, useRef, useState } from "react";
 import {
   Keyboard,
@@ -92,6 +93,7 @@ function badgeColors(tone: ReturnType<typeof provenanceBadge>["tone"]) {
 }
 
 export default function AskBharatScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{
     city?: string;
     place?: string;
@@ -254,9 +256,9 @@ export default function AskBharatScreen() {
   return (
     <JourneyScreen
       light
-      title="Ask Bharat"
+      title={t("screenAskBharat")}
       scrollRef={scroll}
-      intro="Explore reviewed regional sources for Jaipur and Pune, or ask Sthanik Gyaan (AI guide) about any city, place, and visit date."
+      intro={t("screenExploreReviewedRegionalSourcesForJaipurAnd")}
     >
       {/* Mode selector */}
       <View style={styles.modeRow} accessibilityRole="tablist">
@@ -295,14 +297,14 @@ export default function AskBharatScreen() {
 
       <Text style={s.secondary}>
         {mode === "reviewed"
-          ? "Reviewed sources answer only from verified cultural records with citations and clearly state when sources disagree or do not cover a topic."
-          : "Sthanik Gyaan uses AI grounded in catalog facts for your city, place, and visit date. Always verify hours, tickets, and live schedules locally."}
+          ? t("screenReviewedSourcesAnswerOnlyFromVerifiedCultural")
+          : t("screenSthanikGyaanUsesAiGroundedInCatalog")}
       </Text>
 
       {/* Context controls */}
       <View style={styles.panel}>
         <View style={styles.quickCityRow}>
-          <Text style={styles.label}>Reviewed localities</Text>
+          <Text style={styles.label}>{t("screenReviewedLocalities")}</Text>
           <View style={s.row}>
             {QUICK_CITIES.map((locality) => {
               const selected =
@@ -337,23 +339,23 @@ export default function AskBharatScreen() {
         </View>
 
         <View style={s.group}>
-          <Text style={styles.label}>City or region</Text>
+          <Text style={styles.label}>{t("screenCityOrRegion")}</Text>
           <TextInput
-            accessibilityLabel="Current city or region"
+            accessibilityLabel={t("screenCurrentCityOrRegion")}
             value={city}
             maxLength={100}
             editable={!busy}
             onChangeText={(v) => setCity(v)}
             style={styles.input}
-            placeholder="e.g. Jaipur, Pune, Delhi"
+            placeholder={t("screenEGJaipurPuneDelhi")}
           />
         </View>
 
         <Action
           title={
             showContext
-              ? "Hide place and date context"
-              : "Add place or visit date (optional)"
+              ? t("screenHidePlaceAndDateContext")
+              : t("screenAddPlaceOrVisitDateOptional")
           }
           disabled={busy}
           onPress={() => setShowContext((v) => !v)}
@@ -361,19 +363,19 @@ export default function AskBharatScreen() {
 
         {showContext && (
           <View style={s.group}>
-            <Text style={styles.label}>Place or tradition</Text>
+            <Text style={styles.label}>{t("screenPlaceOrTradition")}</Text>
             <TextInput
-              accessibilityLabel="Current place or tradition (optional)"
+              accessibilityLabel={t("screenCurrentPlaceOrTraditionOptional")}
               value={place}
               maxLength={120}
               editable={!busy}
               onChangeText={setPlace}
               style={styles.input}
-              placeholder="e.g. Shaniwar Wada, Teej, Hawa Mahal"
+              placeholder={t("screenEGShaniwarWadaTeejHawaMahal")}
             />
-            <Text style={styles.label}>Visit date (optional)</Text>
+            <Text style={styles.label}>{t("screenVisitDateOptional")}</Text>
             <TextInput
-              accessibilityLabel="Visit date (optional)"
+              accessibilityLabel={t("screenVisitDateOptional")}
               value={date}
               maxLength={32}
               editable={!busy}
@@ -385,10 +387,10 @@ export default function AskBharatScreen() {
         )}
 
         <View style={s.group}>
-          <Text style={styles.label}>Your question</Text>
+          <Text style={styles.label}>{t("screenYourQuestion")}</Text>
           <TextInput
             ref={field}
-            accessibilityLabel="Cultural question"
+            accessibilityLabel={t("screenCulturalQuestion")}
             value={question}
             editable={!busy}
             onChangeText={setQuestion}
@@ -400,13 +402,13 @@ export default function AskBharatScreen() {
             ]}
             placeholder={
               mode === "reviewed"
-                ? "Ask about local customs, history, food, or traditions"
+                ? t("screenAskAboutLocalCustomsHistoryFoodOr")
                 : `Ask Sthanik Gyaan about ${place.trim() || city.trim() || "this place"}`
             }
           />
           <View style={s.row}>
             <Action
-              title={mode === "reviewed" ? "Ask reviewed sources" : "Ask Sthanik Gyaan"}
+              title={mode === "reviewed" ? t("screenAskReviewedSources") : t("screenAskSthanikGyaan")}
               variant="primary"
               loading={busy}
               disabled={!question.trim() || !city.trim()}
@@ -414,7 +416,7 @@ export default function AskBharatScreen() {
             />
             {turns.length > 0 && (
               <Action
-                title="New conversation"
+                title={t("screenNewConversation")}
                 disabled={busy}
                 onPress={() => {
                   setTurns([]);
@@ -439,8 +441,7 @@ export default function AskBharatScreen() {
           }}
         >
           <Text accessibilityRole="header" style={s.heading}>
-            Conversation
-          </Text>
+            {t("conversationTitle")}</Text>
 
           {turns.map((turn) => {
             const badge = provenanceBadge(turn);
@@ -482,7 +483,7 @@ export default function AskBharatScreen() {
                       {turn.errorMessage}
                     </Text>
                     <Action
-                      title="Try again"
+                      title={t("tryAgain")}
                       disabled={busy}
                       onPress={() =>
                         void submitQuestion({
@@ -500,8 +501,7 @@ export default function AskBharatScreen() {
                 {turn.status === "ai_reply" && turn.aiReply && (
                   <View style={s.group}>
                     <Text style={styles.aiDisclaimer}>
-                      AI-generated explanation · Verify opening hours, ticket prices, and live schedules with the venue.
-                    </Text>
+                      {t("screenAiGeneratedExplanationVerifyOpeningHoursTicket")}</Text>
                     <Text selectable style={s.body}>
                       {turn.aiReply.text}
                     </Text>
@@ -529,7 +529,7 @@ export default function AskBharatScreen() {
                         <Text style={s.body}>{answer.message}</Text>
                         {answer.status === "unknown" && (
                           <Action
-                            title="Ask Sthanik Gyaan (AI guide) instead"
+                            title={t("screenAskSthanikGyaanAiGuideInstead")}
                             disabled={busy}
                             onPress={() => {
                               setMode("ai");
@@ -546,7 +546,7 @@ export default function AskBharatScreen() {
 
                     {!!answer.facts.length && (
                       <View style={s.group}>
-                        <Text style={styles.subHeading}>What the sources say</Text>
+                        <Text style={styles.subHeading}>{t("screenWhatTheSourcesSay")}</Text>
                         {answer.facts.map((fact, idx) => (
                           <View key={idx} style={s.group}>
                             <Text selectable style={s.body}>
@@ -596,15 +596,14 @@ export default function AskBharatScreen() {
                     {!!answer.explanation && (
                       <View style={styles.interpretationBox}>
                         <Text style={styles.subHeading}>
-                          Editorial interpretation
-                        </Text>
+                          {t("screenEditorialInterpretation")}</Text>
                         <Text style={s.body}>{answer.explanation}</Text>
                       </View>
                     )}
 
                     {!!answer.tips?.length && (
                       <View style={s.group}>
-                        <Text style={styles.subHeading}>Practical tips</Text>
+                        <Text style={styles.subHeading}>{t("screenPracticalTips")}</Text>
                         {answer.tips.map((tip, idx) => (
                           <Text key={idx} style={s.body}>
                             • {tip}
@@ -615,7 +614,7 @@ export default function AskBharatScreen() {
 
                     {!!answer.followUps?.length && (
                       <View style={s.group}>
-                        <Text style={styles.subHeading}>Follow-up questions</Text>
+                        <Text style={styles.subHeading}>{t("screenFollowUpQuestions")}</Text>
                         <View style={s.row}>
                           {answer.followUps.map((followUp) => (
                             <Action
@@ -686,7 +685,7 @@ export default function AskBharatScreen() {
         ))}
         {activeSuggestions.length > 3 && (
           <Action
-            title={showAllSuggestions ? "Show fewer suggestions" : "More suggestions"}
+            title={showAllSuggestions ? t("screenShowFewerSuggestions") : t("screenMoreSuggestions")}
             onPress={() => setShowAllSuggestions((v) => !v)}
           />
         )}

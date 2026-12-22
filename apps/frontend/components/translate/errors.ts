@@ -1,3 +1,4 @@
+import copy from "../language/errors.json";
 import { ApiError } from "../../services/endpoints";
 
 /** User-facing description of a failed request. */
@@ -11,7 +12,8 @@ export interface FriendlyError {
   requestId: string | null;
 }
 
-const GENERIC_MESSAGE = "Something went wrong. Please try again.";
+type Message = keyof typeof copy.en;
+const english = (key: Message) => copy.en[key];
 
 function friendly(
   err: ApiError,
@@ -31,10 +33,13 @@ function friendly(
  * Raw upstream provider payloads are never shown. Returns null for user
  * cancellations.
  */
-export function describeApiError(err: unknown): FriendlyError | null {
+export function describeApiError(
+  err: unknown,
+  translate: (key: Message) => string = english,
+): FriendlyError | null {
   if (!(err instanceof ApiError)) {
     return {
-      message: GENERIC_MESSAGE,
+      message: translate("translationErrorUnexpected"),
       retryable: true,
       needsSignIn: false,
       requestId: null,
@@ -43,82 +48,82 @@ export function describeApiError(err: unknown): FriendlyError | null {
   if (err.isAbort) return null;
 
   if (err.isTimeout) {
-    return friendly(err, "The translation took too long. Please try again.", {
+    return friendly(err, translate("translationErrorClientTimeout"), {
       retryable: true,
     });
   }
   if (err.isNetworkError) {
     return friendly(
       err,
-      "Couldn't connect. Check your connection and try again, or use offline phrases.",
+      translate("translationErrorOffline"),
       { retryable: true }
     );
   }
 
   switch (err.code) {
     case "unsupported_language":
-      return friendly(err, "This language pair isn't supported yet.");
+      return friendly(err, translate("translationErrorUnsupportedPair"));
     case "provider_not_configured":
-      return friendly(err, "Online translation is unavailable right now. You can still use offline Hindi phrases.");
+      return friendly(err, translate("translationErrorProviderUnavailable"));
     case "budget_exhausted":
-      return friendly(err, "Online translation has reached its monthly usage limit. Offline phrases remain available.");
+      return friendly(err, translate("translationErrorBudgetExhausted"));
     case "budget_unavailable":
-      return friendly(err, "Online translation is temporarily unavailable. You can still use offline phrases.", {
+      return friendly(err, translate("translationErrorBudgetUnavailable"), {
         retryable: true,
       });
     case "model_unavailable":
-      return friendly(err, "That translation option is temporarily unavailable. Please try again shortly.", {
+      return friendly(err, translate("translationErrorModelUnavailable"), {
         retryable: true,
       });
     case "transcription_unavailable":
-      return friendly(err, "Voice transcription is unavailable right now. You can type your phrase instead.");
+      return friendly(err, translate("translationErrorSpeechUnavailable"));
     case "audio_invalid":
-      return friendly(err, "We couldn't read that recording. Please try speaking again or type your phrase.");
+      return friendly(err, translate("translationErrorInvalidRecording"));
     case "audio_too_large":
     case "audio_too_long":
-      return friendly(err, "That recording is too long. Try a shorter phrase.");
+      return friendly(err, translate("translationErrorRecordingTooLong"));
     case "input_too_long":
-      return friendly(err, "That text is too long to translate at once. Try shortening it.");
+      return friendly(err, translate("translationErrorInputTooLong"));
     case "invalid_output":
-      return friendly(err, "We received an unreadable translation. Please try again.", {
+      return friendly(err, translate("translationErrorInvalidOutput"), {
         retryable: true,
       });
     case "timeout":
-      return friendly(err, "The translation timed out. Please try again.", {
+      return friendly(err, translate("translationErrorProviderTimeout"), {
         retryable: true,
       });
     case "rate_limited":
       return friendly(
         err,
-        "Too many requests in a short time. Please wait a moment, then try again.",
+        translate("translationErrorRateLimited"),
         { retryable: true }
       );
     case "auth_required":
     case "invalid_token":
-      return friendly(err, "Your session has ended. Please sign in again.", {
+      return friendly(err, translate("translationErrorSessionExpired"), {
         needsSignIn: true,
       });
   }
 
   if (err.status === 401) {
-    return friendly(err, "Your session has ended. Please sign in again.", {
+    return friendly(err, translate("translationErrorSessionExpired"), {
       needsSignIn: true,
     });
   }
   if (err.status === 429) {
     return friendly(
       err,
-      "Too many requests in a short time. Please wait a moment, then try again.",
+      translate("translationErrorRateLimited"),
       { retryable: true }
     );
   }
   if (err.status === 413) {
-    return friendly(err, "That input or recording is too large. Try a shorter phrase.");
+    return friendly(err, translate("translationErrorPayloadTooLarge"));
   }
   if (err.isClientError) {
-    return friendly(err, "That request couldn't be completed. Please check it and try again.");
+    return friendly(err, translate("translationErrorInvalidRequest"));
   }
-  return friendly(err, "The translation service is having trouble right now. Please try again.", {
+  return friendly(err, translate("translationErrorUpstream"), {
     retryable: true,
   });
 }

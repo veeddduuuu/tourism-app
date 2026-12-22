@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { Image } from "expo-image";
 import Text from "@/components/common/ReadableText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -105,11 +106,11 @@ function isValidISODate(value: string) {
   return !Number.isNaN(d.getTime()) && toISODate(d) === value;
 }
 
-function plannerError(error: unknown) {
+function plannerError(error: unknown, t: ReturnType<typeof useAppLanguage>["t"]) {
   if (error instanceof ApiError && (error.code === "budget_unmet" || error.code === "transport_unmet")) {
     return "The plan couldn’t fit your budget or transport choices. Try different dates, transport or a larger budget.";
   }
-  return userMessage(error).text;
+  return t(`error_${userMessage(error).kind}`);
 }
 
 const { text: ink, action: green, inverse: ivory } = G;
@@ -182,6 +183,7 @@ function TripField({
 }
 
 export default function TripPreferences() {
+  const { t } = useAppLanguage();
   const suvidha = useSuvidha();
   // Optional target month (1–12), e.g. from "Plan a trip for this festival".
   const params = useLocalSearchParams<{
@@ -430,7 +432,7 @@ export default function TripPreferences() {
       router.replace("/itinerary");
     } catch (error) {
       if (!controller.signal.aborted) {
-        setGeneration({ busy: false, error: plannerError(error), elapsed: 0 });
+        setGeneration({ busy: false, error: plannerError(error, t), elapsed: 0 });
       }
     } finally {
       if (request.current === controller) request.current = null;
@@ -531,12 +533,12 @@ export default function TripPreferences() {
   ][step];
 
   return (
-    <PlanningDesk title="Plan a trip" heading={labels[step]} steps={steps} currentStep={step}
+    <PlanningDesk title={t("screenPlanATrip")} heading={labels[step]} steps={steps} currentStep={step}
       onBack={goBack} scrollRef={scroll} scrollKey={step}
       footer={<>
         <Text numberOfLines={2} style={s.note}>{footerSummary}</Text>
-        {generation.busy ? <DeskButton title="Stop waiting" quiet onPress={stopWaiting} /> :
-          <DeskButton title={generation.error ? "Try again" : nextTitle} disabled={!proceed} onPress={() => {
+        {generation.busy ? <DeskButton title={t("screenStopWaiting")} quiet onPress={stopWaiting} /> :
+          <DeskButton title={generation.error ? t("tryAgain") : nextTitle} disabled={!proceed} onPress={() => {
             Keyboard.dismiss();
             setCityField(null);
             setFocusTarget(null);
@@ -548,10 +550,10 @@ export default function TripPreferences() {
           }} />}
       </>}>
       {step === 0 && <>
-        <Text style={s.note}>Choose your route and travel dates.</Text>
+        <Text style={s.note}>{t("screenChooseYourRouteAndTravelDates")}</Text>
         {!!needs.festivals?.length && (
           <View style={desk.surface}>
-            <Text style={s.label}>Accepted festival constraints</Text>
+            <Text style={s.label}>{t("screenAcceptedFestivalConstraints")}</Text>
             {needs.festivals.map((fest) => (
               <View key={fest.eventId} style={s.between}>
                 <View style={{ flex: 1, minWidth: 0 }}>
@@ -569,7 +571,7 @@ export default function TripPreferences() {
                     }))
                   }
                 >
-                  <Text style={s.link}>Remove</Text>
+                  <Text style={s.link}>{t("screenRemove")}</Text>
                 </Pressable>
               </View>
             ))}
@@ -590,16 +592,16 @@ export default function TripPreferences() {
             return (
               <View key={key} style={{ gap: 4 }}>
                 <View pointerEvents="none" style={[s.dot, i === 1 && { backgroundColor: green }]} />
-                <Text style={s.label}>{i ? "To" : "From"}</Text>
+                <Text style={s.label}>{i ? "To" : t("from")}</Text>
                 <View style={s.field}>
-                  <TextInput ref={i ? undefined : originInput} accessibilityLabel={i ? "Destination" : "Origin"}
-                    placeholder={i ? "City or region" : "Departure city"} value={value}
+                  <TextInput ref={i ? undefined : originInput} accessibilityLabel={i ? t("screenDestination") : t("screenOrigin")}
+                    placeholder={i ? t("screenCityOrRegion") : t("screenDepartureCity")} value={value}
                     autoCorrect={false} onChangeText={update} onFocus={() => setCityField(key)}
                     returnKeyType="done" onSubmitEditing={() => setCityField(null)}
                     style={[s.input, s.fieldInput]} />
                   <Search color={green} size={20} style={s.fieldIcon} pointerEvents="none" />
                 </View>
-                {!value.trim() && <Text style={s.note}>{i ? "Enter a destination." : "Enter your departure city."}</Text>}
+                {!value.trim() && <Text style={s.note}>{i ? t("screenEnterADestination") : t("screenEnterYourDepartureCity")}</Text>}
                 {cityField === key && suggestions.length > 0 && (
                   <View style={desk.surface}>
                     {suggestions.map(option => (
@@ -620,19 +622,19 @@ export default function TripPreferences() {
           if (focusTarget === "dates") scroll.current?.scrollTo({ y: datesY.current, animated: false });
         }}>
           <View style={s.between}>
-            <Text style={s.sub}>Travel dates</Text>
+            <Text style={s.sub}>{t("screenTravelDates")}</Text>
             {!!duration && <Text style={[s.note, s.badge]}>{duration}</Text>}
           </View>
           <TripCalendar start={startDate} end={endDate} stacked={stacked} openStart={focusTarget === "dates"}
             onChange={(start, end) => { setStartDate(start); setEndDate(end); }} />
-          {!datesOk && <Text accessibilityRole="alert" style={s.error}>Choose a valid start and end date. End must be on or after Start.</Text>}
+          {!datesOk && <Text accessibilityRole="alert" style={s.error}>{t("screenChooseAValidStartAndEndDate")}</Text>}
         </View>
         <View style={s.group}>
-          <Text style={s.sub}>Arrival and departure</Text>
+          <Text style={s.sub}>{t("screenArrivalAndDeparture")}</Text>
           <View style={stacked ? s.group : s.inline}>
             {(["arrival", "departure"] as const).map(key => (
               <View key={key} style={[s.group, !stacked && { flex: 1 }]}>
-                <Text style={s.label}>{key === "arrival" ? "Arrival time" : "Departure time"}</Text>
+                <Text style={s.label}>{key === "arrival" ? t("screenArrivalTime") : t("screenDepartureTime")}</Text>
                 <View style={s.field}>
                   <TextInput accessibilityLabel={key} placeholder="HH:MM" value={needs[key] ?? ""}
                     onFocus={() => setCityField(null)} maxLength={5} onChangeText={value =>
@@ -644,41 +646,41 @@ export default function TripPreferences() {
               </View>
             ))}
           </View>
-          <Text style={s.note}>Optional. Times help space out the first and last day.</Text>
+          <Text style={s.note}>{t("screenOptionalTimesHelpSpaceOutTheFirst")}</Text>
         </View>
       </>}
       {step === 1 && <>
         <View style={[desk.surface, s.between]}>
-          <View><Text style={s.label}>Travellers</Text><Text style={s.note}>Include yourself.</Text></View>
+          <View><Text style={s.label}>{t("screenTravellers")}</Text><Text style={s.note}>{t("screenIncludeYourself")}</Text></View>
           <View style={s.inline}>
-            <Pressable accessibilityLabel="Remove traveller" style={s.square} disabled={travelersNum <= 1}
+            <Pressable accessibilityLabel={t("screenRemoveTraveller")} style={s.square} disabled={travelersNum <= 1}
               onPress={() => setTravelers(String(Number.isSafeInteger(travelersNum) ? Math.max(1, travelersNum - 1) : 1))}>
               <Minus size={20} color={green} />
             </Pressable>
-            <TextInput accessibilityLabel="Travelers" keyboardType="number-pad" placeholder="2" value={travelers}
+            <TextInput accessibilityLabel={t("screenTravelers")} keyboardType="number-pad" placeholder="2" value={travelers}
               onChangeText={setTravelers} style={[s.input, { width: 52, paddingHorizontal: 2, textAlign: "center", borderWidth: 0 }]} />
-            <Pressable accessibilityLabel="Add traveller" style={s.square}
+            <Pressable accessibilityLabel={t("screenAddTraveller")} style={s.square}
               onPress={() => setTravelers(String((Number.isSafeInteger(travelersNum) ? travelersNum : 0) + 1))}>
               <Plus size={20} color={green} />
             </Pressable>
           </View>
         </View>
         {(!Number.isSafeInteger(travelersNum) || travelersNum < 1) &&
-          <Text accessibilityRole="alert" style={s.error}>Enter a whole number of travellers, starting at 1.</Text>}
+          <Text accessibilityRole="alert" style={s.error}>{t("screenEnterAWholeNumberOfTravellersStarting")}</Text>}
         <View style={s.group}>
-          <Text style={s.label}>Budget for</Text>
+          <Text style={s.label}>{t("screenBudgetFor")}</Text>
           <View style={s.segment}>
             {(["group", "person"] as const).map((key, i) => (
               <Pressable key={key} accessibilityState={{ selected: unit === key }} aria-pressed={unit === key}
                 style={[s.segmentButton, unit === key && { backgroundColor: G.subtle, borderColor: G.action }]}
                 onPress={() => setUnit(key)}>
-                <Text style={s.label}>{i ? "Per person" : "Whole trip"}</Text>
+                <Text style={s.label}>{i ? t("screenPerPerson") : t("screenWholeTrip")}</Text>
               </Pressable>
             ))}
           </View>
-          <Text style={s.label}>{unit === "group" ? "Trip budget" : "Budget per person"}</Text>
+          <Text style={s.label}>{unit === "group" ? t("screenTripBudget") : t("screenBudgetPerPerson")}</Text>
           <View style={s.field}>
-            <TextInput accessibilityLabel="Budget in INR" keyboardType="decimal-pad" placeholder="40000"
+            <TextInput accessibilityLabel={t("screenBudgetInInr")} keyboardType="decimal-pad" placeholder="40000"
               value={displayedBudget} onChangeText={value => { setEnteredUnit(unit); setBudget(value); }}
               style={[s.input, s.fieldInput, { fontSize: 23, fontFamily: bold }]} />
             <Text style={[s.note, { position: "absolute", right: 12, alignSelf: "center" }]} pointerEvents="none">INR</Text>
@@ -701,10 +703,10 @@ export default function TripPreferences() {
                 setNeeds(current => ({ ...current, allocation: next }));
               }} />
           </View>
-        </> : <Text accessibilityRole="alert" style={s.error}>Enter a group budget of at least ₹5,000.</Text>}
+        </> : <Text accessibilityRole="alert" style={s.error}>{t("screenEnterAGroupBudgetOfAtLeast")}</Text>}
       </>}
       {step === 2 && <>
-        <Text style={s.note}>Pick a starting point and make it yours.</Text>
+        <Text style={s.note}>{t("screenPickAStartingPointAndMakeIt")}</Text>
         <View style={{ gap: 8 }}>
           {tripStyles.map(item => {
             const selected = selectedStyle === item.title;
@@ -728,59 +730,59 @@ export default function TripPreferences() {
         </View>
         <View style={desk.surface}>
           <Pressable style={s.between} accessibilityState={{ expanded: customize }} aria-expanded={customize}
-            accessibilityLabel="Pace, stay & transport" onPress={() => setCustomize(!customize)}>
-            <View style={{ flex: 1 }}><Text style={s.label}>Pace, stay & transport</Text><Text style={s.note}>{styleSummary}</Text></View>
+            accessibilityLabel={t("screenPaceStayTransport")} onPress={() => setCustomize(!customize)}>
+            <View style={{ flex: 1 }}><Text style={s.label}>{t("screenPaceStayTransport")}</Text><Text style={s.note}>{styleSummary}</Text></View>
             <ChevronDown size={20} color={green} />
           </Pressable>
           {customize && <>
-            <Choices label="Pace" options={PACE_OPTIONS} value={pace} onChange={setPace} />
-            {days > 1 && <Choices label="Stay" options={STAY_OPTIONS} value={stayType} onChange={setStayType} />}
-            <Choices label="Transport" options={TRANSPORT_OPTIONS} value={transportMode} onChange={setTransportMode} />
+            <Choices label={t("screenPace")} options={PACE_OPTIONS} value={pace} onChange={setPace} />
+            {days > 1 && <Choices label={t("screenStay")} options={STAY_OPTIONS} value={stayType} onChange={setStayType} />}
+            <Choices label={t("screenTransport")} options={TRANSPORT_OPTIONS} value={transportMode} onChange={setTransportMode} />
           </>}
         </View>
         <View style={desk.surface}>
           <Pressable style={s.between} accessibilityState={{ expanded: details }} aria-expanded={details}
-            accessibilityLabel="Interests & trip needs" onPress={() => setDetails(!details)}>
+            accessibilityLabel={t("screenInterestsTripNeeds")} onPress={() => setDetails(!details)}>
             <View style={{ flex: 1 }}>
-              <Text style={s.label}>Interests & trip needs</Text>
+              <Text style={s.label}>{t("screenInterestsTripNeeds")}</Text>
               <Text style={s.note}>{preferences.join(", ") || "Add interests and preferences"}</Text>
             </View>
             <ChevronDown size={20} color={green} />
           </Pressable>
           {details && <>
-            <Text style={s.label}>Interests</Text>
+            <Text style={s.label}>{t("screenInterests")}</Text>
             <View style={s.wrap}>
               {[...new Set([...INTEREST_SUGGESTIONS, ...interests])].map(item =>
                 <Choice key={item} text={item} selected={interests.includes(item)} onPress={() => toggleSuggestion(item)} />)}
             </View>
             <View style={s.inline}>
-              <TextInput style={[s.input, { flex: 1 }]} accessibilityLabel="Other interest" value={interestDraft}
-                onChangeText={setInterestDraft} onSubmitEditing={() => addInterest(interestDraft)} placeholder="Another interest" />
+              <TextInput style={[s.input, { flex: 1 }]} accessibilityLabel={t("screenOtherInterest")} value={interestDraft}
+                onChangeText={setInterestDraft} onSubmitEditing={() => addInterest(interestDraft)} placeholder={t("screenAnotherInterest")} />
               <Pressable disabled={!interestDraft.trim()} style={s.choice} onPress={() => addInterest(interestDraft)}>
-                <Plus size={16} color={ink} /><Text style={s.label}>Add</Text>
+                <Plus size={16} color={ink} /><Text style={s.label}>{t("screenAdd")}</Text>
               </Pressable>
             </View>
             {extras.map(([key, label, placeholder]) => <TripField key={key} label={label} placeholder={placeholder}
               value={needs[key]} maxLength={key === "group" ? 80 : key === "avoid" || key === "mustVisit" ? 300 : 160}
               onChange={value => setNeeds(current => ({ ...current, [key]: value || undefined }))} />)}
-            <Text style={s.label}>Tirtha Yatra</Text>
+            <Text style={s.label}>{t("screenTirthaYatra")}</Text>
             {pilgrimageSupported
               ? <Choice text="Include the Amritsar pilgrimage" selected={!!needsPilgrimage}
                   onPress={() => setNeedsPilgrimage(needsPilgrimage ? undefined : "amritsar")} />
-              : <Text style={s.note}>Pilgrimage planning is currently available for Amritsar, Punjab.</Text>}
+              : <Text style={s.note}>{t("screenPilgrimagePlanningIsCurrentlyAvailableForAmritsar")}</Text>}
           </>}
         </View>
       </>}
       {step === 3 && <>
         {generation.busy ? <View style={desk.surface} accessibilityState={{ busy: true }}>
           <ActivityIndicator color={green} />
-          <Text accessibilityRole="header" style={s.sub}>Building your itinerary</Text>
+          <Text accessibilityRole="header" style={s.sub}>{t("screenBuildingYourItinerary")}</Text>
           <Text style={s.note}>{PLANNER_STATUS_LINES[Math.floor(generation.elapsed / 5) % PLANNER_STATUS_LINES.length]}</Text>
           <Text style={s.note}>Elapsed {generation.elapsed}s · Your request is running</Text>
-          <Text style={s.note}>Stopping keeps your details. The server may still be processing the request.</Text>
+          <Text style={s.note}>{t("screenStoppingKeepsYourDetailsTheServerMay")}</Text>
         </View> : generation.error ? <View style={desk.surface}>
           <Text accessibilityRole="alert" style={s.error}>{generation.error}</Text>
-          <DeskButton title="Edit trip details" quiet onPress={() => edit(0)} />
+          <DeskButton title={t("screenEditTripDetails")} quiet onPress={() => edit(0)} />
         </View> : null}
         <View style={[desk.surface, { paddingVertical: 0, gap: 0 }]}>
           {rows.map(({ title, Icon, lines, onEdit }, i) => (
@@ -791,13 +793,13 @@ export default function TripPreferences() {
                 {lines.filter(Boolean).map((line, j) => <Text key={j} style={s.note}>{line}</Text>)}
               </View>
               <Pressable accessibilityLabel={"Edit " + title} disabled={generation.busy}
-                onPress={onEdit} style={s.center}><Text style={s.link}>Edit</Text></Pressable>
+                onPress={onEdit} style={s.center}><Text style={s.link}>{t("screenEdit")}</Text></Pressable>
             </View>
           ))}
         </View>
         <View style={s.notice}>
           <TriangleAlert size={20} color={G.warning} />
-          <Text style={[s.note, { color: G.warning, flex: 1 }]}>Travel costs and visit times are estimates. Confirm details before you travel.</Text>
+          <Text style={[s.note, { color: G.warning, flex: 1 }]}>{t("screenTravelCostsAndVisitTimesAreEstimates")}</Text>
         </View>
       </>}
     </PlanningDesk>

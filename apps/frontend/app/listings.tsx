@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { requestLocationAccess } from "../lib/deviceAccess";
 import { Action } from "../components/common/JourneyScreen";
 import React, { useEffect, useMemo, useState } from "react";
@@ -148,6 +149,7 @@ function errorPanel(error: ApiError, noun: string, retry: () => void): StatusPan
 }
 
 export default function ListingsScreen() {
+  const { t } = useAppLanguage();
   const params = useLocalSearchParams<{ city?: Param; kind?: Param; dish?: Param }>();
   const initialCity = firstParam(params.city) ?? "";
   const dishContext = firstParam(params.dish);
@@ -469,13 +471,12 @@ export default function ListingsScreen() {
             onPress={goBack}
             style={styles.back}
             accessibilityRole="button"
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
           >
-            <Text style={styles.backText}>‹ Back</Text>
+            <Text style={styles.backText}>{t("screenBack")}</Text>
           </PressableScale>
           <Text style={styles.title} accessibilityRole="header">
-            Nearby
-          </Text>
+            {t("screenNearby")}</Text>
         </View>
 
         <KindTabs value={kind} onChange={setKind} />
@@ -495,12 +496,12 @@ export default function ListingsScreen() {
               Active trip · {tripMatch.destination} ({tripMatch.start_date} to {tripMatch.end_date})
             </Text>
             <Text style={styles.reason}>
-              Checking {kind === "hotels" ? "overnight bases" : "local dining"} near {tripMatch.destination}. Confirm rates and dates with the venue.
+              Checking {kind === "hotels" ? t("screenOvernightBases") : t("screenLocalDining")} near {tripMatch.destination}. Confirm rates and dates with the venue.
             </Text>
           </View>
         ) : null}
 
-        <Text style={styles.section}>City</Text>
+        <Text style={styles.section}>{t("screenCity")}</Text>
         <View style={styles.searchRow}>
           <View style={styles.inputWrap}>
             <TextInput
@@ -510,19 +511,19 @@ export default function ListingsScreen() {
                 setCityInput(text);
                 if (cityHint) setCityHint(false);
               }}
-              placeholder="City, e.g. Jaipur"
+              placeholder={t("screenCityEGJaipur")}
               placeholderTextColor={COLORS.subtitle}
               returnKeyType="search"
               onSubmitEditing={submitCity}
               autoCapitalize="words"
               autoCorrect={false}
               maxLength={80}
-              accessibilityLabel="City"
+              accessibilityLabel={t("screenCity")}
               accessibilityHint={`Search ${noun} in this city`}
             />
             {!!cityInput && (
               <PressableScale
-                accessibilityLabel="Clear city"
+                accessibilityLabel={t("screenClearCity")}
                 onPress={() => {
                   setCityInput("");
                   setTarget(null);
@@ -540,19 +541,18 @@ export default function ListingsScreen() {
             accessibilityRole="button"
             accessibilityLabel={`Search ${kind === "hotels" ? "hotels" : "restaurants"} by city`}
           >
-            <Text style={styles.searchBtnText}>Search</Text>
+            <Text style={styles.searchBtnText}>{t("screenSearch")}</Text>
           </PressableScale>
         </View>
         {cityHint ? (
           <Text style={styles.hint} accessibilityLiveRegion="polite">
-            Enter a city to search.
-          </Text>
+            {t("screenEnterACityToSearch")}</Text>
         ) : null}
 
         {citySuggestions.length > 0 ? (
           <View style={styles.suggestions}>
             <Text style={styles.reason}>
-              {cityInput.trim() ? "Matching catalog cities" : "Suggested cities"}
+              {cityInput.trim() ? t("screenMatchingCatalogCities") : t("screenSuggestedCities")}
             </Text>
             <View style={styles.chipRow}>
               {citySuggestions.map((city) => {
@@ -584,7 +584,7 @@ export default function ListingsScreen() {
           disabled={locating}
           accessibilityRole="button"
           accessibilityLabel={`Find ${kind === "hotels" ? "hotels" : "restaurants"} near me`}
-          accessibilityHint="Asks for your location once"
+          accessibilityHint={t("screenAsksForYourLocationOnce")}
           accessibilityState={{ selected: nearActive, busy: locating }}
         >
           {locating ? (
@@ -593,10 +593,10 @@ export default function ListingsScreen() {
             <LocateFixed color={nearActive ? COLORS.background : COLORS.primary} size={18} />
           )}
           <Text style={[styles.nearText, nearActive && styles.nearTextOn]}>
-            {locating ? "Finding you…" : "Use my location"}
+            {locating ? t("screenFindingYou") : t("screenUseMyLocation")}
           </Text>
         </PressableScale>
-        <Text style={styles.reason}>We use your location once, only to find places near you.</Text>
+        <Text style={styles.reason}>{t("screenWeUseYourLocationOnceOnlyTo")}</Text>
         {locationNote ? (
           <View style={styles.note} accessibilityLiveRegion="polite">
             <Text style={styles.noteText}>{locationNote.text}</Text>
@@ -607,9 +607,9 @@ export default function ListingsScreen() {
                   Linking.openSettings().catch(() => {});
                 }}
                 accessibilityRole="button"
-                accessibilityLabel="Open Settings"
+                accessibilityLabel={t("screenOpenSettings")}
               >
-                <Text style={styles.settingsText}>Open Settings</Text>
+                <Text style={styles.settingsText}>{t("screenOpenSettings")}</Text>
               </PressableScale>
             ) : null}
           </View>
@@ -625,7 +625,7 @@ export default function ListingsScreen() {
             />
           </View>
           {!wideLayout ? (
-            <View style={styles.viewToggle} accessibilityRole="tablist" accessibilityLabel="Results view">
+            <View style={styles.viewToggle} accessibilityRole="tablist" accessibilityLabel={t("screenResultsView")}>
               {(["list", "map"] as const).map((mode) => {
                 const active = viewMode === mode;
                 return (
@@ -635,10 +635,10 @@ export default function ListingsScreen() {
                     onPress={() => setViewMode(mode)}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: active }}
-                    accessibilityLabel={mode === "list" ? "List view" : "Map view"}
+                    accessibilityLabel={mode === "list" ? t("screenListView") : t("screenMapView")}
                   >
                     <Text style={[styles.viewText, active && styles.viewTextOn]}>
-                      {mode === "list" ? "List" : "Map"}
+                      {mode === "list" ? t("screenList") : t("screenMap")}
                     </Text>
                   </PressableScale>
                 );
@@ -646,7 +646,7 @@ export default function ListingsScreen() {
             </View>
           ) : null}
         </View>
-        {maxPrice !== null && <Text style={styles.reason}>Only places with a listed price are shown.</Text>}
+        {maxPrice !== null && <Text style={styles.reason}>{t("screenOnlyPlacesWithAListedPriceAre")}</Text>}
 
         <View style={styles.resultsArea}>{renderResults()}</View>
 
@@ -660,16 +660,16 @@ export default function ListingsScreen() {
           <SafeAreaView style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(0,0,0,.4)" }}>
             <View style={{ maxHeight: "95%", backgroundColor: COLORS.background, borderRadius: 20 }}>
               <ScrollView contentContainerStyle={{ padding: 20, gap: 16 }}>
-                <Text style={styles.title}>Filters</Text>
+                <Text style={styles.title}>{t("screenFilters")}</Text>
                 <ChipGroup
-                  label="Within"
+                  label={t("screenWithin")}
                   options={RADIUS_OPTIONS}
                   value={draft.radius}
                   onChange={(radius) => setDraft({ ...draft, radius })}
                 />
                 {supported.rating && (
                   <ChipGroup
-                    label="Minimum listed rating"
+                    label={t("screenMinimumListedRating")}
                     options={RATING_OPTIONS}
                     value={draft.rating}
                     onChange={(rating) => setDraft({ ...draft, rating })}
@@ -677,7 +677,7 @@ export default function ListingsScreen() {
                 )}
                 {supported.price && (
                   <ChipGroup
-                    label="Maximum listed price"
+                    label={t("screenMaximumListedPrice")}
                     options={PRICE_OPTIONS}
                     value={draft.price}
                     onChange={(price) => setDraft({ ...draft, price })}
@@ -685,7 +685,7 @@ export default function ListingsScreen() {
                 )}
                 {supported.opening && (
                   <ToggleChip
-                    label="Listed 24/7"
+                    label={t("screenListed247")}
                     value={draft.allDay}
                     onChange={(allDay) => setDraft({ ...draft, allDay })}
                   />
@@ -695,17 +695,16 @@ export default function ListingsScreen() {
                     Unavailable for current provider: {supported.unavailableLabels.join(", ")}.
                   </Text>
                   <Text style={styles.reason}>
-                    Filters only appear when the listings provider supplies real values for that attribute.
-                  </Text>
+                    {t("screenFiltersOnlyAppearWhenTheListingsProvider")}</Text>
                 </View>
                 <Action
-                  title="Reset"
+                  title={t("screenReset")}
                   onPress={() =>
                     setDraft({ radius: DEFAULT_RADIUS_KM, rating: null, price: null, allDay: false })
                   }
                 />
                 <Action
-                  title="Apply filters"
+                  title={t("screenApplyFilters")}
                   variant="primary"
                   onPress={() => {
                     setRadiusKm(draft.radius);
@@ -715,7 +714,7 @@ export default function ListingsScreen() {
                     setDraft(null);
                   }}
                 />
-                <Action title="Cancel" onPress={() => setDraft(null)} />
+                <Action title={t("screenCancel")} onPress={() => setDraft(null)} />
               </ScrollView>
             </View>
           </SafeAreaView>

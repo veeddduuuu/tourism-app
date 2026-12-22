@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import TripExplore from '../components/trip/TripExplore';
 import TripAlbum from '../components/trip/TripAlbum';
 import BeforeYouGoBriefing from '../components/trip/BeforeYouGoBriefing';
@@ -72,19 +73,20 @@ const TRACKING_STATUS = {
 };
 
 export default function TripCompanionScreen() {
+  const { t } = useAppLanguage();
   const { day, trip } = useLocalSearchParams<{ day?: string; trip?: string }>();
   const { restored, journey } = useTripTracking();
   const active = useAppStore((s) => s.activePlan);
   const saved = useAppStore((s) => s.savedPlan);
   const plan = [active, saved].find((item) => item && (!trip || item.trip_id === trip));
-  if (!restored) return <ActivityIndicator accessibilityLabel="Restoring trip" />;
+  if (!restored) return <ActivityIndicator accessibilityLabel={t("screenRestoringTrip")} />;
   if (!plan?.itinerary.days.length)
     return (
       <JourneyScreen
-        title="Trip Companion"
-        intro="Open an itinerary to see your stops and start location tracking."
+        title={t("screenTripCompanion")}
+        intro={t("screenOpenAnItineraryToSeeYourStops")}
       >
-        <Action title="My Trips" variant="primary" onPress={() => router.navigate('/trips')} />
+        <Action title={t("screenMyTrips2")} variant="primary" onPress={() => router.navigate('/trips')} />
       </JourneyScreen>
     );
   return (
@@ -97,6 +99,7 @@ export default function TripCompanionScreen() {
 }
 
 function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }) {
+  const { t } = useAppLanguage();
   const { width, fontScale } = useWindowDimensions();
   const compact = width / fontScale < 420;
 
@@ -277,8 +280,8 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
       />
       {!!catalog.error && (
         <View style={styles.panel}>
-          <Text style={styles.copy}>Some stop locations are unavailable.</Text>
-          <Action title="Retry stop locations" onPress={catalog.refetch} />
+          <Text style={styles.copy}>{t("screenSomeStopLocationsAreUnavailable")}</Text>
+          <Action title={t("screenRetryStopLocations")} onPress={catalog.refetch} />
         </View>
       )}
     </View>
@@ -423,40 +426,40 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
     stop.placeId && (
       <DeskButton
         quiet
-        title="Place details"
+        title={t("screenPlaceDetails")}
         onPress={() => router.push({ pathname: '/destination/[id]', params: { id: stop.placeId! } })}
       />
     );
   const card = (
     <View style={[desk.surface, { padding: 16, gap: 10 }]}>
       <Text style={[desk.label, { color: G.action }]}>
-        {activeStop ? 'At a place' : moment} · {day.date}
+        {activeStop ? t("screenAtAPlace") : moment} · {day.date}
       </Text>
       {lead ? (
         <>
           <Text style={desk.title}>{lead.name}</Text>
           {activeStop && <CulturalLens key={lead.key} place={places.get(lead.placeId ?? '')} open={open} />}
           <DeskButton
-            title="Directions"
+            title={t("screenDirections")}
             quiet={!!activeStop}
             onPress={() => open(mapsDirections(lead.point ?? lead.name + ', ' + city))}
           />
           {visit ? (
             <>
               <Text accessibilityLiveRegion="polite" style={desk.label}>
-                Visit recorded{stamped ? ' · Manual stamp saved' : !lead.placeId ? ' · No catalog stamp' : ''}
+                Visit recorded{stamped ? t("screenManualStampSaved") : !lead.placeId ? t("screenNoCatalogStamp") : ''}
               </Text>
               {lead.placeId && !stamped && (
-                <DeskButton quiet title="Retry stamp" onPress={() => void stampPassport(lead, visit)} />
+                <DeskButton quiet title={t("screenRetryStamp")} onPress={() => void stampPassport(lead, visit)} />
               )}
               <DeskButton
-                title="Add to Safarnama"
+                title={t("screenAddToSafarnama")}
                 onPress={() => openVisitMemory(lead.name, visit, plan.trip_id, lead.key)}
               />
             </>
           ) : (
             <DeskButton
-              title="Mark visited"
+              title={t("screenMarkVisited")}
               quiet={!activeStop}
               disabled={!progress.ready || progress.saving}
               onPress={() => void record(lead)}
@@ -464,9 +467,9 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           )}
           {activeStop && details(lead)}
           {activeStop ? (
-            <DeskButton quiet title="Back to day" onPress={() => setSelected('')} />
+            <DeskButton quiet title={t("screenBackToDay")} onPress={() => setSelected('')} />
           ) : (
-            <DeskButton quiet title="Open place" onPress={() => setSelected(lead.key)} />
+            <DeskButton quiet title={t("screenOpenPlace2")} onPress={() => setSelected(lead.key)} />
           )}
         </>
       ) : moment === 'Morning' ? (
@@ -486,10 +489,10 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
             </>
           )}
           <Text style={desk.text}>
-            {day.theme} · {stops.length} {stops.length===1?'stop':'stops'}{next ? ' · First up, ' + next.name : ''}
+            {day.theme} · {stops.length} {stops.length===1?t("screenStop"):t("screenStops")}{next ? ' · First up, ' + next.name : ''}
           </Text>
           <DeskButton
-            title={today ? "Begin today's journey" : 'View day route'}
+            title={today ? t("screenBeginTodaySJourney") : t("screenViewDayRoute")}
             onPress={() => {
               setMode('On the road');
               if (today && !begun)
@@ -504,7 +507,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           />
           <DeskButton
             quiet
-            title="Before-you-go briefing"
+            title={t("screenBeforeYouGoBriefing")}
             onPress={() => setShowBriefing(true)}
           />
         </>
@@ -522,16 +525,16 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
             />
           )}
           <DeskButton
-            title={today ? "Open today's Safarnama" : 'Open Safarnama'}
+            title={today ? t("screenOpenTodaySSafarnama") : t("screenOpenSafarnama")}
             onPress={() => setSection('Journal')}
           />
-          <DeskButton quiet title="View stamps" onPress={() => setSection('Passport')} />
+          <DeskButton quiet title={t("screenViewStamps")} onPress={() => setSection('Passport')} />
           {days[index + 1] && (
-            <DeskButton quiet title="Preview tomorrow" onPress={() => changeDay(days[index + 1].date)} />
+            <DeskButton quiet title={t("screenPreviewTomorrow")} onPress={() => changeDay(days[index + 1].date)} />
           )}
         </>
       ) : (
-        <Text style={desk.text}>No more scheduled stops. Review your day below.</Text>
+        <Text style={desk.text}>{t("screenNoMoreScheduledStopsReviewYourDay")}</Text>
       )}
     </View>
   );
@@ -554,21 +557,21 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
         ['Today', 'Explore', 'Journal', 'Passport'].indexOf(section) * 10 +
         (showBriefing ? 6 : tools ? 1 : activeStop ? 2 : moment === 'Evening' ? 3 : moment === 'On the road' ? 4 : 5)
       }
-      title={ended ? 'Trip ended' : city + ' · Day ' + (index + 1)}
+      title={ended ? t("screenTripEnded") : city + ' · Day ' + (index + 1)}
       onBack={back}
       toolbarAction={
         !ended && (
           <Action
-            title={tools ? 'Done' : 'Trip tools'}
+            title={tools ? t("screenDone") : t("screenTripTools")}
             onPress={() => setTools(!tools)}
           />
         )
       }
     >
-      {storageError && <Text style={desk.note}>Could not restore or save trip status on this device.</Text>}
+      {storageError && <Text style={desk.note}>{t("screenCouldNotRestoreOrSaveTripStatus")}</Text>}
       {running && (
         <Text accessibilityLiveRegion="polite" style={desk.label}>
-          {signal === 'live' && !gps ? 'Location stale · refresh in Trip tools' : TRACKING_STATUS[signal]}
+          {signal === 'live' && !gps ? t("screenLocationStaleRefreshInTripTools") : TRACKING_STATUS[signal]}
         </Text>
       )}
       {!ended &&
@@ -586,37 +589,35 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
         )}
       {!!linkError && (
         <Text accessibilityRole="alert" style={desk.note}>
-          Couldn’t open this link. Try again.
-        </Text>
+          {t("screenCouldnTOpenThisLinkTryAgain")}</Text>
       )}
       {!!progress.error && (
         <>
           <Text accessibilityRole="alert" style={desk.note}>
             {progress.error}
           </Text>
-          <Action title="Retry saved visits" onPress={progress.retry} />
+          <Action title={t("screenRetrySavedVisits")} onPress={progress.retry} />
         </>
       )}
       {memoryError && (
-        <Text style={desk.note}>Saved memories unavailable. Check device storage and reopen Companion.</Text>
+        <Text style={desk.note}>{t("screenSavedMemoriesUnavailableCheckDeviceStorageAnd")}</Text>
       )}
-      {stampReadError && <Text style={desk.note}>Passport unavailable. Existing stamps are preserved.</Text>}
+      {stampReadError && <Text style={desk.note}>{t("screenPassportUnavailableExistingStampsArePreserved")}</Text>}
       {stampError && stampError.key === selected && (
         <Text accessibilityRole="alert" style={desk.note}>
-          Visit saved. Stamp could not be saved.
-        </Text>
+          {t("screenVisitSavedStampCouldNotBeSaved")}</Text>
       )}
       {showBriefing ? (
         <>
           <BeforeYouGoBriefing plan={plan} dayIndex={index} catalog={places} />
-          <DeskButton quiet title="Back to companion" onPress={() => setShowBriefing(false)} />
+          <DeskButton quiet title={t("screenBackToCompanion")} onPress={() => setShowBriefing(false)} />
         </>
       ) : tools ? (
         <View style={desk.surface}>
           <Text style={desk.label}>Trip tools · {city}</Text>
           <DeskButton
             quiet
-            title="Before-you-go briefing"
+            title={t("screenBeforeYouGoBriefing")}
             onPress={() => {
               setTools(false);
               setShowBriefing(true);
@@ -624,7 +625,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           />
           <DeskButton
             quiet
-            title="View itinerary"
+            title={t("screenViewItinerary")}
             onPress={() => {
               appStore.setSavedPlan(plan);
               router.push({ pathname: '/itinerary', params: { day: day.date } });
@@ -632,71 +633,70 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           />
           <DeskButton
             quiet
-            title="Track actual spending"
+            title={t("screenTrackActualSpending")}
             onPress={() => router.push({ pathname: '/budget', params: { destination: plan.destination } })}
           />
           <DeskButton
             quiet
-            title="Rain alternatives"
+            title={t("rainAlternatives")}
             onPress={() => router.push({ pathname: '/rain-plan', params: { day: String(index) } })}
           />
-          <DeskButton quiet title="Weather forecast" onPress={() => router.push('/weather')} />
+          <DeskButton quiet title={t("screenWeatherForecast")} onPress={() => router.push('/weather')} />
           <DeskButton
             quiet
-            title="Ask Bharat"
+            title={t("screenAskBharat")}
             onPress={() => router.push({ pathname: '/ask-bharat', params: { city } } as never)}
           />
           <DeskButton
             quiet
-            title="Aaroh Trails"
+            title={t("screenAarohTrails")}
             onPress={() => router.push({ pathname: '/trails', params: { city } })}
           />
           <DeskButton
             quiet
-            title="Short outings"
+            title={t("screenShortOutings")}
             onPress={() => router.push({ pathname: '/outings', params: { city } })}
           />
           <DeskButton
             quiet
-            title="Guide & tip preferences"
+            title={t("screenGuideTipPreferences")}
             onPress={() => router.push('/guide-selector' as never)}
           />
           {plan.saved_trip_id ? (
             <DeskButton
               quiet
-              title="Open Potli packing list"
+              title={t("screenOpenPotliPackingList")}
               onPress={() => router.push(('/packing-list/' + plan.saved_trip_id) as never)}
             />
           ) : (
-            <Text style={desk.note}>Save your trip to an account to open Potli packing.</Text>
+            <Text style={desk.note}>{t("screenSaveYourTripToAnAccountTo")}</Text>
           )}
-          {running && <Action title="Stop live tracking" onPress={stopTracking} />}
-          <Action title="Nearby essentials map" onPress={() => router.push({
+          {running && <Action title={t("screenStopLiveTracking")} onPress={stopTracking} />}
+          <Action title={t("screenNearbyEssentialsMap")} onPress={() => router.push({
             pathname: '/nearby-essentials', params: { city },
           })} />
           {(!running || !gps) && (
             <DeskButton
               quiet
-              title={running ? 'Refresh location' : 'Enable location'}
+              title={running ? t("screenRefreshLocation") : t("screenEnableLocation")}
               disabled={busy}
               onPress={() => void start(plan.trip_id)}
             />
           )}
           {running && signal === 'denied' && !canAskAgain && Platform.OS !== 'web' && (
-            <Action title="Open location settings" onPress={() => void Linking.openSettings()} />
+            <Action title={t("screenOpenLocationSettings")} onPress={() => void Linking.openSettings()} />
           )}
           <Action
-            title="Nearby stays"
+            title={t("screenNearbyStays")}
             onPress={() => router.push({ pathname: '/listings', params: { city, kind: 'hotels' } })}
           />
           <Action
-            title="Nearby food"
+            title={t("screenNearbyFood")}
             onPress={() => router.push({ pathname: '/listings', params: { city, kind: 'restaurants' } })}
           />
           <View style={styles.panel}>
             <Text accessibilityRole="header" style={styles.heading}>
-              Find nearby
-            </Text>
+              {t("screenFindNearby")}</Text>
             <Text style={styles.copy}>
               Within {NEARBY_RADIUS_KM} km of your location, sorted by straight-line distance. Check hours
               before you set off.
@@ -733,21 +733,18 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
                 )}
                 {!gps && !loading && (
                   <Text style={styles.copy}>
-                    Enable location for a 5 km search, or search directly in Maps.
-                  </Text>
+                    {t("screenEnableLocationForA5KmSearch")}</Text>
                 )}
                 {nearbyError && (
                   <>
                     <Text accessibilityRole="alert" style={styles.copy}>
-                      Nearby search is temporarily unavailable.
-                    </Text>
-                    {!!gps && <Action title="Retry nearby search" onPress={() => void lookup(category)} />}
+                      {t("screenNearbySearchIsTemporarilyUnavailable")}</Text>
+                    {!!gps && <Action title={t("screenRetryNearbySearch")} onPress={() => void lookup(category)} />}
                   </>
                 )}
                 {results?.items.length === 0 && (
                   <Text style={styles.copy}>
-                    OpenStreetMap has no matching listings within 5 km of that location.
-                  </Text>
+                    {t("screenOpenstreetmapHasNoMatchingListingsWithin5")}</Text>
                 )}
                 {visibleServices.map((item, i) => (
                   <PressableScale
@@ -773,7 +770,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
                       ]}
                     >
                       <Navigation size={18} color={E.ink} />
-                      <Text style={styles.categoryLabel}>Directions</Text>
+                      <Text style={styles.categoryLabel}>{t("screenDirections")}</Text>
                     </View>
                   </PressableScale>
                 ))}
@@ -784,17 +781,17 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
                     onPress={() => setShowAll((value) => !value)}
                   >
                     <Text style={styles.categoryLabel}>
-                      {showAll ? 'Show closest three' : `Show all ${results.items.length} results`}
+                      {showAll ? t("screenShowClosestThree") : `Show all ${results.items.length} results`}
                     </Text>
                     <ChevronRight size={17} color={E.ink} />
                   </PressableScale>
                 )}
                 {!!results?.items.length && (
-                  <Text style={styles.copy}>Listings from © OpenStreetMap contributors</Text>
+                  <Text style={styles.copy}>{t("screenListingsFromOpenstreetmapContributors")}</Text>
                 )}
                 {!loading && (
                   <Action
-                    title={!gps ? `Find ${categoryLabel} in Maps` : 'Search more in Maps'}
+                    title={!gps ? `Find ${categoryLabel} in Maps` : t("screenSearchMoreInMaps")}
                     onPress={() =>
                       open(
                         mapsSearch(
@@ -810,7 +807,7 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
 
           <DeskButton
             quiet
-            title="End trip"
+            title={t("screenEndTrip")}
             onPress={() => {
               stopTracking();
               setEnded(true);
@@ -859,24 +856,24 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
           {!activeStop && (
             <>
               <View style={desk.surface}>
-                <Text style={desk.label}>Spending & weather</Text>
+                <Text style={desk.label}>{t("screenSpendingWeather")}</Text>
                 <Text style={desk.note}>{spendingSummary}</Text>
                 <Text style={desk.note}>{rainHint}</Text>
                 <DeskButton
                   quiet
-                  title="Track spending"
+                  title={t("screenTrackSpending")}
                   onPress={() => router.push({ pathname: '/budget', params: { destination: plan.destination } })}
                 />
                 <DeskButton
                   quiet
-                  title="Rain alternatives"
+                  title={t("rainAlternatives")}
                   onPress={() => router.push({ pathname: '/rain-plan', params: { day: String(index) } })}
                 />
               </View>
               {tabs(['List', 'Map'], map ? 'Map' : 'List', (label) => setMap(label === 'Map'))}
               {map && mapPanel}
               <Text style={desk.label}>
-                {count} of {stops.length} {stops.length===1?'stop':'stops'} visited
+                {count} of {stops.length} {stops.length===1?t("screenStop"):t("screenStops")} visited
               </Text>
               {stops.map((stop, i) => {
                 const row = rows.find((r) => r.stop.name === stop.name);
@@ -892,11 +889,11 @@ function Companion({ plan, initialDay }: { plan: TripPlan; initialDay?: string }
                     </Text>
                     <Text style={desk.note}>
                       {progress.visits[stop.key]
-                        ? 'Visit recorded'
+                        ? t("screenVisitRecorded")
                         : row?.start != null
                           ? clockTime(row.start) + ' · ' + row.duration + ' min'
                           : 'Unscheduled · ' + (row?.conflict ?? 'Time unknown')}
-                      {row?.stop.locked ? ' · Locked' : ''}
+                      {row?.stop.locked ? t("screenLocked") : ''}
                     </Text>
                   </PressableScale>
                 );
