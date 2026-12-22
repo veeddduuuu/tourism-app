@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useCallback, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -15,6 +16,7 @@ export default function CameraInput({ source, limit, onText }: {
   limit: number;
   onText: (text: string) => void;
 }) {
+  const { t } = useAppLanguage();
   const request = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
@@ -47,7 +49,7 @@ export default function CameraInput({ source, limit, onText }: {
         const permission = await ImagePicker.requestCameraPermissionsAsync();
         if (signal.aborted) return;
         if (!permission.granted) {
-          setNotice("Camera access is off. You can still choose a photo.");
+          setNotice(t("photoPermissionOff"));
           return;
         }
       }
@@ -65,11 +67,11 @@ export default function CameraInput({ source, limit, onText }: {
       if (signal.aborted) return;
       const text = await readTranslationPhoto(image, source, signal);
       if (signal.aborted) return;
-      if (!text) setNotice("No readable text found. Try a closer, well-lit photo.");
-      else if (text.length > limit) setNotice("There’s too much text in this photo. Try a smaller section.");
+      if (!text) setNotice(t("photoNothingRead"));
+      else if (text.length > limit) setNotice(t("photoTooLong"));
       else setReadText(text);
     } catch {
-      if (!signal.aborted) setNotice("Couldn’t read this photo. Try another image with clear printed text.");
+      if (!signal.aborted) setNotice(t("photoReadFailed"));
     } finally {
       if (request.current === controller) {
         request.current = null;
@@ -79,19 +81,19 @@ export default function CameraInput({ source, limit, onText }: {
   }
 
   return <View style={guideStyles.group}>
-    {source === "auto" ? <Text style={guideStyles.secondary}>Choose the language printed in the photo first.</Text> : <>
-      {Platform.OS !== "web" && <Action title="Take photo" icon={<Camera size={18} />} disabled={busy} onPress={() => void pick(true)} />}
-      <Action title="Choose photo" disabled={busy} onPress={() => void pick(false)} />
+    {source === "auto" ? <Text style={guideStyles.secondary}>{t("photoChooseLanguage")}</Text> : <>
+      {Platform.OS !== "web" && <Action title={t("takePhoto")} icon={<Camera size={18} />} disabled={busy} onPress={() => void pick(true)} />}
+      <Action title={t("choosePhoto")} disabled={busy} onPress={() => void pick(false)} />
     </>}
-    {busy && <Text accessibilityLiveRegion="polite">Reading text from photo…</Text>}
+    {busy && <Text accessibilityLiveRegion="polite">{t("photoReading")}</Text>}
     {notice && <Text accessibilityLiveRegion="polite">{notice}</Text>}
     {needsConsent && <>
-      <Text>Enable photo uploads in Privacy & permissions to read text from a photo.</Text>
-      <Action title="Privacy & permissions" onPress={() => router.push("/privacy")} />
+      <Text>{t("photoEnableConsent")}</Text>
+      <Action title={t("privacyTitle")} onPress={() => router.push("/privacy")} />
     </>}
     {!!readText && <>
       <Text selectable>{readText}</Text>
-      <Action title="Use this text" onPress={() => { onText(readText); setReadText(""); }} />
+      <Action title={t("usePhotoText")} onPress={() => { onText(readText); setReadText(""); }} />
     </>}
   </View>;
 }

@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import React, { useState } from "react";
 import { ActivityIndicator, Platform, Share, StyleSheet, Text, View } from "react-native";
 import {
@@ -67,6 +68,7 @@ export default function ResultPanel({
   onSave,
   onSignIn,
 }: Props) {
+  const { t } = useAppLanguage();
   const [copied, setCopied] = useState(false);
 
   if (state.kind === "idle") {
@@ -74,7 +76,7 @@ export default function ResultPanel({
       <View style={styles.card}>
         <StatusMessage
           tone="empty"
-          message="Your translation will appear here. Type or speak a phrase, or pick a quick phrase below."
+          message={t("translateEmpty")}
         />
       </View>
     );
@@ -87,8 +89,8 @@ export default function ResultPanel({
           tone="loading"
           message={
             state.via === "voice"
-              ? "Recognising your speech and translating…"
-              : "Translating…"
+              ? t("workingVoice")
+              : t("translating")
           }
         />
       </View>
@@ -105,10 +107,10 @@ export default function ResultPanel({
           detail={error.requestId ? `Reference: ${error.requestId}` : null}
           action={
             error.needsSignIn
-              ? { label: "Sign in", onPress: onSignIn }
+              ? { label: t("signIn"), onPress: onSignIn }
               : error.retryable
                 ? {
-                    label: "Retry",
+                    label: t("retry"),
                     onPress: onRetry,
                     accessibilityHint: "Sends the same translation request again",
                   }
@@ -189,21 +191,21 @@ export default function ResultPanel({
           style={styles.action}
           onPress={onToggleSpeak}
           accessibilityRole="button"
-          accessibilityLabel={speaking ? "Stop speaking" : `Play in ${targetName}`}
+          accessibilityLabel={speaking ? t("stop") : `${t("listen")} · ${targetName}`}
         >
           {speaking ? (
             <Square color={COLORS.text} size={18} fill={COLORS.text} />
           ) : (
             <Volume2 color={COLORS.text} size={20} />
           )}
-          <Text style={styles.actionText}>{speaking ? "Stop" : "Listen"}</Text>
+          <Text style={styles.actionText}>{speaking ? t("stop") : t("listen")}</Text>
         </PressableScale>
 
         <PressableScale
           style={styles.action}
           onPress={() => void onCopy()}
           accessibilityRole="button"
-          accessibilityLabel={Platform.OS === "web" ? "Copy translation" : "Share translation"}
+          accessibilityLabel={Platform.OS === "web" ? t("copy") : t("share")}
         >
           {copied ? (
             <Check color={COLORS.success} size={18} />
@@ -211,7 +213,7 @@ export default function ResultPanel({
             <Copy color={COLORS.text} size={18} />
           )}
           <Text style={styles.actionText}>
-            {copied ? "Copied" : Platform.OS === "web" ? "Copy" : "Share"}
+            {copied ? t("copyDone") : Platform.OS === "web" ? t("copy") : t("share")}
           </Text>
         </PressableScale>
 
@@ -221,7 +223,7 @@ export default function ResultPanel({
             onPress={onImprove}
             disabled={improving}
             accessibilityRole="button"
-            accessibilityLabel="Improve translation"
+            accessibilityLabel={t("improveTranslation")}
             accessibilityState={{ disabled: improving, busy: improving }}
           >
             {improving ? (
@@ -230,7 +232,7 @@ export default function ResultPanel({
               <Sparkles color={COLORS.text} size={18} />
             )}
             <Text style={styles.actionText}>
-              {improving ? "Improving…" : "Improve"}
+              {improving ? t("improving") : t("improveTranslation")}
             </Text>
           </PressableScale>
         ) : null}
@@ -293,6 +295,7 @@ function SaveControl({
   onSave,
   onSignIn,
 }: SaveControlProps) {
+  const { t } = useAppLanguage();
   if (origin === "saved" || isSignedIn === null || tooLong) return null;
 
   if (!isSignedIn) {
@@ -301,19 +304,19 @@ function SaveControl({
         style={styles.action}
         onPress={onSignIn}
         accessibilityRole="button"
-        accessibilityLabel="Sign in to save this phrase"
+        accessibilityLabel={t("signInToSave")}
       >
         <LogIn color={COLORS.text} size={20} />
-        <Text style={styles.actionText}>Sign in to save</Text>
+        <Text style={styles.actionText}>{t("signInToSave")}</Text>
       </PressableScale>
     );
   }
 
   if (status.kind === "saved") {
     return (
-      <View style={styles.action} accessible accessibilityLabel="Phrase saved">
+      <View style={styles.action} accessible accessibilityLabel={t("phraseSaved")}>
         <BookmarkCheck color={COLORS.success} size={20} />
-        <Text style={[styles.actionText, styles.savedText]}>Saved</Text>
+        <Text style={[styles.actionText, styles.savedText]}>{t("saved")}</Text>
       </View>
     );
   }
@@ -329,10 +332,10 @@ function SaveControl({
       accessibilityRole="button"
       accessibilityLabel={
         needsSignIn
-          ? "Sign in again to save this phrase"
+          ? t("signInAgain")
           : failed
-            ? "Try saving the phrase again"
-            : "Save phrase"
+            ? t("tryAgain")
+            : t("savePhrase")
       }
       accessibilityState={{ disabled: saving, busy: saving }}
     >
@@ -343,12 +346,12 @@ function SaveControl({
       )}
       <Text style={styles.actionText}>
         {saving
-          ? "Saving…"
+          ? t("saving")
           : needsSignIn
-            ? "Sign in again"
+            ? t("signInAgain")
             : failed
-              ? "Try again"
-              : "Save phrase"}
+              ? t("tryAgain")
+              : t("savePhrase")}
       </Text>
     </PressableScale>
   );

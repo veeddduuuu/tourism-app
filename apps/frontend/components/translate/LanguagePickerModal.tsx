@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import React, { useMemo, useState } from "react";
 import { FlatList, Modal, StyleSheet, Text, View } from "react-native";
 import { Pressable, TextInput } from "../common/EditorialControls";
@@ -22,12 +23,6 @@ interface Props {
   onClose: () => void;
 }
 
-const AUTO_DETECT_ITEM: TranslationLanguage = {
-  code: "auto",
-  name: "Detect language",
-  nativeName: "Auto-detect source",
-};
-
 /** Searchable bottom-sheet list of English + 22 scheduled Indian languages. */
 export default function LanguagePickerModal({
   visible,
@@ -38,12 +33,13 @@ export default function LanguagePickerModal({
   onSelect,
   onClose,
 }: Props) {
+  const { t, direction } = useAppLanguage();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const [query, setQuery] = useState("");
 
   const items = useMemo(() => {
-    const base = allowAutoDetect ? [AUTO_DETECT_ITEM, ...languages] : [...languages];
+    const base = allowAutoDetect ? [{ code: "auto", name: t("detectLanguage"), nativeName: "" }, ...languages] : [...languages];
     const q = query.trim().toLowerCase();
     if (!q) return base;
     return base.filter(
@@ -52,7 +48,7 @@ export default function LanguagePickerModal({
         item.code.toLowerCase().includes(q) ||
         (item.nativeName?.toLowerCase().includes(q) ?? false)
     );
-  }, [allowAutoDetect, languages, query]);
+  }, [allowAutoDetect, languages, query, t]);
 
   const handleClose = () => {
     setQuery("");
@@ -81,7 +77,7 @@ export default function LanguagePickerModal({
         />
 
         <View
-          style={[styles.sheet, { paddingBottom: insets.bottom + SPACING.md }]}
+          style={[styles.sheet, { paddingBottom: insets.bottom + SPACING.md, direction }]}
           accessibilityViewIsModal
         >
           <View style={styles.header}>
@@ -92,7 +88,7 @@ export default function LanguagePickerModal({
               style={styles.close}
               onPress={handleClose}
               accessibilityRole="button"
-              accessibilityLabel="Close language list"
+              accessibilityLabel={t("closeLanguages")}
             >
               <X color={COLORS.text} size={22} />
             </PressableScale>
@@ -104,9 +100,9 @@ export default function LanguagePickerModal({
               style={styles.searchInput}
               value={query}
               onChangeText={setQuery}
-              placeholder="Find a language…"
+              placeholder={t("searchLanguages")}
               placeholderTextColor={COLORS.subtitle}
-              accessibilityLabel="Search languages"
+              accessibilityLabel={t("searchLanguages")}
               autoCorrect={false}
             />
             {query.length > 0 ? (
@@ -114,7 +110,7 @@ export default function LanguagePickerModal({
                 style={styles.clearSearch}
                 onPress={() => setQuery("")}
                 accessibilityRole="button"
-                accessibilityLabel="Clear language search"
+                accessibilityLabel={t("clearLanguageSearch")}
               >
                 <X color={COLORS.subtitle} size={16} />
               </PressableScale>

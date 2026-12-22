@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ArrowLeftRight, ChevronDown } from "lucide-react-native";
@@ -26,10 +27,11 @@ export default function LanguageBar({
   onPickTarget,
   onSwap,
 }: Props) {
+  const { t } = useAppLanguage();
   return (
     <View style={styles.row}>
       <LanguageButton
-        caption="From"
+        caption={t("from")}
         name={sourceName}
         enabled={pickersEnabled}
         onPress={onPickSource}
@@ -39,14 +41,13 @@ export default function LanguageBar({
         style={styles.swap}
         onPress={onSwap}
         accessibilityRole="button"
-        accessibilityLabel="Swap languages"
-        accessibilityHint={`Translate from ${targetName} to ${sourceName} instead`}
+        accessibilityLabel={t("swapLanguages")}
       >
         <ArrowLeftRight color={COLORS.text} size={20} />
       </PressableScale>
 
       <LanguageButton
-        caption="To"
+        caption={t("to")}
         name={targetName}
         enabled={pickersEnabled}
         onPress={onPickTarget}
@@ -66,6 +67,7 @@ function LanguageButton({
   enabled: boolean;
   onPress: () => void;
 }) {
+  const { t } = useAppLanguage();
   return (
     <View style={styles.flex}>
       <PressableScale
@@ -74,7 +76,7 @@ function LanguageButton({
         disabled={!enabled}
         accessibilityRole="button"
         accessibilityLabel={`${caption}: ${name}`}
-        accessibilityHint="Opens the language list"
+        accessibilityHint={t("languageList")}
         accessibilityState={{ disabled: !enabled }}
       >
         <View style={styles.flex}>

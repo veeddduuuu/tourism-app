@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useCallback, useMemo, useRef as useScrollRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { router, type Href } from "expo-router";
@@ -78,6 +79,7 @@ const EMPTY_SUMMARY: BrowserToolsSummary = {
 };
 
 export default function ToolsScreen() {
+  const { t, direction } = useAppLanguage();
   const tourScroll = useScrollRef<ScrollView>(null);
   const plan = useAppStore((state) => state.activePlan);
   const { isSignedIn } = useAppAuth();
@@ -112,52 +114,52 @@ export default function ToolsScreen() {
   const spendingDetail =
     summary.ledgerCount > 0
       ? `${summary.ledgerCount} ${summary.ledgerCount === 1 ? "trip" : "trips"} · ${formatINR(summary.totalSpentPaise)} recorded on this browser`
-      : "Set an INR budget, log expenses and export CSV on this browser";
+      : t("tripSpendingDetail");
 
   const offlineDetail = isWeb
     ? `${summary.offlineCount} of ${OFFLINE_PACK_LIMIT} regions saved · Text guides only (no maps or photos)`
-    : "Available on web · Use Translate for offline Hindi phrases";
+    : t("offlineRegionsDetail");
 
   return (
-    <SafeAreaView style={s.screen} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[s.screen, { direction }]} edges={["top", "left", "right"]}>
       <ScrollView ref={tourScroll} contentContainerStyle={s.page}>
         <View style={s.header}>
           <Text accessibilityRole="header" style={s.title}>
-            Travel tools
+            {t("travelTools")}
           </Text>
         </View>
 
         <View style={s.card}>
-          <ToolRow title="Nearby essentials" detail="Find local services on the map" icon={ShieldAlert}
+          <ToolRow title={t("nearbyEssentials")} detail={t("nearbyEssentialsDetail")} icon={ShieldAlert}
             href={{ pathname: "/nearby-essentials", params: { city: plan?.destination ?? "" } }} last={!hasActiveTrip} />
-          {hasActiveTrip && <ToolRow title="Active trip tools" detail="Manage your current trip" icon={Navigation}
+          {hasActiveTrip && <ToolRow title={t("activeTripTools")} detail={t("activeTripDetail")} icon={Navigation}
             href={{ pathname: "/trip-companion", params: { trip: plan.trip_id, tools: "1" } }} last />}
         </View>
         <Text accessibilityRole="header" style={s.heading}>
-          Core utilities
+          {t("coreUtilities")}
         </Text>
         <View style={s.group}>
           <TourAnchor id="translate" scroll={tourScroll}>
             <ToolRow
               id={tourTargets.translate}
-              title="Translate"
-              detail="Type, speak or read offline Hindi phrases"
+              title={t("translate")}
+              detail={t("translationToolDetail")}
               icon={Languages}
               href="/(tabs)/translate"
             />
           </TourAnchor>
           <ToolRow
-            title="Trip spending"
+            title={t("tripSpending")}
             detail={spendingDetail}
             icon={Wallet}
             href="/budget"
           />
           <ToolRow
-            title="Weather"
+            title={t("weather")}
             detail={
               plan?.destination
-                ? `Seven-day forecast and rain check for ${plan.destination}`
-                : "Seven-day forecast with India timestamps and rain guidance"
+                ? `${t("weatherDetail")} · ${plan.destination}`
+                : t("weatherDetail")
             }
             icon={CloudSun}
             href={
@@ -167,13 +169,13 @@ export default function ToolsScreen() {
             }
           />
           <ToolRow
-            title="Nearby stays & food"
-            detail="Search restaurants and stays by city or location"
+            title={t("nearbyStays")}
+            detail={t("nearbyStaysDetail")}
             icon={MapPin}
             href="/listings"
           />
           <ToolRow
-            title="Offline regions"
+            title={t("offlineRegions")}
             detail={offlineDetail}
             icon={Download}
             href="/offline"
@@ -181,8 +183,8 @@ export default function ToolsScreen() {
           />
           {hasActiveTrip ? (
             <ToolRow
-              title="Rain alternatives"
-              detail={`Review indoor swaps for ${plan.destination}`}
+              title={t("rainAlternatives")}
+              detail={`${t("rainDetail")} · ${plan.destination}`}
               icon={CloudRain}
               href={{ pathname: "/rain-plan", params: { day: "0" } }}
               last
@@ -190,11 +192,11 @@ export default function ToolsScreen() {
           ) : null}
         </View>
 
-        {shortcuts.length > 0 && <Action title={cityOpen ? "Hide city shortcuts" : "City shortcuts"} onPress={() => setCityOpen(!cityOpen)} />}
+        {shortcuts.length > 0 && <Action title={cityOpen ? t("hideCityShortcuts") : t("cityShortcuts")} onPress={() => setCityOpen(!cityOpen)} />}
         {cityOpen && shortcuts.length > 0 ? (
           <View style={s.card}>
-            <Text style={s.eyebrow}>DESTINATION SHORTCUTS</Text>
-            <Text style={s.heading}>Quick check by city</Text>
+            <Text style={s.eyebrow}>{t("cityShortcuts")}</Text>
+            <Text style={s.heading}>{t("quickCity")}</Text>
             <View style={s.chipRow}>
               {shortcuts.map((city) => {
                 const selected = activeShortcut?.id === city.id;
@@ -218,20 +220,20 @@ export default function ToolsScreen() {
                 </Text>
                 <View style={s.chipRow}>
                   <Action
-                    title={`Forecast · ${activeShortcut.name}`}
+                    title={`${t("forecast")} · ${activeShortcut.name}`}
                     onPress={() =>
                       router.push({ pathname: "/weather", params: { city: activeShortcut.name } })
                     }
                   />
                   <Action
-                    title="Stays & food"
+                    title={t("nearbyStays")}
                     onPress={() =>
                       router.push({ pathname: "/listings", params: { city: activeShortcut.name } })
                     }
                   />
                   {activeShortcut.stateName ? (
                     <Action
-                      title={`Offline · ${activeShortcut.stateName}`}
+                      title={`${t("offline")} · ${activeShortcut.stateName}`}
                       onPress={() =>
                         router.push({
                           pathname: "/offline",

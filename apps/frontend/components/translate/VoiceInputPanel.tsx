@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import React from "react";
 import { ActivityIndicator, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { Mic, MicOff, Square, X } from "lucide-react-native";
@@ -46,6 +47,7 @@ export default function VoiceInputPanel({
   onDismiss,
   onCancel,
 }: Props) {
+  const { t } = useAppLanguage();
   if (!supported || !asrAvailable) {
     return (
       <View style={styles.card}>
@@ -53,9 +55,9 @@ export default function VoiceInputPanel({
           <MicOff color={COLORS.subtitle} size={22} />
           <View style={styles.flex}>
             <Text style={styles.title}>
-              {!supported ? "Voice input is unavailable on this device" : "Voice transcription is unavailable right now"}
+              {t("voiceUnavailable")}
             </Text>
-            <Text style={styles.body}>You can type your phrase above or use offline Hindi phrases below.</Text>
+            <Text style={styles.body}>{t("useTextInstead")}</Text>
           </View>
         </View>
       </View>
@@ -66,30 +68,27 @@ export default function VoiceInputPanel({
     return (
       <View style={styles.card}>
         <Text style={styles.title} accessibilityRole="header">
-          Use your microphone?
+          {t("microphonePrompt")}
         </Text>
         <Text style={styles.body}>
-          Aaroh only listens while you are recording. Your clip (up to{" "}
-          {MAX_RECORDING_MS / 1000} seconds) is sent to our AI translation service to
-          transcribe your speech and is not stored.
+          {t("voiceExplain")}
         </Text>
         <View style={styles.buttonRow}>
           <PressableScale
             style={styles.primary}
             onPress={onAllow}
             accessibilityRole="button"
-            accessibilityLabel="Continue"
-            accessibilityHint="Shows the system prompt for microphone access"
+            accessibilityLabel={t("microphoneContinue")}
           >
-            <Text style={styles.primaryText}>Continue</Text>
+            <Text style={styles.primaryText}>{t("microphoneContinue")}</Text>
           </PressableScale>
           <PressableScale
             style={styles.secondary}
             onPress={onDismiss}
             accessibilityRole="button"
-            accessibilityLabel="Not now"
+            accessibilityLabel={t("microphoneNotNow")}
           >
-            <Text style={styles.secondaryText}>Not now</Text>
+            <Text style={styles.secondaryText}>{t("microphoneNotNow")}</Text>
           </PressableScale>
         </View>
       </View>
@@ -103,10 +102,10 @@ export default function VoiceInputPanel({
   ) {
     const label =
       state.kind === "requesting"
-        ? "Waiting for microphone access…"
+        ? t("awaitMicrophone")
         : state.kind === "starting"
-          ? "Starting the microphone…"
-          : "Preparing your recording…";
+          ? t("startMicrophone")
+          : t("prepareRecording");
     return (
       <View style={styles.card}>
         <View style={styles.infoRow} accessibilityLiveRegion="polite">
@@ -125,25 +124,25 @@ export default function VoiceInputPanel({
             style={[styles.mic, styles.micRecording]}
             onPress={onToggle}
             accessibilityRole="button"
-            accessibilityLabel="Stop recording"
+            accessibilityLabel={t("stopRecording")}
             accessibilityHint="Stops recording and translates what you said"
           >
             <Square color={COLORS.white} size={24} fill={COLORS.white} />
           </PressableScale>
           <View style={styles.flex}>
             <Text style={styles.title}>
-              Listening… {formatClock(state.durationMs)} /{" "}
+              {t("listening")} {formatClock(state.durationMs)} /{" "}
               {formatClock(MAX_RECORDING_MS)}
             </Text>
             <Text style={styles.body}>
-              Speak now ({recordingLanguage ?? sourceName}), then tap stop.
+              {recordingLanguage ?? sourceName} · {t("stopRecording")}
             </Text>
           </View>
           <PressableScale
             style={styles.cancelBtn}
             onPress={onCancel}
             accessibilityRole="button"
-            accessibilityLabel="Cancel recording"
+            accessibilityLabel={t("cancelRecording")}
             accessibilityHint="Discards the current recording without translating"
           >
             <X color={COLORS.text} size={20} />
@@ -197,15 +196,14 @@ export default function VoiceInputPanel({
           <Mic color={COLORS.background} size={26} />
         </PressableScale>
         <View style={styles.flex}>
-          <Text style={styles.title}>{reply ? "Conversation" : "Speak instead"}</Text>
-          <Text style={styles.body}>{reply
-            ? `Record in ${sourceName}, or pass the phone and tap Reply. Stop recording to translate.`
-            : `Tap the mic to record (${sourceName}). You can edit the transcript afterward.`}</Text>
+          <Text style={styles.title}>{reply ? t("conversationTitle") : t("speakInstead")}</Text>
+          <Text style={styles.body}>{sourceName} · {t("recordHint")}</Text>
+          {reply && <Text style={styles.body}>{t("replyHint")}</Text>}
         </View>
       </View>
       {reply && <PressableScale style={styles.secondary} onPress={reply.onRecord} disabled={disabled}
         accessibilityRole="button" accessibilityState={{ disabled }}>
-        <Text style={styles.secondaryText}>Reply in {reply.language}</Text>
+        <Text style={styles.secondaryText}>{t("reply")} · {reply.language}</Text>
       </PressableScale>}
     </View>
   );

@@ -7,12 +7,15 @@ import { getPref, setPref } from "../lib/prefs";
 import catalogs from "../components/language/catalogs.json";
 import onboarding from "../components/language/onboarding.json";
 
-type Message = keyof typeof catalogs.en | keyof typeof onboarding.en;
-const english: Record<Message, string> = { ...catalogs.en, ...onboarding.en };
+import translation from "../components/language/translate.json";
+
+type Message = keyof typeof catalogs.en | keyof typeof onboarding.en | keyof typeof translation.en;
+const english: Record<Message, string> = { ...catalogs.en, ...onboarding.en, ...translation.en };
 const catalogByLanguage: Record<string, Partial<Record<Message, string>>> = Object.fromEntries(
   Object.entries(catalogs).map(([code, strings]) => [code, {
     ...strings,
     ...onboarding[code as keyof typeof onboarding],
+    ...translation[code as keyof typeof translation],
   }])
 );
 const preferenceKey = "app_language";

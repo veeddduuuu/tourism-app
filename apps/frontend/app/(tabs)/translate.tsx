@@ -116,7 +116,7 @@ function TranslateContent({
   suggestedTarget?: string;
 }) {
   useTourVisit("translate");
-  const { t } = useAppLanguage();
+  const { t, language, direction } = useAppLanguage();
   const { isLoaded: authLoaded, isSignedIn } = useAppAuth();
   const reducedMotion = useReducedMotion();
 
@@ -181,10 +181,12 @@ function TranslateContent({
 
   const languageName = useCallback(
     (code: string) => {
-      if (code === "auto") return "Detect language";
-      return languages.find((l) => l.code === code)?.name ?? FALLBACK_NAMES[code] ?? code.toUpperCase();
+      if (code === "auto") return t("detectLanguage");
+      const entry = languages.find((l) => l.code === code);
+      return (language === "en" ? entry?.name : entry?.nativeName ?? entry?.name)
+        ?? FALLBACK_NAMES[code] ?? code.toUpperCase();
     },
-    [languages]
+    [language, languages, t]
   );
 
   const stopSpeech = useCallback(() => {
@@ -203,9 +205,9 @@ function TranslateContent({
       setSpeechNote(null);
       setSaveStatus({ kind: "idle" });
       setResult({ kind: "done", result: next });
-      announce("Translation ready");
+      announce(t("translationReady"));
     },
-    [stopSpeech]
+    [stopSpeech, t]
   );
 
   const run = useCallback(
@@ -570,7 +572,7 @@ function TranslateContent({
   );
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={[styles.container, { direction }]} edges={["top"]}>
       <ScrollView
         ref={scrollRef}
         contentContainerStyle={styles.content}
@@ -580,11 +582,11 @@ function TranslateContent({
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <PressableScale
-            accessibilityLabel="Back"
+            accessibilityLabel={t("back")}
             style={{ justifyContent: "center", alignItems: "center" }}
             onPress={() => (router.canGoBack() ? router.back() : router.replace("/tools"))}
           >
-            <ArrowLeft size={24} color={COLORS.text} />
+            <ArrowLeft size={24} color={COLORS.text} style={direction === "rtl" ? { transform: [{ scaleX: -1 }] } : undefined} />
           </PressableScale>
           <Text style={[styles.heading, { flexShrink: 1 }]} accessibilityRole="header">
             {t("translate")}
@@ -592,11 +594,11 @@ function TranslateContent({
         </View>
         {!!travelContext && <Text style={styles.subheading}>Travel context · {travelContext}</Text>}
         <PressableScale
-          accessibilityLabel="Pocket phrasebook"
+          accessibilityLabel={t("offlineHindi")}
           onPress={() => scrollRef.current?.scrollTo({ y: phraseTop, animated: !reducedMotion })}
           style={{ justifyContent: "center", minHeight: 48 }}
         >
-          <Text style={styles.clearText}>Offline Hindi phrases ↓</Text>
+          <Text style={styles.clearText}>{t("offlineHindi")} ↓</Text>
         </PressableScale>
         <LanguageBar
           sourceName={sourceName}
@@ -609,7 +611,7 @@ function TranslateContent({
 
         {result.kind !== "error" &&
           (languagesQuery.loading || capability.loading ? (
-            <StatusMessage tone="loading" message="Checking languages…" />
+            <StatusMessage tone="loading" message={t("checkLanguages")} />
           ) : languagesError || !languages.length || capability.error || !capability.data?.supported ? (
             <StatusMessage
               tone="error"
@@ -617,21 +619,21 @@ function TranslateContent({
                 capability.data && !capability.error && languages.length && !languagesError
                   ? capability.data.status === "Budget Exhausted" || capability.data.status === "Temporarily Unavailable"
                     ? capability.data.detail
-                    : "Try another language pair or use offline Hindi phrases."
-                  : "Online translation is unavailable. You can keep typing or use offline Hindi phrases."
+                    : t("translatePairUnavailable")
+                  : t("translateUnavailable")
               }
               action={{
-                label: "Retry",
+                label: t("retry"),
                 onPress: () => {
                   languagesQuery.refetch();
                   capability.refetch();
                 },
-                accessibilityHint: "Check available languages again",
+                accessibilityHint: t("languageRetry"),
               }}
             />
           ) : (
             <Text style={styles.subheading}>
-              AI translation (experimental) · Verify critical prices, names and directions
+              {t("verifyTranslation")}
             </Text>
           ))}
 
@@ -641,7 +643,7 @@ function TranslateContent({
           onPress={() => setShowCamera((visible) => !visible)}
           style={{ justifyContent: "center", minHeight: 48 }}
         >
-          <Text style={styles.clearText}>{showCamera ? "Close camera translation" : t("cameraTranslation")}</Text>
+          <Text style={styles.clearText}>{showCamera ? t("closeCameraTranslation") : t("cameraTranslation")}</Text>
         </PressableScale>
         {showCamera && <CameraInput key={source} source={source} limit={MAX_INPUT_LENGTH}
           onText={(text) => { setInput(text); setShowCamera(false); }} />}
@@ -651,14 +653,11 @@ function TranslateContent({
             style={[styles.input, inputRtl && styles.rtlInput]}
             value={input}
             onChangeText={setInput}
-            placeholder={
-              source === "auto" ? "Type any phrase to detect & translate…" : `Type in ${sourceName}…`
-            }
+            placeholder={t("translatePlaceholder")}
             placeholderTextColor={COLORS.subtitle}
             multiline
             maxLength={MAX_INPUT_LENGTH}
-            accessibilityLabel={`Text to translate, ${sourceName}`}
-            accessibilityHint="Type a phrase, then tap Translate"
+            accessibilityLabel={`${t("translatePlaceholder")} · ${sourceName}`}
           />
 
           <View style={styles.inputFooter}>
@@ -673,22 +672,22 @@ function TranslateContent({
                 style={styles.clear}
                 onPress={() => setInput("")}
                 accessibilityRole="button"
-                accessibilityLabel="Clear text"
+                accessibilityLabel={t("clearText")}
               >
                 <X color={COLORS.subtitle} size={18} />
-                <Text style={styles.clearText}>Clear</Text>
+                <Text style={styles.clearText}>{t("clear")}</Text>
               </PressableScale>
             ) : null}
           </View>
 
-          {samePair ? <Text style={styles.hint}>Pick two different languages to translate.</Text> : null}
+          {samePair ? <Text style={styles.hint}>{t("selectDifferentPair")}</Text> : null}
 
           <PressableScale
             style={[styles.translate, !canTranslate && styles.translateDisabled]}
             onPress={onTranslate}
             disabled={!canTranslate}
             accessibilityRole="button"
-            accessibilityLabel={`Translate to ${targetName}`}
+            accessibilityLabel={`${t("translateTo")} ${targetName}`}
             accessibilityState={{
               disabled: !canTranslate,
               busy: result.kind === "loading" && result.via === "text",
@@ -753,7 +752,7 @@ function TranslateContent({
 
       <LanguagePickerModal
         visible={picker !== null}
-        title={picker === "target" ? "Translate to" : "Translate from"}
+        title={picker === "target" ? t("translateTo") : t("translateFrom")}
         languages={languages}
         selected={picker === "target" ? target : source}
         allowAutoDetect={picker === "source"}
