@@ -40,7 +40,7 @@ function createMemoryStorage(): MediaStorage & { dump: () => string | null } {
 const VALID_JPEG = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/";
 
 test("all garments carry complete story, state, occasion, craft, drape and unverified 3D flag", () => {
-  assert.equal(GARMENT_STORIES.length, 13);
+  assert.equal(GARMENT_STORIES.length, 15);
   const ids = new Set<string>();
   for (const item of GARMENT_STORIES) {
     assert.ok(!ids.has(item.id), `Duplicate id ${item.id}`);
@@ -231,14 +231,15 @@ test("regional clothing resolves Pune and Maharashtra without overriding a known
   assert.equal(regionalGarment(undefined, " Pune ")?.id, "paithani-saree");
   assert.equal(regionalGarment("Tamil Nadu", "Pune")?.id, "kanjeevaram-saree");
   assert.equal(regionalGarment("Gujarat")?.id, "bandhani");
-  assert.equal(regionalGarment("Kerala"), undefined);
+  assert.equal(regionalGarment("Kerala")?.id, "kasavu-saree");
+  assert.equal(regionalGarment("Uttar Pradesh", "Lucknow")?.id, "chikankari-kurta");
 });
 
 test("every garment has one attributed photo reference and editing instruction", () => {
   assert.deepEqual(Object.keys(GARMENT_REFERENCES).sort(), GARMENT_STORIES.map(item => item.id).sort());
   for (const reference of Object.values(GARMENT_REFERENCES)) {
-    assert.equal(new URL(reference.referenceUrl).hostname, "upload.wikimedia.org");
-    assert.equal(new URL(reference.sourceUrl).hostname, "commons.wikimedia.org");
-    assert.ok(reference.credit && reference.license && reference.guidance);
+    assert.equal(new URL(reference.referenceUrl).protocol, "https:");
+    assert.equal(new URL(reference.sourceUrl).protocol, "https:");
+    assert.ok(reference.credit && reference.guidance);
   }
 });

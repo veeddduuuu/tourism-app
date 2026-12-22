@@ -6,7 +6,6 @@ import Text from "../common/ReadableText";
 import { GUIDE as G } from "../../constants/colors";
 import { typeStyles } from "../../constants/typography";
 import PressableScale from "../common/PressableScale";
-import GarmentIllustration from "./GarmentIllustration";
 import { PhotoForm, usePhotoTryOnOutfits } from "./PhotoTryOn";
 import { filterGarments, GARMENT_STORIES, OCCASION_FILTERS, resolveInitialGarmentIndex, STATE_FILTERS } from "../../lib/threads";
 
@@ -16,6 +15,8 @@ const bundledPhotos: Record<GarmentReferenceId, ImageSourcePropType> = {
   "bandhani": require("../../../../packages/shared/assets/garments/bandhani.jpg"),
   "dhoti": require("../../../../packages/shared/assets/garments/dhoti.jpg"),
   "kanjeevaram-saree": require("../../../../packages/shared/assets/garments/kanjeevaram-saree.jpg"),
+  "kasavu-saree": require("../../../../packages/shared/assets/garments/kasavu-saree.jpg"),
+  "chikankari-kurta": require("../../../../packages/shared/assets/garments/chikankari-kurta.jpg"),
   "kurta": require("../../../../packages/shared/assets/garments/kurta.jpg"),
   "lehenga-choli": require("../../../../packages/shared/assets/garments/lehenga-choli.jpg"),
   "lungi": require("../../../../packages/shared/assets/garments/lungi.jpg"),
@@ -42,7 +43,7 @@ export default function Wardrobe({ initialGarment, initialState, initialOccasion
   const garment = GARMENT_STORIES[index];
   const { outfits, loading } = usePhotoTryOnOutfits();
   const outfit = outfits.find(item => item.garmentId === garment.id);
-  const id = garment.id as GarmentReferenceId;
+  const id = garment.id;
   const catalog = GARMENT_REFERENCES[id];
   const reference = outfit?.referenceUrl ?? catalog?.referenceUrl;
   const bundled = bundledPhotos[id];
@@ -53,30 +54,27 @@ export default function Wardrobe({ initialGarment, initialState, initialOccasion
   return (
     <JourneyScreen light parent="/explore" title="Traditional attire">
       <View style={styles.layout}>
-        <View style={styles.card}>
+        {!browsing && <View style={styles.card}>
           <View style={styles.art}>
-            {garmentPhoto
-              ? <Image source={garmentPhoto} resizeMode="contain" style={styles.image}
-                  accessibilityLabel={garment.name} onError={usesRemotePhoto ? () => setFailedReference(reference) : undefined} />
-              : <GarmentIllustration name={garment.name} colour={garment.id === "paithani-saree" ? "#6A3073" : "#A93E4C"} pattern="zari" scale={1.08} />}
+            <Image source={garmentPhoto} resizeMode="contain" style={styles.image}
+              accessibilityLabel={garment.name} onError={usesRemotePhoto ? () => setFailedReference(reference) : undefined} />
           </View>
           <View style={styles.copy}>
             <Text style={styles.metadata}>{garment.region} · {garment.fabric}</Text>
             <Text accessibilityRole="header" style={styles.name}>{garment.name}</Text>
             <Text style={styles.description}>{garment.detail}</Text>
-            {garmentPhoto && catalog && reference === catalog.referenceUrl && <Text accessibilityRole="link" style={styles.caption}
+            {(!usesRemotePhoto || reference === catalog.referenceUrl) && <Text accessibilityRole="link" style={styles.caption}
               onPress={() => void Linking.openURL(catalog.sourceUrl).catch(() => {})}>
-              Photo · {catalog.credit} · {catalog.license} · resized
+              Photo source · {catalog.credit}
             </Text>}
-            {!garmentPhoto && <Text style={styles.caption}>Garment illustration</Text>}
             {outfit ? <PhotoForm key={garment.id} outfit={outfit} /> : (
               <Text accessibilityLiveRegion="polite" style={styles.caption}>
                 {loading ? "Checking photo try-on…" : "Photo try-on is unavailable for this garment right now."}
               </Text>
             )}
           </View>
-        </View>
-        <Action title={browsing ? "Close garment list" : "Browse garments"} onPress={() => setBrowsing(!browsing)} />
+        </View>}
+        <Action title={browsing ? "Back to garment" : "Browse garments"} onPress={() => setBrowsing(!browsing)} />
         {browsing && <View style={styles.garments}>
           {GARMENT_STORIES.map((item, itemIndex) => (
             <PressableScale key={item.id} style={styles.garmentRow} accessibilityLabel={item.name}
@@ -84,8 +82,8 @@ export default function Wardrobe({ initialGarment, initialState, initialOccasion
                 setIndex(itemIndex);
                 setBrowsing(false);
               }}>
-              {!!bundledPhotos[item.id as GarmentReferenceId] && <Image source={bundledPhotos[item.id as GarmentReferenceId]} style={styles.thumbnail} />}
-              <View style={{ flex: 1 }}>
+              <Image source={bundledPhotos[item.id]} style={styles.thumbnail} resizeMode="contain" />
+              <View style={styles.tileCopy}>
                 <Text style={styles.metadata}>{item.name}</Text>
                 <Text style={styles.caption}>{item.region}</Text>
               </View>
@@ -100,14 +98,16 @@ export default function Wardrobe({ initialGarment, initialState, initialOccasion
 const styles = StyleSheet.create({
   layout: { width: "100%", maxWidth: 520, alignSelf: "center", gap: 16 },
   card: { borderRadius: 24, padding: 12, backgroundColor: G.surface, borderWidth: 1, borderColor: G.line },
-  art: { overflow: "hidden", borderRadius: 18, backgroundColor: "#162538" },
+  art: { overflow: "hidden", borderRadius: 18, backgroundColor: "#f3efe9" },
   image: { width: "100%", height: 300 },
   copy: { paddingHorizontal: 8, paddingTop: 15, paddingBottom: 6, gap: 8 },
   metadata: { ...typeStyles.action, color: G.action, fontSize: 13 },
   name: { ...typeStyles.headline, color: G.text, fontSize: 29, lineHeight: 36 },
   description: { ...typeStyles.body, color: G.text, fontSize: 16, lineHeight: 24 },
   caption: { ...typeStyles.body, color: G.secondary, fontSize: 13, lineHeight: 19 },
-  garments: { backgroundColor: G.surface, borderRadius: 16, paddingHorizontal: 12 },
-  garmentRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: G.line },
-  thumbnail: { width: 38, height: 44, borderRadius: 6 },
+  garments: { flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 12 },
+  garmentRow: { width: "48%", justifyContent: "flex-start", overflow: "hidden", borderRadius: 14,
+    borderWidth: 1, borderColor: G.line, backgroundColor: G.surface },
+  thumbnail: { width: "100%", height: 168, backgroundColor: "#f3efe9" },
+  tileCopy: { padding: 9, gap: 3 },
 });

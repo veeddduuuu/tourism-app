@@ -1,6 +1,6 @@
 import type { Href } from "expo-router";
 import type { ShowcaseFeature } from "../constants/showcase";
-import type { GarmentName } from "../components/previews/GarmentIllustration";
+import type { GarmentReferenceId } from "@aaroh/shared";
 
 export const THREAD_COLOURS = {
   Terracotta: "#BE3D37",
@@ -36,6 +36,7 @@ export type StateFilter =
   | "Uttar Pradesh"
   | "Tamil Nadu"
   | "Maharashtra"
+  | "Kerala"
   | "Rajasthan & Gujarat"
   | "Assam"
   | "Punjab"
@@ -47,8 +48,8 @@ export interface StoryChapter {
 }
 
 export interface GarmentStory {
-  id: string;
-  name: GarmentName;
+  id: GarmentReferenceId;
+  name: string;
   state: Exclude<StateFilter, "All">;
   region: string;
   cityHub: string;
@@ -70,6 +71,7 @@ export const STATE_FILTERS: readonly StateFilter[] = [
   "Uttar Pradesh",
   "Tamil Nadu",
   "Maharashtra",
+  "Kerala",
   "Rajasthan & Gujarat",
   "Assam",
   "Punjab",
@@ -502,11 +504,61 @@ export const GARMENT_STORIES: readonly GarmentStory[] = [
     sourceNote: "India Handloom Brand · Paithani Saree.",
     licensedModelVerified: false,
   },
+  {
+    id: "chikankari-kurta",
+    name: "Lucknow Chikankari Kurta",
+    state: "Uttar Pradesh",
+    region: "Lucknow",
+    cityHub: "Lucknow",
+    occasion: "Everyday and festive wear",
+    occasionCategory: "Everyday & Travel",
+    craft: "Chikankari hand embroidery",
+    fabric: "Cotton",
+    drapeNotes: "Light cotton hangs softly so the tonal embroidery remains visible.",
+    detail: "A white Lucknow kurta with fine hand embroidery across the front.",
+    storyTitle: "Lucknow’s Chikankari",
+    storySummary: "Fine stitches give Lucknow’s Chikankari its distinctive texture.",
+    storyChapters: [
+      { heading: "Place", copy: "Chikankari is associated with Lucknow in Uttar Pradesh." },
+      { heading: "Cloth", copy: "The cotton base keeps the kurta light." },
+      { heading: "Look closer", copy: "Look for white stitching across the front and along the collar." },
+    ],
+    sourceNote: "Ada Chikan garment reference.",
+    licensedModelVerified: false,
+  },
+  {
+    id: "kasavu-saree",
+    name: "Kerala Kasavu Saree",
+    state: "Kerala",
+    region: "Kerala",
+    cityHub: "Thiruvananthapuram",
+    occasion: "Festivals and ceremonies",
+    occasionCategory: "Festive & Wedding",
+    craft: "Kasavu border weaving",
+    fabric: "Ivory cloth and gold-toned border",
+    drapeNotes: "The gold border traces the pleats and the edge of the pallu.",
+    detail: "An ivory Kerala saree with a gold-toned border and a softly draped pallu.",
+    storyTitle: "Kerala’s Kasavu Saree",
+    storySummary: "A gold border gives Kerala’s ivory Kasavu saree its distinctive outline.",
+    storyChapters: [
+      { heading: "Place", copy: "The style is associated with Kerala." },
+      { heading: "Border", copy: "The gold-toned kasavu frames the ivory fabric." },
+      { heading: "Drape", copy: "The edge remains visible along the pleats and over the shoulder." },
+    ],
+    sourceNote: "Pothys Kerala garment reference.",
+    licensedModelVerified: false,
+  },
 ];
 
 export function regionalGarment(state?: string | null, city?: string | null) {
   const region = state?.trim().toLowerCase();
   const locality = city?.trim().toLowerCase();
+  if (locality) {
+    const local = GARMENT_STORIES.find(garment => garment.state !== "Across India" &&
+      garment.cityHub.toLowerCase() === locality &&
+      (!region || garment.state.toLowerCase().split(" & ").includes(region)));
+    if (local) return local;
+  }
   return GARMENT_STORIES.find(garment =>
     garment.state !== "Across India" &&
     (region

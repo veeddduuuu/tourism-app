@@ -213,7 +213,7 @@ test('photo try-on sends two references with restricted provider routing and ret
   const { default: sharp } = await import('sharp');
   const { configuredGarmentReferences, garmentReferenceInput, generatePhotoTryOn } = await import('./photoTryOn');
   const outfits = configuredGarmentReferences({ D13_KURTA_REFERENCE_URL: 'invalid' });
-  assert.equal(outfits.length, 13);
+  assert.equal(outfits.length, 15);
   assert.ok(outfits.every(item => item.referenceUrl.startsWith('https://')));
   for (const outfit of outfits) {
     const data = await garmentReferenceInput(outfit);
