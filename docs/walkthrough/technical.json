@@ -1,0 +1,108 @@
+{
+  "metrics": [
+    [
+      "595",
+      "Places"
+    ],
+    [
+      "54",
+      "Food entries"
+    ],
+    [
+      "20",
+      "Structured recipes"
+    ],
+    [
+      "42",
+      "Festival rows"
+    ],
+    [
+      "45",
+      "History entries"
+    ],
+    [
+      "34",
+      "States and territories"
+    ]
+  ],
+  "sections": [
+    [
+      "How a plan is made",
+      [
+        "1. Expo collects typed preferences or a brief. Qwen4 35B A3B extracts structured fields from the brief.",
+        "2. The Express planner gathers weather, travel, safety and lodging context and catalog places. Open-Meteo supplies forecast data and NewsAPI can add headlines when configured.",
+        "3. DeepSeek V4.1 Flash 1214 produces the itinerary and powers structured chat edits. The app links matched stops to catalog records, calculates trip estimates and runs deterministic budget and critic checks. Budget revision can call the model again.",
+        "4. The user inspects the days, dates, sources, missing evidence and estimate before accepting edits. An account can save a trip through Clerk and PostgreSQL ownership checks."
+      ]
+    ],
+    [
+      "AI services and running costs",
+      [
+        "22 Dec 2026 OpenRouter listed US dollars per million tokens. DeepSeek V4.1 Flash 1214 $0.034 input and $0.60 output. Qwen4 35B A3B $0.02 input and $0.15 output. Models and provider routes are configurable.",
+        "A worked DeepSeek example with 20,000 aggregate input and 5,000 output tokens costs about $0.00368. That arithmetic covers inference at posted rates only. Calls, revisions, output length and endpoint routing change the total. This is an illustrative unit cost, and no invoice or average was audited.",
+        "Qwen4 handles briefs, stories, local knowledge, packing, weather ranking and monument photo matching. Ask Bharat uses the curated Jaipur and Pune corpus and can return an explicit coverage gap.",
+        "Standard translation and recorded speech use BHASHINI where the route is available, including printed OCR. Configured OpenRouter fallbacks include Qwen4 for text and Whisper Large V3 Turbo for transcription. Optional advanced translation uses Gemini 3.1 Flash Lite. The translation service example budget is $2/month for the metered model path; deployment values may differ. BHASHINI billing was not confirmed.",
+        "Photo try-on uses Gemini 3.1 Flash Lite Image. Listed image input $0.25/M and image output $30/M, with text output at $1.50/M. The actual per-preview charge depends on image token usage. Tier/config, Redis, user consent and an authenticated account govern availability.",
+        "render.yaml targets the Render Free plan. Render Free can sleep after 15 minutes of inactivity. Neon has a free PostgreSQL tier. Actual hosting, database, Clerk, Redis and AI bills were outside this audit."
+      ]
+    ],
+    [
+      "Storage and evidence",
+      [
+        "Expo Router and React Native share the web/native UI. Express and Drizzle connect to PostgreSQL. Redis provides cache and supports configured quotas. OpenStreetMap and OpenFreeMap provide map data. Source assets are attributed in Photo credits.",
+        "Guest device state includes the active plan and local experiences such as the expense ledger, journal and web regional text snapshots. Account-backed paths include saved itineraries, packing, synced collections, saved phrases, reminders and authenticated passport activity.",
+        "Catalog counts come from the live /api/catalog/stats on 22 Dec 2026. They count stored records. Live /health and /health/ready both returned 200 and reported database/Redis healthy. Render CLI reported deployed commit d102607. The local walkthrough includes later changes.",
+        "This deck shows a 430px Chromium guest export from the 22 Dec local source (f550935), plus a desktop Home view and labeled historical captures. Clerk is disabled in that capture export; account form and authenticated states from earlier checks are attached where available. Plan-dependent screens use the repository’s recorded November Jaipur itinerary. No account was created, photo generation run, incident filed or release deployed for this audit."
+      ]
+    ],
+    [
+      "Release boundaries and pipeline",
+      [
+        "Live speech streaming has an upcoming notice. Recorded speech and replies have earlier working evidence. BHASHINI streaming did not reach the provider readiness event. Native PCM capture, permissions and physical-device acceptance remain open.",
+        "The local landmark video catalog returned video_catalog_not_ready. Still photos, motion effects and the before/after slider are available. Approved films, monument AR, real-time clothing AR and 3D garment assets are separate pipeline items.",
+        "Photo try-on is implemented as a feature-gated pilot; this run did not enable or bill it. Workshop and conservation data depend on reviewed regional records. Suraksha review/coverage and in-person GPS check-ins should be rehearsed separately.",
+        "Recurring festival timing, push delivery, live booking/payments, broader editorial coverage, native offline behavior, complete localization/RTL and device acceptance remain open or require separate verification.",
+        "At the audited checkout all 186 backend and 182 frontend tests passed. An additional offline harness passed 111/112. Its nearby-services assertion expects the older four-category list; the code also exposes pharmacy, police and transit."
+      ]
+    ],
+    [
+      "Rehearse and handle questions",
+      [
+        "For a 12-minute demo use the Pitch path. 0–2 min show Home, Explore, place detail and recipe. 2–4 min show a cited question and planner inputs. 4–7 min show the itinerary and edit review. 7–10 min show spending plus translation. 10–12 min close with the journal and architecture.",
+        "For a full review use All screens in chapter order. Each frame includes its entry path, actions and a talking point. Open the rendered control list, then search Routes & controls for alternate, conditional and platform-specific source controls.",
+        "Open the app in advance to warm the service, check ready and catalog, confirm test account access and planned dates, and rehearse provider-dependent steps. Use captions to disclose earlier browser captures or staged contexts. Keep credentials and personal media off screen.",
+        "Closing line: Aaroh connects India’s cultural catalog to a practical trip. Travelers can find a place, build and adjust a plan, use language and local tools along the way, and keep a record of the visit."
+      ]
+    ]
+  ],
+  "links": [
+    [
+      "OpenRouter · DeepSeek and Qwen tariffs",
+      "https://openrouter.ai/compare/deepseek/deepseek-v4.1-flash-1214/qwen/qwen4-35b-a3b"
+    ],
+    [
+      "OpenRouter · Gemini image tariff",
+      "https://openrouter.ai/google/gemini-3.1-flash-lite-image"
+    ],
+    [
+      "BHASHINI · streaming ASR protocol",
+      "https://bhashini-developer-portal.bhashini.co.in/docs/api/websocket-asr-api"
+    ],
+    [
+      "Render Free limits",
+      "https://render.com/docs/free"
+    ],
+    [
+      "Neon tiers",
+      "https://neon.com/docs/introduction/plans"
+    ],
+    [
+      "Live catalog stats",
+      "https://tourism-app-1xve.onrender.com/api/catalog/stats"
+    ],
+    [
+      "Live readiness",
+      "https://tourism-app-1xve.onrender.com/health/ready"
+    ]
+  ]
+}

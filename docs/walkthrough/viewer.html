@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#17362d">
+  <title>Aaroh · Product walkthrough</title>
+  <style>/* STYLES */</style>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to the current screen</a>
+  <header class="top">
+    <a class="brand" href="#1-4" aria-label="Aaroh walkthrough home"><span aria-hidden="true">✿</span><strong>Aaroh</strong></a>
+    <span class="edition">Product walkthrough <span>·</span> 22 Dec 2026</span>
+    <div class="modes" aria-label="Walkthrough modes">
+      <button id="full-mode" type="button" aria-pressed="true">All screens</button>
+      <button id="pitch-mode" type="button" aria-pressed="false">12-min pitch</button>
+      <button id="index-mode" type="button">Routes &amp; controls</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside aria-label="Walkthrough chapters">
+      <nav id="chapters" aria-label="Chapters"></nav>
+    </aside>
+    <main id="content" tabindex="-1">
+      <section id="scene" aria-labelledby="scene-title"></section>
+      <div class="step-nav" aria-label="Screen navigation">
+        <button id="previous" type="button">← Previous</button>
+        <div class="progress"><span id="position"></span><progress id="progress" aria-label="Walkthrough progress"></progress></div>
+        <button id="next" type="button">Next →</button>
+      </div>
+    </main>
+  </div>
+  <dialog id="zoom" aria-label="Enlarged screenshot">
+    <form method="dialog"><button type="submit">Close image ×</button></form>
+    <img alt="" id="zoom-image">
+  </dialog>
+  <script type="application/json" id="walkthrough-data">__WALKTHROUGH_DATA__</script>
+  <script>/* SCRIPT */</script>
+</body>
+</html>

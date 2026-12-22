@@ -1,0 +1,113 @@
+[
+  [
+    "intro",
+    "1-2",
+    "Get started",
+    "Intro pager after Get started"
+  ],
+  [
+    "worksheet",
+    "5-6",
+    "Trip tools",
+    "Itinerary tools sheet with context actions"
+  ],
+  [
+    "companion-tools",
+    "6-2",
+    "Trip tools",
+    "Companion tools sheet"
+  ],
+  [
+    "garment",
+    "8-1",
+    "Try it on",
+    "Wardrobe try-on controls"
+  ],
+  [
+    "memory",
+    "8-6",
+    "New memory",
+    "New Safarnama memory"
+  ],
+  [
+    "passport-badges",
+    "8-5",
+    "Badges",
+    "Passport badges and sign-in gate"
+  ],
+  [
+    "place-stories",
+    "2-7",
+    "Stories",
+    "Place story and provenance"
+  ],
+  [
+    "view-outings",
+    "4-1",
+    "Sthanik Gyaan (AI)",
+    "AI local knowledge mode"
+  ],
+  [
+    "planner-budget",
+    "5-4",
+    [
+      {
+        "fill": "Origin",
+        "value": "New Delhi"
+      },
+      {
+        "fill": "Destination",
+        "value": "Jaipur"
+      },
+      "Set budget"
+    ],
+    "Planner · budget"
+  ],
+  [
+    "planner-style",
+    "5-4",
+    [
+      {
+        "fill": "Origin",
+        "value": "New Delhi"
+      },
+      {
+        "fill": "Destination",
+        "value": "Jaipur"
+      },
+      "Set budget",
+      "Travel style"
+    ],
+    "Planner · style"
+  ],
+  [
+    "planner-review",
+    "5-4",
+    [
+      {
+        "fill": "Origin",
+        "value": "New Delhi"
+      },
+      {
+        "fill": "Destination",
+        "value": "Jaipur"
+      },
+      "Set budget",
+      "Travel style",
+      "Review trip"
+    ],
+    "Planner · review"
+  ],
+  [
+    "phrases-jump",
+    "7-5",
+    "Offline Hindi phrases",
+    "Bundled phrase search after tapping the shortcut"
+  ],
+  [
+    "translate-camera",
+    "7-4",
+    "Camera translation",
+    "Camera translation menu"
+  ]
+]

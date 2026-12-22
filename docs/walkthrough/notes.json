@@ -1,0 +1,304 @@
+{
+  "pitch": [
+    "1-4",
+    "2-1",
+    "2-7",
+    "3-2",
+    "4-1",
+    "5-4",
+    "5-6",
+    "6-1",
+    "6-6",
+    "7-4",
+    "8-6",
+    "technical"
+  ],
+  "evidence": {
+    "1-1": [
+      [
+        "Urdu navigation · earlier locale check",
+        "D04-LOCALE/urdu-navigation.png"
+      ]
+    ],
+    "1-2": [
+      [
+        "Hindi welcome · earlier onboarding check",
+        "D04-ONBOARDING/after-hi-welcome.png"
+      ]
+    ],
+    "1-4": [
+      [
+        "Desktop capture · this walkthrough",
+        "@desktop"
+      ]
+    ],
+    "2-7": [
+      [
+        "Taj Mahal with Hindi interface · earlier localization check",
+        "D04-SCREENS/after-hi-place.png"
+      ]
+    ],
+    "2-8": [
+      [
+        "Reloaded device save · earlier browser check",
+        "AI-REHEARSAL/render-browser/wishlist-persisted.png"
+      ]
+    ],
+    "3-2": [
+      [
+        "Guided recipe · earlier browser check",
+        "AI-REHEARSAL/render-browser/recipe-guided.png"
+      ]
+    ],
+    "4-1": [
+      [
+        "Cited answer · earlier acceptance",
+        "m21/ask-bharat/answer.png"
+      ],
+      [
+        "Coverage gap · earlier acceptance",
+        "m21/ask-bharat/unknown.png"
+      ]
+    ],
+    "4-3": [
+      [
+        "Hawa Mahal match · earlier provider check",
+        "AI-REHEARSAL/after-scan-match-visible.png"
+      ]
+    ],
+    "6-1": [
+      [
+        "Proposed edit and diff · earlier browser check",
+        "trip-review/edit-proposal.png"
+      ]
+    ],
+    "6-3": [
+      [
+        "Reordered stops · earlier acceptance",
+        "m21/route-order/route-mobile.png"
+      ]
+    ],
+    "6-5": [
+      [
+        "Rain proposal · explicitly simulated rain",
+        "trip-review/weather-fixture-proposal.png"
+      ]
+    ],
+    "6-6": [
+      [
+        "Ledger with expenses · earlier acceptance",
+        "m21/budget/budget-mobile.png"
+      ]
+    ],
+    "6-8": [
+      [
+        "Authenticated packing checklist · earlier acceptance",
+        "m21/account-resumed/packing-mobile-large-text.png"
+      ]
+    ],
+    "7-4": [
+      [
+        "Printed text translated after OCR · earlier provider check",
+        "D04-CAMERA/translated.png"
+      ],
+      [
+        "Reverse-language recorded reply · earlier provider check",
+        "D04-CONVERSATION/reply.png"
+      ]
+    ],
+    "7-6": [
+      [
+        "Downloaded text with network disconnected · earlier browser check",
+        "AI-REHEARSAL/render-browser/snapshot-offline.png"
+      ]
+    ],
+    "8-1": [
+      [
+        "Illustrated controls · earlier acceptance",
+        "m21/checkpoint-browser/wardrobe-interactive.png"
+      ]
+    ],
+    "8-6": [
+      [
+        "Journal UI · earlier browser check",
+        "AI-REHEARSAL/render-browser/safarnama-mobile.png"
+      ]
+    ],
+    "7-5": [
+      [
+        "Pocket phrasebook with no network · earlier browser test",
+        "m21/phrasebook/phrasebook-mobile.png"
+      ],
+      [
+        "Saved phrase · earlier signed-in acceptance",
+        "m21/saved-phrases/saved-phrase-mobile.png"
+      ]
+    ],
+    "9-2": [
+      [
+        "Clerk sign-in form · earlier browser check",
+        "AI-REHEARSAL/render-browser/signin.png"
+      ]
+    ],
+    "9-3": [
+      [
+        "Registration in Hindi · earlier localization check",
+        "D04-SCREENS/after-hi-register.png"
+      ]
+    ]
+  },
+  "details": {
+    "1-1": [
+      "Device preference",
+      "English and 22 Indian Scheduled Languages. Bundled catalog key parity passes. Some dynamic travel content and controls can still fall back to English. Translation quality, right-to-left coverage and rendering need linguistic and physical-device review."
+    ],
+    "1-3": [
+      "Consent",
+      "Media upload and analytics preferences are separate. Camera and microphone actions also depend on device permission. Core catalog browsing can be shown as a guest."
+    ],
+    "2-2": [
+      "Catalog",
+      "Search uses PostgreSQL catalog data. Mention 595 places across the stored national catalog. Catalog volume and editorial completeness are separate measures."
+    ],
+    "2-5": [
+      "Maps",
+      "India outline overview and a place-map layer support discovery. OpenStreetMap/OpenFreeMap data and external directions can be incomplete or unavailable."
+    ],
+    "2-7": [
+      "Catalog evidence",
+      "A detail page ties a record, its provenance and nearby actions together. Localized travel text uses a translation provider when requested or enabled."
+    ],
+    "2-8": [
+      "Guest and account",
+      "Guest saves live on this device. The account collection endpoint has owner checks. Rehearse both branches before showing cross-session behavior."
+    ],
+    "3-2": [
+      "Source and arithmetic",
+      "Only 20 records currently count as recipes with ingredients and steps. Scaling is app arithmetic on structured quantities."
+    ],
+    "3-4": [
+      "Date and consent",
+      "Recurring date guidance helps discovery. Calendar exports and trip proposals depend on the available event and date details. Account reminders can be canceled, restored or removed."
+    ],
+    "3-8": [
+      "Provider-dependent",
+      "Qwen4 via OpenRouter can generate a catalog-grounded story. Use named sources where present. Earlier local acceptance verified grounded answers; speech uses the installed browser or device voice."
+    ],
+    "3-9": [
+      "Photo comparison",
+      "The historic and current photos have credits. Real-time camera alignment and 3D reconstruction stay on the roadmap."
+    ],
+    "3-11": [
+      "Unavailable in local check",
+      "The backend returned video_catalog_not_ready on 22 Dec. The still gallery is the dependable media demonstration."
+    ],
+    "4-1": [
+      "Curated city coverage",
+      "The reviewed Jaipur and Pune mode looks up reviewed passages and returns claims with citations or a coverage gap. Its implementation uses curated retrieval and claim assembly."
+    ],
+    "4-2": [
+      "Location and provider",
+      "Location helps contextualize the place. Sthanik Gyaan uses the selected place and catalog context; model and source availability can change the result."
+    ],
+    "4-3": [
+      "Photo inference",
+      "Qwen4 vision proposes a match; the server reconciles candidates against the catalog. A prior Hawa Mahal test took roughly 22 seconds, so keep that capture handy."
+    ],
+    "4-4": [
+      "Curated suggestions",
+      "Outings data depends on city coverage. Rehearse the chosen city and parameters in advance."
+    ],
+    "5-5": [
+      "Two model roles",
+      "Qwen4 reads the travel brief and surfaces missing fields. DeepSeek drafts the itinerary after the inputs are settled."
+    ],
+    "5-6": [
+      "Recorded trip context",
+      "The current screen uses the checked-in November Jaipur guest plan. Read date, sources and estimates as historical. A 20 Dec live run recorded ₹15,800, 11 of 12 stops linked and 41.8 seconds elapsed for one three-day train plan."
+    ],
+    "6-1": [
+      "Proposal and consent",
+      "The model proposes a structured edit. App rules preserve locked stops where supported, build a diff and require confirmation. Earlier acceptance verified apply/undo and account persistence."
+    ],
+    "6-3": [
+      "Deterministic comparison",
+      "The comparison uses straight-line distances between catalog points. Directions hand off to the maps provider."
+    ],
+    "6-5": [
+      "Forecast dependency",
+      "Live suggestions need dates in range and suitable evidence. The recorded rain proposal is from a simulated rain case."
+    ],
+    "6-6": [
+      "Device storage",
+      "Ledger totals are deterministic and separate from the planner estimate. Add, edit, filter, export, confirm removal, and try undo after deleting an expense."
+    ],
+    "6-8": [
+      "Account and fallback",
+      "A prior authenticated rehearsal generated and reloaded a packing checklist. Provider outages can produce a deterministic list. Rehearse with an owned saved itinerary."
+    ],
+    "7-2": [
+      "Coverage varies",
+      "Nearby Essentials can open a service search in Google Maps. Local map POI data may omit a real service, and emergency calls require a supported device."
+    ],
+    "7-3": [
+      "Discovery listing",
+      "OpenStreetMap provides nearby accommodation and restaurants. Prices, inventory, booking and payment require separate integrations."
+    ],
+    "7-4": [
+      "Recorded turns available",
+      "BHASHINI handles standard NMT, printed OCR and explicit-language recorded ASR where supported. Available romanization and device speech may vary. OpenRouter provides configured fallbacks and advanced translation. On 22 Dec the streaming gateway never reached ready; show the coming-soon notice."
+    ],
+    "7-5": [
+      "Offline phrasebook",
+      "Bundled phrase text is available in the already-open app. Saved phrases use the signed-in API where enabled. Voice depends on installed voices and connection requirements."
+    ],
+    "7-6": [
+      "Web text snapshots",
+      "Saved data has a timestamp and can be stale. The capture comes from an already-open browser with the network disconnected."
+    ],
+    "8-1": [
+      "Feature-gated photo pilot",
+      "15 attributed garment photos are wired. A signed-in generation sends a normalized portrait and garment reference to Gemini 3.1 Flash Lite Image through OpenRouter. Redis reserves up to 3 attempts per account and 10 per service per UTC day. The audit had Redis unavailable locally and did not run paid try-on. Photo output is illustrative; 3D and pose tracking remain pipeline items."
+    ],
+    "8-2": [
+      "Coverage varies",
+      "Reviewed workshop records link to an external inquiry. Confirm scheduling externally."
+    ],
+    "8-3": [
+      "Coverage varies",
+      "Updates are tied to catalog place IDs and reviewed source links. Empty results can reflect gaps in the dataset."
+    ],
+    "8-4": [
+      "Moderated reports",
+      "User submissions require sign-in and consent. Nearby results show reviewed reports where available. This data has limited coverage; do not imply comprehensive live alerts."
+    ],
+    "8-5": [
+      "Device and account",
+      "Distinguish manual local visits from verified GPS check-ins. Use a legitimate on-location device and an account for the latter. Native GPS acceptance remains open."
+    ],
+    "8-6": [
+      "Device storage",
+      "Save, reload and print intentionally selected memories. Browser-local journal data is subject to browser storage limits; do not promise cloud sync."
+    ],
+    "9-4": [
+      "Configured account flow",
+      "Desktop callback recovery can be shown from a direct link. Third-party OAuth must be rehearsed with the deployed Clerk configuration."
+    ],
+    "9-6": [
+      "Accessibility",
+      "Show the effects of the app preferences and OS/browser behavior separately. Physical native acceptance and language coverage need further testing."
+    ],
+    "9-9": [
+      "Legacy recovery",
+      "This route renders the fallback with links to the photo comparison and guide. The old AR proposal is not the comparison feature."
+    ],
+    "9-2": [
+      "Account configuration",
+      "The fresh capture uses a guest export with Clerk disabled. Use the recorded form for a visual reference and rehearse live Clerk sign-in privately."
+    ],
+    "9-3": [
+      "Account configuration",
+      "Open the attached form from an earlier localization check for the registration fields. Sign-up and verification require a configured Clerk instance."
+    ]
+  }
+}
