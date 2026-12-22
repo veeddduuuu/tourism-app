@@ -1,0 +1,63 @@
+import { getLanguage } from "@aaroh/shared";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ActivityIndicator, View } from "react-native";
+import LanguageSelection from "../components/language/LanguageSelection";
+import { GUIDE } from "../constants/colors";
+import { getPref, setPref } from "../lib/prefs";
+import catalogs from "../components/language/catalogs.json";
+
+type Message = keyof typeof catalogs.en;
+const catalogByLanguage: Record<string, Partial<Record<Message, string>>> = catalogs;
+const preferenceKey = "app_language";
+
+type AppLanguage = {
+  language: string;
+  setLanguage: (code: string) => Promise<void>;
+  t: (message: Message) => string;
+};
+
+const AppLanguageContext = createContext<AppLanguage | null>(null);
+
+export function useAppLanguage() {
+  const context = useContext(AppLanguageContext);
+  if (!context) throw new Error("App language is unavailable outside AppLanguageProvider");
+  return context;
+}
+
+export function appMessage(language: string, message: Message) {
+  return catalogByLanguage[language]?.[message] ?? catalogs.en[message];
+}
+
+export function AppLanguageProvider({ children }: { children: ReactNode }) {
+  const [language, updateLanguage] = useState<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    void getPref(preferenceKey).then((value) => {
+      if (active) updateLanguage(value && getLanguage(value) ? value : null);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const setLanguage = useCallback(async (code: string) => {
+    if (!getLanguage(code)) return;
+    await setPref(preferenceKey, code);
+    updateLanguage(code);
+  }, []);
+
+  const value = useMemo(() => ({
+    language: language ?? "en",
+    setLanguage,
+    t: (message: Message) => appMessage(language ?? "en", message),
+  }), [language, setLanguage]);
+
+  if (language === undefined) return (
+    <View style={{ flex: 1, justifyContent: "center", backgroundColor: GUIDE.canvas }}>
+      <ActivityIndicator accessibilityLabel="Opening Aaroh" color={GUIDE.action} />
+    </View>
+  );
+
+  return <AppLanguageContext.Provider value={value}>
+    {language === null ? <LanguageSelection firstLaunch onConfirm={setLanguage} /> : children}
+  </AppLanguageContext.Provider>;
+}

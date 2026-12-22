@@ -52,3 +52,5 @@ export * from './tripCompanion';
 export * from './dayRoute';
 
 export * from './garmentReferences';
+
+export * from './languages';

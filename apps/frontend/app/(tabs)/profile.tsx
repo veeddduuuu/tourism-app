@@ -16,6 +16,7 @@ import { UserRound, BookOpen, Stamp, Heart, SlidersHorizontal, Compass, ChevronR
 
 import PressableScale from "../../components/common/PressableScale";
 import { tourTargets } from "../../constants/navigation";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useAppAuth } from "../../providers/authContext";
 import { isClerkConfigured } from "../../lib/clerk";
 
@@ -27,6 +28,7 @@ function displayName(first: string | null, last: string | null, email: string | 
 }
 
 export default function ProfileScreen() {
+  const { t } = useAppLanguage();
   const tourScroll = useRef<ScrollView>(null);
   const { isLoaded, isSignedIn, user, signOut } = useAppAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -135,7 +137,8 @@ export default function ProfileScreen() {
         {signOutError ? <Text accessibilityRole="alert" style={[styles.meta,{color:G.danger}]}>{signOutError}</Text> : null}
         <Text style={styles.sectionTitle} accessibilityRole="header">Help & about</Text>
         <View style={styles.card}>
-          <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress}><Text style={styles.item}>Translate</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/(tabs)/translate")} style={styles.itemPress}><Text style={styles.item}>{t("translate")}</Text></PressableScale>
+          <PressableScale onPress={() => router.push("/app-language")} style={styles.itemPress}><Text style={styles.item}>{t("appLanguage")}</Text></PressableScale>
           <PressableScale style={styles.itemPress} onPress={() => router.push("/welcome?replay=1")}><Text style={styles.item}>Replay introduction</Text></PressableScale>
           <PressableScale onPress={() => router.push("/privacy")} style={styles.itemPress}><Text style={styles.item}>Privacy & permissions</Text></PressableScale>
           <PressableScale onPress={() => router.push("/credits")} style={styles.itemPress}><Text style={styles.item}>Photo credits</Text></PressableScale>

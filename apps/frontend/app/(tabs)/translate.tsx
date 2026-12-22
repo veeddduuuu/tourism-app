@@ -40,6 +40,7 @@ import {
 import SPACING, { TOUCH_TARGET } from "../../constants/spacing";
 import { FONT_FAMILY, FONT_SIZE } from "../../constants/typography";
 import { useApiQuery } from "../../hooks/useApiQuery";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { useAppAuth } from "../../providers/authContext";
 import {
   getTranslationCapability,
@@ -115,6 +116,7 @@ function TranslateContent({
   suggestedTarget?: string;
 }) {
   useTourVisit("translate");
+  const { t } = useAppLanguage();
   const { isLoaded: authLoaded, isSignedIn } = useAppAuth();
   const reducedMotion = useReducedMotion();
 
@@ -580,7 +582,7 @@ function TranslateContent({
             <ArrowLeft size={24} color={COLORS.text} />
           </PressableScale>
           <Text style={[styles.heading, { flexShrink: 1 }]} accessibilityRole="header">
-            Translate
+            {t("translate")}
           </Text>
         </View>
         {!!travelContext && <Text style={styles.subheading}>Travel context · {travelContext}</Text>}
@@ -634,7 +636,7 @@ function TranslateContent({
           onPress={() => setShowCamera((visible) => !visible)}
           style={{ justifyContent: "center", minHeight: 48 }}
         >
-          <Text style={styles.clearText}>{showCamera ? "Close camera translation" : "Camera translation"}</Text>
+          <Text style={styles.clearText}>{showCamera ? "Close camera translation" : t("cameraTranslation")}</Text>
         </PressableScale>
         {showCamera && <CameraInput key={source} source={source} limit={MAX_INPUT_LENGTH}
           onText={(text) => { setInput(text); setShowCamera(false); }} />}
@@ -688,7 +690,7 @@ function TranslateContent({
             }}
           >
             <Languages color={COLORS.background} size={20} />
-            <Text style={styles.translateText}>Translate</Text>
+            <Text style={styles.translateText}>{t("translate")}</Text>
           </PressableScale>
         </View>
 

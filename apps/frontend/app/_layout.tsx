@@ -22,6 +22,7 @@ import {
   NotoSans_800ExtraBold,
 } from "@expo-google-fonts/noto-sans";
 
+import { AppLanguageProvider } from "../providers/AppLanguageProvider";
 import { AppAuthProvider } from "../providers/AuthProvider";
 import { TripTrackingProvider } from "../providers/TripTrackingProvider";
 
@@ -50,6 +51,7 @@ export default function RootLayout() {
   );
 
   return (
+    <AppLanguageProvider>
     <AppAuthProvider>
       <TripTrackingProvider>
       <TourProvider>
@@ -63,6 +65,7 @@ export default function RootLayout() {
         }}
       >
         <Stack.Screen name="index" />
+        <Stack.Screen name="app-language" />
         <Stack.Screen name="welcome" />
         <Stack.Screen name="sso-callback" />
         <Stack.Screen name="(auth)" />
@@ -112,5 +115,6 @@ export default function RootLayout() {
       </TripTrackingProvider>
 
     </AppAuthProvider>
+    </AppLanguageProvider>
   );
 }

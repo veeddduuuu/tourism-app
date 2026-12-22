@@ -6,17 +6,19 @@ import { Compass, Home, Luggage, UserRound, Wrench } from "lucide-react-native";
 import GuideCompanion from "../../components/guide/GuideCompanion";
 import AnimatedTabBar from "../../components/home/AnimatedTabBar";
 import { GUIDE } from "../../constants/colors";
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { primaryTabs } from "../../constants/navigation";
 
 const tabs = {
-  index: { title: "Home", Icon: Home },
-  explore: { title: "Explore", Icon: Compass },
-  "my-trips": { title: "Trips", Icon: Luggage },
-  tools: { title: "Tools", Icon: Wrench },
-  profile: { title: "You", Icon: UserRound },
-};
+  index: { title: "home", Icon: Home },
+  explore: { title: "explore", Icon: Compass },
+  "my-trips": { title: "trips", Icon: Luggage },
+  tools: { title: "tools", Icon: Wrench },
+  profile: { title: "profile", Icon: UserRound },
+} as const;
 
 export default function TabLayout() {
+  const { t } = useAppLanguage();
   const pathname = usePathname();
   const focused = useIsFocused();
   const { width, fontScale } = useWindowDimensions();
@@ -36,7 +38,7 @@ export default function TabLayout() {
         {primaryTabs.map(name => {
           const { title, Icon } = tabs[name];
           return <Tabs.Screen key={name} name={name} options={{
-            title, tabBarIcon: ({ color, size }) => <Icon color={color} size={size} />,
+            title: t(title), tabBarIcon: ({ color, size }) => <Icon color={color} size={size} />,
           }} />;
         })}
         <Tabs.Screen name="ai-plan" options={{ href: null }} />
