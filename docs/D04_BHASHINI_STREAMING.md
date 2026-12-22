@@ -4,7 +4,7 @@
 
 On December 22, 2026, the current inference credential was tested with the official `socket.io-client` against the documented `wss://dhruva-api.bhashini.gov.in` host. Engine.IO opened over WebSocket and polling. The WebSocket attempt never completed Socket.IO connection or emitted `ready`. The polling transport returned HTTP 400 on its POST. An earlier upgrade attempt against the inference pipeline HTTP path returned HTTP 403. The REST inference credential works for recorded ASR, text translation, and OCR.
 
-These observations do not identify whether the account, connection path, routing or deployment configuration caused the failure. The public [WebSocket ASR documentation](https://bhashini-developer-portal.bhashini.co.in/docs/api/websocket-asr-api) documents the handshake and `ready` event. The [Android SDK 54 audio recording reference](https://docs.expo.dev/versions/v54.0.0/sdk/audio-av/) documents the clip recorder used by the current app.
+These observations do not identify whether the account, connection path, routing or deployment configuration caused the failure. The public [WebSocket ASR documentation](https://bhashini-developer-portal.bhashini.co.in/docs/api/websocket-asr-api) documents the handshake and `ready` event. The [Expo SDK 54 recording presets](https://github.com/expo/expo/blob/sdk-54/packages/expo-av/src/Audio/RecordingConstants.ts) documents the clip recorder used by the current app.
 
 ## Information to request from BHASHINI
 
