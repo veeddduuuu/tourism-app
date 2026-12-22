@@ -345,3 +345,48 @@ test('audio validation, transcription and combined voice translation flow', asyn
 
   setBudgetStoreForTests(null);
 });
+
+test('BHASHINI serves explicit language pairs with its own cache and capability', async () => {
+  resetTranslationCachesForTests();
+  const config = testConfig({ apiKey: null, bhashiniKey: 'test-key' });
+  const capability = await getTranslationCapability('en', 'brx', { config });
+  assert.equal(capability.provider, 'BHASHINI');
+  assert.equal(capability.supported, true);
+  assert.equal(capability.asrSupported, false);
+  const request = { text: 'Where is the station?', source: 'en', target: 'brx' };
+  let calls = 0;
+  const deps = {
+    config,
+    bhashiniTranslate: async ({ source, target }: { source: string; target: string }) => {
+      calls++;
+      assert.equal(source, 'en');
+      assert.equal(target, 'brx');
+      return 'स्टेसनआ बबेयाव?';
+    },
+  };
+  const result = await translateText(request, deps);
+  assert.equal(result.model, 'bhashini/iiith/nmt-all');
+  assert.equal(result.translatedText, 'स्टेसनआ बबेयाव?');
+  assert.equal((await translateText(request, deps)).cached, true);
+  assert.equal(calls, 1);
+});
+
+test('failed BHASHINI calls use OpenRouter and retry BHASHINI on the next request', async () => {
+  resetTranslationCachesForTests();
+  const request = { text: 'Where is the station?', source: 'en', target: 'hi' };
+  let calls = 0;
+  const deps = {
+    config: testConfig({ bhashiniKey: 'test-key' }),
+    bhashiniTranslate: async () => {
+      if (++calls === 1) throw new Error('temporary outage');
+      return 'स्टेशन कहाँ है?';
+    },
+    chatCompletion: async () => ({
+      model: 'openrouter-test',
+      content: JSON.stringify({ translatedText: 'स्टेशन कहाँ है?', detectedSource: 'en' }),
+      usage: { costUsd: 0 },
+    }),
+  };
+  assert.equal((await translateText(request, deps)).model, 'openrouter-test');
+  assert.equal((await translateText(request, deps)).model, 'ai4bharat/indictrans-v2-all-gpu--t4');
+});

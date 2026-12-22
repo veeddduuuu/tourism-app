@@ -10,6 +10,7 @@ export type TranslationMode = 'free_only' | 'free_first' | 'low_cost';
 
 export interface TranslationConfig {
   apiKey: string | null;
+  bhashiniKey: string | null;
   baseUrl: string;
   primaryModel: string;
   fallbackModels: string[];
@@ -179,6 +180,7 @@ export function getTranslationConfig(env: NodeJS.ProcessEnv = process.env): Tran
 
   return {
     apiKey,
+    bhashiniKey: env.BHASHINI_INFERENCE_KEY?.trim() || null,
     baseUrl: (env.OPENROUTER_BASE_URL?.trim() || 'https://openrouter.ai/api/v1').replace(/\/+$/, ''),
     primaryModel,
     fallbackModels: splitCsv(env.TRANSLATION_FALLBACK_MODELS, DEFAULT_FALLBACK_MODELS),

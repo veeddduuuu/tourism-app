@@ -1,10 +1,10 @@
 /**
- * Provider-independent translation and audio transcription service backed by
- * OpenRouter. Replaces both BHASHINI and the redundant Groq translation adapter.
+ * BHASHINI text translation with OpenRouter fallback, auto-detection, advanced translation and ASR.
  */
 
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { bhashiniTranslate, getBhashiniTranslationModel } from './bhashini';
 import { cacheGet, cacheSet } from '../db/redis';
 import {
   AUTO_DETECT_CODE,
@@ -117,7 +117,7 @@ export interface TranscriptionResult {
 }
 
 export interface TranslationCapabilityResponse {
-  provider: 'OpenRouter';
+  provider: 'BHASHINI' | 'OpenRouter';
   configured: boolean;
   supported: boolean;
   status: string;
@@ -133,6 +133,7 @@ export interface TranslationCapabilityResponse {
 }
 
 export interface TranslationDeps {
+  bhashiniTranslate?: typeof bhashiniTranslate;
   chatCompletion?: (params: ChatCompletionParams) => Promise<ChatCompletionResult>;
   transcribeAudio?: (params: AudioTranscriptionParams) => Promise<AudioTranscriptionResult>;
   config?: TranslationConfig;
@@ -511,14 +512,13 @@ export async function translateText(
     };
   }
 
-  if (!cfg.apiKey) {
-    throw new TranslationServiceError(
-      'OpenRouter API key is not configured',
-      'not_configured'
-    );
+  const bhashiniKey = quality === 'standard' && source !== AUTO_DETECT_CODE ? cfg.bhashiniKey : null;
+  if (!cfg.apiKey && !bhashiniKey) {
+    throw new TranslationServiceError('Translation provider is not configured', 'not_configured');
   }
 
-  const { models, strictFreeOnly } = selectTextModels(cfg, source, target, quality);
+  const bhashiniModel = bhashiniKey ? getBhashiniTranslationModel(source, target) : null;
+  const openRouterSelection = bhashiniModel ? null : selectTextModels(cfg, source, target, quality);
   const userScope = req.userScope?.trim() || 'guest';
   const cacheKey = buildCacheKey({
     userScope,
@@ -526,7 +526,7 @@ export async function translateText(
     target,
     quality,
     context: req.context,
-    modelKey: models[0],
+    modelKey: bhashiniModel ?? openRouterSelection?.models[0] ?? cfg.primaryModel,
     text,
   });
 
@@ -543,6 +543,35 @@ export async function translateText(
   }
 
   const promise = (async (): Promise<TranslationResult> => {
+    if (bhashiniKey && bhashiniModel) {
+      try {
+        const translatedText = await (deps.bhashiniTranslate ?? bhashiniTranslate)({
+          key: bhashiniKey, source, target, text, timeoutMs: cfg.requestTimeoutMs,
+        });
+        const result: TranslationResult = {
+          originalText: text,
+          sourceText: text,
+          source,
+          target,
+          translatedText,
+          transliteration: null,
+          warnings: [],
+          model: bhashiniModel,
+          cached: false,
+          quality,
+          provenance: 'ai_generated',
+        };
+        localCacheSet(cacheKey, result);
+        await cacheSet(cacheKey, result, CACHE_TTL_SEC);
+        return result;
+      } catch {
+        if (!cfg.apiKey) {
+          throw new TranslationServiceError('BHASHINI translation failed', 'upstream_error');
+        }
+      }
+    }
+
+    const { models, strictFreeOnly } = openRouterSelection ?? selectTextModels(cfg, source, target, quality);
     let lastError: TranslationServiceError | null = null;
 
     for (const model of models) {
@@ -573,8 +602,10 @@ export async function translateText(
           provenance: 'ai_generated',
         };
 
-        localCacheSet(cacheKey, result);
-        await cacheSet(cacheKey, result, CACHE_TTL_SEC);
+        if (!bhashiniModel) {
+          localCacheSet(cacheKey, result);
+          await cacheSet(cacheKey, result, CACHE_TTL_SEC);
+        }
         return result;
       } catch (err) {
         if (err instanceof TranslationServiceError) {
@@ -816,12 +847,14 @@ export async function getTranslationCapability(
   const cfg = deps.config ?? getTranslationConfig();
   const source = sourceRaw.trim().toLowerCase();
   const target = targetRaw.trim().toLowerCase();
-  const configured = Boolean(cfg.apiKey);
+  const bhashiniConfigured = Boolean(cfg.bhashiniKey && source !== AUTO_DETECT_CODE);
+  const configured = bhashiniConfigured || Boolean(cfg.apiKey);
+  const provider = bhashiniConfigured ? 'BHASHINI' : 'OpenRouter';
 
   const budget = await getMonthlyBudgetSnapshot(cfg.monthlyBudgetUsd, cfg.requirePersistentBudget);
   const hasFreeText = cfg.freeModels.some(isFreeModelId);
   const canRunText =
-    configured &&
+    Boolean(cfg.apiKey) &&
     (cfg.mode === 'free_only'
       ? hasFreeText
       : cfg.mode === 'free_first'
@@ -833,15 +866,15 @@ export async function getTranslationCapability(
   );
   const hasAsrModel =
     cfg.mode === 'free_only' ? asrModels.some(isFreeModelId) : asrModels.length > 0 && budget.available;
-  const asrSupported = configured && hasAsrModel;
+  const asrSupported = Boolean(cfg.apiKey) && hasAsrModel;
 
   const advancedAvailable = Boolean(
-    configured && cfg.mode !== 'free_only' && cfg.advancedModel && budget.available
+    cfg.apiKey && cfg.mode !== 'free_only' && cfg.advancedModel && budget.available
   );
 
   if (!configured) {
     return {
-      provider: 'OpenRouter',
+      provider,
       configured: false,
       supported: false,
       status: 'Integration Pending',
@@ -859,7 +892,7 @@ export async function getTranslationCapability(
 
   if (!isValidSourceLanguage(source) || !isSupportedLanguage(target) || (source !== AUTO_DETECT_CODE && source === target)) {
     return {
-      provider: 'OpenRouter',
+      provider,
       configured: true,
       supported: false,
       status: 'Invalid Pair',
@@ -875,9 +908,9 @@ export async function getTranslationCapability(
     };
   }
 
-  if (!canRunText) {
+  if (!canRunText && !bhashiniConfigured) {
     return {
-      provider: 'OpenRouter',
+      provider,
       configured: true,
       supported: false,
       status: budget.storeUnavailable ? 'Temporarily Unavailable' : 'Budget Exhausted',
@@ -896,11 +929,11 @@ export async function getTranslationCapability(
   }
 
   return {
-    provider: 'OpenRouter',
+    provider,
     configured: true,
     supported: true,
     status: 'Experimental',
-    detail: 'OpenRouter translation is configured. Pair quality is marked experimental until benchmarked with live credentials.',
+    detail: `${provider} translation is configured. Pair quality is marked experimental until benchmarked.`,
     mode: cfg.mode,
     textStatus: 'experimental',
     asrSupported,
