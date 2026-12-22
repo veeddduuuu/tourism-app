@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useTour } from "../components/tour/TourProvider";
 import { useIsFocused } from "@react-navigation/native";
 import { Image } from "expo-image";
@@ -37,6 +38,7 @@ function Film() {
 }
 
 export default function Welcome() {
+  const { t, direction } = useAppLanguage();
   const { replay, finish } = useLocalSearchParams<{ replay?: string; finish?: string }>();
   const { enabled, isSignedIn } = useAppAuth();
   const { store } = useTour();
@@ -82,13 +84,13 @@ export default function Welcome() {
   }, [index, move]));
 
   return (
-    <SafeAreaView style={s.screen}>
+    <SafeAreaView style={[s.screen, { direction }]}>
       {focused && <StatusBar style="dark" />}
       <ScrollView ref={scroll} contentContainerStyle={s.page}>
         <View style={s.row}>
           <Image source={require("../assets/images/aaroh-mark-small.png")} style={s.mark} />
           <Text style={s.brand}>Aaroh</Text>
-          <PressableScale style={s.link} onPress={() => complete()}><Text style={s.action}>Skip</Text></PressableScale>
+          <PressableScale style={s.link} onPress={() => complete()}><Text style={s.action}>{t("skip")}</Text></PressableScale>
         </View>
         {index === undefined ? null : index >= 0 ? (
           <IntroPager index={index} move={move} finish={() => complete()} tour={() => complete(true)} />
@@ -98,17 +100,17 @@ export default function Welcome() {
             {focused && !reduced && !prefs.reducedMotion && <Film />}
           </View>
           <View style={s.row}>
-            <MascotAvatar expression="encouraging" size={56} accessibilityLabel="Aarohi, your guide" />
-            <Text style={s.line} accessibilityRole="header">Namaste! Let’s explore India together.</Text>
+            <MascotAvatar expression="encouraging" size={56} accessibilityLabel={t("guideAlt")} />
+            <Text style={s.line} accessibilityRole="header">{t("welcomeTitle")}</Text>
           </View>
           <View style={{ gap: 12 }}>
-            <Button title="Get started" onPress={() => move(0)} />
-            <Button title="Continue as guest" variant="secondary" onPress={() => complete()} />
-            {!isSignedIn && enabled && <Button title="Sign in" variant="secondary"
+            <Button title={t("getStarted")} onPress={() => move(0)} />
+            <Button title={t("continueGuest")} variant="secondary" onPress={() => complete()} />
+            {!isSignedIn && enabled && <Button title={t("signIn")} variant="secondary"
               onPress={() => router.push({ pathname: "/login", params: { next: "/welcome?finish=1" } })} />}
-            {!enabled && <Text style={s.note}>Sign-in is unavailable. You can still explore as a guest.</Text>}
+            {!enabled && <Text style={s.note}>{t("signInUnavailable")}</Text>}
             <PressableScale style={s.link} onPress={() => router.push("/feature/suvidha")}>
-              <Text style={s.action}>Suvidha · Text and motion</Text>
+              <Text style={s.action}>{t("accessibilitySettings")}</Text>
             </PressableScale>
           </View>
         </>}

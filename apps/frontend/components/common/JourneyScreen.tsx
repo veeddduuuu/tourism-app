@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { editorialStyles } from "../../constants/editorialStyles";
 import React, { useMemo } from 'react';
 import { useSuvidha } from '../../stores/suvidhaStore';
@@ -52,19 +53,20 @@ export function QueryFeedback({ loading, error, retry, empty }: {
   ) : null;
 }
 
-export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, children, light = false, parent = "/(tabs)" }: {
-  aboveTabBar?: boolean; scrollRef?: React.RefObject<ScrollView | null>; title: string; intro?: string; children: React.ReactNode; light?: boolean; parent?: Href;
+export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, children, direction, light = false, parent = "/(tabs)" }: {
+  aboveTabBar?: boolean; scrollRef?: React.RefObject<ScrollView | null>; title: string; intro?: string; children: React.ReactNode; direction?: "ltr" | "rtl"; light?: boolean; parent?: Href;
 }) {
+  const { t } = useAppLanguage();
   const focused = useIsFocused();
   const back = () => router.canGoBack() ? router.back() : router.replace(parent);
   if (light) return (
-    <SafeAreaView style={guideStyles.screen} edges={aboveTabBar ? ["top", "left", "right"] : undefined}>
+    <SafeAreaView style={[guideStyles.screen, { direction }]} edges={aboveTabBar ? ["top", "left", "right"] : undefined}>
       {focused && <StatusBar style="dark" />}
       <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
         contentContainerStyle={guideStyles.content}>
         <View style={guideStyles.toolbar}>
-          <PressableScale accessibilityLabel="Back" onPress={back} style={guideStyles.back}>
-            <ArrowLeft color={G.action} size={24} />
+          <PressableScale accessibilityLabel={t("back")} onPress={back} style={guideStyles.back}>
+            <ArrowLeft color={G.action} size={24} style={direction === "rtl" ? { transform: [{ scaleX: -1 }] } : undefined} />
           </PressableScale>
           <Text accessibilityRole="header" style={guideStyles.title}>{title}</Text>
         </View>
@@ -75,8 +77,8 @@ export default function JourneyScreen({ aboveTabBar, scrollRef, title, intro, ch
   );
   return <SafeAreaView style={journeyStyles.screen}><ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" contentContainerStyle={journeyStyles.content}>
     <View style={journeyStyles.nav}>
-      <PressableScale style={journeyStyles.navButton} onPress={back}><ArrowLeft color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>Back</Text></PressableScale>
-      <PressableScale style={journeyStyles.navButton} onPress={() => router.navigate('/(tabs)/explore')}><Compass color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>Explore</Text></PressableScale>
+      <PressableScale style={journeyStyles.navButton} onPress={back}><ArrowLeft color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>{t("back")}</Text></PressableScale>
+      <PressableScale style={journeyStyles.navButton} onPress={() => router.navigate('/(tabs)/explore')}><Compass color={EDITORIAL.paper} size={18} /><Text style={journeyStyles.navLabel}>{t("explore")}</Text></PressableScale>
     </View>
     <View style={journeyStyles.masthead}>
       <Text accessibilityRole="header" style={journeyStyles.title}>{title}</Text>

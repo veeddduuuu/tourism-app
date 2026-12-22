@@ -5,13 +5,21 @@ import LanguageSelection from "../components/language/LanguageSelection";
 import { GUIDE } from "../constants/colors";
 import { getPref, setPref } from "../lib/prefs";
 import catalogs from "../components/language/catalogs.json";
+import onboarding from "../components/language/onboarding.json";
 
-type Message = keyof typeof catalogs.en;
-const catalogByLanguage: Record<string, Partial<Record<Message, string>>> = catalogs;
+type Message = keyof typeof catalogs.en | keyof typeof onboarding.en;
+const english: Record<Message, string> = { ...catalogs.en, ...onboarding.en };
+const catalogByLanguage: Record<string, Partial<Record<Message, string>>> = Object.fromEntries(
+  Object.entries(catalogs).map(([code, strings]) => [code, {
+    ...strings,
+    ...onboarding[code as keyof typeof onboarding],
+  }])
+);
 const preferenceKey = "app_language";
 
 type AppLanguage = {
   language: string;
+  direction: "ltr" | "rtl";
   setLanguage: (code: string) => Promise<void>;
   t: (message: Message) => string;
 };
@@ -25,7 +33,7 @@ export function useAppLanguage() {
 }
 
 export function appMessage(language: string, message: Message) {
-  return catalogByLanguage[language]?.[message] ?? catalogs.en[message];
+  return catalogByLanguage[language]?.[message] ?? english[message];
 }
 
 export function AppLanguageProvider({ children }: { children: ReactNode }) {
@@ -47,6 +55,7 @@ export function AppLanguageProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo(() => ({
     language: language ?? "en",
+    direction: getLanguage(language ?? "en")?.direction ?? "ltr",
     setLanguage,
     t: (message: Message) => appMessage(language ?? "en", message),
   }), [language, setLanguage]);

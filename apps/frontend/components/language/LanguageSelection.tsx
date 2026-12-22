@@ -35,7 +35,7 @@ export default function LanguageSelection({ initial, onConfirm, onCancel, firstL
     <View style={styles.content}>
       <Text style={styles.brand}>Aaroh</Text>
       <Text accessibilityRole="header" style={styles.title}>{copy?.title ?? preview.chooseLanguage}</Text>
-      <Text style={styles.note}>This changes the app’s navigation labels. Some screens are still in English.</Text>
+      <Text style={styles.note}>Some screens and travel content are currently available in English.</Text>
       <ScrollView style={styles.list} contentContainerStyle={styles.rows}>
         {LANGUAGE_REGISTRY.map((language) => {
           const checked = selected === language.code;

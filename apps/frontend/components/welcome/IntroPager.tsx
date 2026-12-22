@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../../providers/AppLanguageProvider";
 import { Image } from "expo-image";
 import { useEffect, useMemo } from "react";
 import { AccessibilityInfo, PanResponder, Platform, StyleSheet, View, type ViewStyle } from "react-native";
@@ -8,24 +9,24 @@ import { typeStyles } from "../../constants/typography";
 
 const slides = [
   {
-    title: "Discover India",
-    body: "Find a place, a local dish or a celebration. Start with the Taj Mahal in Agra.",
+    title: "introDiscover",
+    body: "introDiscoverBody",
     image: require("../../assets/images/curated/taj_today.jpg"),
-    alt: "The Taj Mahal across its reflecting pool",
+    alt: "introDiscoverAlt",
   },
   {
-    title: "Plan your days",
-    body: "Choose dates and a budget for Jaipur, then use your saved trip to make a packing list.",
+    title: "introPlan",
+    body: "introPlanBody",
     image: require("../../assets/images/aaroh-travel-poster.jpg"),
-    alt: "An illustrated train passing Hawa Mahal in Jaipur",
+    alt: "introPlanAlt",
   },
   {
-    title: "Travel and remember",
-    body: "Translate a phrase, collect a Passport stamp and save a Kerala memory in Safarnama.",
+    title: "introRemember",
+    body: "introRememberBody",
     image: require("../../assets/images/curated/kerala_backwater.jpg"),
-    alt: "The backwaters of Kerala",
+    alt: "introRememberAlt",
   },
-];
+] as const;
 
 export function resumeSlide(raw: string | null) {
   const index = Number(raw);
@@ -35,33 +36,37 @@ export function resumeSlide(raw: string | null) {
 export default function IntroPager({ index, move, finish, tour }: {
   index: number; move: (index: number) => void; finish: () => void; tour: () => void;
 }) {
+  const { t, language, direction } = useAppLanguage();
   const slide = slides[index];
   const last = index === slides.length - 1;
-  const position = `Step ${index + 1} of ${slides.length}`;
+  const number = new Intl.NumberFormat(language);
+  const position = `${number.format(index + 1)} / ${number.format(slides.length)}`;
+  const title = t(slide.title);
   useEffect(() => {
-    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(`${position}. ${slide.title}`);
-  }, [position, slide]);
+    if (Platform.OS === "ios") AccessibilityInfo.announceForAccessibility(`${position}. ${title}`);
+  }, [position, title]);
   const swipe = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponder: (_, { dx, dy }) => Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 2,
     onPanResponderRelease: (_, { dx }) => {
-      if (dx > 48) move(index - 1);
-      if (dx < -48 && !last) move(index + 1);
+      const swipeX = direction === "rtl" ? -dx : dx;
+      if (swipeX > 48) move(index - 1);
+      if (swipeX < -48 && !last) move(index + 1);
     },
-  }), [index, last, move]);
+  }), [direction, index, last, move]);
 
   return (
     <View style={s.group}>
       <View {...swipe.panHandlers} style={[s.group, { touchAction: "pan-y", userSelect: "none" } as ViewStyle & { touchAction: "pan-y" }]}>
-        <Image pointerEvents="none" source={slide.image} accessible accessibilityLabel={slide.alt} style={s.art} contentFit="cover" />
+        <Image pointerEvents="none" source={slide.image} accessible accessibilityLabel={t(slide.alt)} style={s.art} contentFit="cover" />
         <View accessibilityLiveRegion="polite" style={s.copy}>
           <Text style={s.position}>{position}</Text>
-          <Text accessibilityRole="header" style={s.title}>{slide.title}</Text>
-          <Text style={s.body}>{slide.body}</Text>
+          <Text accessibilityRole="header" style={s.title}>{title}</Text>
+          <Text style={s.body}>{t(slide.body)}</Text>
         </View>
       </View>
-      {last && <Button title="Try the tour" onPress={tour} />}
-      <Button variant={last ? "secondary" : "primary"} title={last ? "Explore on my own" : "Next"} onPress={last ? finish : () => move(index + 1)} />
-      <Button title="Back" variant="secondary" onPress={() => move(index - 1)} />
+      {last && <Button title={t("tryTour")} onPress={tour} />}
+      <Button variant={last ? "secondary" : "primary"} title={last ? t("exploreMyOwn") : t("next")} onPress={last ? finish : () => move(index + 1)} />
+      <Button title={t("back")} variant="secondary" onPress={() => move(index - 1)} />
     </View>
   );
 }

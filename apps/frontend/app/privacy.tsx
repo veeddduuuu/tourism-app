@@ -1,3 +1,4 @@
+import { useAppLanguage } from "../providers/AppLanguageProvider";
 import { useEffect, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Switch, View } from "react-native";
@@ -8,6 +9,7 @@ import { getPref, PREF_KEYS, setPref } from "../lib/prefs";
 import { useTripTracking } from "../providers/TripTrackingProvider";
 
 export default function PrivacyScreen() {
+  const { t, direction } = useAppLanguage();
   const { setup } = useLocalSearchParams<{ setup?: string }>();
   const [location, setLocation] = useState(false);
   const [voice, setVoice] = useState(false);
@@ -40,31 +42,31 @@ export default function PrivacyScreen() {
     else router.replace("/profile");
   }
 
-  return <JourneyScreen light title="Privacy & permissions" parent={setup ? "/welcome" : "/profile"}>
+  return <JourneyScreen light direction={direction} title={t("privacyTitle")} parent={setup ? "/welcome" : "/profile"}>
     <View style={s.group}>
       <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Text style={s.heading}>Location</Text>
-        <Switch accessibilityLabel="Location" value={location} disabled={!ready || saving} onValueChange={setLocation} />
+        <Text style={s.heading}>{t("location")}</Text>
+        <Switch accessibilityLabel={t("location")} value={location} disabled={!ready || saving} onValueChange={setLocation} />
       </View>
-      <Text style={s.secondary}>Use your location for nearby results, check-ins, and live trip tracking. Nearby searches and check-ins send your location to Aaroh when used.</Text>
+      <Text style={s.secondary}>{t("locationExplain")}</Text>
     </View>
     <View style={s.group}>
       <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Text style={s.heading}>Photo uploads</Text>
-        <Switch accessibilityLabel="Photo uploads" value={photos} disabled={!ready || saving} onValueChange={setPhotos} />
+        <Text style={s.heading}>{t("photoUploads")}</Text>
+        <Switch accessibilityLabel={t("photoUploads")} value={photos} disabled={!ready || saving} onValueChange={setPhotos} />
       </View>
-      <Text style={s.secondary}>When you choose to upload for monument scanning or try-on, Aaroh shares the selected image with its OpenRouter image provider. You can change these choices anytime.</Text>
+      <Text style={s.secondary}>{t("photoExplain")}</Text>
     </View>
     <View style={s.group}>
       <View style={[s.row, { justifyContent: "space-between" }]}>
-        <Text style={s.heading}>Voice translation</Text>
-        <Switch accessibilityLabel="Voice translation" value={voice} disabled={!ready || saving} onValueChange={setVoice} />
+        <Text style={s.heading}>{t("voiceTranslation")}</Text>
+        <Switch accessibilityLabel={t("voiceTranslation")} value={voice} disabled={!ready || saving} onValueChange={setVoice} />
       </View>
-      <Text style={s.secondary}>Send recordings you make in Translate to Aaroh’s transcription service.</Text>
+      <Text style={s.secondary}>{t("voiceExplain")}</Text>
     </View>
-    <Action variant="primary" title={setup ? "Continue" : "Save preferences"} loading={saving} disabled={!ready}
+    <Action variant="primary" title={setup ? t("continue") : t("savePreferences")} loading={saving} disabled={!ready}
       onPress={() => void save(location, photos, voice)} />
-    {setup && <Action title="Set up later" disabled={saving} onPress={() => void save(false, false, false)} />}
-    {!setup && <Action title="App diagnostics" onPress={() => router.push("/diagnostics")} />}
+    {setup && <Action title={t("setUpLater")} disabled={saving} onPress={() => void save(false, false, false)} />}
+    {!setup && <Action title={t("appDiagnostics")} onPress={() => router.push("/diagnostics")} />}
   </JourneyScreen>;
 }
